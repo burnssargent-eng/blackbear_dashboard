@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=de184ff3">
+  <link rel="stylesheet" href="ops.css?v=2957fdd8">
 </head>
 
 <body>
@@ -32,7 +32,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=330ca4fa"></script>
 <script src="ops-db.js?v=d2ed0858"></script>
-<script src="ops-search.js?v=a5bcb8aa"></script>
+<script src="ops-search.js?v=db4dd574"></script>
 <script src="ops-photos.js?v=e6c91eef"></script>
 <script>
 /*
@@ -58,6 +58,20 @@ let naming = null;                   // { route, text }: a shadow-made route who
 let madeNow = null;                  // the route just made with "New Route…": listed first on this visit
 
 const UNDO_MS = 6000;
+
+// The how-to under the heading: collapsed until opened with the arrow, remembered per device.
+const HELP_KEY = "bbb-ops-myroute-help";
+let helpOpen = false;
+try { helpOpen = window.localStorage.getItem(HELP_KEY) === "open"; } catch (err) { /* collapsed */ }
+document.addEventListener("click", e => {
+  const tog = e.target.closest && e.target.closest("#help-tog");
+  if (!tog) return;
+  helpOpen = !helpOpen;
+  try { window.localStorage.setItem(HELP_KEY, helpOpen ? "open" : "closed"); } catch (err) { /* ignore */ }
+  tog.textContent = helpOpen ? "▾" : "▸";
+  tog.setAttribute("aria-expanded", String(helpOpen));
+  document.getElementById("help-text").hidden = !helpOpen;
+});
 
 /* ── Route list ─────────────────────────────────────────── */
 
@@ -236,8 +250,9 @@ function renderList() {
   const withStops = routeList.filter(count).sort((a, b) => first(a) - first(b) || count(b) - count(a));
   const empty = routeList.filter(r => !storeStops(store, r.route_id).length);
   const html = `
-    <h2>My Route</h2>
-    <div class="ops-muted mb-3">Open a route to see and change its stops; hold a stop to drag it or type a new number in its box, swipe it right to remove it; Set as My Route to start entering gallons.
+    <h2>My Route <button type="button" class="btn ops-help-tog" id="help-tog" aria-expanded="${helpOpen}"
+      aria-controls="help-text" aria-label="How to use this page">${helpOpen ? "▾" : "▸"}</button></h2>
+    <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>Open a route to see and change its stops; hold a stop to drag it or type a new number in its box, swipe it right to remove it; Set as My Route to start entering gallons.
       Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.</div>
     <div class="ops-route-list">${withStops.map(routeHtml).join("")}</div>
     ${empty.length ? `<div class="ops-muted mt-3 mb-1">Routes with no stops</div>

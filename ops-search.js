@@ -425,7 +425,7 @@ function opsSearchListHtml() {
     const all = opsSearchCustomers(d, store);
     const recent = opsRecentIds().map(id => all.find(c => c.id === id)).filter(Boolean);
     return recent.length ? `<div class="ops-s-sec">Recent</div>${recent.map(c => opsSearchCustomerHtml(c, on, "")).join("")}`
-      : `<div class="ops-s-note">${OPS_SEARCH_HINT}.</div>`;
+      : "";   // the box's placeholder already says what to type
   }
   const r = opsSearchResults(q, d, store);
   if (!["customers", "people", "routes", "places", "pages", "actions"].some(k => r[k].length)) {
