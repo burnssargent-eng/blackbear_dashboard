@@ -36,6 +36,8 @@ const OPS_SEARCH_PAGES = [
   { label: "Years", href: "year.html", sub: "Historical Totals", aliases: ["yearly", "historical totals"] },
   { label: "Customers", href: "customers.html", sub: "Historical Totals", aliases: ["history", "historical totals", "retention"] },
   { label: "Schmutz", href: "schmootz.html", sub: "Analytics", aliases: ["schmootz", "schmutz"] },
+  { label: "About", href: "about.html", sub: "How the site and projections work",
+    aliases: ["methodology", "how it works", "model", "help"] },
 ];
 const OPS_SEARCH_ACTIONS = [
   { label: "Add customer", sub: "Assign Routes", href: "ops-assign.html#add", aliases: ["new customer", "sign up"] },
