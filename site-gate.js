@@ -102,6 +102,11 @@ function gateShow(client, session, message = "") {
     if (!e.target.closest("[data-gate-signout]")) return;
     await client.auth.signOut();
     gateRemember(null);
+    // The Ops pages' copies on this device (routes, customers with addresses and notes): gone with the sign-in.
+    try {
+      Object.keys(window.localStorage).filter(k => k.startsWith("bbb-ops-shared-cache") || k.startsWith("bbb-ops-rows"))
+        .forEach(k => window.localStorage.removeItem(k));
+    } catch (err) { /* storage blocked */ }
     window.location.reload();
   });
   const first = gate.querySelector("input");

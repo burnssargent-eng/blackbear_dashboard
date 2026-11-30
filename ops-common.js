@@ -124,17 +124,46 @@ if (typeof document !== "undefined" && document.addEventListener) {
 
 /* ── Data ───────────────────────────────────────────────── */
 
-async function loadOpsData() {
+/**
+ * The two data files every Ops page reads. With `instant` (My Route, Assign) and copies kept by
+ * the app's worker, the kept ones at once; GitHub's are fetched behind them and, when they
+ * differ, replace them in the same object and the page redraws (opsDbFilesChanged).
+ */
+const OPS_DATA_FILES = ["oil_projections.json", "jamaal_routes.json"];
+async function loadOpsData({ instant = false } = {}) {
   if (typeof opsPrefetchRows === "function") opsPrefetchRows();   // ops-db.js: the database at the same time
-  const [projections, snap] = await Promise.all(
-    ["oil_projections.json", "jamaal_routes.json"].map(f =>
-      fetch(`${f}?v=${Date.now()}`).then(resp => {
-        if (!resp.ok) throw new Error(`Could not load ${f} (HTTP ${resp.status})`);
-        return resp.json();
-      })));
+  const net = Promise.all(OPS_DATA_FILES.map(f =>
+    fetch(`${f}?v=${Date.now()}`).then(resp => {
+      if (!resp.ok) throw new Error(`Could not load ${f} (HTTP ${resp.status})`);
+      return resp.text();
+    })));
+  const kept = instant ? await opsKeptFiles(OPS_DATA_FILES) : null;
+  if (!kept) return opsBuildData(await net);
+  const data = opsBuildData(kept);
+  net.then(texts => {
+    if (texts.every((t, i) => t === kept[i])) return;
+    Object.assign(data, opsBuildData(texts));
+    if (typeof opsDbFilesChanged === "function") opsDbFilesChanged(data.snap, data.index);
+  }).catch(() => { /* the kept copies stand */ });
+  return data;
+}
+
+function opsBuildData([projectionsText, snapText]) {
+  const projections = JSON.parse(projectionsText);
+  const snap = JSON.parse(snapText);
   const index = buildIndex(projections.customers || []);
   index.asOf = projections.as_of || null;   // a status marked since then shows before the nightly says it
   return { projections, snap, index };
+}
+
+/** The app worker's kept copies of these files (sw.js keeps each under its bare path), or null. */
+async function opsKeptFiles(files) {
+  try {
+    if (typeof caches === "undefined" || !navigator.serviceWorker || !navigator.serviceWorker.controller) return null;
+    const texts = await Promise.all(files.map(f =>
+      caches.match(new URL(f, window.location.href).href.split("?")[0]).then(r => (r ? r.text() : null))));
+    return texts.every(t => t !== null) ? texts : null;
+  } catch (err) { return null; }
 }
 
 /**
@@ -924,8 +953,8 @@ function oilLeftText(e) {
  * database (ops-db.js; signed-in team members only), or an empty set. They are
  * never in a published file (step 6, 2026-10-24).
  */
-async function loadCustomerDetails() {
-  const shared = typeof opsDbCustomerDetails === "function" ? await opsDbCustomerDetails() : null;
+async function loadCustomerDetails({ instant = false } = {}) {
+  const shared = typeof opsDbCustomerDetails === "function" ? await opsDbCustomerDetails({ instant }) : null;
   return shared || {};
 }
 

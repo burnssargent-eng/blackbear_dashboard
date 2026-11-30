@@ -158,7 +158,11 @@ sw.js + ops.webmanifest  the installable app (Sarge, 2026-11-30): "Black Bear" o
                      SECOND open (Sarge, 2026-11-30: speed over first-open freshness); a changed page refreshes
                      every kept page with its files. Data: the network for up to 1 s, then the kept copy. ?v=
                      files and pinned CDN libraries cache-first. Database rows are read alongside the JSON
-                     (opsPrefetchRows, ops-db.js). The database, photos,
+                     (opsPrefetchRows, ops-db.js). My Route and Assign draw FIRST from this device's copies
+                     (the worker's kept JSON + the last rows, localStorage `bbb-ops-rows-v1`, member-only, cleared
+                     by Sign out), then refresh and redraw only if something changed (Sarge, 2026-11-30). Until
+                     the fresh rows land, taps on the page are held ("Updating… one moment"): no save is ever made
+                     against a stale copy. No answer in 8 s: the copy stands as offline. Other pages: as before. The database, photos,
                      map tiles and POSTs pass through and are NEVER cached (tests/pwa_test.js). Changing sw.js:
                      bump its VERSION. A new Ops page joins sw.js PAGES (the test fails until it does).
 ops-inactive.html    Inactive Accounts (nav: "Inactive"): every account off the source site's Assign list,

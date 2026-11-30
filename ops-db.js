@@ -39,6 +39,10 @@ const OPS_DB_URL = opsGateLoaded ? GATE_DB_URL : "";
 const OPS_DB_KEY = opsGateLoaded ? GATE_DB_KEY : "";
 const OPS_QUEUE_KEY = "bbb-ops-queue-v1";
 const OPS_CACHE_KEY = "bbb-ops-shared-cache-v1";
+// The last rows read from the database (customers with addresses and notes, today's notes, ...),
+// so a page can draw before the database answers (ops-instant, Sarge 2026-11-30). This device's
+// own storage, for the signed-in member only; Sign out removes it with the rest.
+const OPS_ROWS_KEY = "bbb-ops-rows-v1";
 // Changes the database refused, as { op, at, reason }. Kept on the device like
 // the queue (Sarge, 2026-11-14): until then they lived only in the open page,
 // so a reload lost the pickup for good.
@@ -436,7 +440,9 @@ function opsPrefetchRows() {
  * last copy on this device when offline), with live updates calling
  * `onRemote(store)`. Otherwise this browser's shadow copy, as before.
  */
-async function opsOpenStore(snap, { index = null, onRemote = null } = {}) {
+async function opsOpenStore(snap, { index = null, onRemote = null, instant = false } = {}) {
+  const kept = instant ? opsInstantStore(snap, index, onRemote) : null;
+  if (kept) return kept;
   const session = await opsDbSession;
   if (!opsDbClient) return loadStore(snap);   // library did not load: this browser's copy
   if (!session || !session.person) {
@@ -453,6 +459,7 @@ async function opsOpenStore(snap, { index = null, onRemote = null } = {}) {
   try {
     opsDb.rows = (opsRowsEarly && await opsRowsEarly) || await opsFetchRows();
     opsApplySiteEdits(snap, index, opsDb.rows.customers);
+    opsFillDetails(opsDb.rows.customers);
     store = opsStoreFromRows(opsDb.rows, snap, { my: mine && mine.store ? mine.store.my : null });
   } catch (err) {
     if (!mine) throw new Error(`Could not load the shared routes (${err.message}).`);
@@ -462,12 +469,174 @@ async function opsOpenStore(snap, { index = null, onRemote = null } = {}) {
   opsDb.store = store;
   opsDb.synced = opsSharedPart(store);
   opsCacheStore(store);
+  if (!opsDb.offline) opsKeepRows();
+  opsStartSync();
+  return store;
+}
+
+/** Live updates and the send retries, once a page's store is open. */
+let opsSyncStarted = false;
+function opsStartSync() {
+  if (opsSyncStarted) return;
+  opsSyncStarted = true;
   opsListen();
   // "online" fires a moment before the connection works, so try a few times.
   window.addEventListener("online", () => [1000, 4000, 10000].forEach(ms =>
     setTimeout(() => { if (opsDb.queue.length) opsFlush().then(opsRefresh); }, ms)));
   setInterval(() => { if (opsDb.queue.length) opsFlush().then(opsRefresh); }, 10000);
-  return store;
+}
+
+/** The signed-in user's id as supabase-js saved it on this device: no network. */
+function opsKeptUserId() {
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (!/^sb-.+-auth-token$/.test(k)) continue;
+      const saved = JSON.parse(window.localStorage.getItem(k) || "null");
+      const user = saved && (saved.user || (saved.currentSession && saved.currentSession.user));
+      if (user && user.id) return user.id;
+    }
+  } catch (err) { /* storage blocked */ }
+  return null;
+}
+
+function opsKeepRows() {
+  opsWriteJson(OPS_ROWS_KEY, { user_id: opsDb.user.id, rows: opsDb.rows });
+}
+
+/*
+ * Draw first, refresh after (ops-instant, Sarge 2026-11-30). With this member's last rows and
+ * store on the device, the page gets that store at once; the sign-in check, the send queue and
+ * the fresh rows follow behind it (opsInstantFinish), and the page redraws through onRemote only
+ * if something changed. Until then the copy is `stale`: taps on the page wait (opsHoldTaps), so
+ * nothing is ever saved over a newer change made elsewhere. Null when there is no such copy.
+ */
+const OPS_INSTANT_WAIT_MS = 8000;
+function opsInstantStore(snap, index, onRemote) {
+  if (!opsDbClient || !onRemote) return null;
+  const uid = opsKeptUserId();
+  const kept = opsReadJson(OPS_ROWS_KEY, null);
+  const cache = opsReadJson(OPS_CACHE_KEY, null);
+  if (!uid || !kept || kept.user_id !== uid || !kept.rows || !kept.rows.customers ||
+      !cache || cache.user_id !== uid || !cache.store || !cache.person) return null;
+  opsDb = { client: opsDbClient, user: { id: uid }, person: cache.person, snap, index, onRemote,
+    queue: opsReadJson(OPS_QUEUE_KEY, []), failed: opsReadJson(OPS_FAILED_KEY, []), offline: false, synced: null,
+    store: cache.store, rows: kept.rows, flushing: null, refreshWanted: false, stale: true, filesChanged: false };
+  opsApplySiteEdits(snap, index, kept.rows.customers);
+  opsFillDetails(kept.rows.customers);
+  opsDb.synced = opsSharedPart(cache.store);
+  opsHoldTaps();
+  opsLog("drawn from this device's copy");
+  setTimeout(opsInstantFinish, 0);
+  // A signal that connects but never answers: stop holding taps and work from the copy, as offline.
+  setTimeout(() => {
+    if (!opsDb.stale) return;
+    opsDb.stale = false;
+    opsDb.offline = true;
+    opsHoldNote(false);
+    opsShowStatus();
+    opsStartSync();
+    opsLog(`no answer in ${OPS_INSTANT_WAIT_MS / 1000} s: working from the copy (offline)`);
+  }, OPS_INSTANT_WAIT_MS);
+  return cache.store;
+}
+
+async function opsInstantFinish() {
+  const session = await opsDbSession;
+  if (!session || !session.person || session.user.id !== opsDb.user.id) {
+    opsDb.stale = false;
+    gateShow(opsDbClient, session);   // signed out (or someone else) since: the sign-in card, as before
+    return;
+  }
+  opsDb.user = session.user;
+  opsDb.person = session.person;
+  await opsFlush();
+  const before = JSON.stringify(opsDb.rows);
+  const shared = JSON.stringify(opsDb.synced);
+  try {
+    const rows = (opsRowsEarly && await opsRowsEarly) || await opsFetchRows();
+    if (!opsDb.stale && opsDb.queue.length) {
+      // Gave up waiting and changes were made since: they go first, then a normal refresh.
+      opsDb.refreshWanted = true;
+      opsDb.offline = false;
+      opsFlush();
+      opsShowStatus();
+      return;
+    }
+    opsDb.rows = rows;
+    opsApplySiteEdits(opsDb.snap, opsDb.index, rows.customers);
+    opsFillDetails(rows.customers);
+    const store = opsStoreFromRows(rows, opsDb.snap, { my: opsDb.store ? opsDb.store.my : null });
+    opsDb.store = store;
+    opsDb.synced = opsSharedPart(store);
+    opsCacheStore(store);
+    opsKeepRows();
+    const changed = opsDb.filesChanged || JSON.stringify(rows) !== before || JSON.stringify(opsDb.synced) !== shared;
+    opsDb.stale = false;
+    opsDb.offline = false;
+    opsLog("fresh rows", changed ? "(changed: redraw)" : "(same as the copy)");
+    if (changed) opsDb.onRemote(store);
+  } catch (err) {
+    opsDb.offline = true;   // the copy stands, as when a page opens offline
+    opsDb.stale = false;
+    opsLog("fresh rows FAILED: offline", err && err.message);
+    if (opsDb.filesChanged) opsDb.onRemote(opsDb.store);
+  }
+  opsDb.filesChanged = false;
+  opsHoldNote(false);
+  opsShowStatus();
+  opsStartSync();
+}
+
+/**
+ * The page's data files changed after it drew from the kept ones (loadOpsData's `onFresh`):
+ * the site's edits go onto the new copies and the page redraws, now or once fresh.
+ */
+function opsDbFilesChanged(snap, index) {
+  if (!opsDb) return false;
+  opsDb.snap = snap;
+  opsDb.index = index;
+  if (opsDb.rows) opsApplySiteEdits(snap, index, opsDb.rows.customers);
+  if (opsDb.stale) { opsDb.filesChanged = true; return true; }
+  if (opsDb.store && opsDb.onRemote) opsDb.onRemote(opsDb.store);
+  return true;
+}
+
+/*
+ * While a page shows the device's copy, taps on it wait: a held tap shows "Updating…" and does
+ * nothing. The header, search, menu, plain links and opening a route still work; scrolling too.
+ */
+let opsHoldInstalled = false;
+function opsHoldTaps() {
+  if (opsHoldInstalled) return;
+  opsHoldInstalled = true;
+  const hold = e => {
+    if (!opsDb || !opsDb.stale) return;
+    const t = e.target;
+    if (!t || !t.closest || !t.closest("#page, #banner")) return;
+    const control = t.closest("button, input, select, textarea, label, [data-act], [role=button]");
+    if (!control && (t.closest("summary") || t.closest("a[href]:not([href^='#'])"))) return;
+    if (e.type === "touchstart" || e.type === "pointerdown" || e.type === "mousedown") { e.stopPropagation(); return; }
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "click") opsHoldNote(true);
+  };
+  ["click", "pointerdown", "mousedown", "touchstart", "input", "change", "keydown", "submit"].forEach(type =>
+    document.addEventListener(type, hold, { capture: true, passive: false }));
+}
+
+function opsHoldNote(show) {
+  let note = document.getElementById("ops-hold-note");
+  if (!show) { if (note) note.hidden = true; return; }
+  if (!note) {
+    note = document.createElement("div");
+    note.id = "ops-hold-note";
+    note.className = "ops-hold-note";
+    note.setAttribute("role", "status");
+    note.textContent = "Updating… one moment";
+    document.body.appendChild(note);
+  }
+  note.hidden = false;
 }
 
 function opsCacheStore(store) {
@@ -974,6 +1143,8 @@ async function opsRefresh() {
   opsDb.synced = opsSharedPart(store);
   opsDb.offline = false;
   opsCacheStore(store);
+  opsKeepRows();
+  opsFillDetails(rows.customers);
   opsDb.onRemote(store);
 }
 
@@ -985,6 +1156,7 @@ function opsStatusText() {
   if (opsDb.queue.length) parts.push(`${opsDb.queue.length} waiting to send`);
   if (opsDb.failed.length) parts.push(`${opsDb.failed.length} not saved`);
   if (opsDb.offline) parts.push("offline");
+  else if (opsDb.stale) parts.push("updating");
   return parts.length ? parts.join(" · ") : "all saved";
 }
 
@@ -1111,7 +1283,7 @@ function opsWireSignIn(container) {
       if (unsent && !window.confirm(`${unsent} change(s) have not been saved yet. Sign out and lose them?`)) return;
       await opsDbClient.auth.signOut();
       gateRemember(null);
-      [OPS_QUEUE_KEY, OPS_FAILED_KEY, OPS_CACHE_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
+      [OPS_QUEUE_KEY, OPS_FAILED_KEY, OPS_CACHE_KEY, OPS_ROWS_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
       window.location.reload();
     }
   });
@@ -1128,7 +1300,24 @@ function opsWireSignIn(container) {
 }
 
 /** Full notes, addresses and phones for the details panels, from the database (signed-in members only). */
-async function opsDbCustomerDetails() {
+/*
+ * One details object per page, refilled in place whenever fresh rows arrive (so My Route's
+ * addresses and notes follow the database instead of staying as the page opened).
+ */
+const opsDetails = {};
+function opsFillDetails(customers) {
+  Object.keys(opsDetails).forEach(k => { delete opsDetails[k]; });
+  (customers || []).forEach(c => { opsDetails[String(c.id)] = { address: c.address || "", notes: c.notes || "", phone: c.phone || "", lat: c.lat, lon: c.lon, loc: c.loc }; });
+  return opsDetails;
+}
+
+async function opsDbCustomerDetails({ instant = false } = {}) {
+  if (instant) {
+    const kept = opsReadJson(OPS_ROWS_KEY, null);
+    const uid = opsKeptUserId();
+    if (opsDb && opsDb.rows) return opsDetails;
+    if (uid && kept && kept.user_id === uid && kept.rows && kept.rows.customers) return opsFillDetails(kept.rows.customers);
+  }
   const session = await opsDbSession;
   if (!session || !session.person) return null;
   const early = opsRowsEarly && await opsRowsEarly;   // the same read opsOpenStore uses: customers once
@@ -1142,7 +1331,5 @@ async function opsDbCustomerDetails() {
       if (data.length < 1000) return out;
     }
   })();
-  const out = {};
-  rows.forEach(c => { out[String(c.id)] = { address: c.address || "", notes: c.notes || "", phone: c.phone || "", lat: c.lat, lon: c.lon, loc: c.loc }; });
-  return out;
+  return opsFillDetails(rows);
 }
