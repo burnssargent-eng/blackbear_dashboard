@@ -11,6 +11,14 @@
 
 const OPS_STORAGE_KEY = "bbb-ops-shadow-v1";
 
+// The installable app (Sarge, 2026-11-30): sw.js keeps the pages and their files on the phone,
+// so they open with no signal and show a merge on the next open. Https or localhost only.
+if (typeof navigator !== "undefined" && navigator.serviceWorker && typeof window !== "undefined" && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(err => console.warn("Service worker not registered:", err));
+  });
+}
+
 // Header nav (Sarge, 2026-11-20: header C; Calendar joined the bar first, 2026-11-25). Under
 // 1200px: logo, Calendar, Assign Routes and My Route always, equally spaced, then search and a menu
 // holding the rest. From 1200px every link is in one row, with a search box at the

@@ -146,6 +146,12 @@ ops-search.js        the header's search on every Ops page: customers (id, name,
                      Each customer has + (Assign Routes' own bar: the route set as My Route first, Must get,
                      + New Route, + Task; the stop goes at the END of the route) and ›. It changes the page's
                      own `store` and redraws through opsDb.onRemote, never a second copy.
+sw.js + ops.webmanifest  the installable app (Sarge, 2026-11-30): "Black Bear" on the home screen, opens My
+                     Route full-screen. The Ops pages link the manifest; ops-common.js registers sw.js (scope:
+                     the whole site). Pages and data network-first (fresh past GitHub's 10-minute caching, the
+                     last copy offline), ?v= files and pinned CDN libraries cache-first. The database, photos,
+                     map tiles and POSTs pass through and are NEVER cached (tests/pwa_test.js). Changing sw.js:
+                     bump its VERSION. A new Ops page joins sw.js PAGES (the test fails until it does).
 ops-inactive.html    Inactive Accounts (nav: "Inactive"): every account off the source site's Assign list,
                      from customer_history.json (name, town, last pickup, gallons, how it ended), plus Assign-list
                      customers marked Inactive on the customer page.
