@@ -248,31 +248,34 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .progress { height: 10px; }
 
 /* Calendar: the source site's month grid (its assets/calendar.css), tightened for phones. */
-.cal-month { font-size: 20px; font-weight: bold; color: #636e73; padding: 10px 0; }
+/* One green (#198754, Bootstrap's success) for buttons, weekday row and figures; both headings
+   20px dark; every control 40px, 16px, 6px corners (Sarge, 2026-11-30, Option 1). */
+.cal-month { font-size: 20px; font-weight: 600; color: #212529; padding: 10px 0; }
 /* Month buttons and Outgoing's truck buttons: 40px, the Assign row's size (Sarge, 2026-10-25;
    the source site's were about 120 x 48). */
 .cal-nav .btn-lg, .btn[data-truck] {
-  height: 40px; padding: 0 14px; font-size: 17px; display: inline-flex; align-items: center;
+  height: 40px; padding: 0 14px; font-size: 16px; font-weight: 500; border-radius: 6px;
+  display: inline-flex; align-items: center;
 }
 .cal-days { display: flex; flex-flow: wrap; }
 .cal-name {
   width: calc(100% / 7); padding: 10px 6px; text-transform: uppercase; font-size: 12px;
-  font-weight: bold; color: #fff; background-color: green; border-right: 1px solid #2c7aca;
+  font-weight: bold; color: #fff; background-color: #198754; border-right: 1px solid rgba(255, 255, 255, 0.35);
 }
 .cal-name:nth-child(7) { border-right: none; }
 .cal-day {
   display: flex; flex-flow: column; width: calc(100% / 7); min-height: 100px; padding: 5px;
   border-right: 1px solid #e6e9ea; border-bottom: 1px solid #e6e9ea;
-  font-weight: bold; font-size: 14px; color: #7c878d;
+  font-weight: 600; font-size: 14px; color: #6c757d;
 }
 .cal-day:nth-child(7n+1) { border-left: 1px solid #e6e9ea; }
 .cal-day.cal-has { cursor: pointer; }
 .cal-day.cal-has:hover { background-color: #fafafa; }
-.cal-day.cal-ignore { background-color: #fdfdfd; color: #ced2d4; }
-.cal-day.cal-selected { background-color: #f1f2f3; }
+.cal-day.cal-ignore { background-color: #fdfdfd; color: #ced4da; }
+.cal-day.cal-selected { background-color: #e9ecef; }
 .cal-event { margin-top: 5px; border-radius: 4px; color: #fff; text-align: center;
-  font-size: 16px; font-weight: bold; line-height: 24px; overflow: hidden; }
-.cal-green { background-color: #51ce57; }
+  font-size: 15px; font-weight: bold; line-height: 24px; overflow: hidden; }
+.cal-green { background-color: #198754; }
 .cal-yellow { background-color: #f7c30d; }
 .cal-list { list-style: disc; padding-left: 1.4em; margin-bottom: 4px; }
 
@@ -286,10 +289,15 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 /* Calendar header (Sarge, 2026-11-25): the earlier month, the month picker, the later month,
    centred on one line, all 40px tall. */
 .cal-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.cal-nav .cal-month-pick { height: 40px; font-size: 16px; }
-/* Month totals: bold figures and a grey bar between, so "This month" and "Last year" no longer
-   run together (Sarge, 2026-11-25). */
-.cal-sep { color: #adb5bd; margin: 0 12px; }
+.cal-nav .cal-month-pick { height: 40px; font-size: 16px; border-radius: 6px; }
+/* Month total under the month title, drawn as My Route's total (.ops-route-total): the whole
+   "Total: … gal" bold, then " · " and the same month last year (Sarge, 2026-11-30, option B). */
+.cal-total { font-size: 14px; color: #495057; margin: -6px 0 10px; }
+/* The day under the grid: the month title's size, so the page has one heading size. */
+.cal-dayhead { font-size: 20px; font-weight: 600; color: #212529; margin: 24px 0 8px; }
+/* Codes and site entries in a day: the list's own size, only the colour sets them apart. */
+.cal-quiet { color: #6c757d; }
+.cal-site { color: #b35c00; }
 
 
 /* Map pins: numbered red dots, green once collected today. */
