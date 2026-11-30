@@ -286,6 +286,23 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
   .cal-day { padding: 3px; }
 }
 
+/* Outgoing (Sarge, 2026-11-30): the four truck buttons on one line and the Schmutz box with its
+   button on one line, down to a 375px phone; no notes under either. */
+.ops-out-trucks { display: flex; flex-wrap: wrap; gap: 8px; }
+.ops-out-schmutz { display: flex; align-items: center; gap: 8px; }
+/* The box keeps the width it had beside "Add Shmutz Gallons" (200px, 163px on a phone); Save is as
+   wide as its word plus the same 14px each side (Sarge, 2026-11-30). */
+.ops-out-schmutz .form-control { flex: 0 0 200px; min-width: 0; height: 40px; font-size: 16px; }
+.ops-out-schmutz .btn { flex: 0 0 auto; height: 40px; padding: 0 14px; font-size: 16px; font-weight: 500;
+  border-radius: 6px; white-space: nowrap; }
+@media (max-width: 576px) {
+  /* Words 15px on a 375px phone, down to 13px on a 320px one; the buttons stay 40px tall. */
+  .ops-out-schmutz .form-control { flex-basis: 163px; }
+  .ops-out-trucks { flex-wrap: nowrap; gap: clamp(4px, 1.5vw, 6px); }
+  .ops-out-trucks .btn[data-truck] { flex: 1 1 auto; justify-content: center; white-space: nowrap;
+    padding: 0 clamp(3px, 1.3vw, 6px); font-size: clamp(13px, 3.9vw, 15px); }
+}
+
 /* Calendar header (Sarge, 2026-11-25): the earlier month, the month picker, the later month,
    centred on one line, all 40px tall. */
 .cal-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
