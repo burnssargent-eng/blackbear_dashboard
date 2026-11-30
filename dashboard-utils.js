@@ -625,6 +625,7 @@ function navHtml(current, latestYear, defaultRegion) {
       class="nav-group-menu" hidden>${historical.map(link).join("")}</span></span>`,
     link({ key: "schmootz", href: "schmootz.html", label: "Schmutz" }),
     `<a href="ops-myroute.html" class="nav-ops${current === "ops" ? " active" : ""}">Ops</a>`,
+    link({ key: "about", href: "about.html", label: "About" }),
   ].join("");
 }
 

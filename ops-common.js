@@ -37,6 +37,7 @@ const OPS_NAV = [
     { label: "Customers", href: "customers.html" },
   ] },
   { key: "schmootz", label: "Schmutz", href: "schmootz.html", group: "Analytics" },
+  { key: "about", label: "About", href: "about.html", group: "Analytics" },
 ];
 
 const OPS_SEARCH_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"

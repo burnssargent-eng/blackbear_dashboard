@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — Black Bear Analytics</title>
+
+  <link rel="stylesheet" href="dashboard.css?v=724f24d8">
+  <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+  <script src="site-gate.js?v=330ca4fa" data-protect></script>
+  <link rel="stylesheet" href="dash-search.css?v=b4779603">
+  <script src="dash-search.js?v=e7a2fa57" defer></script>
+<!--
+  About: how the site works and how the pickup projections are made.
+
+  PUBLIC. The HTML of every page can be read without signing in, so nothing
+  here may name an address, a note, a phone, a door code, a database rule or
+  key, a source-site action page or upload folder.
+
+  The numbers in <b data-const="file NAME">…</b> are quoted from the code;
+  tests/about_test.js fails when one no longer matches. Change the code, then
+  the page. Every other figure is quoted from analysis/README.md's decision log
+  (or analysis/*.md) and is dated there.
+-->
+  <style>
+    .ab-wrap { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 36px; align-items: start; }
+    .ab-toc { position: sticky; top: 16px; font-size: 12px; line-height: 1.9; border-left: 1px solid #30363d; padding-left: 14px; }
+    .ab-toc a { color: #a3adb8; text-decoration: none; display: block; }
+    .ab-toc a:hover { color: #e6edf3; }
+    .ab-toc .ab-toc-sub { padding-left: 12px; font-size: 11.5px; line-height: 1.75; }
+    .ab-main { max-width: 900px; font-size: 14px; line-height: 1.65; color: #d4dbe2; }
+    .ab-main h2 { font-size: 20px; color: #e6edf3; margin: 44px 0 10px; padding-top: 8px; border-top: 1px solid #21262d; }
+    .ab-main h2:first-of-type { margin-top: 8px; border-top: none; }
+    .ab-main h3 { font-size: 15px; color: #e6edf3; margin: 26px 0 8px; }
+    .ab-main p { margin: 0 0 12px; }
+    .ab-main ul, .ab-main ol { margin: 0 0 12px 22px; }
+    .ab-main li { margin: 3px 0; }
+    .ab-main a { color: #3fb950; }
+    .ab-main b[data-const] { font-weight: bold; color: #e6edf3; }
+    .ab-main code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: #c9d1d9; background: #161b22;
+      border: 1px solid #21262d; border-radius: 4px; padding: 0 4px; }
+    .ab-lead { font-size: 15px; color: #e6edf3; }
+    .ab-muted { color: #8b949e; font-size: 12.5px; }
+    .ab-formula { font-family: Georgia, "Times New Roman", serif; font-size: 17px; color: #e6edf3; background: #161b22;
+      border: 1px solid #30363d; border-left: 3px solid #3fb950; border-radius: 6px; padding: 12px 16px; margin: 10px 0 14px;
+      overflow-x: auto; white-space: nowrap; }
+    .ab-formula small { font-family: Arial, sans-serif; font-size: 12px; color: #8b949e; margin-left: 10px; }
+    .ab-main var { font-family: Georgia, "Times New Roman", serif; font-style: italic; color: #e6edf3; }
+    .ab-main .table-wrap { margin: 8px 0 16px; }
+    .ab-main .data-table td { vertical-align: top; line-height: 1.5; }
+    .ab-main .data-table td:first-child { white-space: nowrap; }
+    .ab-example { background: #11161d; border: 1px dashed #30363d; border-radius: 6px; padding: 10px 14px; margin: 8px 0 14px; font-size: 13px; }
+    .ab-example strong { color: #e6edf3; }
+
+    /* Data flow diagram */
+    .ab-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 14px 0 6px; align-items: stretch; }
+    .ab-node { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; }
+    .ab-node h4 { font-size: 13px; color: #e6edf3; margin-bottom: 4px; }
+    .ab-node ul { margin: 0 0 0 16px; color: #a3adb8; }
+    .ab-node.ab-src { border-color: #6e7681; }
+    .ab-node.ab-db { border-color: #3fb950; }
+    .ab-arrow { display: flex; align-items: center; justify-content: center; color: #6e7681; font-size: 20px; }
+    .ab-flow-row { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr; margin-bottom: 10px; }
+    .ab-back { font-size: 12.5px; color: #a3adb8; border: 1px dashed #30363d; border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; }
+
+    /* Sorting flowchart */
+    .ab-route { list-style: none; margin: 10px 0 14px !important; padding: 0; counter-reset: ab-step; }
+    .ab-route li { counter-increment: ab-step; display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 0.9fr); gap: 10px;
+      align-items: center; margin: 0 !important; padding: 8px 0; border-bottom: 1px solid #21262d; font-size: 13px; }
+    .ab-route li::before { content: counter(ab-step); width: 24px; height: 24px; border-radius: 50%; background: #21262d; color: #e6edf3;
+      font-size: 12px; display: flex; align-items: center; justify-content: center; }
+    .ab-route .ab-out { border-radius: 6px; padding: 5px 10px; font-size: 12.5px; border: 1px solid #30363d; color: #a3adb8; }
+    .ab-route .ab-out.ab-proj { border-color: #3fb950; color: #e6edf3; background: #132017; }
+    .ab-route li.ab-final::before { content: "✓"; background: #238636; }
+
+    .ab-tag { display: inline-block; font-size: 11px; font-weight: bold; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+    .ab-adopt { background: #132017; color: #3fb950; border: 1px solid #23462c; }
+    .ab-reject { background: #2a1714; color: #e5734b; border: 1px solid #4a2a22; }
+    .ab-research { background: #161b22; color: #a3adb8; border: 1px solid #30363d; }
+    .ab-pending { background: #2a2312; color: #d3a04a; border: 1px solid #4a3d1e; }
+    .ab-log td:nth-child(2) { white-space: nowrap; }
+
+    @media (max-width: 980px) {
+      .ab-wrap { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .ab-toc { position: static; border-left: none; padding-left: 0; columns: 2; font-size: 12px; }
+      .ab-toc .ab-toc-sub { display: none; }
+    }
+    @media (max-width: 700px) {
+      .ab-flow-row { grid-template-columns: 1fr; }
+      .ab-flow-row .ab-arrow { transform: rotate(90deg); height: 26px; }
+      .ab-route li { grid-template-columns: 28px minmax(0, 1fr); }
+      .ab-route .ab-out { grid-column: 2; }
+      .ab-formula { font-size: 15px; }
+      .ab-main { font-size: 13.5px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <a class="brand-home" href="index.html" aria-label="Back to dashboard">
+    <img src="logo.png" alt="Black Bear Biodiesel" onerror="this.style.display='none'">
+    <div>
+      <h1>Black Bear Analytics</h1>
+    </div>
+  </a>
+  <div class="header-center">
+    <div class="page-name" id="page-name"></div>
+    <nav class="main-nav" id="main-nav"></nav>
+  </div>
+  <img class="header-team" src="team.png" alt="The Black Bear Biodiesel team"
+       onerror="this.style.display='none'">
+  <div class="last-updated" id="last-updated"></div>
+</header>
+
+<div class="page">
+<div class="ab-wrap">
+
+<nav class="ab-toc" aria-label="On this page">
+  <a href="#overview">What this site is</a>
+  <a href="#flow">How the data flows</a>
+  <a href="#architecture">Site architecture</a>
+  <a href="#codes">Recording codes</a>
+  <a href="#model">The projection model</a>
+  <div class="ab-toc-sub">
+    <a href="#sorting">Sorting the customers</a>
+    <a href="#variables">Variables</a>
+    <a href="#rate">The rate, by stage</a>
+    <a href="#formula">The main formula</a>
+    <a href="#shown">What the pages show</a>
+    <a href="#records">Empty checks, thefts, Oil Left</a>
+    <a href="#closers">Closers</a>
+    <a href="#comebacks">Comebacks</a>
+    <a href="#estimates">Limited data and will-call</a>
+    <a href="#none">No projection</a>
+    <a href="#history">Whose history counts</a>
+    <a href="#accuracy">How good it is</a>
+  </div>
+  <a href="#log">Modelling log</a>
+  <a href="#pending">Under review</a>
+</nav>
+
+<main class="ab-main">
+
+<!-- ───────────────────────────── Overview ───────────────────────────── -->
+<h2 id="overview">What this site is</h2>
+<p class="ab-lead">Black Bear Biodiesel collects waste cooking oil from restaurants and other kitchens around Vermont.
+This site shows what has been collected, estimates how much oil is waiting in each customer's barrel today, and runs
+the day's routes.</p>
+<p>Pickups are recorded in <strong>Jamaal</strong>, the collection system Black Bear has used for years. It belongs
+to a third party. This site only ever <em>reads</em> from it; nothing here changes a route or a record in Jamaal.
+The team's own entries on the Ops pages (pickups, Oil Left, thefts, customer edits) are saved in this site's own
+database.</p>
+
+<!-- ───────────────────────────── Flow ───────────────────────────── -->
+<h2 id="flow">How the data flows</h2>
+<p>Once a night, at 07:00 UTC (2–3 am in Vermont), an automated job reads Jamaal, rebuilds every data file and
+publishes them. A second job at 7 am Vermont time refreshes the day's routes.</p>
+
+<div class="ab-flow-row">
+  <div class="ab-node ab-src"><h4>Jamaal</h4><ul><li>pickups and their codes</li><li>customers, capacities</li><li>assigned routes</li><li>outgoing (stillage) log</li></ul></div>
+  <div class="ab-arrow" aria-hidden="true">→</div>
+  <div class="ab-node"><h4>Nightly job</h4><ul><li>read Jamaal</li><li>score the live test</li><li>build projections</li><li>sync the database</li></ul></div>
+  <div class="ab-arrow" aria-hidden="true">→</div>
+  <div class="ab-node ab-db"><h4>Data files + database</h4><ul><li>totals, regions, customers</li><li>projections, live test</li><li>routes, notes, photos (database)</li></ul></div>
+  <div class="ab-arrow" aria-hidden="true">→</div>
+  <div class="ab-node"><h4>Pages</h4><ul><li>Dashboard, Projections</li><li>Historical, Schmutz</li><li>Ops (routes, customers)</li></ul></div>
+</div>
+<div class="ab-back">↺ <strong>Back into the model:</strong> what the team enters on the Ops pages goes to the database at once.
+The next nightly exports the parts the model uses: customer edits (town, capacity, region, status, projection type),
+Oil Left readings and thefts. Each one beats Jamaal's value for that customer from the next morning.</div>
+
+<p>The nightly runs its steps in a fixed order, because some depend on others:</p>
+<ol>
+  <li><strong>Export customer edits</strong> from the database, so the scrape and the build use them.</li>
+  <li><strong>Read Jamaal</strong>: every pickup and code, each customer's capacity and periodicity. Totals, regions,
+    towns and the customer roster are rebuilt.</li>
+  <li><strong>Score the live test</strong>: each new pickup is compared with the projection the site was showing
+    <em>before</em> it. This runs before the build, so a pickup is never scored by a file that already contains it.</li>
+  <li><strong>Export Oil Left and thefts</strong>, then <strong>build the projections</strong>.</li>
+  <li>Read Jamaal's routes and outgoing log; <strong>sync the database</strong> (new customers, route names, Jamaal's
+    pickup history); copy new photos.</li>
+  <li><strong>Publish</strong> the data files. A step that fails is reported by email, but never blocks the others.</li>
+</ol>
+<p>Jamaal stays the record of what was collected. The analytics pages still count Jamaal's pickups only. Pickups
+entered on the Ops pages are kept beside them and compared each night; they are never added together. Switching the
+record over to this site (the cutover) is planned, not done.</p>
+
+<!-- ───────────────────────────── Architecture ───────────────────────────── -->
+<h2 id="architecture">Site architecture</h2>
+<p>The site is static: there is no server of its own. Pages are plain HTML and JavaScript that read the data files
+the nightly publishes, so a page never computes anything the data files do not already hold. The projection maths,
+in particular, lives in one place (the projection builder) and the pages only display it.</p>
+
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Page</th><th>What it shows</th></tr></thead>
+  <tbody>
+    <tr><td><a href="index.html">Dashboard</a></td><td>All-time and yearly gallons, top regions, the map, the latest month.</td></tr>
+    <tr><td><a href="projections.html">Projections</a></td><td>Every customer's projected oil today, most urgent first, the held-out sections, and the live test.</td></tr>
+    <tr><td>Historical: <a href="region.html">Regions</a>, <a href="year.html">Years</a>, <a href="customers.html">Customers</a></td><td>Collections by region, year and customer; retention and former customers.</td></tr>
+    <tr><td><a href="schmootz.html">Schmutz</a></td><td>Outgoing stillage runs.</td></tr>
+    <tr><td><a href="ops-myroute.html">Ops</a></td><td>The day's work: My Route, Assign Routes, Calendar, Outgoing, Inactive and each customer's page. Works offline and installs as the “Black Bear” app on a phone.</td></tr>
+    <tr><td>About</td><td>This page.</td></tr>
+  </tbody>
+</table></div>
+
+<ul>
+  <li><strong>Sign-in.</strong> Every page sits behind one sign-in for the team. Signed in, the Ops pages read and
+    save to the database live; a save made offline waits on the phone until it can be sent.</li>
+  <li><strong>What is kept where.</strong> Collection figures, projections and region totals are in the published
+    data files. Customer addresses, notes, door codes, phone numbers and photos are kept only in the login-only
+    database, never in the site's published files.</li>
+  <li><strong>Regions</strong> are lists of towns set by Jim. A customer can sit in several (the theme regions such as
+    Ski Slopes overlap the geographic ones), so region totals add up to more than the all-time total.</li>
+  <li><strong>Retention</strong> counts businesses, not accounts: when a restaurant closes and the next tenant keeps
+    the barrel, the account carries on but the business changed.</li>
+</ul>
+
+<!-- ───────────────────────────── Codes ───────────────────────────── -->
+<h2 id="codes">Recording codes</h2>
+<p>Some quantities entered in Jamaal are codes, not gallons. They are kept as events and never counted as oil.</p>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Entry</th><th>Meaning</th><th>Shown on the site as</th><th>Effect on the projection</th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>Written by Jamaal itself, never by a person (for example when a customer is switched back to active).</td><td>hidden</td><td>None. Not an empty check.</td></tr>
+    <tr><td>1</td><td>The truck checked and the barrel was empty.</td><td>Empty</td><td>Restarts the oil clock that day. The rate is unchanged.</td></tr>
+    <tr><td>2</td><td>Sign-up call: the day a new client is entered.</td><td>Sign-up call</td><td>Kept, not used.</td></tr>
+    <tr><td>3</td><td>Barrel delivery.</td><td>Barrel delivery</td><td>Kept, not used.</td></tr>
+    <tr><td>4</td><td>A real pickup of exactly 4 gallons (a data-entry quirk; never rounded).</td><td>4 gal</td><td>Counts as oil.</td></tr>
+    <tr><td><b data-const="scraper CLOSING_QTY">7</b></td><td>From <b data-const="scraper CLOSING_FROM">2024-05-01</b>: the closing entry, the last one made when an account closes or stops. Before that date a 7 is 7 gallons.</td><td>Closing</td><td>None. In no total.</td></tr>
+  </tbody>
+</table></div>
+<p>A <strong>pickup</strong>, everywhere below, means an entry of 4 gallons or more (and not a closing 7).</p>
+
+<!-- ───────────────────────────── Model ───────────────────────────── -->
+<h2 id="model">The projection model</h2>
+<p class="ab-lead">Every night each customer gets an estimate of the oil in its barrel today: its own rate of
+production times the days since the barrel was last emptied, leaned toward its typical pickup as its usual gap
+between pickups nears.</p>
+<p>The estimate is oil <strong>produced</strong>, not a promise of what the truck will collect. Its job is to put the
+customers in order of urgency. Every rule below was adopted only after it beat the rule before it on past pickups;
+the <a href="#log">modelling log</a> lists each one with its evidence.</p>
+
+<h3 id="sorting">1. Sorting the customers</h3>
+<p>Each customer goes through these questions in order; the first “yes” decides its section. Three sections get a
+projection and are ranked together; the rest are listed without one.</p>
+<ol class="ab-route">
+  <li><span>Marked <strong>inactive</strong> or <strong>closed for the season</strong> on its customer page?</span><span class="ab-out">Inactive / seasonal holdout: no projection</span></li>
+  <li><span>An <strong>event-driven</strong> or <strong>on-demand</strong> account (fairs; Perrigo's bulk pickups)?</span><span class="ab-out">Own section: no projection</span></li>
+  <li><span><strong>Will-call</strong> (detected or set on the page), with a pickup in the last <b data-const="builder STALE_DAYS">180</b> days?</span><span class="ab-out ab-proj">Will-call: estimate, ranked</span></li>
+  <li><span>Fewer than <b data-const="builder NEW_MIN_PICKUPS">3</b> pickups, or held after a comeback?</span><span class="ab-out ab-proj">Limited data: estimate, ranked</span></li>
+  <li><span>A <strong>closer</strong> that is now closed (and silent), or whose season opened with no pickup yet?</span><span class="ab-out">Seasonal holdout: no projection</span></li>
+  <li><span>No pickup in <b data-const="builder STALE_DAYS">180</b> days?</span><span class="ab-out">Stale: figures computed, kept out of the ranking</span></li>
+  <li class="ab-final"><span>Everyone else.</span><span class="ab-out ab-proj">Ranked on the main formula</span></li>
+</ol>
+<ul>
+  <li><strong>A human decision beats the automatic tests.</strong> Customers can be routed by id in the code's override
+    list, or given a projection type on their customer page (will-call, seasonal with its months, event-driven). The
+    page's type replaces both the automatic choice and the code's list, from the next nightly.</li>
+  <li>A status set on the customer page lasts until the next pickup after its date. <em>Closed for the season</em>
+    holds the customer until its usual season start, then starts the clock there; <em>open for the season</em> starts
+    the clock on the day it is set.</li>
+  <li>A closer that is open, or off-season but called recently, passes question 5 and is ranked on its open-season
+    rate (<a href="#closers">Closers</a>).</li>
+  <li>Ranked order: days past full capacity, then days past the pickup point, then % full, all on the uncapped
+    projection.</li>
+</ul>
+
+<h3 id="variables">2. Variables</h3>
+<p>Every formula is built from these measures, computed per customer from its own pickups.</p>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Symbol</th><th>Name</th><th>Definition</th></tr></thead>
+  <tbody>
+    <tr><td></td><td>Gap</td><td>Days between two pickups in a row.</td></tr>
+    <tr><td></td><td>Oil over a gap</td><td>Gallons collected at the end of the gap, adjusted for Oil Left (<a href="#records">below</a>), never below 0.</td></tr>
+    <tr><td></td><td>Window</td><td>The last <b data-const="builder WINDOW">6</b> gaps (7 pickups). A customer's very first pickup only marks where the days start; its gallons never count as oil, since that oil may predate our barrel.</td></tr>
+    <tr><td><var>r</var></td><td>Rate</td><td>Oil over a set of gaps ÷ days in those gaps, in gallons per day. Always total ÷ total, never an average of per-gap rates. A gap that spans a theft is left out of both. Which gaps depends on the stage (<a href="#rate">3</a>).</td></tr>
+    <tr><td><var>T</var></td><td>Typical pickup</td><td>Average gallons of the last <b data-const="builder WINDOW">6</b> pickups.</td></tr>
+    <tr><td><var>G</var></td><td>Usual gap</td><td>Median of the gaps between the last 7 pickups, in days.</td></tr>
+    <tr><td><var>n</var></td><td>Gaps in the last year</td><td>Gaps ending in the last 365 days (at least 1 once there are 2 pickups).</td></tr>
+    <tr><td></td><td>Clock start</td><td>The latest of: the last pickup; an empty check (a 1) after it; a theft found after it; an Oil Left reading on or after it.</td></tr>
+    <tr><td><var>d</var></td><td>Days accumulating</td><td>Today − clock start. For a closer on its open-season rate, only open-season days count (<a href="#closers">Closers</a>).</td></tr>
+    <tr><td><var>V</var></td><td>Level left</td><td>Gallons an Oil Left reading saw in the barrel (no more than <var>C</var>); 0 otherwise.</td></tr>
+    <tr><td><var>C</var></td><td>Capacity</td><td>Listed barrel capacity: the value set on the customer page, else Jamaal's. The model never changes it.</td></tr>
+    <tr><td><var>s</var></td><td>Lean</td><td><var>s</var> = <b data-const="builder SPARSITY_K">8</b> ÷ (<b data-const="builder SPARSITY_K">8</b> + <var>n</var>): how far the projection can lean toward <var>T</var>.</td></tr>
+    <tr><td><var>w</var></td><td>Lean today</td><td><var>w</var> = <var>s</var> × min(1, <var>d</var> ÷ <var>G</var>): 0 right after a pickup, <var>s</var> once the usual gap has passed.</td></tr>
+    <tr><td><var>P</var></td><td>Projection</td><td>Estimated gallons in the barrel today (<a href="#formula">4</a>).</td></tr>
+    <tr><td></td><td>Pickup point</td><td><b data-const="builder TARGET_FRACTION" data-scale="100">75</b>% of <var>C</var>, leaving a buffer against spills.</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="rate">3. The rate, by stage</h3>
+<p>Each customer is placed on a ladder automatically, so a new account needs no setup.</p>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Stage</th><th>Who</th><th>Rate <var>r</var></th></tr></thead>
+  <tbody>
+    <tr><td>New</td><td><b data-const="builder NEW_MIN_PICKUPS">3</b>+ pickups, none a year ago</td><td>Pooled rate over the window (fewer gaps if it has fewer).</td></tr>
+    <tr><td>Established</td><td>Has a pickup at least 365 days ago</td><td>½ × window rate + ½ × previous-year rate.</td></tr>
+    <tr><td>Seasonal</td><td>Established, and passes the seasonal test (below)</td><td>½ × <var>A</var> + ½ × <var>B</var> (below).</td></tr>
+    <tr><td>Closer in season</td><td>A closer with <b data-const="builder CLOSER_MIN_OPEN_GAPS">3</b>+ gaps wholly inside its season</td><td>Pooled rate over its last <b data-const="builder WINDOW">6</b> in-season gaps.</td></tr>
+    <tr><td>Closer off-season</td><td>A closer ranked off-season on a recent call</td><td>The same open-season rate, over open-season days only.</td></tr>
+    <tr><td>Return</td><td>Back after 181–365 days from a closure that repeats</td><td>Same time in past years (<a href="#comebacks">Comebacks</a>).</td></tr>
+    <tr><td>Restart</td><td>A gap over <b data-const="builder STALE_DAYS">180</b> days inside the rate's span, with <b data-const="builder NEW_MIN_PICKUPS">3</b>+ pickups since</td><td>As a new customer, from the reopening on.</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Previous-year rate</strong> = oil from the last pickup at least 365 days ago through the latest pickup ÷
+the days between them.</p>
+<p><strong>The seasonal formula.</strong></p>
+<div class="ab-formula"><var>A</var> = <b data-const="builder SEASONAL_LY_WEIGHT">0.7</b> × <var>r</var><sub>same dates, past years</sub> + 0.3 × <var>r</var><sub>last 2 pickups</sub></div>
+<div class="ab-formula"><var>B</var> = <var>r</var><sub>last 3 pickups</sub> ÷ month index over the days they cover × month index over the days being projected</div>
+<ul>
+  <li><strong>Same dates</strong> = today ± <b data-const="builder SEASONAL_LY_HALF_WIDTH">21</b> days, 1 and 2 years back, averaged over the years with data.</li>
+  <li><strong>Month index</strong> = the customer's own month-by-month shape (1.0 = an average month), with a closed month kept at 0.</li>
+  <li><strong>Seasonal test</strong>, scored on the <b data-const="seasonal PROFILE_YEARS_BACK">3</b> complete years before this one (2020 skipped):
+    no month under <b data-const="seasonal OPEN_TROUGH" data-scale="100">10</b>% of an average month; a swing of
+    <b data-const="seasonal SEASONAL_AMPLITUDE" data-scale="100">25</b>%+; repeatability
+    <b data-const="seasonal SEASONAL_REPEAT">0.60</b>+ and better than <b data-const="seasonal PERMUTATIONS">1,000</b>
+    random shuffles of the same months; and <b data-const="seasonal MIN_GAL_PER_YEAR">300</b>+ gallons a year. The test
+    is strict on purpose: the formula hurts customers whose swing does not repeat.</li>
+</ul>
+
+<h3 id="formula">4. The main formula</h3>
+<div class="ab-formula"><var>P</var> = <b data-const="builder CYCLE_FACTOR">1.04</b> × [ (1 − <var>w</var>) × <var>r</var> × <var>d</var> + <var>w</var> × <var>T</var> ]
+  <small><var>w</var> = <var>s</var> × min(1, <var>d</var> ÷ <var>G</var>),&nbsp; <var>s</var> = 8 ÷ (8 + <var>n</var>)</small></div>
+<ol>
+  <li><strong>Straight line</strong>: <var>r</var> × <var>d</var>, the rate times the days.</li>
+  <li><strong>Lean toward the typical pickup.</strong> A straight line runs low on early pickups and high on late
+    ones (an early pickup usually means the barrel filled faster than the rate knew). So the projection leans toward
+    <var>T</var> as the days approach the usual gap. The lean is small for frequent customers and large for rare
+    ones: weekly (<var>n</var> ≈ 52) 0.13, monthly 0.40, once a year 0.89.</li>
+  <li><strong>×1.04</strong> clears the small under-projection that remained in the backtests.</li>
+</ol>
+<div class="ab-example"><strong>Example.</strong> <var>r</var> = 2 gal/day, <var>d</var> = 30, <var>G</var> = 30,
+  <var>T</var> = 70, monthly (<var>n</var> = 12).<br>
+  Line = 2 × 30 = 60. <var>s</var> = 8 ÷ 20 = 0.40. <var>w</var> = 0.40 × min(1, 30 ÷ 30) = 0.40.<br>
+  <var>P</var> = 1.04 × (0.60 × 60 + 0.40 × 70) = 1.04 × 64 = <strong>66.6 gal</strong>.</div>
+
+<h3 id="shown">5. What the pages show</h3>
+<ul>
+  <li><strong>Projected gal</strong> = <var>P</var>, shown no higher than <var>C</var>. The uncapped <var>P</var> still sets the order.</li>
+  <li><strong>% full</strong> = <var>P</var> ÷ <var>C</var>, shown no higher than 100%.</li>
+  <li><strong>Days to the pickup point</strong> = the <var>d</var> at which <var>P</var> reaches
+    <b data-const="builder TARGET_FRACTION">0.75</b> × <var>C</var>, minus today's <var>d</var> (negative once past it).
+    On My Route and Assign it is the number in brackets, e.g. “[−4]”.</li>
+  <li><strong>Periodicity</strong> = days from empty to the pickup point on the same curve.</li>
+  <li><strong>Range</strong>: an established customer with its own backtested error shows ± that error. Everyone else
+    shows calibrated multipliers (the 20th and 80th percentiles of actual ÷ projected in the backtests). The top is
+    capped at <var>C</var>.</li>
+</ul>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Stage</th><th class="num">Low ×</th><th class="num">High ×</th></tr></thead>
+  <tbody>
+    <tr><td>New, 2 gaps</td><td class="num"><b data-const="builder RANGE_FACTORS|new, 2 gaps|0">0.60</b></td><td class="num"><b data-const="builder RANGE_FACTORS|new, 2 gaps|1">1.64</b></td></tr>
+    <tr><td>New, 3 gaps</td><td class="num"><b data-const="builder RANGE_FACTORS|new, 3 gaps|0">0.71</b></td><td class="num"><b data-const="builder RANGE_FACTORS|new, 3 gaps|1">1.49</b></td></tr>
+    <tr><td>New, 4+ gaps</td><td class="num"><b data-const="builder RANGE_FACTORS|new, 4+ gaps|0">0.70</b></td><td class="num"><b data-const="builder RANGE_FACTORS|new, 4+ gaps|1">1.35</b></td></tr>
+    <tr><td>Established or seasonal, no own error</td><td class="num"><b data-const="builder RANGE_FACTORS|STAGE_ESTABLISHED|0">0.75</b></td><td class="num"><b data-const="builder RANGE_FACTORS|STAGE_ESTABLISHED|1">1.45</b></td></tr>
+    <tr><td>Closer (in or off season)</td><td class="num"><b data-const="builder RANGE_FACTORS|STAGE_CLOSER|0">0.62</b></td><td class="num"><b data-const="builder RANGE_FACTORS|STAGE_CLOSER|1">1.64</b></td></tr>
+    <tr><td>Return</td><td class="num"><b data-const="builder RANGE_FACTORS|STAGE_RETURN|0">0.64</b></td><td class="num"><b data-const="builder RANGE_FACTORS|STAGE_RETURN|1">1.99</b></td></tr>
+    <tr><td>Limited data, 1 pickup</td><td class="num"><b data-const="builder ESTIMATE_RANGE_FACTORS|1 pickup|0">0.59</b></td><td class="num"><b data-const="builder ESTIMATE_RANGE_FACTORS|1 pickup|1">2.27</b></td></tr>
+    <tr><td>Limited data, 2 pickups or comeback</td><td class="num"><b data-const="builder ESTIMATE_RANGE_FACTORS|2 pickups / comeback|0">0.60</b></td><td class="num"><b data-const="builder ESTIMATE_RANGE_FACTORS|2 pickups / comeback|1">1.59</b></td></tr>
+    <tr><td>Will-call</td><td class="num"><b data-const="builder ESTIMATE_RANGE_FACTORS|will-call|0">0.75</b></td><td class="num"><b data-const="builder ESTIMATE_RANGE_FACTORS|will-call|1">2.04</b></td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="records">6. Empty checks, thefts and Oil Left</h3>
+<p>Three records from the drivers change a projection. Each restarts the clock or corrects the rate; none counts as
+oil collected.</p>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Record</th><th>Clock</th><th>Rate</th></tr></thead>
+  <tbody>
+    <tr><td>Empty check (a 1)</td><td>Restarts on the day of the check: <var>d</var> counts from there.</td><td>Unchanged.</td></tr>
+    <tr><td>Theft (marked on My Route or the customer page)</td><td>Restarts on the day it was found, from zero.</td><td>The gap that spans the theft is left out of every rate, gallons and days both (the window then has 5 gaps; it does not reach further back). No stolen gallons are guessed into a rate.</td></tr>
+    <tr><td>Oil Left (gallons seen and not collected)</td><td>Restarts at the reading, starting from the level seen.</td><td>Added back into the gap's oil (below).</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Oil Left in the rate.</strong> A part pickup should not read as low production, so a gap's oil counts what
+was left behind:</p>
+<div class="ab-formula">oil over gap <var>i</var> = collected<sub><var>i</var></sub> + left after pickup <var>i</var> − left after pickup <var>i</var>−1 <small>(never below 0)</small></div>
+<p><strong>Oil Left in the projection.</strong> The level seen is kept as it is, and only the oil made since the
+reading is leaned:</p>
+<div class="ab-formula"><var>P</var> = <var>V</var> + 1.04 × [ (1 − <var>w</var>) × <var>r</var> × <var>d</var> + <var>w</var> × <var>T</var> ] <small><var>d</var> counts from the reading</small></div>
+<div class="ab-example"><strong>Example.</strong> 75 gal seen left 10 days ago; <var>r</var> = 2, <var>G</var> = 30,
+  <var>T</var> = 70, <var>s</var> = 0.40, so <var>w</var> = 0.40 × 10 ÷ 30 = 0.133.<br>
+  <var>P</var> = 75 + 1.04 × (0.867 × 20 + 0.133 × 70) = 75 + 27.7 = <strong>102.7 gal</strong>.</div>
+<p class="ab-muted">A 0 is not an empty check (Jamaal writes it itself). A 2 (sign-up call) and a 3 (barrel delivery)
+are kept but not used: a delivery tested as only a partial reset.</p>
+
+<h3 id="closers">7. Closers</h3>
+<p>A customer that shuts for part of the year is projected only on its open-season oil. Seasons are whole months: a
+season opens on the 1st of its first month.</p>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Kind</th><th>How it is set</th><th>Off-season</th></tr></thead>
+  <tbody>
+    <tr><td>True closer</td><td>Listed by id with its months (ski areas, golf courses, a food truck).</td><td>Held out, no projection.</td></tr>
+    <tr><td>Semi-closer</td><td>Listed by id with its months.</td><td>Held out once silent longer than <b data-const="fringe SILENCE_FLOOR_DAYS">60</b> days or <b data-const="fringe SILENCE_GAP_MULTIPLE">2</b> × its median gap, whichever is longer; a recent call keeps it ranked.</td></tr>
+    <tr><td>Detected closer</td><td>Automatic (below).</td><td>As a semi-closer.</td></tr>
+    <tr><td>Seasonal, set on the customer page</td><td>Edit info, with its months.</td><td>Held out unless it had a pickup after the season ended.</td></tr>
+  </tbody>
+</table></div>
+<p><strong>The closer detector.</strong> A customer not listed by id is a detected closer when, in <em>each</em> of the
+<b data-const="seasonal CLOSED_YEARS_BACK">2</b> complete years before this one, the same block of
+<b data-const="seasonal CLOSED_MIN_MONTHS">3</b>+ months each ran under
+<b data-const="seasonal CLOSED_INDEX" data-scale="100">10</b>% of an average month. It needs
+<b data-const="seasonal MIN_GAL_PER_YEAR">300</b>+ gallons a year, <b data-const="seasonal CLOSED_MIN_PICKUPS">4</b>+
+pickups in those years and a median gap of at most <b data-const="scorer SPREAD_CAP_DAYS">60</b> days. The year of
+the first pickup never counts (its months before that pickup look closed), and the first pickup after 1 January is
+read as soon as it arrives, because December's oil comes in with it. It leans toward missing a closer rather than
+inventing one: a false closure projects zero for a real barrel.</p>
+<ul>
+  <li><strong>In season:</strong> <var>r</var> = pooled rate over its last <b data-const="builder WINDOW">6</b> gaps wholly
+    inside the season (needs <b data-const="builder CLOSER_MIN_OPEN_GAPS">3</b>; otherwise the stage rate). Season open
+    but no pickup since it opened: held out (“season open, awaiting first pickup”).</li>
+  <li><strong>Off-season but called recently:</strong> the same open-season rate, and <var>d</var> counts open-season days only.</li>
+  <li><strong>Season-end taper:</strong> the season's last month counts at ×<b data-const="builder SEASON_END_TAPER">0.8</b>,
+    as a seasonal business winds down. Days to the pickup point count the closed months as no oil.</li>
+</ul>
+<div class="ab-formula"><var>d</var><sub>open</sub> = open-season days before the last month + <b data-const="builder SEASON_END_TAPER">0.8</b> × days in the last open month</div>
+
+<h3 id="comebacks">8. Comebacks</h3>
+<p>A customer back from a long silence starts over; how depends on how long it was silent.</p>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Silent for</th><th>Rule</th></tr></thead>
+  <tbody>
+    <tr><td>More than <b data-const="builder COMEBACK_HOLD_DAYS">365</b> days</td><td>Limited data until <b data-const="builder NEW_MIN_PICKUPS">3</b> pickups since the return. The old rate is not used.</td></tr>
+    <tr><td>181–365 days, repeating an earlier closure</td><td><strong>Return</strong> stage. A repeat closure = an earlier gap over <b data-const="builder RETURN_PRIOR_GAP_DAYS">120</b> days, at least <b data-const="builder RETURN_PRIOR_MIN_DAYS">300</b> days before, with its midpoint within a month of this one's. 2nd pickup back: <var>r</var> = the rate on the same dates (± <b data-const="builder RETURN_LY_HALF_WIDTH">15</b> days) 1–3 years back, averaged. 3rd: <b data-const="builder RETURN_RECENT_WEIGHT">0.5</b> × the rate since the return + 0.5 × that.</td></tr>
+    <tr><td>181–365 days, any other return</td><td>Limited data until <b data-const="builder NEW_MIN_PICKUPS">3</b> pickups since.</td></tr>
+    <tr><td>More than <b data-const="builder STALE_DAYS">180</b> days, with 3+ pickups since</td><td><strong>Restart</strong>: the pooled rate from the reopening on, as a new customer.</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="estimates">9. Limited data and will-call</h3>
+<p><strong>Limited data</strong> = fewer than <b data-const="builder NEW_MIN_PICKUPS">3</b> pickups, or fewer than 3
+since a comeback. <strong>Will-call</strong> = over the last 3 years, either the median gap is over
+<b data-const="builder WILL_CALL_MEDIAN_GAP">120</b> days, or the gaps are irregular: standard deviation ÷ mean over
+<b data-const="builder WILL_CALL_GAP_CV">0.8</b>, after dropping gaps longer than
+<b data-const="builder WILL_CALL_CLOSURE_MULTIPLE">3</b> × the median (a closer's off-season). The detector never
+overrides a customer listed by id, and will-call can be set on the customer page.</p>
+<p>Both get the main formula with weaker inputs, so they lean mostly on the typical pickup. The result is their
+projected gallons on every page, ranked with everyone, with the section shown in grey. They are also listed in their
+own sections on Projections.</p>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Case</th><th>Rate</th><th>Lean <var>s</var></th><th>Usual gap <var>G</var></th><th>Typical <var>T</var></th></tr></thead>
+  <tbody>
+    <tr><td>1 pickup</td><td>none</td><td>1</td><td><b data-const="builder ESTIMATE_PRIOR_GAP">44</b> days (the median first gap)</td><td>that pickup's gallons</td></tr>
+    <tr><td>2 pickups, or a comeback</td><td>pooled over its gaps (a comeback: since the return)</td><td>8 ÷ (8 + <var>n</var>)</td><td>its own</td><td>average of its pickups (a comeback: its whole history)</td></tr>
+    <tr><td>Will-call</td><td>its stage rate</td><td>8 ÷ (8 + <var>n</var>)</td><td>its own</td><td>average of the last 6</td></tr>
+  </tbody>
+</table></div>
+<p>With one pickup the formula reduces to</p>
+<div class="ab-formula"><var>P</var> = 1.04 × min(1, <var>d</var> ÷ <b data-const="builder ESTIMATE_PRIOR_GAP">44</b>) × <var>T</var> <small>capped at <var>C</var>; none past <b data-const="builder ESTIMATE_MAX_DAYS">180</b> days</small></div>
+<p class="ab-muted">These customers often call when the barrel is already full, so a pickup before half their usual
+gap runs 40–60% above the estimate. When they call, expect about their average pickup.</p>
+
+<h3 id="none">10. No projection</h3>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Section</th><th>Rule</th></tr></thead>
+  <tbody>
+    <tr><td>Stale</td><td>No pickup in <b data-const="builder STALE_DAYS">180</b> days. Every figure is still computed, but held out of the ranking, since rate × days grows without limit.</td></tr>
+    <tr><td>Inactive</td><td>Marked inactive on the customer page.</td></tr>
+    <tr><td>Seasonal holdout</td><td>A closer while closed or silent off-season, one whose season opened with no pickup yet, or one marked closed for the season.</td></tr>
+    <tr><td>Event-driven</td><td>Listed by id or set on the customer page: the oil follows events, not days.</td></tr>
+    <tr><td>On-demand</td><td>Listed by id: bulk accounts, not a barrel (Perrigo).</td></tr>
+    <tr><td>Lump-sum</td><td>Collected in lumps at set intervals. Supported, but no customer uses it yet.</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="history">11. Whose history counts</h3>
+<p>These rules decide which pickups feed the formula; none of them changes the formula itself.</p>
+<ul>
+  <li><strong>Shared barrels.</strong> Some accounts share one barrel, and each records only its share of the gallons.
+    They are shown as one stop under the lowest account id, their gallons summed by date, so the rate is the barrel's.
+    Every member lists the whole barrel's capacity; member capacities are never added together. The split lives in
+    the account names, for people.</li>
+  <li><strong>New owner on an old account.</strong> History restarts on a set date, so the old business's rate is not
+    blended in (JJ's on the old Langdon Street Tavern account from 2026-09-22; Mad Moose on the old Blue Stone account
+    from 2026-01-01).</li>
+  <li><strong>Overrides.</strong> By customer id, never by name (“Winooski” contains “ski”). A type set on the
+    customer page beats the code's list from the next nightly. Besides closers, event and on-demand accounts, the list
+    marks a few ski resorts as <em>seasonal open-ish</em> (a strong season, never shut: ranked on their normal rate)
+    and a few customers as year-round, overriding the closer detector.</li>
+  <li><strong>Capacity and town.</strong> A value set on the customer page beats Jamaal's. A listed capacity is never
+    changed by the model; a projection past it carries a note to check the capacity.</li>
+</ul>
+
+<h3 id="accuracy">12. How good it is</h3>
+<p><strong>How each rule is tested.</strong> Every past pickup since 2018 is replayed as of the day before it, using
+only what was known then. A rule is chosen on 2021–23 and confirmed on 2024–26 (and usually 2018–19), with intervals
+from resampling customers or days. Error is <strong>WAPE</strong>: total gallons missed ÷ total gallons collected.
+<strong>Bias</strong> is the net miss, over (+) or under (−).</p>
+<ul>
+  <li><strong>Ranked rows</strong>, 2024–26: WAPE 28.5%. All projected rows (ranked, will-call, limited data):
+    29.3% with a bias of −0.3%.</li>
+  <li><strong>Live</strong>, rebuilt from the files the site served (373 pickups, 21 Sep – 30 Oct 2026): 27.5%, bias
+    +0.2%. The <a href="projections.html#live-test">live test</a> on Projections keeps scoring every new pickup against the
+    projection shown before it.</li>
+  <li><strong>The ceiling.</strong> A projection allowed to know each pickup's true local rate (from the cycles
+    before <em>and after</em>) still misses by 27.6%, against our 28.9% over 2018–26. A 21-input machine-learning model
+    tied the formula. About one point is left to gain from better rates; the rest is week-to-week variation in when
+    the truck arrives and how full the barrel happens to be.</li>
+</ul>
+
+<!-- ───────────────────────────── Log ───────────────────────────── -->
+<h2 id="log">Modelling log</h2>
+<p>Every model decision, oldest first. “Choose” is 2021–23, “confirm” 2024–26; figures in brackets are 95% intervals.
+The full write-ups are in the project's analysis notes.</p>
+<div class="table-wrap"><table class="data-table ab-log">
+  <thead><tr><th>Date</th><th></th><th>Decision</th><th>Evidence</th></tr></thead>
+  <tbody>
+    <tr><td>11 Sep</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>First rate: last 6 pickups.</strong> Gallons of the last 6 ÷ their days.</td><td>Windows of 3–7 pickups tie at 22.9–23.0% WAPE (962 pickups since 2023); 1–2 pickups are worse. Averaging per-gap rates instead ran +6% biased.</td></tr>
+    <tr><td>11 Sep</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>50/50: ½ last 6 + ½ previous year</strong> as the default rate.</td><td>−0.8 points against last 6 (−1.3 to −0.3). On 117 customers held out of the work, it beats the seasonal blend for 90 of 103.</td></tr>
+    <tr><td>11 Sep</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>A seasonal blend for everyone.</td><td>44.6% WAPE against the 50/50's 38.2% on the held-out customers. Kept only for proven seasonal customers.</td></tr>
+    <tr><td>15 Sep</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>Customer month or quarter factors on top of the rate.</td><td>The rate already carries the season, so a factor counts it twice: leftover monthly error has a median of exactly 1.000. Factors scored 39.4–40.4% against the 50/50's 37.3%.</td></tr>
+    <tr><td>17 Sep</td><td><span class="ab-tag ab-research">Tool</span></td><td>Seasonal / closer candidate table built as a review list for people, never read by the model.</td><td>Its labels are prompts; silence in a seasonal account is evidence against oil building up, not for it.</td></tr>
+    <tr><td>29 Sep</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Overrides by customer id</strong>: 18 closers, call-driven, event and on-demand accounts routed by hand. % full capped at 100.</td><td>The arithmetic is unchanged for everyone else.</td></tr>
+    <tr><td>1 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td>Capacities read from Jamaal every night.</td><td>The April snapshot was out of date for 47 customers, 27 with no capacity at all.</td></tr>
+    <tr><td>5 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>An empty check restarts the clock.</strong> <var>d</var> counts from the 1, not the pickup; the rate is unchanged.</td><td>651 gaps with a 1 inside: the next pickup was over-projected by +115% counting from the pickup, +11% from the check. A barrel delivery (3) tested as only a partial reset (+213% → −34%), so it is left out.</td></tr>
+    <tr><td>6 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Shared barrels as one row</strong> (15 groups), gallons summed by date; history restarts for new owners.</td><td>Each account records only its share, so a member's own rate reads a fraction of the barrel.</td></tr>
+    <tr><td>7 Oct</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>A recency gate (switch to the last 2–3 pickups when they differ by 30–75%); smoothed rates (EWMA).</td><td>The gate was −0.6 on choose but +0.6 <em>worse</em> on confirm. EWMA gained 0.4: real, too small to adopt.</td></tr>
+    <tr><td>8 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>The ladder</strong>: projections from the 3rd pickup (new: pooled rate), the 50/50 once a year old; calibrated ranges replace a flat ±20%.</td><td>Replay of 354 newcomers: error 53% at 2 gaps, 42% at 3–4, 37% at 7+. Real newcomer error (40–55%) made ±20% far too narrow.</td></tr>
+    <tr><td>8 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Will-call detector</strong>: median gap over 120 days, or sd ÷ mean over 0.8 once closures are dropped.</td><td>Catches 81% of Jim's will-call labels. Flagged pickups ran ~70% WAPE and −20% bias against 29% for the rest. Dropping closures first moved 25 customers instead of 62.</td></tr>
+    <tr><td>8 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Seasonal formula</strong> ½<var>A</var> + ½<var>B</var>, for the strict seasonal group only.</td><td>21 customers, 374 confirm pickups: every seasonal option beats the 50/50 by 9–13 points; the chosen one by 12.4. On milder, non-repeating customers every option was worse.</td></tr>
+    <tr><td>8 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Closer detector and open-season rate.</strong> Month shapes keep closed months at zero.</td><td>89% of flagged customer-years really closed; 1.9% of gallons fell in predicted-closed months. The open-season rate beats the 50/50 for closers by 20.9 points (−24.8 to −16.8).</td></tr>
+    <tr><td>8 Oct</td><td><span class="ab-tag ab-reject">Removed</span></td><td>A growth factor (last 12 months ÷ the 12 before), adopted and removed the same day.</td><td>Skinny Pancake Quechee projected 151 gal against ~100: one busy autumn was counted twice. A 6-month version was worse (0.9 points less accurate, +11% bias).</td></tr>
+    <tr><td>8 Oct</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>A recent-rate override for frequent customers.</td><td>Worse by 1.4–5.3 points on the customers it fired for (2024–26), over-projecting 2–6%.</td></tr>
+    <tr><td>9 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Dormant restart</strong>: after a gap over 180 days inside the rate's span, the rate starts at the reopening.</td><td>Where it fires: WAPE 50% → 41%, bias −38% → +1%. A consistency gate tried beside it: all 18 versions worse on confirm.</td></tr>
+    <tr><td>9 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td>Live test on the Projections page.</td><td>Backfilled from 19 served versions: 169 pickups, WAPE 25.5%, bias −6.1%.</td></tr>
+    <tr><td>11 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Off-season calls accrue on open days only.</strong></td><td>88% of off-season rows flagged urgent had no pickup within 30 days. Flags fell 214 → 59; on the 17 off-season pickups that happened, WAPE 182% → 85%.</td></tr>
+    <tr><td>15 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Cap at capacity</strong>: shown = min(<var>P</var>, <var>C</var>); the order uses the uncapped figure.</td><td>WAPE 32.1% → 30.7%. 196 pickups projected over capacity had read 39,200 gal against 18,947 collected.</td></tr>
+    <tr><td>15 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Comeback hold</strong>: silent over 365 days, start over.</td><td>The old rates ran 80% WAPE and −77% bias on the first pickups back (132 pickups).</td></tr>
+    <tr><td>15 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td>Mad Moose's history restarts on 2026-01-01.</td><td>It was blending the previous business's rate: projected 63, collected 185.</td></tr>
+    <tr><td>15 Oct</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>A “hot fall” multiplier for customers busy every autumn.</td><td>Every version worse on choose (+4 to +48 points on those pickups). A hot fall does not predict the next: year-to-year correlation 0.07.</td></tr>
+    <tr><td>18 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Return stage</strong> for reopenings after 181–365 days.</td><td>Reopenings: WAPE 60% → 39% (−26.5 to −14.0), bias −57% → −16%, better in 7 of 8 years.</td></tr>
+    <tr><td>18 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td>Two golf courses listed as Jun–Oct true closers.</td><td>Below the detector's 300 gal/yr floor, so nothing stopped their projections growing all winter.</td></tr>
+    <tr><td>23 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Thefts</strong>: the theft's gap is left out of every rate; the clock restarts.</td><td>Planted-theft replay (274 customers): the rule restores the no-theft model (+10.2% vs +10.0% with no theft; +1.8% before), ending ~6 pickups of low rates after each theft.</td></tr>
+    <tr><td>24 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Oil Left</strong>: added back into the gap's oil; the reading starts the level.</td><td>Arithmetic, not fitted: a part pickup no longer reads as low production.</td></tr>
+    <tr><td>26 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Season-end taper</strong>: a closer's last open month at ×0.8.</td><td>Closer WAPE 36.0% → 34.1% (−2.7 to −1.2); last-month bias +46% → +30%. A spillover shape into the next month helped only on confirm.</td></tr>
+    <tr><td>29 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Lean toward the typical pickup, ×1.04</strong>, with <var>w</var> = 0.5 × min(1, <var>d</var> ÷ <var>G</var>).</td><td>The −5% bias was timing: early pickups ran −24%, late +39%. Choose 31.8% → 30.2%, bias −5.0% → −1.0%; confirm 29.3% → 28.8%, bias −3.2% → −0.2%. Better in 8 of 8 years and for 264 of 386 customers, but the gain shrinks in 2024–26 and very regular customers gain nothing. See <a href="#pending">under review</a>.</td></tr>
+    <tr><td>29 Oct</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>Trimming the highest/lowest gap from the window; capping spikes at 2–8×; capping each gap at capacity; a 12-month rate for slow fillers; a closer season-start factor; ×1.04 alone; a full lean from day 0.</td><td>All within ±0.2 points or worse. ×1.04 alone fixes the bias but costs accuracy; a full lean from day 0 puts oil in a just-emptied barrel.</td></tr>
+    <tr><td>29 Oct</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>A 0 is not an empty check</strong>; only a 1 restarts the clock.</td><td>Jim: Jamaal writes zeros itself. Of 151 zeros, 114 come before the customer's first pickup. Decided on meaning: 25 of 21,781 predictions change.</td></tr>
+    <tr><td>2 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Lean by data sparsity</strong>: <var>s</var> = 8 ÷ (8 + <var>n</var>) in place of 0.5.</td><td>Chosen from 169 rules. Ranked rows tie (confirm 28.8% → 28.5%, −0.46 to −0.10). The straight line alone lost 1.4 points even for frequent customers.</td></tr>
+    <tr><td>2 Nov</td><td><span class="ab-tag ab-research">Ceiling</span></td><td>Gradient boosting on 21 inputs; a rate shrunk toward capacity.</td><td>Boosting tied the formula on ranked rows (−0.5 to +0.9); the shrunk rate lost (+1.3 to +2.6). The ranked model is at its ceiling.</td></tr>
+    <tr><td>2 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Will-call and limited-data rows get a projection</strong>, ranked and on the Ops pages. A comeback's typical pickup comes from its whole history.</td><td>Requested so more route stops carry a figure. The ranking grew from 330 to 409 rows. Comeback typical: 93 pickups, WAPE 51.0% → 46.7%.</td></tr>
+    <tr><td>12 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td>A projection type set on the customer page replaces the model's choice and the code's list.</td><td>The latest human decision wins. A page-set seasonal customer stays held all winter unless it calls after its season ends.</td></tr>
+    <tr><td>12 Nov</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>Adjusting the rest of a route by how its first stops ran.</td><td>The effect is real but small (later stops 0.90× / 1.08× after a low / high start). Best gain 0.3–0.5 points; day-level bias is already within ±1%.</td></tr>
+    <tr><td>16 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Oil Left level kept outside the lean</strong>: <var>P</var> = <var>V</var> + the leaned oil made since.</td><td>Before, 100 gal seen left could project as 86.</td></tr>
+    <tr><td>17 Nov</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>Choosing line or lean per customer; a smaller lean for regular customers.</td><td>Per-customer choice: fleet WAPE unchanged on 2024–26. Smaller lean: −0.13 on confirm but +0.12 on 2018–19.</td></tr>
+    <tr><td>17 Nov</td><td><span class="ab-tag ab-research">Ceiling</span></td><td>Noise floor.</td><td>Knowing each pickup's true local rate scores 27.6% against our 28.9%: about one point left to gain.</td></tr>
+    <tr><td>18 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Closer detector leans steady</strong>: closed in every one of the 2 years (not on average), 3+ months, the first pickup's year left out, January's pickup read. A year-round override for Texas Roadhouse.</td><td>Texas Roadhouse, open all year, projected 0 gal when 70 were collected. Confirm 2024–25: 43% of closers caught, 92% right, 4 pickups wrongly held (1.9% of gallons), against 52% / 88% / 6 (2.2%). Using every past year caught only 36%.</td></tr>
+    <tr><td>19 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td>Seasons set by hand for five customers the detector cannot see yet (one complete year) or reads wrongly.</td><td>Cravens Food Truck Jun–Nov; Gondola's and White Cottage Apr–Nov; Grand Summit Hotel Aug–Apr; Mad Taco Middlebury year-round.</td></tr>
+    <tr><td>19 Nov</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>A long-gap oil guard on the closer detector.</td><td>No change at any setting on choose or confirm: a real closer's long gap and Texas Roadhouse's look the same in the oil.</td></tr>
+    <tr><td>20 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>7 is a closing code</strong> from 2024-05-01.</td><td>Jim confirmed. Of the 30 sevens since then, 26 were an account's last entry and 4 fell beside a seasonal close. 7 projections moved, none by more than 1.5 gal.</td></tr>
+  </tbody>
+</table></div>
+<p class="ab-muted">All dates are 2026.</p>
+
+<h2 id="pending">Under review</h2>
+<ul>
+  <li><span class="ab-tag ab-pending">Live check</span> <strong>The lean toward the typical pickup (29 Oct).</strong>
+    Live since 29 October, with the plain straight line scored beside it in the live test. It is kept if its live bias
+    stays better than about −2% and its error is no worse than the line's. The decision is still open.</li>
+  <li><span class="ab-tag ab-pending">Candidate</span> <strong>A seasonal adjustment.</strong> Projections dip under the
+    actual in March–April in every year tested (a ×1.05 spring factor was proposed), and run high from mid-November to
+    mid-January. A combined adjustment is being tested on route-day totals.</li>
+  <li><span class="ab-tag ab-pending">Candidate</span> <strong>Closers between seasons.</strong> A small figure for a
+    closer visited in its closed months, and for one whose season has opened with no pickup yet, in place of none.</li>
+  <li><span class="ab-tag ab-pending">Open</span> <strong>Customers past 180 days.</strong> Whether stale customers should
+    show an estimate (or their average pickup), and where in the ranking.</li>
+  <li><span class="ab-tag ab-pending">Watch</span> <strong>One-pickup customers.</strong> A full first barrel reads 100%
+    full after 44 days and can top the ranking.</li>
+</ul>
+
+</main>
+</div>
+</div>
+
+<script src="dashboard-utils.js?v=ce63a1d0"></script>
+<script>
+/* Static page: only the shared header needs data (the nav's year and region). */
+renderPageName("About");
+loadOilData()
+  .then(data => { renderNav("about", data); renderLastUpdated(data); })
+  .catch(() => renderNav("about", null));
+</script>
+</body>
+</html>
