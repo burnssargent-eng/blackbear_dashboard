@@ -13,7 +13,7 @@
   <title>Outgoing (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=bdc9bbdf">
+  <link rel="stylesheet" href="ops.css?v=89026fa4">
 </head>
 
 <body>
@@ -29,7 +29,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=d4a6085a"></script>
 <script src="ops-db.js?v=08661234"></script>
-<script src="ops-search.js?v=77512c5a"></script>
+<script src="ops-search.js?v=58001430"></script>
 <script>
 /*
  * Outgoing (shadow). The source site's Outgoing page and its Outgoing Report
@@ -126,30 +126,41 @@ function dayHtml(date) {
         <button type="button" class="btn btn-sm btn-outline-secondary" data-remove="${e.id}">Remove</button></li>`).join("")}</ul>` : ""}`;
 }
 
+/**
+ * The month's total under its title, as the Calendar and My Route write a total (Sarge, 2026-11-30):
+ * "Total: 15 stillage runs · 2,850 gal Schmutz" bold, then each truck's runs. Each part keeps
+ * to one line, so a phone breaks the line only after a " ·".
+ */
+function monthTotalHtml(runTotal, sum) {
+  // Each part carries its following " ·", so a wrapped line never starts with one.
+  const parts = [`Total: ${runTotal} stillage run${runTotal === 1 ? "" : "s"}`, `${formatNumber(sum.schmutz)} gal Schmutz`,
+    ...runLabels(sum.runs)].map(escapeHtml);
+  const last = parts.length - 1;
+  const html = parts.map((t, i) => `<span class="text-nowrap">${t}${i < last ? " ·" : ""}</span>`);
+  return `<div class="cal-total"><strong>${html.slice(0, 2).join(" ")}</strong> ${html.slice(2).join(" ")}</div>`;
+}
+
 function render() {
   const month = anchor.slice(0, 7);
   const sum = monthSummary(month);
   const runTotal = Object.values(sum.runs).reduce((a, b) => a + b, 0);
   document.getElementById("page").innerHTML = `
     <h3>Log Stillage Run</h3>
-    <div class="d-flex flex-wrap gap-2 mb-1">
+    <div class="ops-out-trucks mb-4">
       ${TRUCKS.map(t => `<button type="button" class="btn btn-primary btn-lg" data-truck="${t.key}">${escapeHtml(t.name)}</button>`).join("")}
     </div>
-    <div class="ops-muted mb-4">One press logs one run, dated today.</div>
 
     <h3>Enter Shmutz Volume</h3>
-    <form id="schmutz" class="d-flex flex-wrap gap-2 align-items-center mb-1" autocomplete="off">
-      <input type="number" inputmode="numeric" min="1" class="form-control w-auto" name="volume" placeholder="Shmutz Volume" required>
-      <button class="btn btn-success">Add Shmutz Gallons</button>
+    <form id="schmutz" class="ops-out-schmutz mb-2" autocomplete="off">
+      <input type="number" inputmode="numeric" min="1" class="form-control" name="volume" placeholder="Schmutz Gallons" aria-label="Schmutz gallons" required>
+      <button class="btn btn-success">Save</button>
     </form>
-    <div class="ops-muted mb-2">Black Bear Shop → Gebbie Farm. Barr Hill loads go on Erin's spreadsheet, not here.</div>
     ${flash ? `<div class="alert alert-success py-2">${flash}</div>` : ""}
 
     <h3 class="mt-4">Outgoing Report</h3>
     ${calendarNavHtml(anchor, monthsBack(todayIso().slice(0, 7), FIRST_MONTH))}
-    <div class="text-center mb-1">This month: ${runTotal} stillage run${runTotal === 1 ? "" : "s"}${runTotal
-      ? ` (${runLabels(sum.runs).join(" · ")})` : ""} · ${formatNumber(sum.schmutz)} gal Schmutz</div>
     <div class="cal-month">${escapeHtml(monthLabel(month))}</div>
+    ${monthTotalHtml(runTotal, sum)}
     ${gridHtml(month)}
     ${dayHtml(day)}`;
 }
