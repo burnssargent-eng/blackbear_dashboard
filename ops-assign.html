@@ -13,7 +13,7 @@
   <title>Assign Routes (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=de184ff3">
+  <link rel="stylesheet" href="ops.css?v=2957fdd8">
 </head>
 
 <body>
@@ -30,7 +30,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=330ca4fa"></script>
 <script src="ops-db.js?v=90fdc486"></script>
-<script src="ops-search.js?v=77512c5a"></script>
+<script src="ops-search.js?v=58001430"></script>
 <script>
 /*
  * Assign Routes (shadow). The source site's list of active customers, one
@@ -425,13 +425,10 @@ function buildShell() {
   const field = (name, label, attrs = "") => `<div class="ops-add-field"><label for="add-${name}">${label}</label>
     <input class="form-control" id="add-${name}" name="${name}" ${attrs}></div>`;
   document.getElementById("page").innerHTML = `
-    <div class="d-flex align-items-center gap-2 mb-1">
+    <div class="d-flex align-items-center gap-2 mb-2">
       <h2 class="ops-page-title flex-grow-1">Assign Routes</h2>
       <button type="button" class="btn ops-plain-btn ops-add-btn" id="add-open" aria-expanded="false">+ Add customer</button>
     </div>
-    <div class="ops-muted mb-2">Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.
-      <span class="text-nowrap">(Projected gal (~) / capacity)</span>
-      <span class="text-nowrap">[days past full; − = days to full]</span></div>
 
     <form id="add" class="ops-add-form" autocomplete="off" hidden>
       ${field("name", "Name", "required")}
