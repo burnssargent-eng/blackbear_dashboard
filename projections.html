@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pickup Projections — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=0abed8f5">
+  <link rel="stylesheet" href="dashboard.css?v=724f24d8">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=330ca4fa" data-protect></script>
@@ -37,7 +37,7 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=4439dbcf"></script>
+<script src="dashboard-utils.js?v=ce63a1d0"></script>
 <script>
 /*
  * Beta pickup projections. In the nav as "Projections", second after Dashboard.
@@ -206,27 +206,8 @@ function buildShell(page) {
     ${warning ? `<div class="note proj-warning">${escapeHtml(warning)}</div>` : ""}
 
     <div class="note proj-beta">
-      Each customer's rate is the average of its gallons per day over the last
-      year and over its last six pickups. A customer with under a year of
-      history uses its pickups so far (from its third pickup on, with a wider
-      range); a customer with a proven seasonal pattern uses its year-round
-      level adjusted for the month. <strong>Projected gallons</strong> starts
-      from that rate times the days since the last pickup <em>or</em> since the truck
-      last checked and found the container empty, whichever is later. As those
-      days approach the customer's usual gap between pickups, it leans toward the
-      customer's typical pickup, then adds 4%: a straight line runs low on early
-      pickups and high on late ones. The fewer pickups a customer had in the last
-      year, the further it leans (weekly: about an eighth; monthly: about
-      40%). It is the oil
-      produced since then, not a promise of what the truck will collect. The pickup point is
-      <strong>${target}% of listed capacity</strong>, which leaves a spillover
-      buffer. <strong>% full</strong> stops at 100%; a customer projected past
-      that carries a note to check its capacity. Seasonal, event, bulk and
-      will-call accounts are listed separately below instead of being ranked.
-      Will-call accounts and those with <strong>limited data</strong> (fewer than
-      three pickups) are ranked too, from their pickups so far, and also listed
-      below. Accounts
-      that share one barrel are shown as a single stop.
+      Projected gallons is the oil produced since the barrel was last emptied, not a promise of what the
+      truck will collect. <a href="about.html#model">How the projections are made ›</a>
     </div>
 
     <div class="controls">

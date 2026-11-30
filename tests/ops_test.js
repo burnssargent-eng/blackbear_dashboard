@@ -167,7 +167,8 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
 {
   const dnav = new Function("window", code + "\nreturn navHtml;")(window)("region", 2026, "Central");
   const top = dnav.replace(/<span\s+class="nav-group-menu"[^]*?<\/span><\/span>/, "");
-  ok((top.match(/<a /g) || []).length === 4 && /Historical/.test(top), "dashboard nav: four links and Historical");
+  ok((top.match(/<a /g) || []).length === 5 && /Historical/.test(top) && /Ops<\/a><a href="about.html">About<\/a>$/.test(top),
+    "dashboard nav: five links and Historical, About last");
   ok(/nav-group-btn active[^]*class="nav-group-menu" hidden><a href="region\.html\?region=Central" class="active">Regions/.test(dnav),
     "Historical holds Regions, Years and Customers, marked when one of them is open");
   ok(/<a href="ops-myroute\.html" class="nav-ops">Ops<\/a>/.test(dnav) &&
