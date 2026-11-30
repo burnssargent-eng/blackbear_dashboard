@@ -128,12 +128,12 @@ function dayHtml(date) {
 
 /**
  * The month's total under its title, as the Calendar and My Route write a total (Sarge, 2026-11-30):
- * "Total: 15 stillage runs · 2,850 gal Schmutz" bold, then each truck's runs. Each part keeps
+ * "15 stillage runs · 2,850 gal Schmutz" bold (no "Total:", Sarge 2026-11-30), then each truck's runs. Each part keeps
  * to one line, so a phone breaks the line only after a " ·".
  */
 function monthTotalHtml(runTotal, sum) {
   // Each part carries its following " ·", so a wrapped line never starts with one.
-  const parts = [`Total: ${runTotal} stillage run${runTotal === 1 ? "" : "s"}`, `${formatNumber(sum.schmutz)} gal Schmutz`,
+  const parts = [`${runTotal} stillage run${runTotal === 1 ? "" : "s"}`, `${formatNumber(sum.schmutz)} gal Schmutz`,
     ...runLabels(sum.runs)].map(escapeHtml);
   const last = parts.length - 1;
   const html = parts.map((t, i) => `<span class="text-nowrap">${t}${i < last ? " ·" : ""}</span>`);
