@@ -28,10 +28,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=4439dbcf"></script>
 <script src="route-utils.js?v=343f24d5"></script>
-<script src="ops-common.js?v=788971cd"></script>
+<script src="ops-common.js?v=11ab5836"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=330ca4fa"></script>
-<script src="ops-db.js?v=d2ed0858"></script>
+<script src="ops-db.js?v=90fdc486"></script>
 <script src="ops-search.js?v=a5bcb8aa"></script>
 <script src="ops-photos.js?v=e6c91eef"></script>
 <script>
@@ -990,11 +990,14 @@ async function init() {
   document.getElementById("nav").innerHTML = opsNavHtml("");
   const id = Number(param("id"));
   try {
-    const oilData = await loadOilData();
-    const [opsData, allDetails, payload, codesText, capText] = await Promise.all([
-      loadOpsData(), loadCustomerDetails(), loadCollectionsPayload(oilData),
-      fetch(`oil_non_pickups.csv?v=${encodeURIComponent(oilData.last_updated)}`).then(r => r.ok ? r.text() : ""),
-      fetch(`capacity_cache.csv?v=${encodeURIComponent(oilData.last_updated)}`).then(r => r.ok ? r.text() : ""),
+    // All at once (ops-perf, 2026-11-30): the files no longer wait for oil_data.json's date,
+    // a fresh ?v= instead (the app's worker asks GitHub by ETag either way).
+    const v = Date.now();
+    const historyFile = loadCustomerHistory({ last_updated: v }).catch(() => null);
+    const [oilData, opsData, allDetails, payload, codesText, capText] = await Promise.all([
+      loadOilData(), loadOpsData(), loadCustomerDetails(), loadCollectionsPayload({ last_updated: v }),
+      fetch(`oil_non_pickups.csv?v=${v}`).then(r => r.ok ? r.text() : ""),
+      fetch(`capacity_cache.csv?v=${v}`).then(r => r.ok ? r.text() : ""),
     ]);
     data = opsData;
     themeRegions = oilData.theme_regions || [];
@@ -1005,7 +1008,7 @@ async function init() {
     history = historyFor(id, payload.records || [], codesText);
     roster = payload.customers || [];
     // Not needed for anything on the page but the history card: carry on without it.
-    siteHistory = await loadCustomerHistory(oilData).then(h => historyIndex(h, payload.customers || []), () => null);
+    siteHistory = await historyFile.then(h => (h ? historyIndex(h, payload.customers || []) : null), () => null);
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
