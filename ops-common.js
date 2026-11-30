@@ -125,6 +125,7 @@ if (typeof document !== "undefined" && document.addEventListener) {
 /* ── Data ───────────────────────────────────────────────── */
 
 async function loadOpsData() {
+  if (typeof opsPrefetchRows === "function") opsPrefetchRows();   // ops-db.js: the database at the same time
   const [projections, snap] = await Promise.all(
     ["oil_projections.json", "jamaal_routes.json"].map(f =>
       fetch(`${f}?v=${Date.now()}`).then(resp => {
