@@ -119,7 +119,6 @@
 <div class="ab-wrap">
 
 <nav class="ab-toc" aria-label="On this page">
-  <a href="#overview">What this site is</a>
   <a href="#flow">How the data flows</a>
   <a href="#architecture">Site architecture</a>
   <a href="#codes">Recording codes</a>
@@ -144,20 +143,10 @@
 
 <main class="ab-main">
 
-<!-- ───────────────────────────── Overview ───────────────────────────── -->
-<h2 id="overview">What this site is</h2>
-<p class="ab-lead">Black Bear Biodiesel collects waste cooking oil from restaurants and other kitchens around Vermont.
-This site shows what has been collected, estimates how much oil is waiting in each customer's barrel today, and runs
-the day's routes.</p>
-<p>Pickups are recorded in <strong>Jamaal</strong>, the collection system Black Bear has used for years. It belongs
-to a third party. This site only ever <em>reads</em> from it; nothing here changes a route or a record in Jamaal.
-The team's own entries on the Ops pages (pickups, Oil Left, thefts, customer edits) are saved in this site's own
-database.</p>
-
 <!-- ───────────────────────────── Flow ───────────────────────────── -->
 <h2 id="flow">How the data flows</h2>
-<p>Once a night, at 07:00 UTC (2–3 am in Vermont), an automated job reads Jamaal, rebuilds every data file and
-publishes them. A second job at 7 am Vermont time refreshes the day's routes.</p>
+<p>Once a night, at 07:00 UTC (2–3 am in Vermont), an automated job reads Jamaal (the third-party collection system; we only read
+from it), rebuilds every data file and publishes them. A second job at 7 am Vermont time refreshes the day's routes.</p>
 
 <div class="ab-flow-row">
   <div class="ab-node ab-src"><h4>Jamaal</h4><ul><li>pickups and their codes</li><li>customers, capacities</li><li>assigned routes</li><li>outgoing (stillage) log</li></ul></div>
