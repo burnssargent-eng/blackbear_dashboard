@@ -1,0 +1,58 @@
+// The Ops app (sw.js, ops.webmanifest). Runs the real sw.js against stubs and checks:
+//  - nothing from the shared database (Supabase), map tiles or any POST is answered or stored
+//    by the worker: what is behind the login never lands in the phone's app cache;
+//  - pages, data, fingerprinted files and the pinned CDN libraries are;
+//  - its PAGES list is every Ops page, and each Ops page links the manifest and icon;
+//  - the manifest's icons exist.
+const fs = require("fs");
+const { execFileSync } = require("child_process");
+
+let fails = 0, checks = 0;
+const ok = (c, m) => { checks++; if (!c) { fails++; console.log("FAIL " + m); } };
+
+const handlers = {};
+const self = {
+  location: new URL("https://example.github.io/blackbear_dashboard/sw.js"),
+  registration: { scope: "https://example.github.io/blackbear_dashboard/" },
+  addEventListener: (type, fn) => { handlers[type] = fn; },
+  skipWaiting: () => Promise.resolve(),
+  clients: { claim: () => Promise.resolve() },
+};
+const src = fs.readFileSync("sw.js", "utf8");
+const PAGES = new Function("self", "caches", "fetch", `${src}\nreturn PAGES;`)(self, {}, () => Promise.reject(new Error("no network")));
+
+/** Did the worker answer this request (respondWith), or let it pass through? */
+function answered(url, method = "GET", mode = "cors") {
+  let hit = false;
+  handlers.fetch({ request: { url, method, mode }, respondWith: p => { hit = true; if (p && p.catch) p.catch(() => {}); } });
+  return hit;
+}
+
+const base = self.registration.scope;
+ok(!answered("https://abcd.supabase.co/rest/v1/customers?select=*"), "the database's REST calls pass through");
+ok(!answered("https://abcd.supabase.co/auth/v1/token?grant_type=password", "POST"), "sign-in passes through");
+ok(!answered("https://abcd.supabase.co/storage/v1/object/sign/photos/x.jpg"), "photos pass through");
+ok(!answered("https://tile.openstreetmap.org/12/1/2.png"), "map tiles pass through");
+ok(!answered(`${base}ops-myroute.html`, "POST"), "a POST passes through");
+ok(answered(`${base}ops-myroute.html`, "GET", "navigate"), "a page is answered");
+ok(answered(`${base}ops.css?v=de184ff3`), "a fingerprinted file is answered");
+ok(answered(`${base}oil_data.json?v=123`), "a data file is answered");
+ok(answered("https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css"), "a pinned library is answered");
+
+const opsPages = execFileSync("git", ["ls-files", "ops-*.html"], { encoding: "utf8" }).split("\n").filter(Boolean).sort();
+ok(JSON.stringify([...PAGES].sort()) === JSON.stringify(opsPages),
+  `sw.js PAGES is every Ops page: has ${PAGES.join(", ")}; Ops pages are ${opsPages.join(", ")}`);
+for (const page of opsPages) {
+  const html = fs.readFileSync(page, "utf8");
+  ok(html.includes('<link rel="manifest" href="ops.webmanifest">'), `${page} links ops.webmanifest`);
+  ok(html.includes('<link rel="apple-touch-icon" href="apple-touch-icon.png">'), `${page} links the iPhone icon`);
+}
+ok(/serviceWorker\.register\("sw\.js"\)/.test(fs.readFileSync("ops-common.js", "utf8")), "ops-common.js registers sw.js");
+
+const manifest = JSON.parse(fs.readFileSync("ops.webmanifest", "utf8"));
+ok(fs.existsSync(manifest.start_url), `start_url ${manifest.start_url} exists`);
+for (const icon of manifest.icons) ok(fs.existsSync(icon.src), `icon ${icon.src} exists`);
+ok(fs.existsSync("apple-touch-icon.png"), "apple-touch-icon.png exists");
+
+if (fails) { console.log(`${fails} FAILED`); process.exit(1); }
+console.log(`all ${checks} app checks passed`);
