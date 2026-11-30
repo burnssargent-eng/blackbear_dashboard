@@ -728,6 +728,8 @@ select:disabled {
   margin-right: 6px;
 }
 
+.note.proj-beta a { color: #3fb950; }
+
 .note.proj-warning {
   border-left-color: #e5734b;
   color: #e6edf3;

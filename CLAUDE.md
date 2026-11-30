@@ -109,8 +109,14 @@ ops-db.js            the shadow pages' database link. Signed in, a page's store 
                      until sent, so offline saves wait). Signed out, the page shows site-gate.js's card; only if
                      the library fails to load does it fall back to the browser copy. ?debug shows a sync log.
 
-projections.html     pickup projections ("beta" dropped 2026-11-17). In the nav as "Projections", after
-                     Dashboard. The Total Projected Oil box's subline sums EVERY row's capacity in the region
+about.html           how the site works and the whole projection model: data flow, architecture, the codes,
+                     every classification and variable, and the modelling log (Sarge, 2026-11-30). PUBLIC
+                     (the HTML is readable without signing in): no addresses, notes, contacts, database
+                     rules or keys, source-site action pages or upload folders. Each quoted constant is a
+                     <b data-const="file NAME">; tests/about_test.js fails when one drifts from the code.
+                     A model change updates its section and adds a log row. Nav: last; Ops menu too.
+projections.html     pickup projections ("beta" dropped 2026-11-17). Its method note is one line linking
+                     about.html (2026-11-30). In the nav as "Projections", after Dashboard. The Total Projected Oil box's subline sums EVERY row's capacity in the region
                      (held-out and inactive included; Sarge, 2026-11-17), not just the route candidates.
 former-list.js       former customers: every ended BUSINESS (not account) with how it ended and the
                      headline retention figures, drawn at the foot of customers.html (#former, below the
@@ -130,8 +136,8 @@ planner.html         route planner beta. UNLISTED (not in the nav). Reads the tw
 ops-assign.html  ops-myroute.html  ops-calendar.html  ops-outgoing.html  ops-customer.html   SHADOW site: the source site's workflow on a copy of its
                      data, kept in each browser. Light Bootstrap look, own nav (ops-common.js),
                      ops.css. Linked from the dashboard nav as "Ops" (last), which opens My Route.
-dashboard nav        (navHtml, dashboard-utils.js; inline copy in index.html) five items since 2026-11-25:
-                     Dashboard, Projections, Historical ▸ (opens Regions, Years, Customers), Schmutz, Ops.
+dashboard nav        (navHtml, dashboard-utils.js; inline copy in index.html) six items since 2026-11-30:
+                     Dashboard, Projections, Historical ▸ (opens Regions, Years, Customers), Schmutz, Ops, About.
                      Its phone sizes and the team photo hidden under 860px live in dash-search.css.
 dash-search.js/.css  every dashboard page (index.html too): the Historical dropdown, and search (top right on a
                      phone, a box above "Updated" on a computer) opening search-frame.html in a frame: the Ops
@@ -140,7 +146,7 @@ dash-search.js/.css  every dashboard page (index.html too): the Historical dropd
                      Route maths for both betas: route-utils.js.
 ops header (ops-common.js opsNavHtml; Sarge, 2026-11-20): under 1200px logo, Assign Routes ("Assign"
                      under 430px) and My Route always, then search and a menu (Calendar, Outgoing, Inactive |
-                     Dashboard, Projections, Historical Totals, Schmutz); from 1200px every link in one row.
+                     Dashboard, Projections, Historical Totals, Schmutz, About); from 1200px every link in one row.
 ops-search.js        the header's search on every Ops page: customers (id, name, town; inactive accounts too),
                      then routes, places, pages (+ aliases), actions; one typo only when nothing matches.
                      Each customer has + (Assign Routes' own bar: the route set as My Route first, Must get,
@@ -148,8 +154,11 @@ ops-search.js        the header's search on every Ops page: customers (id, name,
                      own `store` and redraws through opsDb.onRemote, never a second copy.
 sw.js + ops.webmanifest  the installable app (Sarge, 2026-11-30): "Black Bear" on the home screen, opens My
                      Route full-screen. The Ops pages link the manifest; ops-common.js registers sw.js (scope:
-                     the whole site). Pages and data network-first (fresh past GitHub's 10-minute caching, the
-                     last copy offline), ?v= files and pinned CDN libraries cache-first. The database, photos,
+                     the whole site). Pages: the kept copy at once, refreshed behind it, so a merge shows on the
+                     SECOND open (Sarge, 2026-11-30: speed over first-open freshness); a changed page refreshes
+                     every kept page with its files. Data: the network for up to 1 s, then the kept copy. ?v=
+                     files and pinned CDN libraries cache-first. Database rows are read alongside the JSON
+                     (opsPrefetchRows, ops-db.js). The database, photos,
                      map tiles and POSTs pass through and are NEVER cached (tests/pwa_test.js). Changing sw.js:
                      bump its VERSION. A new Ops page joins sw.js PAGES (the test fails until it does).
 ops-inactive.html    Inactive Accounts (nav: "Inactive"): every account off the source site's Assign list,
