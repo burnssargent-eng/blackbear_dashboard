@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-11-29T16:04:06.953122",
+  "last_updated": "2026-11-30T19:59:02.767678",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34486,8 +34486,20 @@
     {
       "month": "2026-11",
       "geo_town": "Berlin",
-      "gallons": 260,
+      "gallons": 400,
       "city": "Berlin"
+    },
+    {
+      "month": "2026-11",
+      "geo_town": "Bethel",
+      "gallons": 35,
+      "city": "Bethel"
+    },
+    {
+      "month": "2026-11",
+      "geo_town": "Braintree",
+      "gallons": 75,
+      "city": "Braintree"
     },
     {
       "month": "2026-11",
@@ -34554,6 +34566,12 @@
       "geo_town": "Hardwick",
       "gallons": 310,
       "city": "Hardwick"
+    },
+    {
+      "month": "2026-11",
+      "geo_town": "Hartford",
+      "gallons": 80,
+      "city": "Hartford"
     },
     {
       "month": "2026-11",
@@ -34648,8 +34666,14 @@
     {
       "month": "2026-11",
       "geo_town": "Randolph",
-      "gallons": 70,
+      "gallons": 105,
       "city": "Randolph"
+    },
+    {
+      "month": "2026-11",
+      "geo_town": "Royalton",
+      "gallons": 35,
+      "city": "Royalton"
     },
     {
       "month": "2026-11",
@@ -34734,6 +34758,12 @@
       "geo_town": "Wolcott",
       "gallons": 40,
       "city": "Wolcott"
+    },
+    {
+      "month": "2026-11",
+      "geo_town": "Woodstock",
+      "gallons": 290,
+      "city": "Woodstock"
     }
   ],
   "monthly_by_county": [
@@ -42639,6 +42669,11 @@
     },
     {
       "month": "2026-11",
+      "county": "Out-of-State (NH)",
+      "gallons": 145
+    },
+    {
+      "month": "2026-11",
       "county": "Out-of-State (NY)",
       "gallons": 155
     },
@@ -42650,7 +42685,7 @@
     {
       "month": "2026-11",
       "county": "Washington",
-      "gallons": 3589
+      "gallons": 3804
     },
     {
       "month": "2026-11",
@@ -42660,7 +42695,7 @@
     {
       "month": "2026-11",
       "county": "Windsor",
-      "gallons": 70
+      "gallons": 545
     }
   ],
   "yearly_totals": [
@@ -42710,13 +42745,13 @@
     },
     {
       "year": 2026,
-      "gallons": 264852
+      "gallons": 265687
     }
   ],
-  "all_time_total": 2183465,
-  "current_year_total": 264852,
+  "all_time_total": 2184300,
+  "current_year_total": 265687,
   "customer_count": 809,
-  "unmapped_total": 40915,
+  "unmapped_total": 41060,
   "monthly_totals": [
     {
       "month": "2015-01",
@@ -43288,7 +43323,7 @@
     },
     {
       "month": "2026-11",
-      "gallons": 16926
+      "gallons": 17761
     }
   ],
   "monthly_by_region": [
@@ -54510,12 +54545,12 @@
     {
       "month": "2026-11",
       "region": "Central",
-      "gallons": 2639
+      "gallons": 2779
     },
     {
       "month": "2026-11",
       "region": "Central South",
-      "gallons": 70
+      "gallons": 765
     },
     {
       "month": "2026-11",
@@ -54570,7 +54605,7 @@
     {
       "month": "2026-11",
       "region": "Summer Snack Stops",
-      "gallons": 105
+      "gallons": 120
     },
     {
       "month": "2026-11",
@@ -54580,7 +54615,7 @@
     {
       "month": "2026-11",
       "region": "Winter / Summer Combined",
-      "gallons": 540
+      "gallons": 555
     }
   ],
   "yearly_by_region": [
@@ -55577,12 +55612,12 @@
     {
       "year": 2026,
       "region": "Central",
-      "gallons": 27215
+      "gallons": 27355
     },
     {
       "year": 2026,
       "region": "Central South",
-      "gallons": 15070
+      "gallons": 15765
     },
     {
       "year": 2026,
@@ -55642,7 +55677,7 @@
     {
       "year": 2026,
       "region": "Summer Snack Stops",
-      "gallons": 10795
+      "gallons": 10810
     },
     {
       "year": 2026,
@@ -55657,7 +55692,7 @@
     {
       "year": 2026,
       "region": "Winter / Summer Combined",
-      "gallons": 27990
+      "gallons": 28005
     }
   ],
   "region_names": [
@@ -55706,20 +55741,20 @@
     "Other": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28125,
-  "out_of_state_total": 40915,
+  "collections_count": 28138,
+  "out_of_state_total": 41060,
   "active_customer_count": 534,
   "projection": {
-    "latest_data_date": "2026-11-25",
+    "latest_data_date": "2026-11-30",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 264852,
+    "current_ytd": 265687,
     "previous_year_full": 269818,
     "previous_through_prior_month": 230757,
     "previous_same_month_total": 20186,
-    "previous_prorated_ytd": 247578.67,
-    "projected_current_year": 288643,
-    "percent_vs_previous_year": 0.069769
+    "previous_prorated_ytd": 250943.0,
+    "projected_current_year": 285671,
+    "percent_vs_previous_year": 0.058754
   },
   "region_stats": {
     "Burlington / South Burlington": {

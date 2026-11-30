@@ -1,5 +1,5 @@
 {
- "scraped_at": "2026-11-30T12:00:20+00:00",
+ "scraped_at": "2026-11-30T19:59:10+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
@@ -178,125 +178,6 @@
    ]
   },
   {
-   "route_id": 14,
-   "name": "Central Vt 2",
-   "assigned_capacity": 2415,
-   "stops": [
-    {
-     "assignment_id": 24694,
-     "customer_id": 837,
-     "name": "Bent Hill Brewery",
-     "capacity": 150,
-     "days_over": 3,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24699,
-     "customer_id": 833,
-     "name": "Gifford Hospital",
-     "capacity": 120,
-     "days_over": 7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24692,
-     "customer_id": 802,
-     "name": "Creek House Diner",
-     "capacity": 100,
-     "days_over": -7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24693,
-     "customer_id": 803,
-     "name": "Toziers-",
-     "capacity": 300,
-     "days_over": 17,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24705,
-     "customer_id": 823,
-     "name": "Woodstock Inn",
-     "capacity": 300,
-     "days_over": 10,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24704,
-     "customer_id": 820,
-     "name": "Sante-2022|dailey catch-Woodstock",
-     "capacity": 100,
-     "days_over": 31,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24703,
-     "customer_id": 1455,
-     "name": "Farmer and the Bell",
-     "capacity": 200,
-     "days_over": 7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24697,
-     "customer_id": 1233,
-     "name": "Skinny Pancake- Quechee",
-     "capacity": 150,
-     "days_over": 7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24696,
-     "customer_id": 827,
-     "name": "Simon Pearce~100%",
-     "capacity": 90,
-     "days_over": 7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24695,
-     "customer_id": 1056,
-     "name": "Quechee Gorge Snack Bar",
-     "capacity": 200,
-     "days_over": 18,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24701,
-     "customer_id": 928,
-     "name": "Burger King-West Lebanon",
-     "capacity": 200,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24702,
-     "customer_id": 1119,
-     "name": "Hannaford-West Lebanon",
-     "capacity": 170,
-     "days_over": 7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24707,
-     "customer_id": 1106,
-     "name": "Vermont Law School-South Royalton",
-     "capacity": 135,
-     "days_over": 26,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24691,
-     "customer_id": 107,
-     "name": "Exit 7, Berlin Rest Area-Maplewoods",
-     "capacity": 200,
-     "days_over": -3,
-     "must_get": false
-    }
-   ]
-  },
-  {
    "route_id": 15,
    "name": "Drop tote",
    "assigned_capacity": 408,
@@ -425,6 +306,165 @@
      "capacity": 300,
      "days_over": 25,
      "must_get": true
+    }
+   ]
+  },
+  {
+   "route_id": 7,
+   "name": "Burlington",
+   "assigned_capacity": 3405,
+   "stops": [
+    {
+     "assignment_id": 24742,
+     "customer_id": 352,
+     "name": "Great Northern",
+     "capacity": 150,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24751,
+     "customer_id": 1350,
+     "name": "Switchback",
+     "capacity": 200,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24750,
+     "customer_id": 328,
+     "name": "Sweetwaters 2.0!!!- 50%",
+     "capacity": 300,
+     "days_over": -5,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24749,
+     "customer_id": 444,
+     "name": "Skinny Pancake-Burlington LakeFront8741",
+     "capacity": 150,
+     "days_over": -11,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24748,
+     "customer_id": 327,
+     "name": "RiRa's 40%",
+     "capacity": 300,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24747,
+     "customer_id": 323,
+     "name": "Pascolo 50% with Henrys",
+     "capacity": 150,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24746,
+     "customer_id": 1338,
+     "name": "Ken’s Pizza",
+     "capacity": 55,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24745,
+     "customer_id": 304,
+     "name": "Hotel Vermont - 50%",
+     "capacity": 200,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24744,
+     "customer_id": 322,
+     "name": "Henrys Diner-50%",
+     "capacity": 150,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24743,
+     "customer_id": 1037,
+     "name": "Hen of the Wood - 50%",
+     "capacity": 200,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24733,
+     "customer_id": 1273,
+     "name": "BKK-inTheAlley 10%",
+     "capacity": 300,
+     "days_over": -14,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24741,
+     "customer_id": 1336,
+     "name": "Frankie’s/Old Penny Cluse",
+     "capacity": 100,
+     "days_over": 6,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24740,
+     "customer_id": 1381,
+     "name": "Fire and Gold-North Winooski Ave - 100%",
+     "capacity": 100,
+     "days_over": -14,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24739,
+     "customer_id": 325,
+     "name": "Farmhouse",
+     "capacity": 300,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24738,
+     "customer_id": 332,
+     "name": "Daily Planet-65270",
+     "capacity": 100,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24737,
+     "customer_id": 1306,
+     "name": "Crispy Burger- Jason (Volcano)",
+     "capacity": 150,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24736,
+     "customer_id": 315,
+     "name": "Citizen Cider - 0316",
+     "capacity": 150,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24735,
+     "customer_id": 321,
+     "name": "BURLS/El Cortijo-Burlington",
+     "capacity": 150,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24734,
+     "customer_id": 1070,
+     "name": "Burlington Beer Co",
+     "capacity": 200,
+     "days_over": 0,
+     "must_get": false
     }
    ]
   },
@@ -703,7 +743,7 @@
    "customer_id": 107,
    "name": "Exit 7, Berlin Rest Area-Maplewoods",
    "city": "Berlin",
-   "days_over": -3
+   "days_over": -20
   },
   {
    "customer_id": 1210,
@@ -733,13 +773,13 @@
    "customer_id": 802,
    "name": "Creek House Diner",
    "city": "Bethel",
-   "days_over": -7
+   "days_over": -42
   },
   {
    "customer_id": 803,
    "name": "Toziers-",
    "city": "Bethel",
-   "days_over": 17
+   "days_over": -18
   },
   {
    "customer_id": 1506,
@@ -763,7 +803,7 @@
    "customer_id": 837,
    "name": "Bent Hill Brewery",
    "city": "Braintree",
-   "days_over": 3
+   "days_over": -49
   },
   {
    "customer_id": 1179,
@@ -2695,19 +2735,19 @@
    "customer_id": 1056,
    "name": "Quechee Gorge Snack Bar",
    "city": "Quechee",
-   "days_over": 18
+   "days_over": -17
   },
   {
    "customer_id": 827,
    "name": "Simon Pearce~100%",
    "city": "Quechee",
-   "days_over": 7
+   "days_over": -28
   },
   {
    "customer_id": 1233,
    "name": "Skinny Pancake- Quechee",
    "city": "Quechee",
-   "days_over": 7
+   "days_over": -28
   },
   {
    "customer_id": 923,
@@ -2719,7 +2759,7 @@
    "customer_id": 833,
    "name": "Gifford Hospital",
    "city": "Randolph",
-   "days_over": 7
+   "days_over": -45
   },
   {
    "customer_id": 1161,
@@ -2977,7 +3017,7 @@
    "customer_id": 1106,
    "name": "Vermont Law School-South Royalton",
    "city": "South Royalton",
-   "days_over": 26
+   "days_over": -55
   },
   {
    "customer_id": 1493,
@@ -3673,13 +3713,13 @@
    "customer_id": 928,
    "name": "Burger King-West Lebanon",
    "city": "West Lebanon",
-   "days_over": 1
+   "days_over": -34
   },
   {
    "customer_id": 1119,
    "name": "Hannaford-West Lebanon",
    "city": "West Lebanon",
-   "days_over": 7
+   "days_over": -28
   },
   {
    "customer_id": 930,
@@ -3961,7 +4001,7 @@
    "customer_id": 1455,
    "name": "Farmer and the Bell",
    "city": "Woodstock",
-   "days_over": 7
+   "days_over": -28
   },
   {
    "customer_id": 1027,
@@ -3997,7 +4037,7 @@
    "customer_id": 820,
    "name": "Sante-2022|dailey catch-Woodstock",
    "city": "Woodstock",
-   "days_over": 31
+   "days_over": -56
   },
   {
    "customer_id": 824,
@@ -4015,7 +4055,7 @@
    "customer_id": 823,
    "name": "Woodstock Inn",
    "city": "Woodstock",
-   "days_over": 10
+   "days_over": -25
   },
   {
    "customer_id": 624,
