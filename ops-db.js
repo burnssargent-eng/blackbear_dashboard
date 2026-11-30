@@ -414,6 +414,23 @@ async function opsFetchRows() {
   return { routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks };
 }
 
+/*
+ * The rows, asked for as soon as a page starts loading its files (loadOpsData calls this),
+ * so the database and GitHub answer at the same time instead of one after the other
+ * (ops-perf, 2026-11-30). Null when signed out, offline, or with changes still waiting to
+ * be sent: opsOpenStore then reads after sending them, as before.
+ */
+let opsRowsEarly = null;
+function opsPrefetchRows() {
+  if (!opsRowsEarly) opsRowsEarly = (async () => {
+    const session = await opsDbSession;
+    if (!opsDbClient || !session || !session.person || session.offline) return null;
+    if (opsReadJson(OPS_QUEUE_KEY, []).length) return null;
+    return opsFetchRows();
+  })().catch(() => null);
+  return opsRowsEarly;
+}
+
 /**
  * The store for a page. Signed in as a team member: from the database (or the
  * last copy on this device when offline), with live updates calling
@@ -434,7 +451,7 @@ async function opsOpenStore(snap, { index = null, onRemote = null } = {}) {
   await opsFlush();
   let store;
   try {
-    opsDb.rows = await opsFetchRows();
+    opsDb.rows = (opsRowsEarly && await opsRowsEarly) || await opsFetchRows();
     opsApplySiteEdits(snap, index, opsDb.rows.customers);
     store = opsStoreFromRows(opsDb.rows, snap, { my: mine && mine.store ? mine.store.my : null });
   } catch (err) {
@@ -1114,7 +1131,8 @@ function opsWireSignIn(container) {
 async function opsDbCustomerDetails() {
   const session = await opsDbSession;
   if (!session || !session.person) return null;
-  const rows = opsDb && opsDb.rows ? opsDb.rows.customers : await (async () => {
+  const early = opsRowsEarly && await opsRowsEarly;   // the same read opsOpenStore uses: customers once
+  const rows = opsDb && opsDb.rows ? opsDb.rows.customers : early ? early.customers : await (async () => {
     const out = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await opsDbClient.from("customers").select("id,address,notes,phone,lat,lon,loc")
