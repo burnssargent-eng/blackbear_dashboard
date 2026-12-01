@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Year Detail — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=724f24d8">
+  <link rel="stylesheet" href="dashboard.css?v=453e0097">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=d4a6085a" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=b4779603">
+  <link rel="stylesheet" href="dash-search.css?v=285eab80">
   <script src="dash-search.js?v=e7a2fa57" defer></script>
 </head>
 
@@ -160,7 +160,7 @@ function render(page, rows, year, availableYears, hist, retention) {
       ${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])}
     </div>
 
-    <div class="controls">
+    <div class="controls yr-controls">
       <label for="year-select">Year</label>
       <select id="year-select">
         ${availableYears.map(y =>
