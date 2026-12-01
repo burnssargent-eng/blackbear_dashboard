@@ -70,9 +70,10 @@ The live test logs the old straight line beside it (`projected_line`).
   running in `analysis/live_vs_line.md` (stops and route-days, rewritten
   nightly); `projected_line` stays in the log. At the switch the LINE led on
   route-days live: route-day WAPE 14.3% vs 16.8%, bias +1.5% vs +5.9% (36
-  route-days, mostly November's overshoot, before the month factor). **Next:**
-  the backtest never compared them on route-days (the blend was chosen on stop
-  WAPE); run that before reading more into the live gap.
+  route-days, mostly November's overshoot, before the month factor). The
+  route-day backtest (`line_vs_blend.md`) settles it for the blend: −2.3 points
+  route-day WAPE over 2018–26, every year, 11 of 12 months; the live window
+  went to the line only in 2022, another high November.
 
 - Since the sparsity weight (2026-11-02) each served row carries its own
   `cycle_weight`; older files score at 0.5.
