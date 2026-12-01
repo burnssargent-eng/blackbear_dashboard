@@ -67,7 +67,7 @@ RENAMED = {"insufficient data": "limited data"}     # section names, for display
 LOG_FIELDS = [
     "pickup_date", "customer_id", "member_ids", "customer", "town", "stage",
     "status", "section", "previous_pickup", "predicted_as_of", "prediction_data",
-    "projected", "range_low", "range_high", "projected_line",
+    "model_version", "projected", "range_low", "range_high", "projected_line",
     "actual", "error", "pct_error", "error_line",
 ]
 FROZEN = LOG_FIELDS[:LOG_FIELDS.index("actual")]
@@ -209,6 +209,8 @@ def score_version(payload, gallons, log):
             "previous_pickup": row["last_pickup"],
             "predicted_as_of": payload["as_of"],
             "prediction_data": (payload.get("data_last_updated") or "")[:10],
+            # The builder's MODEL_VERSION; blank for files from before 2026-12-01.
+            "model_version": payload.get("model_version") or "",
             "projected": _round(projected),
             "range_low": _round(low),
             "range_high": _round(high),
@@ -251,7 +253,8 @@ def load_log():
         return log
     with open(LOG_CSV, newline="") as f:
         for row in csv.DictReader(f):
-            # Rows logged before 2026-10-29 have no projected_line column.
+            # Rows logged before 2026-10-29 have no projected_line column, and
+            # before 2026-12-01 no model_version (blank: an earlier model).
             rec = {k: row.get(k, "") for k in FROZEN}
             rec["customer_id"] = int(rec["customer_id"])
             for k in ("projected", "range_low", "range_high", "projected_line"):
@@ -324,6 +327,15 @@ def write_json(log):
                 if start is None or date.fromisoformat(r["pickup_date"]) >= start]
         summary.append({"window": label, "from": start.isoformat() if start else None,
                         **metrics(rows)})
+    # The model the site serves now, on its own: pickups predicted by a file
+    # carrying the served file's model_version (none until it has scored one).
+    served = json.loads(PROJECTIONS.read_text()) if PROJECTIONS.exists() else {}
+    version = served.get("model_version")
+    if version:
+        rows = [r for r in present if r.get("model_version") == version]
+        summary.insert(0, {"window": "Current model", "from": version,
+                           "model_version": version, "model_note": served.get("model_note"),
+                           **metrics(rows)})
 
     # By stage only where the served version had stages (since the ladder).
     by_stage = defaultdict(list)

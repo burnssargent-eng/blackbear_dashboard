@@ -285,6 +285,17 @@ CYCLE_FACTOR = 1.04
 MONTH_FACTORS = {11: 0.95, 12: 0.92, 1: 0.93, 3: 1.05, 4: 1.05}
 
 
+# The model version, exported in oil_projections.json and logged with every
+# live-test prediction, so the live test can score the current model on its own
+# ("Current model" row; Sarge, 2026-12-01). Bump the date and the note in the
+# same PR as any change to what a projection is (a model change), never for a
+# data or display change.
+MODEL_VERSION = "2026-12-01"
+MODEL_NOTE = ("Closers between seasons get a figure; month factor (Nov x0.95, Dec x0.92, "
+              "Jan x0.93, Mar-Apr x1.05); estimates that never reach 75% or full sort by "
+              "how full they are")
+
+
 def cycle_factor(asof):
     """CYCLE_FACTOR x the build day's MONTH_FACTORS entry (1 for the other months)."""
     return CYCLE_FACTOR * MONTH_FACTORS.get(asof.month, 1.0)
@@ -2555,6 +2566,9 @@ def write_json(rows, asof):
         # CYCLE_FACTOR x this build's month factor (MONTH_FACTORS): what the
         # page test and the live test blend with.
         "cycle_factor": cycle_factor(asof),
+        # The model version (MODEL_VERSION): the live test logs it per prediction.
+        "model_version": MODEL_VERSION,
+        "model_note": MODEL_NOTE,
         # Oil Left's level sits outside the blend (level_projection, 2026-11-16);
         # the live test carries a row forward the same way only when this is set.
         "level_outside_blend": True,

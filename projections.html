@@ -647,7 +647,8 @@ function liveVsLineHtml(summary) {
   }
   return `
     <div class="section-caption proj-live-sub">Cycle blend vs the straight line it
-      replaced, on the same pickups (since 29 Oct 2026)</div>
+      replaced, on the same pickups (since 29 Oct 2026). From 1 Dec 2026 the blend
+      also carries the month factor (December ×0.92) and the line does not.</div>
     <div class="table-wrap">
       <table class="data-table proj-table">
         <thead>
@@ -671,6 +672,20 @@ function liveVsLineHtml(summary) {
           </tr>`).join("")}</tbody>
       </table>
     </div>`;
+}
+
+/**
+ * Under the summary: what "Current model" is (oil_live_test.json carries the
+ * served file's model_version and note). Only the pickups predicted by that
+ * model count in its row; the windows below it mix every version.
+ */
+function currentModelNoteHtml(summary) {
+  const m = (summary || []).find(x => x.model_version);
+  if (!m) return "";
+  const none = m.scored ? "" : " No pickup has been scored against it yet.";
+  return `<div class="section-caption proj-live-sub">Current model, since
+    ${escapeHtml(formatDate(m.model_version))}: ${escapeHtml(m.model_note || "")}. Its row counts
+    only pickups it predicted; the other rows mix it with earlier versions.${none}</div>`;
 }
 
 function liveTestHtml(payload) {
@@ -714,6 +729,7 @@ function liveTestHtml(payload) {
       </div>
     </details>
     ${liveSummaryTableHtml(summary)}
+    ${currentModelNoteHtml(payload.summary)}
     ${liveVsLineHtml(payload.summary)}
     ${stages ? `<div class="section-caption proj-live-sub">By stage (since stages began, 8 Oct 2026)</div>
       ${liveSummaryTableHtml(stages)}` : ""}

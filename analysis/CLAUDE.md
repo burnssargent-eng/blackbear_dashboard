@@ -3,6 +3,9 @@
 Moved from the root CLAUDE.md on 2026-11-16 so they load only when working in `analysis/`.
 The method and every decision so far: `README.md` here; what is in flight: `ROADMAP.md`.
 
+**Every model change bumps `MODEL_VERSION` and `MODEL_NOTE`** in the builder (since 2026-12-01): the
+live test's "Current model" row scores only pickups predicted by the served version.
+
 **Projection overrides are config, keyed by id.** `MODEL_OVERRIDES` in
 `analysis/build_projection_table.py` routes named customers around the 50/50
 ranking (true closer, semi-closer, open-ish, event-driven, on-demand). Each

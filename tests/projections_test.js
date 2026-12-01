@@ -45,7 +45,7 @@ const api = new Function("document", "window", utils + "\n" + script + `
     setSearch(t) { searchText = t; },
     buildShell, update, filterByRegion, regionOptions, freshnessWarning,
     rankedRowsHtml, heldOutRowsHtml, setSort, renderRanked, daysPastHtml,
-    liveTestHtml, formatSigned, summaryHtml,
+    liveTestHtml, formatSigned, summaryHtml, currentModelNoteHtml,
   };`)(document, window);
 
 // formatDate from dashboard-utils, for comparing rendered dates.
@@ -364,6 +364,20 @@ const paired = { ...live, summary: [{ window: "All", from: null, scored: 3, wape
 const pairedHtml = api.liveTestHtml(paired);
 ok(/Cycle blend vs the straight line it/.test(pairedHtml) && pairedHtml.includes("24.5%") &&
   pairedHtml.includes("−6.1%"), "paired pickups show the blend beside the straight line");
+
+// The current model's own row (model_version, 2026-12-01): first in the summary,
+// with its note under the table; "none scored yet" until a pickup is.
+const current = { window: "Current model", from: "2026-12-01", model_version: "2026-12-01",
+  model_note: "Month factor", scored: 0, wape: null, net_error: 0, bias: null, median_miss: null,
+  not_projected: 0, vs_line: { paired: 0 } };
+const currentHtml = api.liveTestHtml({ ...live, summary: [current, ...live.summary] });
+ok(/Current model/.test(currentHtml) && /Current model, since/.test(currentHtml) &&
+  /No pickup has been scored against it yet/.test(currentHtml),
+  "the current model's row and note show, with none scored yet");
+ok(!/No pickup has been scored/.test(api.currentModelNoteHtml([{ ...current, scored: 4 }])),
+  "once it has scored pickups the note drops the 'none yet'");
+ok(api.currentModelNoteHtml(live.summary.filter(m => !m.model_version)) === "",
+  "no model_version in the file: no current-model note");
 
 // ── Dormant-gap restart ──
 const restarted = customers.filter(c => c.restart_from);

@@ -22,7 +22,8 @@ route-days (date × geographic region).
 - **Month factor** Nov ×0.95, Dec ×0.92, Jan ×0.93, Mar–Apr ×1.05 on top of
   ×1.04 (`MONTH_FACTORS`; `analysis/README.md`, 2026-11-30 and 2026-12-01;
   `month_factors.md`, `month_factors_dec_jan.md`). Dec/Jan are weak on accuracy
-  (no CI excludes 0). **Watch:** December 2026's live route-day bias. If it runs
+  (no CI excludes 0). **Watch:** December 2026's live bias on the live test's
+  "Current model" row (model version 2026-12-01), not the 30-day row. If it runs
   under, go back to 0.95; a month-by-month factor for the year and a fall-oil
   correction were rejected (2026-12-01).
 - **Rejected: a cap on the season-open estimate** at the customer's own first-of-

@@ -225,7 +225,11 @@ steps and every pickup is scored by a file that already contains it. Never
 rescore or edit old rows in `analysis/live_test_log.csv` (committed, unlike the
 other analysis CSVs): they cannot be regenerated once the served files move on.
 Only actual gallons are refreshed, from the scrape. `--backfill` rebuilds from
-git history (first-parent `main`) and is a one-off.
+git history (first-parent `main`) and is a one-off. Each served file carries the
+builder's `MODEL_VERSION` (since 2026-12-01), logged per prediction
+(`model_version`, blank before); the page's "Current model" row scores only the
+served version. **Bump `MODEL_VERSION` and `MODEL_NOTE` in every model-change PR**
+(never for a data or display change), or the new model's pickups count as the old one's.
 
 **The source site is read-only to us.** Jamaal belongs to a third party.
 `jamaal_routes.py` and `oil_scraper.py` only GET. Never POST, and never request
