@@ -708,7 +708,9 @@ REGION_TOWNS = {
         "Waterford", "Groton", "Hanover",
         "Berlin, NH", "Lancaster, NH", "Northumberland, NH",
     ),
-    "Warren / Waitsfield": ("Warren", "Waitsfield"),
+    # Was "Warren / Waitsfield" until Sarge renamed it "MRV" (Mad River Valley)
+    # on 2026-12-01. The old name is in RETIRED_REGIONS.
+    "MRV": ("Warren", "Waitsfield"),
     # Was "Jay / Montgomery / Troy" until Jim widened it across the Northeast
     # Kingdom. Glover is the official town for West Glover, Barton for Orleans
     # and Newport City for Newport.
@@ -803,7 +805,8 @@ TOWN_DISPLAY_NAMES = {
 # contents, so the line has to say so.
 SELF_DESCRIBING_REGIONS = {
     "Burlington / South Burlington",
-    "Warren / Waitsfield",
+    # "Warren / Waitsfield" left on 2026-12-01 when it became "MRV": the new
+    # name does not list its towns, so the "Includes:" line has to.
 }
 
 # The catch-all: a customer matching no region lands here. Not a named region,
