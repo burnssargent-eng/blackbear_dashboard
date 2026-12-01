@@ -266,6 +266,23 @@ SEASON_END_TAPER = 0.8
 CYCLE_BLEND = 0.5
 CYCLE_FACTOR = 1.04
 
+# Month factor on top of CYCLE_FACTOR, by the build day's month (Sarge,
+# 2026-11-30; README "seasonal factor"). Projections ran high from mid-November
+# to mid-January and low in March-April in nearly every year: on the build_row
+# replay 2024-26, December +15%, November and January +5%, March -12%.
+# Route-day WAPE (date x geographic region) in those months: dev 2021-23 -1.0
+# points (CI -1.4 to -0.5), confirm 2024-26 -1.1 (-1.5 to -0.6), 2018-19 -0.7
+# (-1.4 to -0.1); better in 8 of 9 years (backtest_month_factors.py). Every
+# row on a build day takes the same factor on its blend (not on an Oil Left
+# level or a straight line); gallons, % full and the days to 75% / full move,
+# and the order only where those do. Exported as the payload's cycle_factor.
+MONTH_FACTORS = {11: 0.95, 12: 0.95, 1: 0.95, 3: 1.05, 4: 1.05}
+
+
+def cycle_factor(asof):
+    """CYCLE_FACTOR x the build day's MONTH_FACTORS entry (1 for the other months)."""
+    return CYCLE_FACTOR * MONTH_FACTORS.get(asof.month, 1.0)
+
 # Sparsity-weighted lean (Sarge, 2026-11-02; sparsity_blend.md). The lean
 # toward the typical pickup scales with how little pickup data a customer has,
 # instead of CYCLE_BLEND's fixed half:
@@ -1416,20 +1433,21 @@ def sparsity_weight(pickups, asof):
     return SPARSITY_K / (SPARSITY_K + max(gaps, 1 if len(pickups) >= 2 else 0))
 
 
-def cycle_projection(line, days, gap, typical, weight=CYCLE_BLEND):
+def cycle_projection(line, days, gap, typical, weight=CYCLE_BLEND, factor=CYCLE_FACTOR):
     """
     The cycle blend: the straight line `line` after `days` of accrual, leaning
     toward the typical pickup as `days` nears the usual gap, at most `weight`
     of the way (sparsity_weight; CYCLE_BLEND for a served file from before it).
-    Without a gap or a typical pickup it is the line itself.
+    Without a gap or a typical pickup it is the line itself. `factor` is
+    cycle_factor(asof) in a build (CYCLE_FACTOR x the month's).
     """
     if not gap or typical is None:
         return line
     w = weight * min(1.0, days / gap)
-    return CYCLE_FACTOR * ((1 - w) * line + w * typical)
+    return factor * ((1 - w) * line + w * typical)
 
 
-def level_projection(level, rate, days, gap, typical, weight=CYCLE_BLEND):
+def level_projection(level, rate, days, gap, typical, weight=CYCLE_BLEND, factor=CYCLE_FACTOR):
     """
     The projection from an Oil Left level (Sarge, 2026-11-16): the gallons
     seen left, as they are, plus the cycle blend of the oil made since. The
@@ -1437,10 +1455,10 @@ def level_projection(level, rate, days, gap, typical, weight=CYCLE_BLEND):
     then it leaned the whole line, level included, so 100 gal seen left could
     project 86 (Hog Back, 2026-11-16). With no level it is cycle_projection.
     """
-    return level + cycle_projection(rate * days, days, gap, typical, weight)
+    return level + cycle_projection(rate * days, days, gap, typical, weight, factor)
 
 
-def days_to_reach(gallons, level, rate, gap, typical, weight=CYCLE_BLEND):
+def days_to_reach(gallons, level, rate, gap, typical, weight=CYCLE_BLEND, factor=CYCLE_FACTOR):
     """
     Accrual days at which level_projection(level, rate, days, ...) first
     reaches `gallons` (rate > 0): the level is a constant, so the blend has
@@ -1452,9 +1470,9 @@ def days_to_reach(gallons, level, rate, gap, typical, weight=CYCLE_BLEND):
     gallons -= level
     if not gap or typical is None or gallons <= 0:
         return gallons / rate
-    curve = lambda d: cycle_projection(rate * d, d, gap, typical, weight)
+    curve = lambda d: cycle_projection(rate * d, d, gap, typical, weight, factor)
     # Past the gap the weight is fixed at `weight`, so it is linear there.
-    after = ((gallons / CYCLE_FACTOR - weight * typical) / (1 - weight)) / rate
+    after = ((gallons / factor - weight * typical) / (1 - weight)) / rate
     if after >= gap:
         return after
     lo, hi = 0.0, gap
@@ -1963,7 +1981,8 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
     line = base + rate * exposure_days if rate is not None else None
     gap = usual_gap(pickups)
     weight = sparsity_weight(pickups, asof)
-    projected = (level_projection(base, rate, exposure_days, gap, avg_collection, weight)
+    factor = cycle_factor(asof)
+    projected = (level_projection(base, rate, exposure_days, gap, avg_collection, weight, factor)
                  if line is not None else None)
     if left_from and rate is not None:
         routing_reason += (f"; from {left_from[1]:g} gal left on "
@@ -2007,7 +2026,7 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
         raw_pct = projected / capacity * 100
         if rate > 0:
             reach = lambda gallons, start=base: days_to_reach(
-                gallons, start, rate, gap, avg_collection, weight)
+                gallons, start, rate, gap, avg_collection, weight, factor)
             days_until = reach(target) - exposure_days
             if open_months and days_until > 0:
                 # Open days to 75% -> calendar days, the closed months passing first.
@@ -2197,18 +2216,18 @@ def held_estimate(pickups, asof, section, level, rate, days, capacity):
            else "1 pickup" if len(seen) == 1 else "2 pickups / comeback")
     lo_f, hi_f = ESTIMATE_RANGE_FACTORS[key]
     return curve_estimate(level, rate, days, gap, typical, weight, capacity, lo_f, hi_f,
-                          f"{key}: lean {weight:.2f} toward the typical pickup over a "
+                          cycle_factor(asof), f"{key}: lean {weight:.2f} toward the typical pickup over a "
                           f"{gap:g}-day gap; range x{lo_f:.2f} to x{hi_f:.2f}", line)
 
 
-def curve_estimate(level, rate, days, gap, typical, weight, capacity, lo_f, hi_f, basis,
-                   line, timed=True):
+def curve_estimate(level, rate, days, gap, typical, weight, capacity, lo_f, hi_f, factor,
+                   basis, line, timed=True):
     """
     A held row's estimate dict: level_projection after `days`, capped, with
     its range and, when `timed` and there is a capacity, the days to 75% and
     to full along the same curve. `gap` None is the straight line.
     """
-    raw = level_projection(level, rate or 0.0, days, gap, typical, weight)
+    raw = level_projection(level, rate or 0.0, days, gap, typical, weight, factor)
     gallons = min(raw, capacity) if capacity else raw
     high = gallons * hi_f
     est = {"gallons": gallons, "raw": raw, "low": gallons * lo_f,
@@ -2222,9 +2241,9 @@ def curve_estimate(level, rate, days, gap, typical, weight, capacity, lo_f, hi_f
     if capacity and timed:
         def reach(gallons, start=level):
             if rate and rate > 0:
-                return days_to_reach(gallons, start, rate, gap, typical, weight)
+                return days_to_reach(gallons, start, rate, gap, typical, weight, factor)
             # No rate (one pickup): the curve only ramps to the typical pickup.
-            curve = lambda d: level_projection(start, 0.0, d, gap, typical, weight)
+            curve = lambda d: level_projection(start, 0.0, d, gap, typical, weight, factor)
             if curve(0) >= gallons:
                 return 0.0
             if curve(gap) < gallons:
@@ -2236,6 +2255,10 @@ def curve_estimate(level, rate, days, gap, typical, weight, capacity, lo_f, hi_f
             return (lo + hi) / 2
         target = capacity * TARGET_FRACTION
         to_target, to_full = reach(target), reach(capacity)
+        # A curve that never reaches a level is not past it: 0, not None, or
+        # sort_key put the row below every other projection (2026-11-30: 30
+        # one-pickup rows up to 61% full sorted last).
+        est["days_past_75"] = est["days_past_cap"] = 0.0
         if to_target is not None:
             est["days_until"] = to_target - days
             est["days_past_75"] = abs(est["days_until"]) if raw > target else 0.0
@@ -2269,14 +2292,14 @@ def closer_estimate(pickups, asof, season, level, days, capacity):
         lo_f, hi_f = CLOSER_RANGE_FACTORS["closed"]
         off = offseason_rate(pickups, season_months(season), asof) or 0.0
         return curve_estimate(level, off, days, None, typical, None, capacity, lo_f, hi_f,
-                              f"closed: its own off-season rate, {off:.2f} gal/day, over "
+                              cycle_factor(asof), f"closed: its own off-season rate, {off:.2f} gal/day, over "
                               f"{days} days; range x{lo_f:.2f} to x{hi_f:.2f}",
                               level + off * days, timed=False)
     lo_f, hi_f = CLOSER_RANGE_FACTORS["awaiting first pickup"]
     since = (asof - opened).days
     gap = usual_gap(pickups) or ESTIMATE_PRIOR_GAP
     return curve_estimate(level, 0.0, since, gap, typical, 1.0, capacity, lo_f, hi_f,
-                          f"season open since {opened.isoformat()}, no pickup yet: ramping "
+                          cycle_factor(asof), f"season open since {opened.isoformat()}, no pickup yet: ramping "
                           f"to the typical pickup over a {gap:g}-day gap; range "
                           f"x{lo_f:.2f} to x{hi_f:.2f}", level)
 
@@ -2523,7 +2546,9 @@ def write_json(rows, asof):
         "beta": True,
         "target_fraction": TARGET_FRACTION,
         "sparsity_k": SPARSITY_K,
-        "cycle_factor": CYCLE_FACTOR,
+        # CYCLE_FACTOR x this build's month factor (MONTH_FACTORS): what the
+        # page test and the live test blend with.
+        "cycle_factor": cycle_factor(asof),
         # Oil Left's level sits outside the blend (level_projection, 2026-11-16);
         # the live test carries a row forward the same way only when this is set.
         "level_outside_blend": True,
