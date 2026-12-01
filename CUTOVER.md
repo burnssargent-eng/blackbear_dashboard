@@ -30,7 +30,12 @@ about 30 minutes; nothing changes for drivers until step 6.
 2. **Merge the `cutover` branch** (Claude: bring it up to date with `main`,
    re-run the tests, PR, merge). This changes the nightly, removes the 7am
    route workflow and the dry run, and exports site-added customers'
-   capacities.
+   capacities. Before the PR, Claude also offers **Remove route on every
+   route** in My Route's ⋯ menu (Sarge, 2026-12-01): today only routes made
+   on the site have it (`route.shadow` in ops-myroute.html `routeMenuHtml`;
+   `removeRoute` in ops-common.js looks only in `store.newRoutes`), because
+   the 7am reset would bring a Jamaal route back. With the reset off, a
+   Jamaal route is hidden the same way (`routes.removed_at`, same Undo).
 3. **Turn off the 7am reset in the database.** Paste ALL of `db/schema.sql`
    into Supabase's SQL editor and run it. Then check, in the same editor:
    `select jobname from cron.job;` must not list `morning-routes`.
