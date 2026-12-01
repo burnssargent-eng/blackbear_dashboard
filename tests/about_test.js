@@ -39,9 +39,19 @@ function pyConst(file, name, depth = 0) {
   throw new Error(`${FILES[file]}: ${name} = ${raw} is not a literal`);
 }
 
-/** One number of a tuple in a dict constant: NAME|key|index, key quoted or an identifier. */
+/**
+ * One number from a dict constant: NAME|key|index for a tuple value (key quoted or an
+ * identifier), NAME|key for a plain number under a number key (MONTH_FACTORS).
+ */
 function pyDictEntry(file, name, key, index) {
   const src = sources[file];
+  if (index === undefined && /^\d+$/.test(key)) {
+    const one = src.match(new RegExp(`^${name}\\s*=\\s*\\{([^}]*)\\}`, "m"));
+    if (!one) throw new Error(`${FILES[file]}: no ${name}`);
+    const hit = one[1].match(new RegExp(`(?:^|[,\\s])${key}\\s*:\\s*(-?[\\d.]+)`));
+    if (!hit) throw new Error(`${FILES[file]}: ${name} has no ${key}`);
+    return Number(hit[1]);
+  }
   const start = src.search(new RegExp(`^${name}\\s*=\\s*\\{`, "m"));
   if (start < 0) throw new Error(`${FILES[file]}: no ${name}`);
   const body = src.slice(start, src.indexOf("\n}", start));
@@ -83,6 +93,12 @@ const k = pyConst("builder", "SPARSITY_K"), f = pyConst("builder", "CYCLE_FACTOR
 const s = k / (k + 12), w = s * Math.min(1, 30 / 30);
 ok((f * ((1 - w) * 60 + w * 70)).toFixed(1) === "66.6" && html.includes("<strong>66.6 gal</strong>"),
   "the main example still works out to 66.6 gal");
+// The month factor table's "× 1.04 =" column is the factor times CYCLE_FACTOR.
+for (const [, factor, product] of html.matchAll(
+    /data-const="builder MONTH_FACTORS\|\d+">([\d.]+)<\/b><\/td><td class="num">([\d.]+)<\/td>/g)) {
+  ok(Number(product) === Number((f * Number(factor)).toFixed(3)),
+    `month factor ${factor} × ${f} is ${(f * Number(factor)).toFixed(3)}, page says ${product}`);
+}
 const w2 = s * 10 / 30;
 ok((75 + f * ((1 - w2) * 20 + w2 * 70)).toFixed(1) === "102.7" && html.includes("<strong>102.7 gal</strong>"),
   "the Oil Left example still works out to 102.7 gal");
