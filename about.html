@@ -320,17 +320,25 @@ the days between them.</p>
     <var>T</var> as the days approach the usual gap. The lean is small for frequent customers and large for rare
     ones: weekly (<var>n</var> ≈ 52) 0.13, monthly 0.40, once a year 0.89.</li>
   <li><strong>×1.04</strong> clears the small under-projection that remained in the backtests.</li>
-  <li><strong>Month factor</strong> (since 30 November): from November to January the 1.04 is multiplied by 0.95
-    (0.988 in all), and in March and April by 1.05 (1.092); other months stay at 1.04. It goes by the day the
-    projection is made, so every customer that day gets the same one. Projections had run high from mid-November to
-    mid-January and low in March–April in nearly every year (2024–26: December +14%, November and January +5%,
-    March −12%, April −5%). It applies to the lean's part, not to Oil Left gallons or a closed closer's trickle.</li>
+  <li><strong>Month factor</strong> (since 30 November): the 1.04 is multiplied by the month's factor. It goes by
+    the day the projection is made, so every customer that day gets the same one, and it applies to the lean's part,
+    not to Oil Left gallons or a closed closer's trickle.
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Month</th><th class="num">Factor</th><th class="num">× 1.04 =</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>November</td><td class="num">0.95</td><td class="num">0.988</td><td>Over in 6 of 9 years (2024–26 +5%).</td></tr>
+        <tr><td>December</td><td class="num">0.92</td><td class="num">0.957</td><td>Over in 8 of 8 years, worst lately (2022 +19%, 2024 +13%, 2025 +16%).</td></tr>
+        <tr><td>January</td><td class="num">0.93</td><td class="num">0.967</td><td>Over in 9 of 9 years.</td></tr>
+        <tr><td>March, April</td><td class="num">1.05</td><td class="num">1.092</td><td>Under in 9 of 9 and 8 of 9 years.</td></tr>
+        <tr><td>Other months</td><td class="num">1</td><td class="num">1.04</td><td>No consistent sign; a factor for each fitted noise.</td></tr>
+      </tbody>
+    </table></div></li>
 </ol>
 <div class="ab-example"><strong>Example.</strong> <var>r</var> = 2 gal/day, <var>d</var> = 30, <var>G</var> = 30,
   <var>T</var> = 70, monthly (<var>n</var> = 12).<br>
   Line = 2 × 30 = 60. <var>s</var> = 8 ÷ 20 = 0.40. <var>w</var> = 0.40 × min(1, 30 ÷ 30) = 0.40.<br>
   <var>P</var> = 1.04 × (0.60 × 60 + 0.40 × 70) = 1.04 × 64 = <strong>66.6 gal</strong> (in a month without a
-  month factor; in December 0.988 × 64 = 63.2).</div>
+  month factor; in December 0.957 × 64 = 61.2).</div>
 
 <h3 id="shown">5. What the pages show</h3>
 <ul>
@@ -560,6 +568,8 @@ The full write-ups are in the project's analysis notes.</p>
     <tr><td>19 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td>Seasons set by hand for five customers the detector cannot see yet (one complete year) or reads wrongly.</td><td>Cravens Food Truck Jun–Nov; Gondola's and White Cottage Apr–Nov; Grand Summit Hotel Aug–Apr; Mad Taco Middlebury year-round.</td></tr>
     <tr><td>19 Nov</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>A long-gap oil guard on the closer detector.</td><td>No change at any setting on choose or confirm: a real closer's long gap and Texas Roadhouse's look the same in the oil.</td></tr>
     <tr><td>30 Nov</td><td><span class="ab-tag ab-reject">Rejected</span></td><td><strong>A new estimate for customers back after 181–365 days</strong> (limited data until 3 pickups since): their average pickup from before the gap, flat or ramped over 14–44 days; the normal model from the first pickup back; or holding until the third.</td><td>Today's estimate runs about 25% under on these 228 pickups (133 customers). The flat average pickup fixed the bias (+3.5%) but not route totals: route-day error −1.0 points (−3.0 to +0.5), 60 customers better, 71 worse, and it shows a full pickup the day after an emptying. A 14-day ramp: bias −1.4%, route-day error unchanged. The normal model from the first pickup back and holding to the third were both worse. Kept as is.</td></tr>
+    <tr><td>1 Dec</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>December 0.92 and January 0.93</strong> in place of the 0.95 (November stays 0.95).</td><td>Every leave-one-year-out fit chose December 0.90–0.94 (6 of 8 at 0.92) and January 0.93 (8 of 9); route-day error bottoms there over 2018–26. December route-day bias +4.2% → +1.0% (2024–26: +8.7% → +5.3%), better in 5 of 8 years; January better in 7 of 9. Weak on accuracy: December −0.23 points (−0.71 to +0.25), January −0.20 (−0.49 to +0.08); December's held-out years were slightly worse (+0.14). Adopted on the consistent direction and November 2026's live overshoot (+16% over its last 14 days at ×1.04).</td></tr>
+    <tr><td>1 Dec</td><td><span class="ab-tag ab-reject">Rejected</span></td><td><strong>A factor for every month</strong>, a smooth seasonal curve, and a fall-oil correction for winter (discount by the Aug–Oct share of the rate window, or leave Aug–Oct gaps out of a winter rate).</td><td>Every month: fitted on 2021–23, worse on 2024–26 (+0.42, +0.17 to +0.63); its summer factors were noise. The fall corrections tied or lost on route totals, and leaving the fall gaps out barely moved winter bias (+2.0% → +1.5%): customers with fall-heavy windows run over because their gaps are long and sparse, not because of fall oil.</td></tr>
     <tr><td>30 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Month factor</strong>: November–January ×0.95 and March–April ×1.05 on top of ×1.04, by the day the projection is made.</td><td>Prompted by the live test running high in late November (+4.8% over 30 days, +17.6% over 7). The replay shows it every year: December over, March under. Route-day error in those months −0.95 points on the choose years (−1.45 to −0.47), −1.04 on confirm (−1.48 to −0.59), −0.73 on 2018–19 (−1.37 to −0.09); better in 8 of 9 years; 359 customers better, 199 worse.</td></tr>
     <tr><td>30 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>An estimate that never reaches 75% or full is not “past” it</strong> (0 days, not blank).</td><td>A blank sorted the row below every other projection: 30 rows on 30 November, up to 61% full, among them the ski areas awaiting their first pickup. Only the order changes.</td></tr>
     <tr><td>30 Nov</td><td><span class="ab-tag ab-reject">Rejected</span></td><td><strong>Cap a season's first estimate at the customer's own average first-of-season pickup</strong> (2+ past seasons), and variants: ×1.04, the median, 3+ seasons, or that average in place of the typical pickup.</td><td>Raised by Cousins (Mt. Snow) at 157 on 30 November (its first pickups average about 90; the ramp ran about 2× over on them). The cap fixed Cousins (1,403 → 978 gal against 725) but not the rest: route-day error −1.1 points overall (−5.9 to +2.8), better on the choose years, worse on confirm (+2.8, −0.03 to +5.4), and it took the season-open bias from −3% to −12%. Every variant was worse on confirm.</td></tr>
