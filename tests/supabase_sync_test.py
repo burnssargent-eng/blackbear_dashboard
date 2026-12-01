@@ -466,5 +466,14 @@ mixed = {"20": pages["10"], "21": _Resp("<html>gone</html>")}
 got2 = jc.sweep([{"customer_id": 20}, {"customer_id": 21}], swept_file, get=lambda cid: mixed[cid], delay=0, skip_bad=True)
 ok(list(got2) == ["20"], "the inactive sweep skips a page that is no longer a customer page")
 
+# Our own route names (Jim, 2026-11-30): route 4 is Stowe/Waterbury in the database, its
+# source-site names kept in other_names; other routes keep the source site's name.
+named = ss.route_rows({"routes": [{"route_id": 4, "name": "Stowe/Wtbry/MRV", "stops": []}],
+                       "route_names": [{"route_id": 4, "name": "MamaBear"}, {"route_id": 1, "name": "Falcor"}]})
+r4 = next(r for r in named if r["id"] == 4)
+ok(r4["name"] == "Stowe/Waterbury" and r4["other_names"] == ["Stowe/Wtbry/MRV", "MamaBear"],
+   f"route 4 is Stowe/Waterbury, the source site's names in other_names ({r4})")
+ok(next(r for r in named if r["id"] == 1)["name"] == "Falcor", "other routes keep the source site's name")
+
 print(f"\n{'FAILED' if failures else 'All passed'} ({failures} failure(s))")
 sys.exit(1 if failures else 0)

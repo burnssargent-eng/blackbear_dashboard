@@ -1335,7 +1335,7 @@ def load_capacities():
 def load_regions():
     """customer_id -> region display names, in the exported region order."""
     data = json.loads(OIL_DATA.read_text())
-    order = list(data.get("region_names", [])) + ["Other"]
+    order = list(data.get("region_names", [])) + [data.get("other_region", "Other")]
     rank = {name: i for i, name in enumerate(order)}
 
     regions = defaultdict(list)
@@ -2555,7 +2555,7 @@ def write_json(rows, asof):
         "stale_days": STALE_DAYS,
         "comeback_hold_days": COMEBACK_HOLD_DAYS,
         "section_order": SECTION_ORDER,
-        "region_order": list(oil_data.get("region_names", [])) + ["Other"],
+        "region_order": list(oil_data.get("region_names", [])) + [oil_data.get("other_region", "Other")],
         "customers": customers,
     }
     # One customer per line: compact, and a nightly diff reads row by row.

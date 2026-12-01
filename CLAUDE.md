@@ -169,6 +169,11 @@ sw.js + ops.webmanifest  the installable app (Sarge, 2026-11-30): "Black Bear" o
                      opsLoadFiles (ops-common.js), which redraws when GitHub's copy differs. The search frame: as before. The database, photos,
                      map tiles and POSTs pass through and are NEVER cached (tests/pwa_test.js). Changing sw.js:
                      bump its VERSION. A new Ops page joins sw.js PAGES (the test fails until it does).
+route names          our own names for source-site routes: OPS_ROUTE_NAMES (ops-common.js) = ROUTE_NAMES
+                     (supabase_sync.py), tests/ops_test.js checks they match. Route 4 is "Stowe/Waterbury"
+                     (Jim, 2026-11-30; the source site's "MamaBear" / "Stowe/Wtbry/MRV" stay as aliases).
+                     MRV (Waitsfield/Warren) is a route MADE ON THE SITE (+ New Route…), never one in
+                     route_rows: --routes clears every listed route's stops that the source site lacks.
 ops-inactive.html    Inactive Accounts (nav: "Inactive"): every account off the source site's Assign list,
                      from customer_history.json (name, town, last pickup, gallons, how it ended), plus Assign-list
                      customers marked Inactive on the customer page.
@@ -320,7 +325,7 @@ shuts down in summer. Never use "has 12 months of rows" as a completeness test;
 use "is a past calendar year".
 
 **Regions overlap and are not exhaustive.** Region totals sum to MORE than
-`all_time_total` while also excluding the `Other` bucket. The overlap is
+`all_time_total` while also excluding the catch-all bucket (`Falcor`, `Other` before 2026-11-30). The overlap is
 deliberate and is now entirely the theme regions': `Ski Slopes`,
 `South / Ski Combined`, `Summer Snack Stops` and `Winter / Summer Combined`
 are overlays drawn from customers who also sit in their own geography, and
@@ -333,7 +338,9 @@ North-Northeast until Jim made it North-Northeast only on 2026-09-20, and
 `EXPECTED_SHARED_TOWNS` in `validate_data.py` is empty as a result, so any new
 shared town warns. All of it is asserted in `validate_data.py`. Do not "fix" it.
 
-**`Other` is not the count of unassigned customers.** It means matched NO
+**The catch-all `Falcor` is not the count of unassigned customers.** Called `Other` until
+Jim renamed it on 2026-11-30 (`OTHER_REGION`, `oil_scraper.py`; exported as `other_region`,
+which every consumer reads). It means matched NO
 region at all (`oil_scraper.py:953-955`), theme regions included, so a customer
 with no geography but a theme tag never reaches the bucket and the dashboard's
 figure reads low. On 2026-09-21: 13 in `Other`, but 17 with no geographic

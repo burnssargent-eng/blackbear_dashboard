@@ -20,7 +20,7 @@ const window = {
 const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js"]
   .map(f => fs.readFileSync(f, "utf8")).join("\n");
 const api = new Function("window", code + `
-  return { freshStore, loadStore, saveStore, storeStops, assignToRoute, opsRouteList,
+  return { freshStore, loadStore, saveStore, storeStops, assignToRoute, opsRouteList, OPS_ROUTE_NAMES,
     addShadowCustomer, createRoute, renameRoute, storeRoutesByCustomer, buildIndex, opsNavHtml, OPS_NAV,
     recordCollection, todaysCollection, liveRouteTotals, routeSummary, recordTheft, theftGallonsText,
     recordOilLeft, todaysOilLeft, clearOilLeft, collectionLines, daysBracketHtml,
@@ -86,10 +86,25 @@ ok(store.base === snap.scraped_at && store.collections.length === 0 && store.my 
 // ── Route list ──
 const list = api.opsRouteList(snap);
 ok(new Set(list.map(r => r.route_id)).size === list.length, "each route id is listed once");
-snap.routes.forEach(r => {
+snap.routes.filter(r => !(r.route_id in api.OPS_ROUTE_NAMES)).forEach(r => {
   const entry = list.find(x => x.route_id === r.route_id);
   ok(entry && entry.name === r.name, `route ${r.route_id} is named as Today's Routes names it (${r.name})`);
 });
+// Our own route names (Jim, 2026-11-30): route 4 is Stowe/Waterbury whatever the source site
+// calls it, and its source-site names stay findable.
+{
+  const named = { ...snap, routes: [{ route_id: 4, name: "Stowe/Wtbry/MRV", stops: [] }],
+    route_names: [{ route_id: 4, name: "MamaBear" }, { route_id: 1, name: "Falcor" }] };
+  const r4 = api.opsRouteList(named).find(r => r.route_id === 4);
+  ok(r4.name === "Stowe/Waterbury", `route 4 is named Stowe/Waterbury (got ${r4.name})`);
+  ok(r4.aliases.includes("Stowe/Wtbry/MRV") && r4.aliases.includes("MamaBear"),
+    `route 4 keeps the source site's names as aliases (${r4.aliases.join(", ")})`);
+  ok(api.opsRouteList(named).find(r => r.route_id === 1).name === "Falcor", "other routes keep the source site's name");
+  const py = fs.readFileSync("supabase_sync.py", "utf8").match(/^ROUTE_NAMES = (\{.*\})$/m);
+  ok(py && JSON.stringify(Object.fromEntries(Object.entries(api.OPS_ROUTE_NAMES))) ===
+    JSON.stringify(JSON.parse(py[1].replace(/(\d+):/g, '"$1":'))),
+    "supabase_sync.py ROUTE_NAMES matches ops-common.js OPS_ROUTE_NAMES");
+}
 const dupIds = snap.route_names.map(r => r.route_id).filter((id, i, a) => a.indexOf(id) !== i);
 dupIds.forEach(id => ok(list.find(x => x.route_id === id).aliases.length > 0,
   `route ${id}, listed twice in the dropdown, keeps its other name as an alias`));
