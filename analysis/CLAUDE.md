@@ -50,7 +50,10 @@ s = 8 ÷ (8 + gaps in the last year) (`SPARSITY_K`, every row), one pickup rampi
 it over 44 days, a comeback's typical pickup from its whole history. It is their
 `projected_gal`: ranked, on every ops page and in route totals, with the section in
 grey ("limited data", "will-call"), and they are still listed in their own
-section. A seasonal closer gets none while closed. **An override always wins over the detector**,
+section. A closer held out as a seasonal holdout gets a light estimate too (since 2026-11-30,
+`closer_estimate`): closed, its own off-season trickle × days (often 0); season open with no
+pickup yet, the opening as a pickup, ramping to its typical pickup; never one marked closed on
+the site. **An override always wins over the detector**,
 and stale wins over will-call. Rows without their own WAPE get calibrated
 range factors (`RANGE_FACTORS`), never a flat ±20%. A customer NOT in the
 registry whose last 2 complete years EACH show the same closed block of 3+

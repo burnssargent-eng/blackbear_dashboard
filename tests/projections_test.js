@@ -62,9 +62,10 @@ const customers = payload.customers;
 const sections = new Set(payload.section_order);
 ok(customers.every(c => sections.has(c.section)), "every customer's section is in section_order");
 ok(customers.every(c => c.pct_full === null || c.pct_full <= 100), "no exported % full above 100");
-// Since 2026-11-02 will-call and limited-data rows project their estimate;
-// every other held-out section still exports no projection.
-const ESTIMATED = ["will-call", "limited data"];
+// Since 2026-11-02 will-call and limited-data rows project their estimate,
+// and since 2026-11-30 seasonal holdouts (closer_estimate) too; every other
+// held-out section still exports no projection.
+const ESTIMATED = ["will-call", "limited data", "seasonal holdout"];
 ok(customers.filter(c => c.section !== "ranked" && !ESTIMATED.includes(c.section)).every(c =>
   c.projected_gal === null && c.pct_full === null && c.days_past_75 === null),
   "other held-out rows export no projection or capacity timing");
@@ -112,11 +113,11 @@ ok(!/proj-pct/.test(held), "held-out sections render no % full");
 ok(/Seasonal holdout/.test(held) && /On-demand \/ unlimited/.test(held) && /Event-driven/.test(held),
   "held-out sections present: seasonal, on-demand, event-driven");
 ok(!/Lump-sum/.test(held), "empty lump-sum section is not rendered");
-// Will-call and limited data carry an estimate (sparsity_weight), shown in
+// Will-call, limited data and seasonal holdouts carry an estimate, shown in
 // their own column with "~" and ranked too; every other section has none.
 const estimated = customers.filter(c => c.estimate_gal !== null);
 ok(estimated.length > 0 && estimated.every(c => ESTIMATED.includes(c.section)),
-  `only will-call and limited-data rows carry an estimate (${estimated.length})`);
+  `only will-call, limited-data and seasonal-holdout rows carry an estimate (${estimated.length})`);
 const estRanked = ranked.find(c => c.section === "limited data");
 ok(estRanked && /limited data/.test(api.rankedRowsHtml([estRanked])),
   "a limited-data row in the ranking says so under its name");
@@ -191,7 +192,8 @@ ok(ranked.every(c => c.capacity === null || c.rate_gpd === null || c.periodicity
 // in line_gal, so it comes off before blending and goes back on after.
 const blendOf = c => {
   if (!c.usual_gap_days || c.avg_collection === null) return c.line_gal;
-  const level = payload.level_outside_blend ? (c.oil_left_gallons || 0) : 0;
+  // A closer off-season's closed-day trickle (offseason_gal) sits outside it too.
+  const level = payload.level_outside_blend ? (c.oil_left_gallons || 0) + (c.offseason_gal || 0) : 0;
   const w = c.cycle_weight * Math.min(1, c.exposure_days / c.usual_gap_days);
   return level + payload.cycle_factor * ((1 - w) * (c.line_gal - level) + w * c.avg_collection);
 };

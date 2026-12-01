@@ -303,6 +303,38 @@ ESTIMATE_RANGE_FACTORS = {
     "will-call": (0.75, 2.04),
 }
 
+# Closers held out as seasonal holdouts get an estimate too (Sarge, 2026-11-30;
+# README "route-total accuracy"). Scored on route-days (day x region) in the
+# build_row replay, every pickup 2018-26: chosen on 2021-23, confirmed on
+# 2024-26 and 2018-19.
+#   Closed (H1): its own off-season trickle, level + OFFSEASON rate x days since
+#     the clock started; the rate is its mean daily production on closed-month
+#     days over the last 2 years (none with fewer than OFFSEASON_MIN_DAYS such
+#     days, so 0). Also added to a ranked closer off-season row for its closed
+#     days. 54 pickups, 38 route-days: route-day WAPE -3.4 points (CI -5.8 to
+#     -1.5); 2021-23 -5.0, 2024-26 -2.7 (CI -8.2 to -0.1), 2018-19 a tie.
+#     Heavier rules (a quarter of the open rate, half a pickup) gained more on
+#     2021-23 but ran route-days 13% over on 2024-26: lean steady.
+#   Season open, awaiting its first pickup (J4): the season's opening as a
+#     pickup, ramping to the typical pickup over the usual gap, x CYCLE_FACTOR
+#     (level_projection with no rate and a full lean). 104 pickups, 76
+#     route-days: route-day WAPE -9.7 (CI -15.4 to -4.7), bias -25% -> +1%;
+#     2024-26 -10.8 (CI -19.8 to -3.5), 2018-19 -22.5, 2021-23 -3.4 (a tie);
+#     24 customers better, 1 worse. The open-season rate x days since opening
+#     ran 43% over: seasons open on the 1st of the month here.
+# Both only within ESTIMATE_MAX_DAYS of the clock start, as held_estimate; none
+# for a row marked closed for the season on the site.
+OFFSEASON_WINDOW_DAYS = 730
+OFFSEASON_MIN_DAYS = 60
+# Range: 20th/80th percentile of actual / estimate on 2021-23
+# (backtest_closer_estimates.py). A closed closer's trickle is light by design
+# (lean steady): 80% of its pickups beat x1.83, so its low end is the estimate
+# itself, not above it.
+CLOSER_RANGE_FACTORS = {
+    "closed": (1.0, 11.83),
+    "awaiting first pickup": (0.55, 2.16),
+}
+
 RECENT_PICKUPS = 10             # "recent" for the strong capacity flag
 SOFT_FLAG_YEARS = 2             # "recent" for the soft capacity flag
 
@@ -1582,6 +1614,29 @@ def season_opened(spec, asof):
     return date(year, first, 1)
 
 
+def offseason_rate(pickups, months, asof):
+    """
+    Mean daily production on the closed-month days (not in `months`, 0-11) of
+    the OFFSEASON_WINDOW_DAYS before `asof`, from the first pickup on and
+    leaving out theft gaps; None with fewer than OFFSEASON_MIN_DAYS such days.
+    """
+    daily, lost = production(pickups)
+    first = pickups[0]["date"]
+    total = n = 0
+    day = max(first, asof - timedelta(days=OFFSEASON_WINDOW_DAYS))
+    while day < asof:
+        if day.month - 1 not in months and day not in lost:
+            total += daily.get(day, 0.0)
+            n += 1
+        day += timedelta(days=1)
+    return total / n if n >= OFFSEASON_MIN_DAYS else None
+
+
+def closed_days(start, end, months):
+    """Days in (start, end] outside the open months (0-11)."""
+    return (end - start).days - open_days(start, end, months)
+
+
 def season_closed_on(spec, asof):
     """First day after the season `spec` last ended, on or before `asof` (off-season), else None."""
     if season_opened(spec, asof) is not None:
@@ -1878,6 +1933,16 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
                            f"open-season days since {clock_start.isoformat()}"
                            + ("" if open_rate is not None else
                               ", at the stage rate (too few open-season gaps)"))
+    # Its closed days add its own off-season trickle (CLOSER_RANGE_FACTORS),
+    # outside the blend like an Oil Left level.
+    trickle = 0.0
+    if stage == STAGE_CLOSER_OFF:
+        shut = closed_days(clock_start, asof, open_months)
+        off = offseason_rate(pickups, open_months, asof) if shut else None
+        if off:
+            trickle = off * shut
+            routing_reason += (f"; plus {off:.2f} gal/day, its own off-season rate, "
+                               f"over {shut} closed days")
     # A closer on its open-season rate, in season or off, accrues the season's
     # last month at SEASON_END_TAPER, and its closed months add none.
     taper_last = None
@@ -1894,10 +1959,11 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
                      else days_accumulating)
     # The straight line, then the cycle blend on top (sparsity_weight). The line
     # is kept for the live test's side-by-side and the detail CSV.
-    line = level + rate * exposure_days if rate is not None else None
+    base = level + trickle
+    line = base + rate * exposure_days if rate is not None else None
     gap = usual_gap(pickups)
     weight = sparsity_weight(pickups, asof)
-    projected = (level_projection(level, rate, exposure_days, gap, avg_collection, weight)
+    projected = (level_projection(base, rate, exposure_days, gap, avg_collection, weight)
                  if line is not None else None)
     if left_from and rate is not None:
         routing_reason += (f"; from {left_from[1]:g} gal left on "
@@ -1940,7 +2006,7 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
     if projected is not None and capacity:
         raw_pct = projected / capacity * 100
         if rate > 0:
-            reach = lambda gallons, start=level: days_to_reach(
+            reach = lambda gallons, start=base: days_to_reach(
                 gallons, start, rate, gap, avg_collection, weight)
             days_until = reach(target) - exposure_days
             if open_months and days_until > 0:
@@ -1977,7 +2043,11 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
     closed_now = (override and override.status in SEASONAL_STATUSES
                   and season_opened(override.season, asof) is None)
     est = (held_estimate(pickups, asof, section, level, rate, exposure_days, capacity)
-           if section in (SECTION_WILL_CALL, SECTION_INSUFFICIENT) and not closed_now else None)
+           if section in (SECTION_WILL_CALL, SECTION_INSUFFICIENT) and not closed_now
+           else closer_estimate(pickups, asof, override.season, level, days_accumulating,
+                                capacity)
+           if (section == SECTION_SEASONAL and not site_hold and override
+               and override.status in SEASONAL_STATUSES) else None)
 
     month_index = season["shape"][asof.month - 1] if season else None
     configured_season = override.season if override else None
@@ -2003,6 +2073,9 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
         "last_empty_check": last_check.isoformat() if last_check else None,
         "oil_left_date": left_from[0].isoformat() if left_from else None,
         "oil_left_gallons": left_from[1] if left_from else None,
+        # A ranked closer off-season's trickle over its closed days: outside
+        # the blend, as an Oil Left level is (the live test adds it back).
+        "offseason_gallons": trickle or None,
         "days_accumulating": days_accumulating,
         "avg_collection": avg_collection,
         "avg_collection_all": average_collection_all(pickups),
@@ -2075,6 +2148,7 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
             "implied_periodicity_days": est["periodicity"],
             "model_projected_gallons": est["raw"], "line_projected_gallons": est["line"],
             "usual_gap_days": est["gap"], "cycle_weight": est["weight"],
+            "exposure_days": est.get("days", exposure_days),
             "raw_pct_of_listed_capacity": est["raw_pct"],
             "model_days_until_75pct": est["days_until"],
             "model_days_past_75pct": est["days_past_75"],
@@ -2119,20 +2193,33 @@ def held_estimate(pickups, asof, section, level, rate, days, capacity):
         return None
     weight = 1.0 if line is None else sparsity_weight(seen, asof)
     gap = usual_gap(seen) or ESTIMATE_PRIOR_GAP
-    raw = level_projection(level, rate or 0.0, days, gap, typical, weight)
-    gallons = min(raw, capacity) if capacity else raw
     key = ("will-call" if section == SECTION_WILL_CALL
            else "1 pickup" if len(seen) == 1 else "2 pickups / comeback")
     lo_f, hi_f = ESTIMATE_RANGE_FACTORS[key]
+    return curve_estimate(level, rate, days, gap, typical, weight, capacity, lo_f, hi_f,
+                          f"{key}: lean {weight:.2f} toward the typical pickup over a "
+                          f"{gap:g}-day gap; range x{lo_f:.2f} to x{hi_f:.2f}", line)
+
+
+def curve_estimate(level, rate, days, gap, typical, weight, capacity, lo_f, hi_f, basis,
+                   line, timed=True):
+    """
+    A held row's estimate dict: level_projection after `days`, capped, with
+    its range and, when `timed` and there is a capacity, the days to 75% and
+    to full along the same curve. `gap` None is the straight line.
+    """
+    raw = level_projection(level, rate or 0.0, days, gap, typical, weight)
+    gallons = min(raw, capacity) if capacity else raw
     high = gallons * hi_f
     est = {"gallons": gallons, "raw": raw, "low": gallons * lo_f,
-           "high": min(high, capacity) if capacity else high,
-           "basis": f"{key}: lean {weight:.2f} toward the typical pickup over a "
-                    f"{gap:g}-day gap; range x{lo_f:.2f} to x{hi_f:.2f}",
+           "high": min(high, capacity) if capacity else high, "basis": basis,
            "line": line, "rate": rate or 0.0, "typical": typical, "gap": gap,
-           "weight": weight, "raw_pct": None, "days_until": None, "days_past_75": None,
-           "days_past_cap": None, "days_past_full": None, "periodicity": None}
+           "weight": weight, "days": days, "raw_pct": None, "days_until": None,
+           "days_past_75": None, "days_past_cap": None, "days_past_full": None,
+           "periodicity": None}
     if capacity:
+        est["raw_pct"] = raw / capacity * 100
+    if capacity and timed:
         def reach(gallons, start=level):
             if rate and rate > 0:
                 return days_to_reach(gallons, start, rate, gap, typical, weight)
@@ -2149,7 +2236,6 @@ def held_estimate(pickups, asof, section, level, rate, days, capacity):
             return (lo + hi) / 2
         target = capacity * TARGET_FRACTION
         to_target, to_full = reach(target), reach(capacity)
-        est["raw_pct"] = raw / capacity * 100
         if to_target is not None:
             est["days_until"] = to_target - days
             est["days_past_75"] = abs(est["days_until"]) if raw > target else 0.0
@@ -2158,6 +2244,41 @@ def held_estimate(pickups, asof, section, level, rate, days, capacity):
             est["days_past_cap"] = days - to_full if raw > capacity else 0.0
         est["periodicity"] = reach(target, 0)
     return est
+
+
+def closer_estimate(pickups, asof, season, level, days, capacity):
+    """
+    The estimate for a closer held as a seasonal holdout (CLOSER_RANGE_FACTORS
+    has the rule and the evidence), or None. Its projected gallons, ranked and
+    on the ops pages with "seasonal holdout" as the grey label, as
+    held_estimate's are.
+
+    Closed: its own off-season trickle over the days since the clock started,
+    a straight line (no lean, and no days to 75%: it only trickles until the
+    season opens). Within ESTIMATE_MAX_DAYS only; 0 without a closed-month rate.
+    Season open, no pickup yet: the opening as a pickup, ramping to the typical
+    pickup over the usual gap.
+    """
+    typical = average_collection(pickups)
+    if typical is None:
+        return None
+    opened = season_opened(season, asof)
+    if opened is None:
+        if not 0 <= days <= ESTIMATE_MAX_DAYS:
+            return None
+        lo_f, hi_f = CLOSER_RANGE_FACTORS["closed"]
+        off = offseason_rate(pickups, season_months(season), asof) or 0.0
+        return curve_estimate(level, off, days, None, typical, None, capacity, lo_f, hi_f,
+                              f"closed: its own off-season rate, {off:.2f} gal/day, over "
+                              f"{days} days; range x{lo_f:.2f} to x{hi_f:.2f}",
+                              level + off * days, timed=False)
+    lo_f, hi_f = CLOSER_RANGE_FACTORS["awaiting first pickup"]
+    since = (asof - opened).days
+    gap = usual_gap(pickups) or ESTIMATE_PRIOR_GAP
+    return curve_estimate(level, 0.0, since, gap, typical, 1.0, capacity, lo_f, hi_f,
+                          f"season open since {opened.isoformat()}, no pickup yet: ramping "
+                          f"to the typical pickup over a {gap:g}-day gap; range "
+                          f"x{lo_f:.2f} to x{hi_f:.2f}", level)
 
 
 def theft_log_entry(day, theft, pickups, rate, capacity):
@@ -2235,7 +2356,7 @@ ROUNDING = {
     "days_past_capacity": 1, "days_past_full": 1, "implied_periodicity_days": 1,
     "model_projected_gallons": 1, "line_projected_gallons": 1, "usual_gap_days": 1,
     "cycle_weight": 3, "estimate_gallons": 1, "estimate_range_low": 1,
-    "estimate_range_high": 1,
+    "estimate_range_high": 1, "offseason_gallons": 1,
     "exposure_days": 1, "raw_pct_of_listed_capacity": 1,
     "model_days_until_75pct": 1, "model_days_past_75pct": 1,
     "model_days_past_capacity": 1,
@@ -2274,7 +2395,7 @@ DETAIL_FIELDS = [
     "shared_members_text", "history_start", "registry_note",
     "pickup_count", "first_pickup", "last_pickup_date",
     "days_since_last_pickup", "last_empty_check", "oil_left_date", "oil_left_gallons",
-    "days_accumulating",
+    "offseason_gallons", "days_accumulating",
     "oil_rate_gpd_prev_6_pickups", "oil_rate_gpd_pooled",
     "seasonal_last_year_gpd", "seasonal_recent_indexed_gpd",
     "oil_rate_gpd_prev_year", "oil_rate_gpd_projected",
@@ -2327,7 +2448,7 @@ def write_json(rows, asof):
         return presented(row, [key])[key] if row.get(key) is not None else None
 
     def ranked_value(row, key):
-        """A projected row's value: ranked, or a will-call / limited-data estimate."""
+        """A projected row's value: ranked, or a held row's estimate."""
         return value(row, key) if row["current_projected_gallons"] is not None else None
 
     # The page's ranking is every projected row, in urgency order (estimates
@@ -2353,6 +2474,7 @@ def write_json(rows, asof):
         "last_empty_check": r["last_empty_check"],
         "oil_left_date": r.get("oil_left_date"),
         "oil_left_gallons": r.get("oil_left_gallons"),
+        "offseason_gal": value(r, "offseason_gallons"),
         "days_accumulating": r["days_accumulating"],
         "shared_label": r.get("shared_label"),
         "members": [{"id": m["id"], "name": m["name"]} for m in r["shared_members"]]
@@ -2377,7 +2499,8 @@ def write_json(rows, asof):
         "exposure_days": ranked_value(r, "exposure_days"),
         "usual_gap_days": ranked_value(r, "usual_gap_days"),
         "cycle_weight": ranked_value(r, "cycle_weight"),
-        # Will-call and limited data: the estimate (also their projected_gal).
+        # Will-call, limited data and seasonal holdout: the estimate (also
+        # their projected_gal).
         "estimate_gal": value(r, "estimate_gallons"),
         "estimate_low": value(r, "estimate_range_low"),
         "estimate_high": value(r, "estimate_range_high"),
