@@ -80,10 +80,10 @@ try:
        "the roster takes a site name, else the scraped one")
     scraper.SITE_EDITS = {1496: {"region": "Central", "themes": "Ski Slopes"}, 901: {"region": "", "themes": "none"}}
     ok(scraper.region_labels({"customer_id": 1496, "geo_town": "New Haven", "city": "Middlebury"})
-       == ["Central", "Ski Slopes", "Winter / Summer Combined"],
+       == ["Central", "Ski Slopes", "Winter/Summer Combined"],
        "a site region replaces the town's (Route 7), a site theme is added, the composite follows")
     ok(scraper.region_labels({"customer_id": 901, "geo_town": "Dover", "city": "West Dover"})
-       == ["Southern Ski Slopes", "South / Ski Combined"],
+       == ["Southern Ski Slopes", "South/Ski Combined"],
        "themes 'none' takes a ski slope out of Ski Slopes and Winter / Summer, its town region stays")
     ok(scraper.region_labels({"customer_id": 901, "geo_town": "Dover", "city": "West Dover"})
        == scraper.region_labels({"customer_id": 901, "geo_town": "Dover", "city": "West Dover"}), "stable")

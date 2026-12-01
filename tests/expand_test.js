@@ -18,7 +18,7 @@ const coll=JSON.parse(fs.readFileSync('oil_collections.json','utf8'));
 const api=new Function('document',utils+'\n'+script+`\nreturn {set(a,b,c,d,e,f){regionRecords=a;regionMonths=b;regionYears=c;regionMonthTotals=d;regionMemberCount=e;customerSortMode=f},u:updateRegionCustomers};`)(document);
 const $=id=>document.getElementById(id);
 
-const region='Burlington / South Burlington';
+const region='Burlington/South Burlington';
 const ids=new Set(data.region_customers[region]);
 const mt={};data.monthly_by_region.filter(r=>r.region===region).forEach(r=>mt[r.month]=(mt[r.month]||0)+r.gallons);
 const months=Object.keys(mt).sort();
