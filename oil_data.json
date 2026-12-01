@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-11-30T19:59:02.767678",
+  "last_updated": "2026-12-01T14:25:27.108875",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -43344,6 +43344,11 @@
     },
     {
       "month": "2015-01",
+      "region": "MRV",
+      "gallons": 22
+    },
+    {
+      "month": "2015-01",
       "region": "Outer Burlington",
       "gallons": 163
     },
@@ -43359,11 +43364,6 @@
     },
     {
       "month": "2015-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 22
-    },
-    {
-      "month": "2015-01",
       "region": "Waterbury / Stowe",
       "gallons": 955
     },
@@ -43376,6 +43376,11 @@
       "month": "2015-02",
       "region": "Central",
       "gallons": 471
+    },
+    {
+      "month": "2015-02",
+      "region": "MRV",
+      "gallons": 20
     },
     {
       "month": "2015-02",
@@ -43396,11 +43401,6 @@
       "month": "2015-02",
       "region": "Ski Slopes",
       "gallons": 70
-    },
-    {
-      "month": "2015-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 20
     },
     {
       "month": "2015-02",
@@ -43469,6 +43469,11 @@
     },
     {
       "month": "2015-04",
+      "region": "MRV",
+      "gallons": 45
+    },
+    {
+      "month": "2015-04",
       "region": "North-Northeast",
       "gallons": 1770
     },
@@ -43499,11 +43504,6 @@
     },
     {
       "month": "2015-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 45
-    },
-    {
-      "month": "2015-04",
       "region": "Waterbury / Stowe",
       "gallons": 1065
     },
@@ -43526,6 +43526,11 @@
       "month": "2015-05",
       "region": "Central South",
       "gallons": 170
+    },
+    {
+      "month": "2015-05",
+      "region": "MRV",
+      "gallons": 115
     },
     {
       "month": "2015-05",
@@ -43564,11 +43569,6 @@
     },
     {
       "month": "2015-05",
-      "region": "Warren / Waitsfield",
-      "gallons": 115
-    },
-    {
-      "month": "2015-05",
       "region": "Waterbury / Stowe",
       "gallons": 918
     },
@@ -43594,6 +43594,11 @@
     },
     {
       "month": "2015-06",
+      "region": "MRV",
+      "gallons": 20
+    },
+    {
+      "month": "2015-06",
       "region": "Outer Burlington",
       "gallons": 180
     },
@@ -43611,11 +43616,6 @@
       "month": "2015-06",
       "region": "Summer Snack Stops",
       "gallons": 50
-    },
-    {
-      "month": "2015-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 20
     },
     {
       "month": "2015-06",
@@ -43689,6 +43689,11 @@
     },
     {
       "month": "2015-08",
+      "region": "MRV",
+      "gallons": 25
+    },
+    {
+      "month": "2015-08",
       "region": "North-Northeast",
       "gallons": 482
     },
@@ -43729,11 +43734,6 @@
     },
     {
       "month": "2015-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 25
-    },
-    {
-      "month": "2015-08",
       "region": "Waterbury / Stowe",
       "gallons": 1125
     },
@@ -43756,6 +43756,11 @@
       "month": "2015-09",
       "region": "Central South",
       "gallons": 320
+    },
+    {
+      "month": "2015-09",
+      "region": "MRV",
+      "gallons": 35
     },
     {
       "month": "2015-09",
@@ -43789,11 +43794,6 @@
     },
     {
       "month": "2015-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 35
-    },
-    {
-      "month": "2015-09",
       "region": "Waterbury / Stowe",
       "gallons": 1180
     },
@@ -43816,6 +43816,11 @@
       "month": "2015-10",
       "region": "Central South",
       "gallons": 365
+    },
+    {
+      "month": "2015-10",
+      "region": "MRV",
+      "gallons": 65
     },
     {
       "month": "2015-10",
@@ -43859,11 +43864,6 @@
     },
     {
       "month": "2015-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 65
-    },
-    {
-      "month": "2015-10",
       "region": "Waterbury / Stowe",
       "gallons": 490
     },
@@ -43886,6 +43886,11 @@
       "month": "2015-11",
       "region": "Central South",
       "gallons": 272
+    },
+    {
+      "month": "2015-11",
+      "region": "MRV",
+      "gallons": 90
     },
     {
       "month": "2015-11",
@@ -43931,11 +43936,6 @@
       "month": "2015-11",
       "region": "Summer Snack Stops",
       "gallons": 25
-    },
-    {
-      "month": "2015-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 90
     },
     {
       "month": "2015-11",
@@ -44019,6 +44019,11 @@
     },
     {
       "month": "2016-01",
+      "region": "MRV",
+      "gallons": 175
+    },
+    {
+      "month": "2016-01",
       "region": "North-Northeast",
       "gallons": 210
     },
@@ -44054,11 +44059,6 @@
     },
     {
       "month": "2016-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 175
-    },
-    {
-      "month": "2016-01",
       "region": "Waterbury / Stowe",
       "gallons": 858
     },
@@ -44081,6 +44081,11 @@
       "month": "2016-02",
       "region": "Central South",
       "gallons": 130
+    },
+    {
+      "month": "2016-02",
+      "region": "MRV",
+      "gallons": 395
     },
     {
       "month": "2016-02",
@@ -44114,11 +44119,6 @@
     },
     {
       "month": "2016-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 395
-    },
-    {
-      "month": "2016-02",
       "region": "Waterbury / Stowe",
       "gallons": 1478
     },
@@ -44141,6 +44141,11 @@
       "month": "2016-03",
       "region": "Central South",
       "gallons": 430
+    },
+    {
+      "month": "2016-03",
+      "region": "MRV",
+      "gallons": 525
     },
     {
       "month": "2016-03",
@@ -44179,11 +44184,6 @@
     },
     {
       "month": "2016-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 525
-    },
-    {
-      "month": "2016-03",
       "region": "Waterbury / Stowe",
       "gallons": 960
     },
@@ -44206,6 +44206,11 @@
       "month": "2016-04",
       "region": "Central South",
       "gallons": 185
+    },
+    {
+      "month": "2016-04",
+      "region": "MRV",
+      "gallons": 168
     },
     {
       "month": "2016-04",
@@ -44246,11 +44251,6 @@
       "month": "2016-04",
       "region": "Summer Snack Stops",
       "gallons": 230
-    },
-    {
-      "month": "2016-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 168
     },
     {
       "month": "2016-04",
@@ -44329,6 +44329,11 @@
     },
     {
       "month": "2016-06",
+      "region": "MRV",
+      "gallons": 325
+    },
+    {
+      "month": "2016-06",
       "region": "Northwest",
       "gallons": 45
     },
@@ -44364,11 +44369,6 @@
     },
     {
       "month": "2016-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 325
-    },
-    {
-      "month": "2016-06",
       "region": "Waterbury / Stowe",
       "gallons": 1125
     },
@@ -44391,6 +44391,11 @@
       "month": "2016-07",
       "region": "Central South",
       "gallons": 590
+    },
+    {
+      "month": "2016-07",
+      "region": "MRV",
+      "gallons": 70
     },
     {
       "month": "2016-07",
@@ -44434,11 +44439,6 @@
     },
     {
       "month": "2016-07",
-      "region": "Warren / Waitsfield",
-      "gallons": 70
-    },
-    {
-      "month": "2016-07",
       "region": "Waterbury / Stowe",
       "gallons": 5292
     },
@@ -44461,6 +44461,11 @@
       "month": "2016-08",
       "region": "Central South",
       "gallons": 660
+    },
+    {
+      "month": "2016-08",
+      "region": "MRV",
+      "gallons": 165
     },
     {
       "month": "2016-08",
@@ -44509,11 +44514,6 @@
     },
     {
       "month": "2016-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 165
-    },
-    {
-      "month": "2016-08",
       "region": "Waterbury / Stowe",
       "gallons": 1277
     },
@@ -44536,6 +44536,11 @@
       "month": "2016-09",
       "region": "Central South",
       "gallons": 1150
+    },
+    {
+      "month": "2016-09",
+      "region": "MRV",
+      "gallons": 387
     },
     {
       "month": "2016-09",
@@ -44579,11 +44584,6 @@
     },
     {
       "month": "2016-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 387
-    },
-    {
-      "month": "2016-09",
       "region": "Waterbury / Stowe",
       "gallons": 1460
     },
@@ -44606,6 +44606,11 @@
       "month": "2016-10",
       "region": "Central South",
       "gallons": 565
+    },
+    {
+      "month": "2016-10",
+      "region": "MRV",
+      "gallons": 101
     },
     {
       "month": "2016-10",
@@ -44654,11 +44659,6 @@
     },
     {
       "month": "2016-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 101
-    },
-    {
-      "month": "2016-10",
       "region": "Waterbury / Stowe",
       "gallons": 2023
     },
@@ -44681,6 +44681,11 @@
       "month": "2016-11",
       "region": "Central South",
       "gallons": 590
+    },
+    {
+      "month": "2016-11",
+      "region": "MRV",
+      "gallons": 80
     },
     {
       "month": "2016-11",
@@ -44719,11 +44724,6 @@
     },
     {
       "month": "2016-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 80
-    },
-    {
-      "month": "2016-11",
       "region": "Waterbury / Stowe",
       "gallons": 1000
     },
@@ -44746,6 +44746,11 @@
       "month": "2016-12",
       "region": "Central South",
       "gallons": 385
+    },
+    {
+      "month": "2016-12",
+      "region": "MRV",
+      "gallons": 75
     },
     {
       "month": "2016-12",
@@ -44784,11 +44789,6 @@
     },
     {
       "month": "2016-12",
-      "region": "Warren / Waitsfield",
-      "gallons": 75
-    },
-    {
-      "month": "2016-12",
       "region": "Waterbury / Stowe",
       "gallons": 1660
     },
@@ -44811,6 +44811,11 @@
       "month": "2017-01",
       "region": "Central South",
       "gallons": 880
+    },
+    {
+      "month": "2017-01",
+      "region": "MRV",
+      "gallons": 250
     },
     {
       "month": "2017-01",
@@ -44864,11 +44869,6 @@
     },
     {
       "month": "2017-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 250
-    },
-    {
-      "month": "2017-01",
       "region": "Waterbury / Stowe",
       "gallons": 1366
     },
@@ -44891,6 +44891,11 @@
       "month": "2017-02",
       "region": "Central South",
       "gallons": 450
+    },
+    {
+      "month": "2017-02",
+      "region": "MRV",
+      "gallons": 485
     },
     {
       "month": "2017-02",
@@ -44934,11 +44939,6 @@
     },
     {
       "month": "2017-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 485
-    },
-    {
-      "month": "2017-02",
       "region": "Waterbury / Stowe",
       "gallons": 1507
     },
@@ -44961,6 +44961,11 @@
       "month": "2017-03",
       "region": "Central South",
       "gallons": 500
+    },
+    {
+      "month": "2017-03",
+      "region": "MRV",
+      "gallons": 391
     },
     {
       "month": "2017-03",
@@ -45001,11 +45006,6 @@
       "month": "2017-03",
       "region": "Southern Ski Slopes",
       "gallons": 130
-    },
-    {
-      "month": "2017-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 391
     },
     {
       "month": "2017-03",
@@ -45069,6 +45069,11 @@
     },
     {
       "month": "2017-05",
+      "region": "MRV",
+      "gallons": 448
+    },
+    {
+      "month": "2017-05",
       "region": "North-Northeast",
       "gallons": 270
     },
@@ -45119,11 +45124,6 @@
     },
     {
       "month": "2017-05",
-      "region": "Warren / Waitsfield",
-      "gallons": 448
-    },
-    {
-      "month": "2017-05",
       "region": "Waterbury / Stowe",
       "gallons": 1680
     },
@@ -45146,6 +45146,11 @@
       "month": "2017-06",
       "region": "Central South",
       "gallons": 760
+    },
+    {
+      "month": "2017-06",
+      "region": "MRV",
+      "gallons": 120
     },
     {
       "month": "2017-06",
@@ -45209,11 +45214,6 @@
     },
     {
       "month": "2017-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 120
-    },
-    {
-      "month": "2017-06",
       "region": "Waterbury / Stowe",
       "gallons": 1670
     },
@@ -45236,6 +45236,11 @@
       "month": "2017-07",
       "region": "Central South",
       "gallons": 775
+    },
+    {
+      "month": "2017-07",
+      "region": "MRV",
+      "gallons": 120
     },
     {
       "month": "2017-07",
@@ -45299,11 +45304,6 @@
     },
     {
       "month": "2017-07",
-      "region": "Warren / Waitsfield",
-      "gallons": 120
-    },
-    {
-      "month": "2017-07",
       "region": "Waterbury / Stowe",
       "gallons": 1100
     },
@@ -45326,6 +45326,11 @@
       "month": "2017-08",
       "region": "Central South",
       "gallons": 635
+    },
+    {
+      "month": "2017-08",
+      "region": "MRV",
+      "gallons": 100
     },
     {
       "month": "2017-08",
@@ -45384,11 +45389,6 @@
     },
     {
       "month": "2017-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 100
-    },
-    {
-      "month": "2017-08",
       "region": "Waterbury / Stowe",
       "gallons": 2265
     },
@@ -45411,6 +45411,11 @@
       "month": "2017-09",
       "region": "Central South",
       "gallons": 740
+    },
+    {
+      "month": "2017-09",
+      "region": "MRV",
+      "gallons": 405
     },
     {
       "month": "2017-09",
@@ -45474,11 +45479,6 @@
     },
     {
       "month": "2017-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 405
-    },
-    {
-      "month": "2017-09",
       "region": "Waterbury / Stowe",
       "gallons": 2650
     },
@@ -45501,6 +45501,11 @@
       "month": "2017-10",
       "region": "Central South",
       "gallons": 130
+    },
+    {
+      "month": "2017-10",
+      "region": "MRV",
+      "gallons": 40
     },
     {
       "month": "2017-10",
@@ -45551,11 +45556,6 @@
       "month": "2017-10",
       "region": "Summer Snack Stops",
       "gallons": 25
-    },
-    {
-      "month": "2017-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 40
     },
     {
       "month": "2017-10",
@@ -45654,6 +45654,11 @@
     },
     {
       "month": "2017-12",
+      "region": "MRV",
+      "gallons": 215
+    },
+    {
+      "month": "2017-12",
       "region": "North-Northeast",
       "gallons": 815
     },
@@ -45684,11 +45689,6 @@
     },
     {
       "month": "2017-12",
-      "region": "Warren / Waitsfield",
-      "gallons": 215
-    },
-    {
-      "month": "2017-12",
       "region": "Waterbury / Stowe",
       "gallons": 780
     },
@@ -45711,6 +45711,11 @@
       "month": "2018-01",
       "region": "Central South",
       "gallons": 245
+    },
+    {
+      "month": "2018-01",
+      "region": "MRV",
+      "gallons": 100
     },
     {
       "month": "2018-01",
@@ -45754,11 +45759,6 @@
     },
     {
       "month": "2018-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 100
-    },
-    {
-      "month": "2018-01",
       "region": "Waterbury / Stowe",
       "gallons": 2390
     },
@@ -45781,6 +45781,11 @@
       "month": "2018-02",
       "region": "Central South",
       "gallons": 790
+    },
+    {
+      "month": "2018-02",
+      "region": "MRV",
+      "gallons": 450
     },
     {
       "month": "2018-02",
@@ -45834,11 +45839,6 @@
     },
     {
       "month": "2018-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 450
-    },
-    {
-      "month": "2018-02",
       "region": "Waterbury / Stowe",
       "gallons": 2075
     },
@@ -45861,6 +45861,11 @@
       "month": "2018-03",
       "region": "Central South",
       "gallons": 520
+    },
+    {
+      "month": "2018-03",
+      "region": "MRV",
+      "gallons": 190
     },
     {
       "month": "2018-03",
@@ -45914,11 +45919,6 @@
     },
     {
       "month": "2018-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 190
-    },
-    {
-      "month": "2018-03",
       "region": "Waterbury / Stowe",
       "gallons": 2485
     },
@@ -45941,6 +45941,11 @@
       "month": "2018-04",
       "region": "Central South",
       "gallons": 500
+    },
+    {
+      "month": "2018-04",
+      "region": "MRV",
+      "gallons": 410
     },
     {
       "month": "2018-04",
@@ -45994,11 +45999,6 @@
     },
     {
       "month": "2018-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 410
-    },
-    {
-      "month": "2018-04",
       "region": "Waterbury / Stowe",
       "gallons": 3663
     },
@@ -46021,6 +46021,11 @@
       "month": "2018-05",
       "region": "Central South",
       "gallons": 695
+    },
+    {
+      "month": "2018-05",
+      "region": "MRV",
+      "gallons": 245
     },
     {
       "month": "2018-05",
@@ -46084,11 +46089,6 @@
     },
     {
       "month": "2018-05",
-      "region": "Warren / Waitsfield",
-      "gallons": 245
-    },
-    {
-      "month": "2018-05",
       "region": "Waterbury / Stowe",
       "gallons": 1715
     },
@@ -46111,6 +46111,11 @@
       "month": "2018-06",
       "region": "Central South",
       "gallons": 920
+    },
+    {
+      "month": "2018-06",
+      "region": "MRV",
+      "gallons": 150
     },
     {
       "month": "2018-06",
@@ -46156,11 +46161,6 @@
       "month": "2018-06",
       "region": "Summer Snack Stops",
       "gallons": 440
-    },
-    {
-      "month": "2018-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 150
     },
     {
       "month": "2018-06",
@@ -46264,6 +46264,11 @@
     },
     {
       "month": "2018-08",
+      "region": "MRV",
+      "gallons": 330
+    },
+    {
+      "month": "2018-08",
       "region": "North-Northeast",
       "gallons": 1110
     },
@@ -46319,11 +46324,6 @@
     },
     {
       "month": "2018-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 330
-    },
-    {
-      "month": "2018-08",
       "region": "Waterbury / Stowe",
       "gallons": 1832
     },
@@ -46346,6 +46346,11 @@
       "month": "2018-09",
       "region": "Central South",
       "gallons": 1165
+    },
+    {
+      "month": "2018-09",
+      "region": "MRV",
+      "gallons": 590
     },
     {
       "month": "2018-09",
@@ -46394,11 +46399,6 @@
     },
     {
       "month": "2018-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 590
-    },
-    {
-      "month": "2018-09",
       "region": "Waterbury / Stowe",
       "gallons": 895
     },
@@ -46421,6 +46421,11 @@
       "month": "2018-10",
       "region": "Central South",
       "gallons": 1075
+    },
+    {
+      "month": "2018-10",
+      "region": "MRV",
+      "gallons": 140
     },
     {
       "month": "2018-10",
@@ -46484,11 +46489,6 @@
     },
     {
       "month": "2018-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 140
-    },
-    {
-      "month": "2018-10",
       "region": "Waterbury / Stowe",
       "gallons": 2790
     },
@@ -46511,6 +46511,11 @@
       "month": "2018-11",
       "region": "Central South",
       "gallons": 580
+    },
+    {
+      "month": "2018-11",
+      "region": "MRV",
+      "gallons": 250
     },
     {
       "month": "2018-11",
@@ -46559,11 +46564,6 @@
     },
     {
       "month": "2018-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 250
-    },
-    {
-      "month": "2018-11",
       "region": "Waterbury / Stowe",
       "gallons": 1645
     },
@@ -46586,6 +46586,11 @@
       "month": "2018-12",
       "region": "Central South",
       "gallons": 740
+    },
+    {
+      "month": "2018-12",
+      "region": "MRV",
+      "gallons": 130
     },
     {
       "month": "2018-12",
@@ -46649,11 +46654,6 @@
     },
     {
       "month": "2018-12",
-      "region": "Warren / Waitsfield",
-      "gallons": 130
-    },
-    {
-      "month": "2018-12",
       "region": "Waterbury / Stowe",
       "gallons": 2523
     },
@@ -46676,6 +46676,11 @@
       "month": "2019-01",
       "region": "Central South",
       "gallons": 630
+    },
+    {
+      "month": "2019-01",
+      "region": "MRV",
+      "gallons": 485
     },
     {
       "month": "2019-01",
@@ -46739,11 +46744,6 @@
     },
     {
       "month": "2019-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 485
-    },
-    {
-      "month": "2019-01",
       "region": "Waterbury / Stowe",
       "gallons": 2405
     },
@@ -46766,6 +46766,11 @@
       "month": "2019-02",
       "region": "Central South",
       "gallons": 645
+    },
+    {
+      "month": "2019-02",
+      "region": "MRV",
+      "gallons": 240
     },
     {
       "month": "2019-02",
@@ -46819,11 +46824,6 @@
     },
     {
       "month": "2019-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 240
-    },
-    {
-      "month": "2019-02",
       "region": "Waterbury / Stowe",
       "gallons": 2853
     },
@@ -46846,6 +46846,11 @@
       "month": "2019-03",
       "region": "Central South",
       "gallons": 460
+    },
+    {
+      "month": "2019-03",
+      "region": "MRV",
+      "gallons": 300
     },
     {
       "month": "2019-03",
@@ -46904,11 +46909,6 @@
     },
     {
       "month": "2019-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 300
-    },
-    {
-      "month": "2019-03",
       "region": "Waterbury / Stowe",
       "gallons": 2980
     },
@@ -46931,6 +46931,11 @@
       "month": "2019-04",
       "region": "Central South",
       "gallons": 755
+    },
+    {
+      "month": "2019-04",
+      "region": "MRV",
+      "gallons": 575
     },
     {
       "month": "2019-04",
@@ -46986,11 +46991,6 @@
       "month": "2019-04",
       "region": "Summer Snack Stops",
       "gallons": 150
-    },
-    {
-      "month": "2019-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 575
     },
     {
       "month": "2019-04",
@@ -47104,6 +47104,11 @@
     },
     {
       "month": "2019-06",
+      "region": "MRV",
+      "gallons": 450
+    },
+    {
+      "month": "2019-06",
       "region": "North-Northeast",
       "gallons": 875
     },
@@ -47154,11 +47159,6 @@
     },
     {
       "month": "2019-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 450
-    },
-    {
-      "month": "2019-06",
       "region": "Waterbury / Stowe",
       "gallons": 2090
     },
@@ -47181,6 +47181,11 @@
       "month": "2019-07",
       "region": "Central South",
       "gallons": 1480
+    },
+    {
+      "month": "2019-07",
+      "region": "MRV",
+      "gallons": 205
     },
     {
       "month": "2019-07",
@@ -47244,11 +47249,6 @@
     },
     {
       "month": "2019-07",
-      "region": "Warren / Waitsfield",
-      "gallons": 205
-    },
-    {
-      "month": "2019-07",
       "region": "Waterbury / Stowe",
       "gallons": 2260
     },
@@ -47271,6 +47271,11 @@
       "month": "2019-08",
       "region": "Central South",
       "gallons": 865
+    },
+    {
+      "month": "2019-08",
+      "region": "MRV",
+      "gallons": 670
     },
     {
       "month": "2019-08",
@@ -47324,11 +47329,6 @@
     },
     {
       "month": "2019-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 670
-    },
-    {
-      "month": "2019-08",
       "region": "Waterbury / Stowe",
       "gallons": 1470
     },
@@ -47351,6 +47351,11 @@
       "month": "2019-09",
       "region": "Central South",
       "gallons": 980
+    },
+    {
+      "month": "2019-09",
+      "region": "MRV",
+      "gallons": 320
     },
     {
       "month": "2019-09",
@@ -47414,11 +47419,6 @@
     },
     {
       "month": "2019-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 320
-    },
-    {
-      "month": "2019-09",
       "region": "Waterbury / Stowe",
       "gallons": 2230
     },
@@ -47441,6 +47441,11 @@
       "month": "2019-10",
       "region": "Central South",
       "gallons": 1350
+    },
+    {
+      "month": "2019-10",
+      "region": "MRV",
+      "gallons": 470
     },
     {
       "month": "2019-10",
@@ -47499,11 +47504,6 @@
     },
     {
       "month": "2019-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 470
-    },
-    {
-      "month": "2019-10",
       "region": "Waterbury / Stowe",
       "gallons": 2105
     },
@@ -47526,6 +47526,11 @@
       "month": "2019-11",
       "region": "Central South",
       "gallons": 850
+    },
+    {
+      "month": "2019-11",
+      "region": "MRV",
+      "gallons": 815
     },
     {
       "month": "2019-11",
@@ -47566,11 +47571,6 @@
       "month": "2019-11",
       "region": "Summer Snack Stops",
       "gallons": 290
-    },
-    {
-      "month": "2019-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 815
     },
     {
       "month": "2019-11",
@@ -47679,6 +47679,11 @@
     },
     {
       "month": "2020-01",
+      "region": "MRV",
+      "gallons": 675
+    },
+    {
+      "month": "2020-01",
       "region": "North-Northeast",
       "gallons": 785
     },
@@ -47734,11 +47739,6 @@
     },
     {
       "month": "2020-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 675
-    },
-    {
-      "month": "2020-01",
       "region": "Waterbury / Stowe",
       "gallons": 2265
     },
@@ -47760,6 +47760,11 @@
     {
       "month": "2020-02",
       "region": "Central South",
+      "gallons": 950
+    },
+    {
+      "month": "2020-02",
+      "region": "MRV",
       "gallons": 950
     },
     {
@@ -47814,11 +47819,6 @@
     },
     {
       "month": "2020-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 950
-    },
-    {
-      "month": "2020-02",
       "region": "Waterbury / Stowe",
       "gallons": 3045
     },
@@ -47841,6 +47841,11 @@
       "month": "2020-03",
       "region": "Central South",
       "gallons": 825
+    },
+    {
+      "month": "2020-03",
+      "region": "MRV",
+      "gallons": 1270
     },
     {
       "month": "2020-03",
@@ -47896,11 +47901,6 @@
       "month": "2020-03",
       "region": "Summer Snack Stops",
       "gallons": 80
-    },
-    {
-      "month": "2020-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 1270
     },
     {
       "month": "2020-03",
@@ -48009,6 +48009,11 @@
     },
     {
       "month": "2020-05",
+      "region": "MRV",
+      "gallons": 150
+    },
+    {
+      "month": "2020-05",
       "region": "Outer Burlington",
       "gallons": 1670
     },
@@ -48030,11 +48035,6 @@
     {
       "month": "2020-05",
       "region": "Summer Snack Stops",
-      "gallons": 150
-    },
-    {
-      "month": "2020-05",
-      "region": "Warren / Waitsfield",
       "gallons": 150
     },
     {
@@ -48061,6 +48061,11 @@
       "month": "2020-06",
       "region": "Central South",
       "gallons": 600
+    },
+    {
+      "month": "2020-06",
+      "region": "MRV",
+      "gallons": 455
     },
     {
       "month": "2020-06",
@@ -48109,11 +48114,6 @@
     },
     {
       "month": "2020-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 455
-    },
-    {
-      "month": "2020-06",
       "region": "Waterbury / Stowe",
       "gallons": 1630
     },
@@ -48136,6 +48136,11 @@
       "month": "2020-07",
       "region": "Central South",
       "gallons": 950
+    },
+    {
+      "month": "2020-07",
+      "region": "MRV",
+      "gallons": 290
     },
     {
       "month": "2020-07",
@@ -48194,11 +48199,6 @@
     },
     {
       "month": "2020-07",
-      "region": "Warren / Waitsfield",
-      "gallons": 290
-    },
-    {
-      "month": "2020-07",
       "region": "Waterbury / Stowe",
       "gallons": 1550
     },
@@ -48221,6 +48221,11 @@
       "month": "2020-08",
       "region": "Central South",
       "gallons": 1200
+    },
+    {
+      "month": "2020-08",
+      "region": "MRV",
+      "gallons": 275
     },
     {
       "month": "2020-08",
@@ -48264,11 +48269,6 @@
     },
     {
       "month": "2020-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 275
-    },
-    {
-      "month": "2020-08",
       "region": "Waterbury / Stowe",
       "gallons": 1835
     },
@@ -48291,6 +48291,11 @@
       "month": "2020-09",
       "region": "Central South",
       "gallons": 1425
+    },
+    {
+      "month": "2020-09",
+      "region": "MRV",
+      "gallons": 80
     },
     {
       "month": "2020-09",
@@ -48339,11 +48344,6 @@
     },
     {
       "month": "2020-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 80
-    },
-    {
-      "month": "2020-09",
       "region": "Waterbury / Stowe",
       "gallons": 1360
     },
@@ -48366,6 +48366,11 @@
       "month": "2020-10",
       "region": "Central South",
       "gallons": 675
+    },
+    {
+      "month": "2020-10",
+      "region": "MRV",
+      "gallons": 525
     },
     {
       "month": "2020-10",
@@ -48429,11 +48434,6 @@
     },
     {
       "month": "2020-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 525
-    },
-    {
-      "month": "2020-10",
       "region": "Waterbury / Stowe",
       "gallons": 3105
     },
@@ -48456,6 +48456,11 @@
       "month": "2020-11",
       "region": "Central South",
       "gallons": 1210
+    },
+    {
+      "month": "2020-11",
+      "region": "MRV",
+      "gallons": 360
     },
     {
       "month": "2020-11",
@@ -48509,11 +48514,6 @@
     },
     {
       "month": "2020-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 360
-    },
-    {
-      "month": "2020-11",
       "region": "Waterbury / Stowe",
       "gallons": 1610
     },
@@ -48536,6 +48536,11 @@
       "month": "2020-12",
       "region": "Central South",
       "gallons": 465
+    },
+    {
+      "month": "2020-12",
+      "region": "MRV",
+      "gallons": 395
     },
     {
       "month": "2020-12",
@@ -48599,11 +48604,6 @@
     },
     {
       "month": "2020-12",
-      "region": "Warren / Waitsfield",
-      "gallons": 395
-    },
-    {
-      "month": "2020-12",
       "region": "Waterbury / Stowe",
       "gallons": 3635
     },
@@ -48626,6 +48626,11 @@
       "month": "2021-01",
       "region": "Central South",
       "gallons": 565
+    },
+    {
+      "month": "2021-01",
+      "region": "MRV",
+      "gallons": 295
     },
     {
       "month": "2021-01",
@@ -48679,11 +48684,6 @@
     },
     {
       "month": "2021-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 295
-    },
-    {
-      "month": "2021-01",
       "region": "Waterbury / Stowe",
       "gallons": 2980
     },
@@ -48706,6 +48706,11 @@
       "month": "2021-02",
       "region": "Central South",
       "gallons": 350
+    },
+    {
+      "month": "2021-02",
+      "region": "MRV",
+      "gallons": 680
     },
     {
       "month": "2021-02",
@@ -48754,11 +48759,6 @@
     },
     {
       "month": "2021-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 680
-    },
-    {
-      "month": "2021-02",
       "region": "Waterbury / Stowe",
       "gallons": 1510
     },
@@ -48781,6 +48781,11 @@
       "month": "2021-03",
       "region": "Central South",
       "gallons": 400
+    },
+    {
+      "month": "2021-03",
+      "region": "MRV",
+      "gallons": 740
     },
     {
       "month": "2021-03",
@@ -48834,11 +48839,6 @@
     },
     {
       "month": "2021-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 740
-    },
-    {
-      "month": "2021-03",
       "region": "Waterbury / Stowe",
       "gallons": 2520
     },
@@ -48861,6 +48861,11 @@
       "month": "2021-04",
       "region": "Central South",
       "gallons": 375
+    },
+    {
+      "month": "2021-04",
+      "region": "MRV",
+      "gallons": 900
     },
     {
       "month": "2021-04",
@@ -48919,11 +48924,6 @@
     },
     {
       "month": "2021-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 900
-    },
-    {
-      "month": "2021-04",
       "region": "Waterbury / Stowe",
       "gallons": 1170
     },
@@ -48946,6 +48946,11 @@
       "month": "2021-05",
       "region": "Central South",
       "gallons": 1450
+    },
+    {
+      "month": "2021-05",
+      "region": "MRV",
+      "gallons": 440
     },
     {
       "month": "2021-05",
@@ -49001,11 +49006,6 @@
       "month": "2021-05",
       "region": "Summer Snack Stops",
       "gallons": 300
-    },
-    {
-      "month": "2021-05",
-      "region": "Warren / Waitsfield",
-      "gallons": 440
     },
     {
       "month": "2021-05",
@@ -49114,6 +49114,11 @@
     },
     {
       "month": "2021-07",
+      "region": "MRV",
+      "gallons": 425
+    },
+    {
+      "month": "2021-07",
       "region": "North-Northeast",
       "gallons": 385
     },
@@ -49169,11 +49174,6 @@
     },
     {
       "month": "2021-07",
-      "region": "Warren / Waitsfield",
-      "gallons": 425
-    },
-    {
-      "month": "2021-07",
       "region": "Waterbury / Stowe",
       "gallons": 2015
     },
@@ -49196,6 +49196,11 @@
       "month": "2021-08",
       "region": "Central South",
       "gallons": 1105
+    },
+    {
+      "month": "2021-08",
+      "region": "MRV",
+      "gallons": 655
     },
     {
       "month": "2021-08",
@@ -49259,11 +49264,6 @@
     },
     {
       "month": "2021-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 655
-    },
-    {
-      "month": "2021-08",
       "region": "Waterbury / Stowe",
       "gallons": 3080
     },
@@ -49286,6 +49286,11 @@
       "month": "2021-09",
       "region": "Central South",
       "gallons": 905
+    },
+    {
+      "month": "2021-09",
+      "region": "MRV",
+      "gallons": 675
     },
     {
       "month": "2021-09",
@@ -49339,11 +49344,6 @@
     },
     {
       "month": "2021-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 675
-    },
-    {
-      "month": "2021-09",
       "region": "Waterbury / Stowe",
       "gallons": 4088
     },
@@ -49366,6 +49366,11 @@
       "month": "2021-10",
       "region": "Central South",
       "gallons": 935
+    },
+    {
+      "month": "2021-10",
+      "region": "MRV",
+      "gallons": 610
     },
     {
       "month": "2021-10",
@@ -49409,11 +49414,6 @@
     },
     {
       "month": "2021-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 610
-    },
-    {
-      "month": "2021-10",
       "region": "Waterbury / Stowe",
       "gallons": 2985
     },
@@ -49436,6 +49436,11 @@
       "month": "2021-11",
       "region": "Central South",
       "gallons": 690
+    },
+    {
+      "month": "2021-11",
+      "region": "MRV",
+      "gallons": 445
     },
     {
       "month": "2021-11",
@@ -49499,11 +49504,6 @@
     },
     {
       "month": "2021-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 445
-    },
-    {
-      "month": "2021-11",
       "region": "Waterbury / Stowe",
       "gallons": 2380
     },
@@ -49529,6 +49529,16 @@
     },
     {
       "month": "2021-12",
+      "region": "Falcor",
+      "gallons": 25
+    },
+    {
+      "month": "2021-12",
+      "region": "MRV",
+      "gallons": 380
+    },
+    {
+      "month": "2021-12",
       "region": "North-Northeast",
       "gallons": 661
     },
@@ -49536,11 +49546,6 @@
       "month": "2021-12",
       "region": "Northwest",
       "gallons": 1135
-    },
-    {
-      "month": "2021-12",
-      "region": "Falcor",
-      "gallons": 25
     },
     {
       "month": "2021-12",
@@ -49594,11 +49599,6 @@
     },
     {
       "month": "2021-12",
-      "region": "Warren / Waitsfield",
-      "gallons": 380
-    },
-    {
-      "month": "2021-12",
       "region": "Waterbury / Stowe",
       "gallons": 2725
     },
@@ -49621,6 +49621,11 @@
       "month": "2022-01",
       "region": "Central South",
       "gallons": 313
+    },
+    {
+      "month": "2022-01",
+      "region": "MRV",
+      "gallons": 440
     },
     {
       "month": "2022-01",
@@ -49664,11 +49669,6 @@
     },
     {
       "month": "2022-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 440
-    },
-    {
-      "month": "2022-01",
       "region": "Waterbury / Stowe",
       "gallons": 2710
     },
@@ -49691,6 +49691,11 @@
       "month": "2022-02",
       "region": "Central South",
       "gallons": 600
+    },
+    {
+      "month": "2022-02",
+      "region": "MRV",
+      "gallons": 320
     },
     {
       "month": "2022-02",
@@ -49749,11 +49754,6 @@
     },
     {
       "month": "2022-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 320
-    },
-    {
-      "month": "2022-02",
       "region": "Waterbury / Stowe",
       "gallons": 2175
     },
@@ -49776,6 +49776,11 @@
       "month": "2022-03",
       "region": "Central South",
       "gallons": 680
+    },
+    {
+      "month": "2022-03",
+      "region": "MRV",
+      "gallons": 830
     },
     {
       "month": "2022-03",
@@ -49834,11 +49839,6 @@
     },
     {
       "month": "2022-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 830
-    },
-    {
-      "month": "2022-03",
       "region": "Waterbury / Stowe",
       "gallons": 3749
     },
@@ -49861,6 +49861,11 @@
       "month": "2022-04",
       "region": "Central South",
       "gallons": 610
+    },
+    {
+      "month": "2022-04",
+      "region": "MRV",
+      "gallons": 1090
     },
     {
       "month": "2022-04",
@@ -49924,11 +49929,6 @@
     },
     {
       "month": "2022-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 1090
-    },
-    {
-      "month": "2022-04",
       "region": "Waterbury / Stowe",
       "gallons": 3958
     },
@@ -49951,6 +49951,11 @@
       "month": "2022-05",
       "region": "Central South",
       "gallons": 765
+    },
+    {
+      "month": "2022-05",
+      "region": "MRV",
+      "gallons": 500
     },
     {
       "month": "2022-05",
@@ -50014,11 +50019,6 @@
     },
     {
       "month": "2022-05",
-      "region": "Warren / Waitsfield",
-      "gallons": 500
-    },
-    {
-      "month": "2022-05",
       "region": "Waterbury / Stowe",
       "gallons": 2950
     },
@@ -50041,6 +50041,11 @@
       "month": "2022-06",
       "region": "Central South",
       "gallons": 1185
+    },
+    {
+      "month": "2022-06",
+      "region": "MRV",
+      "gallons": 550
     },
     {
       "month": "2022-06",
@@ -50101,11 +50106,6 @@
       "month": "2022-06",
       "region": "Summer Snack Stops",
       "gallons": 1030
-    },
-    {
-      "month": "2022-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 550
     },
     {
       "month": "2022-06",
@@ -50219,6 +50219,11 @@
     },
     {
       "month": "2022-08",
+      "region": "MRV",
+      "gallons": 665
+    },
+    {
+      "month": "2022-08",
       "region": "North-Northeast",
       "gallons": 1335
     },
@@ -50264,11 +50269,6 @@
     },
     {
       "month": "2022-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 665
-    },
-    {
-      "month": "2022-08",
       "region": "Waterbury / Stowe",
       "gallons": 3395
     },
@@ -50291,6 +50291,11 @@
       "month": "2022-09",
       "region": "Central South",
       "gallons": 2412
+    },
+    {
+      "month": "2022-09",
+      "region": "MRV",
+      "gallons": 615
     },
     {
       "month": "2022-09",
@@ -50349,11 +50354,6 @@
     },
     {
       "month": "2022-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 615
-    },
-    {
-      "month": "2022-09",
       "region": "Waterbury / Stowe",
       "gallons": 3515
     },
@@ -50376,6 +50376,11 @@
       "month": "2022-10",
       "region": "Central South",
       "gallons": 1721
+    },
+    {
+      "month": "2022-10",
+      "region": "MRV",
+      "gallons": 675
     },
     {
       "month": "2022-10",
@@ -50434,11 +50439,6 @@
     },
     {
       "month": "2022-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 675
-    },
-    {
-      "month": "2022-10",
       "region": "Waterbury / Stowe",
       "gallons": 1835
     },
@@ -50461,6 +50461,11 @@
       "month": "2022-11",
       "region": "Central South",
       "gallons": 1207
+    },
+    {
+      "month": "2022-11",
+      "region": "MRV",
+      "gallons": 325
     },
     {
       "month": "2022-11",
@@ -50519,11 +50524,6 @@
     },
     {
       "month": "2022-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 325
-    },
-    {
-      "month": "2022-11",
       "region": "Waterbury / Stowe",
       "gallons": 2975
     },
@@ -50546,6 +50546,11 @@
       "month": "2022-12",
       "region": "Central South",
       "gallons": 574
+    },
+    {
+      "month": "2022-12",
+      "region": "MRV",
+      "gallons": 20
     },
     {
       "month": "2022-12",
@@ -50604,11 +50609,6 @@
     },
     {
       "month": "2022-12",
-      "region": "Warren / Waitsfield",
-      "gallons": 20
-    },
-    {
-      "month": "2022-12",
       "region": "Waterbury / Stowe",
       "gallons": 2795
     },
@@ -50631,6 +50631,11 @@
       "month": "2023-01",
       "region": "Central South",
       "gallons": 1039
+    },
+    {
+      "month": "2023-01",
+      "region": "MRV",
+      "gallons": 730
     },
     {
       "month": "2023-01",
@@ -50684,11 +50689,6 @@
     },
     {
       "month": "2023-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 730
-    },
-    {
-      "month": "2023-01",
       "region": "Waterbury / Stowe",
       "gallons": 2685
     },
@@ -50711,6 +50711,11 @@
       "month": "2023-02",
       "region": "Central South",
       "gallons": 180
+    },
+    {
+      "month": "2023-02",
+      "region": "MRV",
+      "gallons": 650
     },
     {
       "month": "2023-02",
@@ -50749,11 +50754,6 @@
     },
     {
       "month": "2023-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 650
-    },
-    {
-      "month": "2023-02",
       "region": "Waterbury / Stowe",
       "gallons": 2645
     },
@@ -50776,6 +50776,11 @@
       "month": "2023-03",
       "region": "Central South",
       "gallons": 924
+    },
+    {
+      "month": "2023-03",
+      "region": "MRV",
+      "gallons": 1375
     },
     {
       "month": "2023-03",
@@ -50829,11 +50834,6 @@
     },
     {
       "month": "2023-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 1375
-    },
-    {
-      "month": "2023-03",
       "region": "Waterbury / Stowe",
       "gallons": 2490
     },
@@ -50856,6 +50856,11 @@
       "month": "2023-04",
       "region": "Central South",
       "gallons": 830
+    },
+    {
+      "month": "2023-04",
+      "region": "MRV",
+      "gallons": 615
     },
     {
       "month": "2023-04",
@@ -50914,11 +50919,6 @@
     },
     {
       "month": "2023-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 615
-    },
-    {
-      "month": "2023-04",
       "region": "Waterbury / Stowe",
       "gallons": 2330
     },
@@ -50941,6 +50941,11 @@
       "month": "2023-05",
       "region": "Central South",
       "gallons": 1348
+    },
+    {
+      "month": "2023-05",
+      "region": "MRV",
+      "gallons": 380
     },
     {
       "month": "2023-05",
@@ -51004,11 +51009,6 @@
     },
     {
       "month": "2023-05",
-      "region": "Warren / Waitsfield",
-      "gallons": 380
-    },
-    {
-      "month": "2023-05",
       "region": "Waterbury / Stowe",
       "gallons": 2560
     },
@@ -51031,6 +51031,11 @@
       "month": "2023-06",
       "region": "Central South",
       "gallons": 1612
+    },
+    {
+      "month": "2023-06",
+      "region": "MRV",
+      "gallons": 465
     },
     {
       "month": "2023-06",
@@ -51094,11 +51099,6 @@
     },
     {
       "month": "2023-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 465
-    },
-    {
-      "month": "2023-06",
       "region": "Waterbury / Stowe",
       "gallons": 2615
     },
@@ -51121,6 +51121,11 @@
       "month": "2023-07",
       "region": "Central South",
       "gallons": 918
+    },
+    {
+      "month": "2023-07",
+      "region": "MRV",
+      "gallons": 870
     },
     {
       "month": "2023-07",
@@ -51179,11 +51184,6 @@
     },
     {
       "month": "2023-07",
-      "region": "Warren / Waitsfield",
-      "gallons": 870
-    },
-    {
-      "month": "2023-07",
       "region": "Waterbury / Stowe",
       "gallons": 2779
     },
@@ -51206,6 +51206,11 @@
       "month": "2023-08",
       "region": "Central South",
       "gallons": 1350
+    },
+    {
+      "month": "2023-08",
+      "region": "MRV",
+      "gallons": 880
     },
     {
       "month": "2023-08",
@@ -51269,11 +51274,6 @@
     },
     {
       "month": "2023-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 880
-    },
-    {
-      "month": "2023-08",
       "region": "Waterbury / Stowe",
       "gallons": 3555
     },
@@ -51296,6 +51296,11 @@
       "month": "2023-09",
       "region": "Central South",
       "gallons": 1493
+    },
+    {
+      "month": "2023-09",
+      "region": "MRV",
+      "gallons": 147
     },
     {
       "month": "2023-09",
@@ -51349,11 +51354,6 @@
     },
     {
       "month": "2023-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 147
-    },
-    {
-      "month": "2023-09",
       "region": "Waterbury / Stowe",
       "gallons": 2325
     },
@@ -51376,6 +51376,11 @@
       "month": "2023-10",
       "region": "Central South",
       "gallons": 2299
+    },
+    {
+      "month": "2023-10",
+      "region": "MRV",
+      "gallons": 688
     },
     {
       "month": "2023-10",
@@ -51439,11 +51444,6 @@
     },
     {
       "month": "2023-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 688
-    },
-    {
-      "month": "2023-10",
       "region": "Waterbury / Stowe",
       "gallons": 2485
     },
@@ -51466,6 +51466,11 @@
       "month": "2023-11",
       "region": "Central South",
       "gallons": 859
+    },
+    {
+      "month": "2023-11",
+      "region": "MRV",
+      "gallons": 325
     },
     {
       "month": "2023-11",
@@ -51529,11 +51534,6 @@
     },
     {
       "month": "2023-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 325
-    },
-    {
-      "month": "2023-11",
       "region": "Waterbury / Stowe",
       "gallons": 2954
     },
@@ -51556,6 +51556,11 @@
       "month": "2023-12",
       "region": "Central South",
       "gallons": 500
+    },
+    {
+      "month": "2023-12",
+      "region": "MRV",
+      "gallons": 455
     },
     {
       "month": "2023-12",
@@ -51609,11 +51614,6 @@
     },
     {
       "month": "2023-12",
-      "region": "Warren / Waitsfield",
-      "gallons": 455
-    },
-    {
-      "month": "2023-12",
       "region": "Waterbury / Stowe",
       "gallons": 2830
     },
@@ -51636,6 +51636,11 @@
       "month": "2024-01",
       "region": "Central South",
       "gallons": 855
+    },
+    {
+      "month": "2024-01",
+      "region": "MRV",
+      "gallons": 1070
     },
     {
       "month": "2024-01",
@@ -51694,11 +51699,6 @@
     },
     {
       "month": "2024-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 1070
-    },
-    {
-      "month": "2024-01",
       "region": "Waterbury / Stowe",
       "gallons": 4160
     },
@@ -51721,6 +51721,11 @@
       "month": "2024-02",
       "region": "Central South",
       "gallons": 1129
+    },
+    {
+      "month": "2024-02",
+      "region": "MRV",
+      "gallons": 1319
     },
     {
       "month": "2024-02",
@@ -51779,11 +51784,6 @@
     },
     {
       "month": "2024-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 1319
-    },
-    {
-      "month": "2024-02",
       "region": "Waterbury / Stowe",
       "gallons": 2955
     },
@@ -51806,6 +51806,11 @@
       "month": "2024-03",
       "region": "Central South",
       "gallons": 839
+    },
+    {
+      "month": "2024-03",
+      "region": "MRV",
+      "gallons": 725
     },
     {
       "month": "2024-03",
@@ -51864,11 +51869,6 @@
     },
     {
       "month": "2024-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 725
-    },
-    {
-      "month": "2024-03",
       "region": "Waterbury / Stowe",
       "gallons": 3185
     },
@@ -51891,6 +51891,11 @@
       "month": "2024-04",
       "region": "Central South",
       "gallons": 1436
+    },
+    {
+      "month": "2024-04",
+      "region": "MRV",
+      "gallons": 1025
     },
     {
       "month": "2024-04",
@@ -51954,11 +51959,6 @@
     },
     {
       "month": "2024-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 1025
-    },
-    {
-      "month": "2024-04",
       "region": "Waterbury / Stowe",
       "gallons": 3290
     },
@@ -51981,6 +51981,11 @@
       "month": "2024-05",
       "region": "Central South",
       "gallons": 1275
+    },
+    {
+      "month": "2024-05",
+      "region": "MRV",
+      "gallons": 180
     },
     {
       "month": "2024-05",
@@ -52044,11 +52049,6 @@
     },
     {
       "month": "2024-05",
-      "region": "Warren / Waitsfield",
-      "gallons": 180
-    },
-    {
-      "month": "2024-05",
       "region": "Waterbury / Stowe",
       "gallons": 2415
     },
@@ -52071,6 +52071,11 @@
       "month": "2024-06",
       "region": "Central South",
       "gallons": 2269
+    },
+    {
+      "month": "2024-06",
+      "region": "MRV",
+      "gallons": 1085
     },
     {
       "month": "2024-06",
@@ -52129,11 +52134,6 @@
     },
     {
       "month": "2024-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 1085
-    },
-    {
-      "month": "2024-06",
       "region": "Waterbury / Stowe",
       "gallons": 2790
     },
@@ -52156,6 +52156,11 @@
       "month": "2024-07",
       "region": "Central South",
       "gallons": 905
+    },
+    {
+      "month": "2024-07",
+      "region": "MRV",
+      "gallons": 740
     },
     {
       "month": "2024-07",
@@ -52214,11 +52219,6 @@
     },
     {
       "month": "2024-07",
-      "region": "Warren / Waitsfield",
-      "gallons": 740
-    },
-    {
-      "month": "2024-07",
       "region": "Waterbury / Stowe",
       "gallons": 3110
     },
@@ -52241,6 +52241,11 @@
       "month": "2024-08",
       "region": "Central South",
       "gallons": 1914
+    },
+    {
+      "month": "2024-08",
+      "region": "MRV",
+      "gallons": 560
     },
     {
       "month": "2024-08",
@@ -52294,11 +52299,6 @@
     },
     {
       "month": "2024-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 560
-    },
-    {
-      "month": "2024-08",
       "region": "Waterbury / Stowe",
       "gallons": 3465
     },
@@ -52321,6 +52321,11 @@
       "month": "2024-09",
       "region": "Central South",
       "gallons": 1745
+    },
+    {
+      "month": "2024-09",
+      "region": "MRV",
+      "gallons": 670
     },
     {
       "month": "2024-09",
@@ -52379,11 +52384,6 @@
     },
     {
       "month": "2024-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 670
-    },
-    {
-      "month": "2024-09",
       "region": "Waterbury / Stowe",
       "gallons": 3790
     },
@@ -52406,6 +52406,11 @@
       "month": "2024-10",
       "region": "Central South",
       "gallons": 1896
+    },
+    {
+      "month": "2024-10",
+      "region": "MRV",
+      "gallons": 555
     },
     {
       "month": "2024-10",
@@ -52469,11 +52474,6 @@
     },
     {
       "month": "2024-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 555
-    },
-    {
-      "month": "2024-10",
       "region": "Waterbury / Stowe",
       "gallons": 1890
     },
@@ -52496,6 +52496,11 @@
       "month": "2024-11",
       "region": "Central South",
       "gallons": 1447
+    },
+    {
+      "month": "2024-11",
+      "region": "MRV",
+      "gallons": 530
     },
     {
       "month": "2024-11",
@@ -52554,11 +52559,6 @@
     },
     {
       "month": "2024-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 530
-    },
-    {
-      "month": "2024-11",
       "region": "Waterbury / Stowe",
       "gallons": 3065
     },
@@ -52581,6 +52581,11 @@
       "month": "2024-12",
       "region": "Central South",
       "gallons": 932
+    },
+    {
+      "month": "2024-12",
+      "region": "MRV",
+      "gallons": 145
     },
     {
       "month": "2024-12",
@@ -52644,11 +52649,6 @@
     },
     {
       "month": "2024-12",
-      "region": "Warren / Waitsfield",
-      "gallons": 145
-    },
-    {
-      "month": "2024-12",
       "region": "Waterbury / Stowe",
       "gallons": 3340
     },
@@ -52671,6 +52671,11 @@
       "month": "2025-01",
       "region": "Central South",
       "gallons": 631
+    },
+    {
+      "month": "2025-01",
+      "region": "MRV",
+      "gallons": 1395
     },
     {
       "month": "2025-01",
@@ -52719,11 +52724,6 @@
     },
     {
       "month": "2025-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 1395
-    },
-    {
-      "month": "2025-01",
       "region": "Waterbury / Stowe",
       "gallons": 2980
     },
@@ -52746,6 +52746,11 @@
       "month": "2025-02",
       "region": "Central South",
       "gallons": 822
+    },
+    {
+      "month": "2025-02",
+      "region": "MRV",
+      "gallons": 360
     },
     {
       "month": "2025-02",
@@ -52799,11 +52804,6 @@
     },
     {
       "month": "2025-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 360
-    },
-    {
-      "month": "2025-02",
       "region": "Waterbury / Stowe",
       "gallons": 2945
     },
@@ -52826,6 +52826,11 @@
       "month": "2025-03",
       "region": "Central South",
       "gallons": 1058
+    },
+    {
+      "month": "2025-03",
+      "region": "MRV",
+      "gallons": 1770
     },
     {
       "month": "2025-03",
@@ -52889,11 +52894,6 @@
     },
     {
       "month": "2025-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 1770
-    },
-    {
-      "month": "2025-03",
       "region": "Waterbury / Stowe",
       "gallons": 4245
     },
@@ -52916,6 +52916,11 @@
       "month": "2025-04",
       "region": "Central South",
       "gallons": 729
+    },
+    {
+      "month": "2025-04",
+      "region": "MRV",
+      "gallons": 975
     },
     {
       "month": "2025-04",
@@ -52974,11 +52979,6 @@
     },
     {
       "month": "2025-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 975
-    },
-    {
-      "month": "2025-04",
       "region": "Waterbury / Stowe",
       "gallons": 2960
     },
@@ -53001,6 +53001,11 @@
       "month": "2025-05",
       "region": "Central South",
       "gallons": 1050
+    },
+    {
+      "month": "2025-05",
+      "region": "MRV",
+      "gallons": 660
     },
     {
       "month": "2025-05",
@@ -53064,11 +53069,6 @@
     },
     {
       "month": "2025-05",
-      "region": "Warren / Waitsfield",
-      "gallons": 660
-    },
-    {
-      "month": "2025-05",
       "region": "Waterbury / Stowe",
       "gallons": 2690
     },
@@ -53091,6 +53091,11 @@
       "month": "2025-06",
       "region": "Central South",
       "gallons": 1661
+    },
+    {
+      "month": "2025-06",
+      "region": "MRV",
+      "gallons": 470
     },
     {
       "month": "2025-06",
@@ -53149,11 +53154,6 @@
     },
     {
       "month": "2025-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 470
-    },
-    {
-      "month": "2025-06",
       "region": "Waterbury / Stowe",
       "gallons": 2920
     },
@@ -53176,6 +53176,11 @@
       "month": "2025-07",
       "region": "Central South",
       "gallons": 2382
+    },
+    {
+      "month": "2025-07",
+      "region": "MRV",
+      "gallons": 600
     },
     {
       "month": "2025-07",
@@ -53239,11 +53244,6 @@
     },
     {
       "month": "2025-07",
-      "region": "Warren / Waitsfield",
-      "gallons": 600
-    },
-    {
-      "month": "2025-07",
       "region": "Waterbury / Stowe",
       "gallons": 3310
     },
@@ -53266,6 +53266,11 @@
       "month": "2025-08",
       "region": "Central South",
       "gallons": 1615
+    },
+    {
+      "month": "2025-08",
+      "region": "MRV",
+      "gallons": 1120
     },
     {
       "month": "2025-08",
@@ -53319,11 +53324,6 @@
     },
     {
       "month": "2025-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 1120
-    },
-    {
-      "month": "2025-08",
       "region": "Waterbury / Stowe",
       "gallons": 3770
     },
@@ -53349,6 +53349,16 @@
     },
     {
       "month": "2025-09",
+      "region": "Falcor",
+      "gallons": 17
+    },
+    {
+      "month": "2025-09",
+      "region": "MRV",
+      "gallons": 450
+    },
+    {
+      "month": "2025-09",
       "region": "North-Northeast",
       "gallons": 1490
     },
@@ -53356,11 +53366,6 @@
       "month": "2025-09",
       "region": "Northwest",
       "gallons": 1444
-    },
-    {
-      "month": "2025-09",
-      "region": "Falcor",
-      "gallons": 17
     },
     {
       "month": "2025-09",
@@ -53409,11 +53414,6 @@
     },
     {
       "month": "2025-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 450
-    },
-    {
-      "month": "2025-09",
       "region": "Waterbury / Stowe",
       "gallons": 4590
     },
@@ -53436,6 +53436,11 @@
       "month": "2025-10",
       "region": "Central South",
       "gallons": 1480
+    },
+    {
+      "month": "2025-10",
+      "region": "MRV",
+      "gallons": 296
     },
     {
       "month": "2025-10",
@@ -53499,11 +53504,6 @@
     },
     {
       "month": "2025-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 296
-    },
-    {
-      "month": "2025-10",
       "region": "Waterbury / Stowe",
       "gallons": 2090
     },
@@ -53526,6 +53526,11 @@
       "month": "2025-11",
       "region": "Central South",
       "gallons": 1047
+    },
+    {
+      "month": "2025-11",
+      "region": "MRV",
+      "gallons": 685
     },
     {
       "month": "2025-11",
@@ -53574,11 +53579,6 @@
     },
     {
       "month": "2025-11",
-      "region": "Warren / Waitsfield",
-      "gallons": 685
-    },
-    {
-      "month": "2025-11",
       "region": "Waterbury / Stowe",
       "gallons": 3655
     },
@@ -53601,6 +53601,11 @@
       "month": "2025-12",
       "region": "Central South",
       "gallons": 842
+    },
+    {
+      "month": "2025-12",
+      "region": "MRV",
+      "gallons": 820
     },
     {
       "month": "2025-12",
@@ -53654,11 +53659,6 @@
     },
     {
       "month": "2025-12",
-      "region": "Warren / Waitsfield",
-      "gallons": 820
-    },
-    {
-      "month": "2025-12",
       "region": "Waterbury / Stowe",
       "gallons": 3445
     },
@@ -53681,6 +53681,11 @@
       "month": "2026-01",
       "region": "Central South",
       "gallons": 870
+    },
+    {
+      "month": "2026-01",
+      "region": "MRV",
+      "gallons": 1185
     },
     {
       "month": "2026-01",
@@ -53739,11 +53744,6 @@
     },
     {
       "month": "2026-01",
-      "region": "Warren / Waitsfield",
-      "gallons": 1185
-    },
-    {
-      "month": "2026-01",
       "region": "Waterbury / Stowe",
       "gallons": 3675
     },
@@ -53766,6 +53766,11 @@
       "month": "2026-02",
       "region": "Central South",
       "gallons": 580
+    },
+    {
+      "month": "2026-02",
+      "region": "MRV",
+      "gallons": 800
     },
     {
       "month": "2026-02",
@@ -53829,11 +53834,6 @@
     },
     {
       "month": "2026-02",
-      "region": "Warren / Waitsfield",
-      "gallons": 800
-    },
-    {
-      "month": "2026-02",
       "region": "Waterbury / Stowe",
       "gallons": 3265
     },
@@ -53856,6 +53856,11 @@
       "month": "2026-03",
       "region": "Central South",
       "gallons": 1186
+    },
+    {
+      "month": "2026-03",
+      "region": "MRV",
+      "gallons": 1400
     },
     {
       "month": "2026-03",
@@ -53914,11 +53919,6 @@
     },
     {
       "month": "2026-03",
-      "region": "Warren / Waitsfield",
-      "gallons": 1400
-    },
-    {
-      "month": "2026-03",
       "region": "Waterbury / Stowe",
       "gallons": 4005
     },
@@ -53941,6 +53941,11 @@
       "month": "2026-04",
       "region": "Central South",
       "gallons": 1498
+    },
+    {
+      "month": "2026-04",
+      "region": "MRV",
+      "gallons": 370
     },
     {
       "month": "2026-04",
@@ -54004,11 +54009,6 @@
     },
     {
       "month": "2026-04",
-      "region": "Warren / Waitsfield",
-      "gallons": 370
-    },
-    {
-      "month": "2026-04",
       "region": "Waterbury / Stowe",
       "gallons": 4235
     },
@@ -54031,6 +54031,11 @@
       "month": "2026-05",
       "region": "Central South",
       "gallons": 1395
+    },
+    {
+      "month": "2026-05",
+      "region": "MRV",
+      "gallons": 820
     },
     {
       "month": "2026-05",
@@ -54089,11 +54094,6 @@
     },
     {
       "month": "2026-05",
-      "region": "Warren / Waitsfield",
-      "gallons": 820
-    },
-    {
-      "month": "2026-05",
       "region": "Waterbury / Stowe",
       "gallons": 2535
     },
@@ -54116,6 +54116,11 @@
       "month": "2026-06",
       "region": "Central South",
       "gallons": 2094
+    },
+    {
+      "month": "2026-06",
+      "region": "MRV",
+      "gallons": 425
     },
     {
       "month": "2026-06",
@@ -54179,11 +54184,6 @@
     },
     {
       "month": "2026-06",
-      "region": "Warren / Waitsfield",
-      "gallons": 425
-    },
-    {
-      "month": "2026-06",
       "region": "Waterbury / Stowe",
       "gallons": 2415
     },
@@ -54206,6 +54206,11 @@
       "month": "2026-07",
       "region": "Central South",
       "gallons": 1925
+    },
+    {
+      "month": "2026-07",
+      "region": "MRV",
+      "gallons": 965
     },
     {
       "month": "2026-07",
@@ -54269,11 +54274,6 @@
     },
     {
       "month": "2026-07",
-      "region": "Warren / Waitsfield",
-      "gallons": 965
-    },
-    {
-      "month": "2026-07",
       "region": "Waterbury / Stowe",
       "gallons": 3285
     },
@@ -54296,6 +54296,11 @@
       "month": "2026-08",
       "region": "Central South",
       "gallons": 1176
+    },
+    {
+      "month": "2026-08",
+      "region": "MRV",
+      "gallons": 700
     },
     {
       "month": "2026-08",
@@ -54349,11 +54354,6 @@
     },
     {
       "month": "2026-08",
-      "region": "Warren / Waitsfield",
-      "gallons": 700
-    },
-    {
-      "month": "2026-08",
       "region": "Waterbury / Stowe",
       "gallons": 4680
     },
@@ -54376,6 +54376,11 @@
       "month": "2026-09",
       "region": "Central South",
       "gallons": 2333
+    },
+    {
+      "month": "2026-09",
+      "region": "MRV",
+      "gallons": 525
     },
     {
       "month": "2026-09",
@@ -54434,11 +54439,6 @@
     },
     {
       "month": "2026-09",
-      "region": "Warren / Waitsfield",
-      "gallons": 525
-    },
-    {
-      "month": "2026-09",
       "region": "Waterbury / Stowe",
       "gallons": 3180
     },
@@ -54461,6 +54461,11 @@
       "month": "2026-10",
       "region": "Central South",
       "gallons": 1943
+    },
+    {
+      "month": "2026-10",
+      "region": "MRV",
+      "gallons": 1120
     },
     {
       "month": "2026-10",
@@ -54521,11 +54526,6 @@
       "month": "2026-10",
       "region": "Summer Snack Stops",
       "gallons": 1045
-    },
-    {
-      "month": "2026-10",
-      "region": "Warren / Waitsfield",
-      "gallons": 1120
     },
     {
       "month": "2026-10",
@@ -54636,6 +54636,11 @@
     },
     {
       "year": 2015,
+      "region": "MRV",
+      "gallons": 437
+    },
+    {
+      "year": 2015,
       "region": "North-Northeast",
       "gallons": 4297
     },
@@ -54686,11 +54691,6 @@
     },
     {
       "year": 2015,
-      "region": "Warren / Waitsfield",
-      "gallons": 437
-    },
-    {
-      "year": 2015,
       "region": "Waterbury / Stowe",
       "gallons": 11825
     },
@@ -54713,6 +54713,11 @@
       "year": 2016,
       "region": "Central South",
       "gallons": 5415
+    },
+    {
+      "year": 2016,
+      "region": "MRV",
+      "gallons": 2466
     },
     {
       "year": 2016,
@@ -54771,11 +54776,6 @@
     },
     {
       "year": 2016,
-      "region": "Warren / Waitsfield",
-      "gallons": 2466
-    },
-    {
-      "year": 2016,
       "region": "Waterbury / Stowe",
       "gallons": 20498
     },
@@ -54798,6 +54798,11 @@
       "year": 2017,
       "region": "Central South",
       "gallons": 7650
+    },
+    {
+      "year": 2017,
+      "region": "MRV",
+      "gallons": 2574
     },
     {
       "year": 2017,
@@ -54861,11 +54866,6 @@
     },
     {
       "year": 2017,
-      "region": "Warren / Waitsfield",
-      "gallons": 2574
-    },
-    {
-      "year": 2017,
       "region": "Waterbury / Stowe",
       "gallons": 20189
     },
@@ -54888,6 +54888,11 @@
       "year": 2018,
       "region": "Central South",
       "gallons": 8985
+    },
+    {
+      "year": 2018,
+      "region": "MRV",
+      "gallons": 2985
     },
     {
       "year": 2018,
@@ -54951,11 +54956,6 @@
     },
     {
       "year": 2018,
-      "region": "Warren / Waitsfield",
-      "gallons": 2985
-    },
-    {
-      "year": 2018,
       "region": "Waterbury / Stowe",
       "gallons": 26783
     },
@@ -54978,6 +54978,11 @@
       "year": 2019,
       "region": "Central South",
       "gallons": 11025
+    },
+    {
+      "year": 2019,
+      "region": "MRV",
+      "gallons": 4530
     },
     {
       "year": 2019,
@@ -55041,11 +55046,6 @@
     },
     {
       "year": 2019,
-      "region": "Warren / Waitsfield",
-      "gallons": 4530
-    },
-    {
-      "year": 2019,
       "region": "Waterbury / Stowe",
       "gallons": 29358
     },
@@ -55068,6 +55068,11 @@
       "year": 2020,
       "region": "Central South",
       "gallons": 9795
+    },
+    {
+      "year": 2020,
+      "region": "MRV",
+      "gallons": 5425
     },
     {
       "year": 2020,
@@ -55131,11 +55136,6 @@
     },
     {
       "year": 2020,
-      "region": "Warren / Waitsfield",
-      "gallons": 5425
-    },
-    {
-      "year": 2020,
       "region": "Waterbury / Stowe",
       "gallons": 24455
     },
@@ -55161,6 +55161,16 @@
     },
     {
       "year": 2021,
+      "region": "Falcor",
+      "gallons": 25
+    },
+    {
+      "year": 2021,
+      "region": "MRV",
+      "gallons": 6245
+    },
+    {
+      "year": 2021,
       "region": "North-Northeast",
       "gallons": 6726
     },
@@ -55168,11 +55178,6 @@
       "year": 2021,
       "region": "Northwest",
       "gallons": 9795
-    },
-    {
-      "year": 2021,
-      "region": "Falcor",
-      "gallons": 25
     },
     {
       "year": 2021,
@@ -55226,11 +55231,6 @@
     },
     {
       "year": 2021,
-      "region": "Warren / Waitsfield",
-      "gallons": 6245
-    },
-    {
-      "year": 2021,
       "region": "Waterbury / Stowe",
       "gallons": 30184
     },
@@ -55253,6 +55253,11 @@
       "year": 2022,
       "region": "Central South",
       "gallons": 12597
+    },
+    {
+      "year": 2022,
+      "region": "MRV",
+      "gallons": 6030
     },
     {
       "year": 2022,
@@ -55316,11 +55321,6 @@
     },
     {
       "year": 2022,
-      "region": "Warren / Waitsfield",
-      "gallons": 6030
-    },
-    {
-      "year": 2022,
       "region": "Waterbury / Stowe",
       "gallons": 34157
     },
@@ -55343,6 +55343,11 @@
       "year": 2023,
       "region": "Central South",
       "gallons": 13352
+    },
+    {
+      "year": 2023,
+      "region": "MRV",
+      "gallons": 7580
     },
     {
       "year": 2023,
@@ -55406,11 +55411,6 @@
     },
     {
       "year": 2023,
-      "region": "Warren / Waitsfield",
-      "gallons": 7580
-    },
-    {
-      "year": 2023,
       "region": "Waterbury / Stowe",
       "gallons": 32253
     },
@@ -55433,6 +55433,11 @@
       "year": 2024,
       "region": "Central South",
       "gallons": 16642
+    },
+    {
+      "year": 2024,
+      "region": "MRV",
+      "gallons": 8604
     },
     {
       "year": 2024,
@@ -55496,11 +55501,6 @@
     },
     {
       "year": 2024,
-      "region": "Warren / Waitsfield",
-      "gallons": 8604
-    },
-    {
-      "year": 2024,
       "region": "Waterbury / Stowe",
       "gallons": 37455
     },
@@ -55526,6 +55526,16 @@
     },
     {
       "year": 2025,
+      "region": "Falcor",
+      "gallons": 17
+    },
+    {
+      "year": 2025,
+      "region": "MRV",
+      "gallons": 9601
+    },
+    {
+      "year": 2025,
       "region": "North-Northeast",
       "gallons": 16104
     },
@@ -55533,11 +55543,6 @@
       "year": 2025,
       "region": "Northwest",
       "gallons": 17578
-    },
-    {
-      "year": 2025,
-      "region": "Falcor",
-      "gallons": 17
     },
     {
       "year": 2025,
@@ -55591,11 +55596,6 @@
     },
     {
       "year": 2025,
-      "region": "Warren / Waitsfield",
-      "gallons": 9601
-    },
-    {
-      "year": 2025,
       "region": "Waterbury / Stowe",
       "gallons": 39600
     },
@@ -55618,6 +55618,11 @@
       "year": 2026,
       "region": "Central South",
       "gallons": 15765
+    },
+    {
+      "year": 2026,
+      "region": "MRV",
+      "gallons": 8310
     },
     {
       "year": 2026,
@@ -55681,11 +55686,6 @@
     },
     {
       "year": 2026,
-      "region": "Warren / Waitsfield",
-      "gallons": 8310
-    },
-    {
-      "year": 2026,
       "region": "Waterbury / Stowe",
       "gallons": 36900
     },
@@ -55707,7 +55707,7 @@
     "Route 15",
     "Route 7",
     "Route 2 East / Route 5",
-    "Warren / Waitsfield",
+    "MRV",
     "Southern Ski Slopes",
     "South",
     "Winter / Summer Combined",
@@ -55733,6 +55733,7 @@
     "Route 15": "Hardwick, Wolcott, Johnson, Hyde Park, Morristown, Cambridge, Underhill, Worcester, Bakersfield",
     "Central South": "Hartford/Quechee, Woodstock, Pomfret, Bethel, Randolph, West Lebanon, Tunbridge, Royalton, Pittsfield, Braintree, Claremont, Rockingham, Rochester, Weathersfield, Barnard, Hartland",
     "Route 2 East / Route 5": "Cabot, Plainfield, Danville, Saint Johnsbury, Concord, Brighton, Lyndon, Burke, East Haven, Marshfield, Newbury, Fairlee, Bradford, Lunenburg, Waterford, Groton, Hanover, Berlin, NH, Lancaster, NH, Northumberland, NH",
+    "MRV": "Warren, Waitsfield",
     "North-Northeast": "Jay, Montgomery, Troy, Glover, Eden, Barton, Newport City, Derby, Albany, Craftsbury, Richford, Greensboro",
     "Ski Slopes": "on-mountain and resort stops statewide, from Jay Peak to Mount Snow",
     "Summer Snack Stops": "seasonal snack bars, food trucks, fairgrounds and golf courses",
@@ -55770,6 +55771,14 @@
       "customers": 55,
       "active": 42
     },
+    "Falcor": {
+      "customers": 1,
+      "active": 1
+    },
+    "MRV": {
+      "customers": 31,
+      "active": 27
+    },
     "North-Northeast": {
       "customers": 38,
       "active": 34
@@ -55777,10 +55786,6 @@
     "Northwest": {
       "customers": 51,
       "active": 36
-    },
-    "Falcor": {
-      "customers": 1,
-      "active": 1
     },
     "Outer Burlington": {
       "customers": 60,
@@ -55821,10 +55826,6 @@
     "Summer Snack Stops": {
       "customers": 29,
       "active": 26
-    },
-    "Warren / Waitsfield": {
-      "customers": 31,
-      "active": 27
     },
     "Waterbury / Stowe": {
       "customers": 69,
@@ -56286,6 +56287,42 @@
       1463,
       1486
     ],
+    "Falcor": [
+      1095
+    ],
+    "MRV": [
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      218,
+      219,
+      220,
+      221,
+      222,
+      224,
+      225,
+      226,
+      288,
+      1059,
+      1081,
+      1101,
+      1219,
+      1266,
+      1267,
+      1269,
+      1318,
+      1321
+    ],
     "North-Northeast": [
       520,
       521,
@@ -56378,9 +56415,6 @@
       1471,
       1493,
       1508
-    ],
-    "Falcor": [
-      1095
     ],
     "Outer Burlington": [
       135,
@@ -56756,39 +56790,6 @@
       1457,
       1497,
       1508
-    ],
-    "Warren / Waitsfield": [
-      204,
-      205,
-      206,
-      207,
-      208,
-      209,
-      210,
-      211,
-      212,
-      213,
-      214,
-      215,
-      216,
-      218,
-      219,
-      220,
-      221,
-      222,
-      224,
-      225,
-      226,
-      288,
-      1059,
-      1081,
-      1101,
-      1219,
-      1266,
-      1267,
-      1269,
-      1318,
-      1321
     ],
     "Waterbury / Stowe": [
       227,

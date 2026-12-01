@@ -1412,6 +1412,8 @@ RETIRED_REGIONS = {
     # Widened down the Connecticut River and renamed "Route 2 East / Route 5"
     # on 2026-09-21.
     "Route 2 East",
+    # Renamed "MRV" on 2026-12-01.
+    "Warren / Waitsfield",
 }
 
 # The regions Jim named, including the three theme regions that cut across
