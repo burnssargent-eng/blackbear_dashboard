@@ -22,7 +22,7 @@ const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js", "site-gat
   .map(f => fs.readFileSync(f, "utf8")).join("\n");
 const api = new Function("window", "const document = { getElementById: () => null };\n" + code + `
   return { opsOfficePhones, gateCardHtml, setDb: v => { opsDb = v; }, getDb: () => opsDb, opsFlush, freshStore, saveStore, loadStore, assignToRoute, moveStop, removeStop, recordCollection, recordTheft,
-    recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, addShadowCustomer, createRoute, renameRoute, todaysCollection, todayIso, opsDiff, opsSharedPart,
+    recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, todaysCollection, todayIso, opsDiff, opsSharedPart,
     opsEnsureClientIds, opsStoreFromRows, opsDbAvailable, opsShared, opsWhere, shadowBannerHtml, OPS_STORAGE_KEY,
     opsTodayNote, opsSaveNotes, opsDayBefore, opsCollectedWith, opsCollectedWithText, opsSaveCollectedWith,
     takeOverCustomer, undoTakeOver, isReplaced, opsPredecessors,
@@ -327,6 +327,37 @@ ok(order.indexOf("route-new") < order.indexOf("stops") && order.indexOf("custome
 ok(ops.find(o => o.t === "route-new").name === "Barre run" && ops.find(o => o.t === "customer").row.phone === "555",
   "the route's name and the customer's phone go with them");
 ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device are far from the source site's");
+
+// Route edits from the ⋯ menu (Sarge, 2026-12-01).
+{
+  const fromDb = api.opsStoreFromRows({ ...rows, routes: rows.routes.concat([{ id: -8, name: "Gone", removed_at: "2026-12-01T12:00:00Z" }])
+    .map(r => (r.id === rid ? { ...r, site_name: "Our name" } : r)) }, snap);
+  ok(fromDb.routeNames[rid] === "Our name" && !fromDb.newRoutes.some(r => r.route_id === -8) && fromDb.newRoutes.some(r => r.route_id === -7),
+    "the database's site_name and removed_at reach the store: the name kept, a removed route hidden");
+  const base = api.opsSharedPart(shared);
+  let w = JSON.parse(JSON.stringify(shared));
+  api.renameRoute(w, rid, "Morning loop", "source name");
+  let o = send(base, w);
+  ok(o.some(x => x.t === "route-site-name" && x.id === rid && x.name === "Morning loop") && !o.some(x => x.t === "route-name"),
+    "renaming a source-site route sends site_name, never its name");
+  api.renameRoute(w, rid, "", "source name");
+  o = send(base, w);
+  ok(!o.some(x => x.t === "route-site-name"), "renaming it straight back sends nothing");
+  w = JSON.parse(JSON.stringify(shared));
+  api.clearRoute(w, rid);
+  o = send(base, w);
+  ok(o.length === 1 && o[0].t === "stops" && o[0].route_id === rid && o[0].stops.length === 0, "Clear route sends the route's stops as none");
+  w = JSON.parse(JSON.stringify(shared));
+  const undo = api.removeRoute(w, -7);
+  o = send(base, w);
+  ok(o.some(x => x.t === "route-remove" && x.id === -7) && !o.some(x => x.t === "route-new"), "Remove route marks the site route removed");
+  const afterRemove = api.opsSharedPart(w);
+  api.restoreRoute(w, undo);
+  o = send(afterRemove, w);
+  ok(o.some(x => x.t === "route-new" && x.id === -7 && x.restored), "Undo sends the route back with restored (removed_at cleared)");
+  ok(api.opsFailedLabel({ t: "route-site-name", name: "X" }) === "Route name · X" &&
+    api.opsFailedLabel({ t: "route-remove", id: -7 }) === "Route removed · route -7", "a refused rename or removal has a label");
+}
 
 // ── Sending the queue (opsFlush with a stand-in database) ──
 (async () => {

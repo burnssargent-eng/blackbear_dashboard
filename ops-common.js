@@ -210,6 +210,26 @@ async function opsKeptFiles(files) {
 const OPS_ROUTE_NAMES = { 4: "Stowe/Waterbury" };
 
 /**
+ * The route dropdowns' order (Sarge, 2026-12-01, option C): by area, the busiest area first
+ * (stops loaded in the 30 days to 1 Dec 2026), each area's routes by use; no headings. Central:
+ * Cent VT 2, Stowe/Waterbury, Central Vt, MRV, Route 15. Burlington: Burlington, OuterBton,
+ * Northwest/NY. Route 7 / South: Route 7, Southwest, Southeast. North / East: Northeast,
+ * E. Rt. 9/NH. Special: Drop tote, Pickup tote, HOT LIST, Falcor. A number is a source-site
+ * route id; a name is a route made on the site (its id is random), matched by name, so a
+ * renamed one drops to the end. A route not listed (one made later) goes at the end.
+ */
+const OPS_ROUTE_ORDER = [14, 4, 2, "MRV", "Route 15", 7, 6, 5, 10, 11, 12, 3, 13, 15, 9, 8, 1];
+
+/** A route's place in OPS_ROUTE_ORDER, or the end. */
+function opsRouteRank(r) {
+  const byId = OPS_ROUTE_ORDER.indexOf(r.route_id);
+  if (byId >= 0) return byId;
+  const name = String(r.name || "").trim().toLowerCase();
+  const byName = OPS_ROUTE_ORDER.findIndex(x => typeof x === "string" && x.toLowerCase() === name);
+  return byName >= 0 ? byName : OPS_ROUTE_ORDER.length;
+}
+
+/**
  * Every route id once, in the Assign dropdown's order, named as Today's Routes
  * names it where it has stops (the two pages disagree: route 4 is "MamaBear"
  * in the dropdown and "Stowe/Wtbry/MRV" on Today's Routes), or as
@@ -231,15 +251,20 @@ function opsRouteList(snap, store = null) {
   (snap.routes || []).forEach(r => {
     if (!seen.has(r.route_id)) seen.set(r.route_id, { route_id: r.route_id, name: r.name, aliases: [] });
   });
+  // A name given on the site (routes.site_name, the ⋯ menu's Rename) beats OPS_ROUTE_NAMES,
+  // which beats the source site's.
+  const siteNames = (store && store.routeNames) || {};
   seen.forEach(r => {
-    const ours = OPS_ROUTE_NAMES[r.route_id];
+    const ours = siteNames[r.route_id] || OPS_ROUTE_NAMES[r.route_id];
     if (!ours || r.name === ours) return;
     r.aliases = [r.name, ...r.aliases.filter(a => a !== r.name && a !== ours)];
     r.name = ours;
   });
   ((store && store.newRoutes) || []).forEach(r =>
     seen.set(r.route_id, { route_id: r.route_id, name: r.name, aliases: [], shadow: true }));
-  return [...seen.values()];
+  // OPS_ROUTE_ORDER; the rest keep the dropdown's order, after it (a stable sort).
+  return [...seen.values()].map((r, k) => ({ r, k, rank: opsRouteRank(r) }))
+    .sort((a, b) => a.rank - b.rank || a.k - b.k).map(x => x.r);
 }
 
 /* ── The shadow copy ────────────────────────────────────── */
@@ -253,13 +278,13 @@ function freshStore(snap) {
     }));
   });
   return { v: 1, base: snap.scraped_at, nextId: -1, routes, added: [], collections: [],
-    outgoing: [], oilLeft: [], trucks: {}, my: null, newRoutes: [], replaced: {}, tasks: [] };
+    outgoing: [], oilLeft: [], trucks: {}, my: null, newRoutes: [], routeNames: {}, replaced: {}, tasks: [] };
 }
 
 function loadStore(snap) {
   try {
     const saved = JSON.parse(window.localStorage.getItem(OPS_STORAGE_KEY) || "null");
-    if (saved && saved.v === 1 && saved.routes) return { outgoing: [], newRoutes: [], oilLeft: [], replaced: {}, tasks: [], ...saved };
+    if (saved && saved.v === 1 && saved.routes) return { outgoing: [], newRoutes: [], routeNames: {}, oilLeft: [], replaced: {}, tasks: [], ...saved };
   } catch (err) { /* blocked storage: work in memory */ }
   return freshStore(snap);
 }
@@ -576,10 +601,51 @@ function createRoute(store, name = "New route") {
   return id;
 }
 
-/** Rename a route made in the shadow copy; a blank name keeps the old one. */
-function renameRoute(store, routeId, name) {
+/**
+ * Rename a route. One made on the site keeps its name in newRoutes (a blank name keeps the old
+ * one); a source-site route's goes in routeNames (routes.site_name), and a blank name or the
+ * source site's own takes it back to the source site's (Sarge, 2026-12-01).
+ */
+function renameRoute(store, routeId, name, sourceName = null) {
+  const text = String(name || "").trim();
   const r = (store.newRoutes || []).find(x => x.route_id === routeId);
-  if (r && name.trim()) r.name = name.trim();
+  if (r) { if (text) r.name = text; return; }
+  store.routeNames = { ...(store.routeNames || {}) };
+  if (!text || text === sourceName) delete store.routeNames[routeId];
+  else store.routeNames[routeId] = text;
+}
+
+/**
+ * Clear route: every stop off it at once (Sarge, 2026-12-01: Jim starts a route from scratch
+ * once it is done). Pickups already entered are not touched. Returns the stops, for Undo.
+ */
+function clearRoute(store, routeId) {
+  const was = storeStops(store, routeId).slice();
+  store.routes[routeId] = [];
+  return was;
+}
+
+/**
+ * Remove route: only a route made on the site (a source-site route comes back each morning).
+ * Its stops come off with it; in the database the route is only hidden (routes.removed_at).
+ * Returns what Undo needs, or null.
+ */
+function removeRoute(store, routeId) {
+  const route = (store.newRoutes || []).find(x => x.route_id === routeId);
+  if (!route) return null;
+  const stops = clearRoute(store, routeId);
+  store.newRoutes = store.newRoutes.filter(x => x.route_id !== routeId);
+  if (store.my && Number(store.my.routeId) === routeId) store.my = null;
+  return { route, stops };
+}
+
+/** Undo for removeRoute: the route back (restored: the database clears removed_at) with its stops. */
+function restoreRoute(store, undo) {
+  if (!undo) return;
+  if (!(store.newRoutes || []).some(x => x.route_id === undo.route.route_id)) {
+    store.newRoutes = [...(store.newRoutes || []), { ...undo.route, restored: true }];
+  }
+  store.routes[undo.route.route_id] = undo.stops;
 }
 
 /** True when the page is on the shared database (ops-db.js, signed in as a team member). */

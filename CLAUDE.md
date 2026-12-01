@@ -174,6 +174,19 @@ route names          our own names for source-site routes: OPS_ROUTE_NAMES (ops-
                      (Jim, 2026-11-30; the source site's "MamaBear" / "Stowe/Wtbry/MRV" stay as aliases).
                      MRV (Waitsfield/Warren) is a route MADE ON THE SITE (+ New Route…), never one in
                      route_rows: --routes clears every listed route's stops that the source site lacks.
+route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is Truck… · Set as My Route · ⋯
+                     (the ⋯ in that row is not negotiable); + Task sits at the foot, right of the stop search
+                     (.ops-route-add), its form opening there. The ⋯ opens Clear route, Rename, and Remove
+                     route for a site-made route only; each with Undo.
+                     Rename of a source-site route is routes.site_name (beats OPS_ROUTE_NAMES; the sync
+                     never writes it); Remove sets routes.removed_at (hidden, never deleted). Clear route
+                     on a source-site route holds one morning only (activity_log); Jamaal's stops return
+                     the next unless cleared there too, until the cutover. A computer (hover + fine
+                     pointer) shows a faint ✕ at a stop's far left (and Delete); phones swipe. Assign and
+                     search: "+ New Route…" opens a Route name box (blank: "New route") and stays put.
+                     Every route dropdown follows OPS_ROUTE_ORDER (ops-common.js: by area, busiest first,
+                     no headings; site routes matched by NAME; unlisted ones last). My Route's own list
+                     still sorts by most stops.
 ops-inactive.html    Inactive Accounts (nav: "Inactive"): every account off the source site's Assign list,
                      from customer_history.json (name, town, last pickup, gallons, how it ended), plus Assign-list
                      customers marked Inactive on the customer page.
