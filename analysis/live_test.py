@@ -35,9 +35,10 @@ Run modes:
                                             so each pickup is scored by the latest
                                             version that did not yet contain it.
 
-Writes analysis/live_test_log.csv (the record) and oil_live_test.json (what
-projections.html displays). No wall-clock timestamps: a rerun on unchanged data
-writes identical files.
+Writes analysis/live_test_log.csv (the record), oil_live_test.json (what
+projections.html displays) and analysis/live_vs_line.md (the running comparison
+of the served blend with the straight line, kept off the page since 2026-12-01).
+No wall-clock timestamps: a rerun on unchanged data writes identical files.
 """
 
 import argparse
@@ -58,6 +59,7 @@ PROJECTIONS = ROOT / "oil_projections.json"
 OIL_DATA = ROOT / "oil_data.json"
 LOG_CSV = HERE / "live_test_log.csv"
 OUT_JSON = ROOT / "oil_live_test.json"
+OUT_LINE = HERE / "live_vs_line.md"
 
 SECTION_RANKED = "ranked"
 RENAMED = {"insufficient data": "limited data"}     # section names, for display
@@ -285,21 +287,6 @@ def metrics(records):
     scored = [r for r in records if r["error"] is not None]
     actual = sum(r["actual"] for r in scored)
     net = sum(r["error"] for r in scored)
-    # The straight line on the same pickups, where the served file carried it
-    # (since the cycle blend, 2026-10-29): the old model's score beside the new.
-    paired = [r for r in scored if r.get("error_line") is not None]
-    paired_actual = sum(r["actual"] for r in paired)
-    line = {
-        "paired": len(paired),
-        "wape_new": round(100 * sum(abs(r["error"]) for r in paired) / paired_actual, 1)
-                    if paired_actual else None,
-        "bias_new": round(100 * sum(r["error"] for r in paired) / paired_actual, 1)
-                    if paired_actual else None,
-        "wape_line": round(100 * sum(abs(r["error_line"]) for r in paired) / paired_actual, 1)
-                     if paired_actual else None,
-        "bias_line": round(100 * sum(r["error_line"] for r in paired) / paired_actual, 1)
-                     if paired_actual else None,
-    }
     return {
         "scored": len(scored),
         "not_projected": sum(1 for r in records if r["projected"] is None
@@ -311,7 +298,6 @@ def metrics(records):
         "bias": round(100 * net / actual, 1) if actual else None,
         "median_miss": round(statistics.median(abs(r["error"]) for r in scored), 1)
                        if scored else None,
-        "vs_line": line,
     }
 
 
@@ -380,6 +366,68 @@ def write_json(log):
         "days": day_list,
     }
     OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
+    write_line_report(present, latest, version)
+
+
+def write_line_report(present, latest, version):
+    """
+    analysis/live_vs_line.md: the served blend against the straight line it
+    replaced, on the same pickups (each logged with both since 2026-10-29). Off
+    the page since 2026-12-01 (Sarge: the site shows the current model only);
+    kept here so the comparison keeps running. Stops and route-days (pickup date
+    x geographic region, theme regions left out): the goal is route totals.
+    """
+    from build_projection_table import load_regions
+    theme = set(json.loads(OIL_DATA.read_text()).get("theme_regions", []))
+    regions = load_regions()
+
+    def region(cid):
+        names = [n for n in regions.get(cid, []) if n not in theme]
+        return names[0] if names else "Other"
+
+    paired = [r for r in present if r["error"] is not None and r.get("error_line") is not None]
+
+    def stats(rows):
+        a = sum(r["actual"] for r in rows)
+        if not a:
+            return None
+        days = defaultdict(lambda: [0.0, 0.0, 0.0])
+        for r in rows:
+            d = days[(r["pickup_date"], region(r["customer_id"]))]
+            d[0] += r["error"]; d[1] += r["error_line"]; d[2] += r["actual"]
+        pct = lambda x: f"{100 * x / a:.1f}%"
+        sgn = lambda x: f"{100 * x / a:+.1f}%"
+        return [str(len(rows)), str(len(days)),
+                pct(sum(abs(r["error"]) for r in rows)), pct(sum(abs(r["error_line"]) for r in rows)),
+                sgn(sum(r["error"] for r in rows)), sgn(sum(r["error_line"] for r in rows)),
+                pct(sum(abs(d[0]) for d in days.values())), pct(sum(abs(d[1]) for d in days.values()))]
+
+    head = ("| | Pickups | Route-days | Stop WAPE, blend | Stop WAPE, line | Bias, blend | Bias, line "
+            "| Route-day WAPE, blend | Route-day WAPE, line |")
+    lines = ["# Live test: served blend vs the straight line", "",
+             "Written by `analysis/live_test.py` on every run; not shown on the site (Sarge, 2026-12-01). "
+             "Blend = the projection the site served (since 2026-10-29); line = the straight line it "
+             "replaced, carried to the same pickup date. Since 2026-12-01 the blend also carries the month "
+             "factor (`MONTH_FACTORS`) and the line does not. Route-day = pickup date x geographic region; "
+             "WAPE and bias as a share of gallons collected (+ = over-projected).", "",
+             head, "|---" * 9 + "|"]
+    windows = []
+    if version:
+        windows.append((f"Current model ({version})", [r for r in paired if r.get("model_version") == version]))
+    for label, days in WINDOWS:
+        start = latest - timedelta(days=days - 1) if (latest and days) else None
+        windows.append((label, [r for r in paired
+                                if start is None or date.fromisoformat(r["pickup_date"]) >= start]))
+    for label, rows in windows:
+        s = stats(rows)
+        lines.append(f"| {label} | " + (" | ".join(s) if s else "no paired pickups yet" + " |" * 7) + " |")
+    lines += ["", "By month of pickup:", "", head, "|---" * 9 + "|"]
+    by_month = defaultdict(list)
+    for r in paired:
+        by_month[r["pickup_date"][:7]].append(r)
+    for month in sorted(by_month):
+        lines.append(f"| {month} | " + " | ".join(stats(by_month[month])) + " |")
+    OUT_LINE.write_text("\n".join(lines) + "\n")
 
 
 # ─────────────────────────────────────────────

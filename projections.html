@@ -634,46 +634,6 @@ function liveDayRowsHtml(rows, day) {
     </div>`;
 }
 
-/*
- * The cycle blend against the straight line it replaced, on the same pickups
- * (live_test.py logs both since 29 Oct 2026). Shown until the comparison is
- * settled.
- */
-function liveVsLineHtml(summary) {
-  const rows = summary.filter(m => m.vs_line && m.vs_line.paired);
-  if (!rows.length) {
-    return `<div class="section-caption proj-live-sub">Cycle blend vs the straight line:
-      starts with the first pickup projected after 29 Oct 2026.</div>`;
-  }
-  return `
-    <div class="section-caption proj-live-sub">Cycle blend vs the straight line it
-      replaced, on the same pickups (since 29 Oct 2026). From 1 Dec 2026 the blend
-      also carries the month factor (December ×0.92) and the line does not.</div>
-    <div class="table-wrap">
-      <table class="data-table proj-table">
-        <thead>
-          <tr>
-            <th></th>
-            <th>Pickups</th>
-            <th>Typical miss, blend</th>
-            <th>Typical miss, line</th>
-            <th>Net %, blend</th>
-            <th>Net %, line</th>
-          </tr>
-        </thead>
-        <tbody>${rows.map(m => `
-          <tr>
-            <td class="proj-live-label">${escapeHtml(m.window)}</td>
-            <td class="num">${formatNumber(m.vs_line.paired)}</td>
-            <td class="num">${formatPct(m.vs_line.wape_new)}</td>
-            <td class="num">${formatPct(m.vs_line.wape_line)}</td>
-            <td class="num">${signedPct(m.vs_line.bias_new)}</td>
-            <td class="num">${signedPct(m.vs_line.bias_line)}</td>
-          </tr>`).join("")}</tbody>
-      </table>
-    </div>`;
-}
-
 /**
  * Under the summary: what "Current model" is (oil_live_test.json carries the
  * served file's model_version and note). Only the pickups predicted by that
@@ -716,8 +676,7 @@ function liveTestHtml(payload) {
       <summary>Details…</summary>
       <div class="section-caption">
         The projection is moved to the pickup date at the customer's rate (since
-        29 Oct 2026, its straight line is moved at the rate and the cycle blend
-        applied at the pickup date). Predictions are frozen: a later model change
+        29 Oct 2026, with the cycle blend applied at the pickup date). Predictions are frozen: a later model change
         never rewrites them. <strong>Proj − actual</strong> is positive when the
         projection was too high; <strong>% error</strong> is that as a share of
         the gallons collected. <strong>Net</strong> adds the misses up so over-
@@ -730,7 +689,6 @@ function liveTestHtml(payload) {
     </details>
     ${liveSummaryTableHtml(summary)}
     ${currentModelNoteHtml(payload.summary)}
-    ${liveVsLineHtml(payload.summary)}
     ${stages ? `<div class="section-caption proj-live-sub">By stage (since stages began, 8 Oct 2026)</div>
       ${liveSummaryTableHtml(stages)}` : ""}
     <div class="proj-live-days">${days}</div>`;

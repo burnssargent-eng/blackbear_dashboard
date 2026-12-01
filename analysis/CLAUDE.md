@@ -27,8 +27,8 @@ keep using it, so the cap changes no order. Since 2026-10-29 every projection
 is the **cycle blend** (`CYCLE_BLEND`, `CYCLE_FACTOR`): rate × days leans toward
 the customer's typical pickup as its usual gap nears, ×1.04, times the build day's
 month factor since 2026-11-30 (`MONTH_FACTORS`: Nov ×0.95, Dec ×0.92, Jan ×0.93, Mar–Apr ×1.05). The straight line
-is exported as `line_gal` and scored beside it in the live test until the
-comparison is settled (`analysis/ROADMAP.md`).
+is exported as `line_gal` and logged beside it by the live test; since 2026-12-01 the
+comparison is kept off the site, in `analysis/live_vs_line.md` (`analysis/ROADMAP.md`).
 
 **Everyone else is placed automatically by the ladder** (since 2026-10-08,
 `analysis/replay_newcomers.md`): fewer than 3 pickups is *limited data* ("insufficient

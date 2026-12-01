@@ -355,21 +355,21 @@ const day0 = live.days[0];
 ok(/class="proj-live-total"/.test(liveHtml) && liveHtml.includes(api.formatSigned(day0.net_error)),
   `the newest day's total row shows its net (${api.formatSigned(day0.net_error)})`);
 ok(/not available yet/.test(api.liveTestHtml(null)), "a missing live test file shows a note, not an error");
-const pairedNone = live.summary.every(m => !m.vs_line || !m.vs_line.paired);
-ok(!pairedNone || /starts with the first pickup projected after 29 Oct 2026/.test(liveHtml),
-  "before any paired pickup, the blend-vs-line table says when it starts");
-const paired = { ...live, summary: [{ window: "All", from: null, scored: 3, wape: 20, net_error: -5,
+// The straight-line comparison is kept off the page (Sarge, 2026-12-01: trust in the
+// current model); it lives in analysis/live_vs_line.md. Even a file that still
+// carries vs_line figures shows none of them.
+const withLineFigures = { ...live, summary: [{ window: "All", from: null, scored: 3, wape: 20, net_error: -5,
   bias: -2, median_miss: 4, not_projected: 0,
   vs_line: { paired: 3, wape_new: 20.0, bias_new: -2.0, wape_line: 24.5, bias_line: -6.1 } }] };
-const pairedHtml = api.liveTestHtml(paired);
-ok(/Cycle blend vs the straight line it/.test(pairedHtml) && pairedHtml.includes("24.5%") &&
-  pairedHtml.includes("−6.1%"), "paired pickups show the blend beside the straight line");
+const noLineHtml = api.liveTestHtml(withLineFigures);
+ok(![noLineHtml, liveHtml].some(h => /straight line|miss, line|Net %, line/i.test(h)),
+  "the live test shows no straight-line comparison, even when the file carries one");
 
 // The current model's own row (model_version, 2026-12-01): first in the summary,
 // with its note under the table; "none scored yet" until a pickup is.
 const current = { window: "Current model", from: "2026-12-01", model_version: "2026-12-01",
   model_note: "Month factor", scored: 0, wape: null, net_error: 0, bias: null, median_miss: null,
-  not_projected: 0, vs_line: { paired: 0 } };
+  not_projected: 0 };
 const currentHtml = api.liveTestHtml({ ...live, summary: [current, ...live.summary] });
 ok(/Current model/.test(currentHtml) && /Current model, since/.test(currentHtml) &&
   /No pickup has been scored against it yet/.test(currentHtml),
