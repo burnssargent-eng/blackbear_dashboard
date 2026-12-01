@@ -276,7 +276,13 @@ CYCLE_FACTOR = 1.04
 # row on a build day takes the same factor on its blend (not on an Oil Left
 # level or a straight line); gallons, % full and the days to 75% / full move,
 # and the order only where those do. Exported as the payload's cycle_factor.
-MONTH_FACTORS = {11: 0.95, 12: 0.95, 1: 0.95, 3: 1.05, 4: 1.05}
+# December 0.92 and January 0.93 since 2026-12-01 (Sarge; README): every
+# leave-one-year-out fit chose Dec 0.90-0.94 (6 of 8 at 0.92) and Jan 0.93 (8
+# of 9), and they are where route-day WAPE bottoms over 2018-26. Weak on
+# accuracy (no CI excludes 0: Dec -0.23 [-0.71, +0.25], Jan -0.20 [-0.49,
+# +0.08]); December's route-day bias +4.2% -> +1.0% (2024-26 +8.7% -> +5.3%).
+# A month-by-month factor for the whole year chased noise (confirm +0.42).
+MONTH_FACTORS = {11: 0.95, 12: 0.92, 1: 0.93, 3: 1.05, 4: 1.05}
 
 
 def cycle_factor(asof):
