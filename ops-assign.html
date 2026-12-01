@@ -57,6 +57,18 @@ const ASSIGN_HIDDEN_REGIONS = new Set([
   "Southern Ski Slopes", "Winter/Summer Combined", "Ski Slopes", "Summer Snack Stops",
   "Perrigo",  // one bulk on-demand account, not a route (Sarge, 2026-12-01)
 ]);
+/**
+ * The region filter's order, grouped by area like the route dropdowns' OPS_ROUTE_ORDER
+ * (ops-common.js; Sarge, 2026-12-01): Central, Burlington, Route 7 / South, North / East,
+ * then Falcor. A region not listed (a new one) goes at the end, in the builder's order.
+ */
+const ASSIGN_REGION_ORDER = [
+  "Central", "Stowe/Waterbury", "MRV", "Route 15", "Route 2 East/Route 5",
+  "Burlington/South Burlington", "Outer Burlington", "Northwest",
+  "Route 7", "Central South", "South", "South/Ski Combined",
+  "North-Northeast",
+  "Falcor",
+];
 let view = { search: "", region: "", sort: "town", route: "", mustGet: false, newName: "" };
 let groups = [];          // the town groups last drawn, for Select all
 let flash = "";
@@ -432,7 +444,10 @@ function buildShell() {
   // them out (Sarge, 2026-12-01). Assign only: the dashboard's Regions page
   // keeps them.
   const regions = [...new Set(data.projections.region_order || [])]
-    .filter(r => !ASSIGN_HIDDEN_REGIONS.has(r));
+    .filter(r => !ASSIGN_HIDDEN_REGIONS.has(r))
+    .map((r, k) => ({ r, k, rank: ASSIGN_REGION_ORDER.indexOf(r) }))
+    .sort((a, b) => (a.rank < 0 ? 1e9 : a.rank) - (b.rank < 0 ? 1e9 : b.rank) || a.k - b.k)
+    .map(x => x.r);
   const field = (name, label, attrs = "") => `<div class="ops-add-field"><label for="add-${name}">${label}</label>
     <input class="form-control" id="add-${name}" name="${name}" ${attrs}></div>`;
   document.getElementById("page").innerHTML = `
