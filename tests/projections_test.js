@@ -94,14 +94,14 @@ const firstHeld = customers.findIndex(c => c.projected_gal === null);
 ok(customers.slice(firstHeld).every(c => c.projected_gal === null),
   "the export lists every projected row first, in urgency order");
 const list = document.getElementById("ranked-list");
-ok(rowsIn(list.innerHTML) === Math.min(250, ranked.length),
-  `ranked list shows ${Math.min(250, ranked.length)} rows collapsed (got ${rowsIn(list.innerHTML)})`);
+ok(rowsIn(list.innerHTML) === Math.min(50, ranked.length),
+  `ranked list opens at the top ${Math.min(50, ranked.length)} (got ${rowsIn(list.innerHTML)})`);
 
 // Rendered order is the export's order by default.
 const nameOf = c => api.rankedRowsHtml([c]).match(/<td><a href="ops-customer\.html\?id=\d+">([^<]*)/)[1];
 const renderedNames = () =>
   [...list.innerHTML.matchAll(/<td class="rank">\d+<\/td>\s*<td><a href="ops-customer\.html\?id=\d+">([^<]*)/g)].map(m => m[1]);
-const expected = ranked.slice(0, 250).map(nameOf);
+const expected = ranked.slice(0, 50).map(nameOf);
 ok(JSON.stringify(renderedNames()) === JSON.stringify(expected), "ranked rows render in the export's order");
 
 const pcts = [...list.innerHTML.matchAll(/class="proj-pct">(\d+)%/g)].map(m => Number(m[1]));
@@ -139,8 +139,8 @@ ok(inRegion.length === customers.filter(c => c.regions.includes(region)).length,
 api.setRegion(region);
 api.update();
 const regionRanked = inRegion.filter(c => c.section === "ranked" || c.projected_gal !== null).length;
-ok(rowsIn(list.innerHTML) === Math.min(250, regionRanked),
-  `region view ranks ${Math.min(250, regionRanked)} rows`);
+ok(rowsIn(list.innerHTML) === Math.min(50, regionRanked),
+  `region view ranks ${Math.min(50, regionRanked)} rows`);
 
 // ── Header boxes ──
 const statVals = () => [...document.getElementById("summary").innerHTML
@@ -223,6 +223,8 @@ ok(JSON.stringify(renderedNames()) === JSON.stringify(expected), "clicking # res
 
 // ── Show all ──
 const footerText = () => list.children.length ? list.children[list.children.length - 1].innerHTML : "";
+list.children = []; list.dataset.expanded = "true";
+api.renderRanked();
 ok(/Show all 356|Show all \d+/.test(footerText()) && /Show top 50/.test(footerText()),
   "top 250 offers Show all and Show top 50");
 list.children = []; list.dataset.expanded = "false";
@@ -325,7 +327,9 @@ ok(offSeason.filter(c => c.stage === "closer off-season").every(c =>
 // ── Live test ──
 const live = JSON.parse(fs.readFileSync("oil_live_test.json", "utf8"));
 const liveHtml = api.liveTestHtml(live);
-const summaries = (liveHtml.match(/<summary>/g) || []).length;
+// One <summary> per day, plus the caption's "Details…".
+const summaries = (liveHtml.match(/<summary>/g) || []).length - 1;
+ok(/<summary>Details…<\/summary>/.test(liveHtml), "the live test caption opens its details from Details…");
 ok(summaries === live.days.length, `one block per pickup date (${summaries} of ${live.days.length})`);
 ok((liveHtml.match(/<details class="proj-section" open>/g) || []).length === 1,
   "only the newest day is open");

@@ -19,14 +19,14 @@ if (typeof navigator !== "undefined" && navigator.serviceWorker && typeof window
   });
 }
 
-// Header nav (Sarge, 2026-11-20: header C; Calendar joined the bar first, 2026-11-25). Under
-// 1200px: logo, Calendar, Assign Routes and My Route always, equally spaced, then search and a menu
+// Header nav (Sarge, 2026-11-20: header C; Calendar joined the bar 2026-11-25; order My Route,
+// Assign, Calendar since 2026-11-30). Under 1200px: logo, My Route, Assign Routes and Calendar always, equally spaced, then search and a menu
 // holding the rest. From 1200px every link is in one row, with a search box at the
 // end. The dashboard pages keep their own nav.
 const OPS_NAV = [
-  { key: "calendar", label: "Calendar", href: "ops-calendar.html", always: true },
-  { key: "assign", label: "Assign Routes", short: "Assign", href: "ops-assign.html", always: true },
   { key: "myroute", label: "My Route", href: "ops-myroute.html", always: true },
+  { key: "assign", label: "Assign Routes", short: "Assign", href: "ops-assign.html", always: true },
+  { key: "calendar", label: "Calendar", href: "ops-calendar.html", always: true },
   { key: "outgoing", label: "Outgoing", href: "ops-outgoing.html", group: "Ops" },
   { key: "inactive", label: "Inactive", href: "ops-inactive.html", group: "Ops" },
   { key: "dashboard", label: "Dashboard", href: "index.html", group: "Analytics" },

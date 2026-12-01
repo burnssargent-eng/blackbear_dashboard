@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pickup Projections — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=724f24d8">
+  <link rel="stylesheet" href="dashboard.css?v=453e0097">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=d4a6085a" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=b4779603">
+  <link rel="stylesheet" href="dash-search.css?v=285eab80">
   <script src="dash-search.js?v=e7a2fa57" defer></script>
 </head>
 
@@ -96,8 +96,8 @@ let sort = { key: null, dir: "desc" };   // key null = the export's order
 let currentRanked = [];
 let currentRanks = new Map();
 
-// Opens at the top 250 ("true"), with Show all and Show top 50 beside it, as
-// on the customers page.
+// Opens at the top 50 ("false"), with Show top 250 under it, then Show all, as on
+// the customers page (Sarge, 2026-11-30: was the top 250).
 const RANKED_ROW_LIMITS = { collapsed: 50, expanded: 250 };
 
 // Sortable ranked-table columns (see sortRowsBy in dashboard-utils.js).
@@ -193,7 +193,6 @@ function filterByRegion(customers, region) {
 function buildShell(page) {
   renderPageName("Pickup Projections");
 
-  const target = Math.round((projections.target_fraction || 0.75) * 100);
   const warning = freshnessWarning(projections, oilData);
 
   page.innerHTML = `
@@ -205,36 +204,26 @@ function buildShell(page) {
 
     ${warning ? `<div class="note proj-warning">${escapeHtml(warning)}</div>` : ""}
 
-    <div class="note proj-beta">
-      <a href="about.html#model">How the projections are made ›</a>
-    </div>
-
-    <div class="controls">
-      <label for="region-select">Region</label>
-      <select id="region-select">
+    <div class="controls proj-controls">
+      <select id="region-select" aria-label="Region">
         <option value="">All regions</option>
         ${regionOptions(projections).map(r =>
           `<option value="${escapeHtml(r)}"${r === selectedRegion ? " selected" : ""}>` +
           `${escapeHtml(r)}</option>`).join("")}
       </select>
-      <label for="proj-search">Search</label>
       <input type="search" id="proj-search" class="table-search"
-             placeholder="Customer name" autocomplete="off">
+             placeholder="Customer name" aria-label="Search customers" autocomplete="off">
     </div>
 
-    <a class="jump-link" href="#live-test">↓ View live test by day</a>
+    <div class="jump-links">
+      <a class="jump-link" href="#live-test">↓ View live test by day</a>
+      <a class="jump-link" href="about.html#model">How the projections are made →</a>
+    </div>
 
     <div class="stats-bar stats-pairs" id="summary"></div>
 
     <div class="section">
       <div class="section-title" id="ranked-title">Route candidates</div>
-      <div class="section-caption">
-        Default order is most urgent first: days past full capacity, then days
-        past the ${target}% pickup point, then % full. Click a column heading to
-        sort by it; click # to return to this order. A negative
-        <strong>days past pickup point</strong> is the days until the customer
-        reaches it.
-      </div>
       <div id="ranked-list"></div>
     </div>
 
@@ -255,6 +244,15 @@ function buildShell(page) {
   document.getElementById("proj-search").addEventListener("input", e => {
     searchText = e.target.value.trim().toLowerCase();
     update();
+    // The list sits below the header boxes, behind a phone's keyboard: bring its title up
+    // under the pinned search bar, so the names can be seen narrowing as you type.
+    if (searchText) {
+      const bar = document.querySelector(".proj-controls").getBoundingClientRect();
+      const title = document.getElementById("ranked-title").getBoundingClientRect();
+      if (title.top > bar.bottom + 12 || title.top < bar.bottom) {
+        window.scrollBy({ top: title.top - bar.bottom - 8, behavior: "instant" });
+      }
+    }
   });
 
   // The table is rebuilt on every render, so one listener on its container.
@@ -305,7 +303,7 @@ function update() {
     (searchText ? ` of ${formatNumber(ranked.length)}` : "") +
     (selectedRegion ? ` in ${selectedRegion}` : "");
 
-  document.getElementById("ranked-list").dataset.expanded = "true";
+  document.getElementById("ranked-list").dataset.expanded = "false";
   renderRanked();
 
   document.getElementById("held-out").innerHTML =
@@ -694,20 +692,25 @@ function liveTestHtml(payload) {
   return `
     ${title}
     <div class="section-caption">
-      Each pickup scraped from the source site, against the projection this page
-      was showing <strong>before</strong> that pickup arrived, moved to the
-      pickup date at the customer's rate (since 29 Oct 2026, its straight line
-      is moved at the rate and the cycle blend applied at the pickup date). Predictions are frozen: a later model
-      change never rewrites them. <strong>Proj − actual</strong> is positive
-      when the projection was too high; <strong>% error</strong> is that as a
-      share of the gallons collected. <strong>Net</strong> adds the misses up
-      so over- and under-projections cancel: how far off the total was. A day's
-      <strong>Total</strong> row counts projected pickups only.
-      <strong>Typical miss</strong> adds the misses without letting them cancel,
-      as a share of gallons collected. Statewide; the region filter and search do
-      not apply. Pickups before 8 Oct 2026 were projected by earlier versions of
-      the model.
+      Each pickup against the projection this page showed before it arrived.
+      Statewide: the region filter and search do not apply.
     </div>
+    <details class="proj-details">
+      <summary>Details…</summary>
+      <div class="section-caption">
+        The projection is moved to the pickup date at the customer's rate (since
+        29 Oct 2026, its straight line is moved at the rate and the cycle blend
+        applied at the pickup date). Predictions are frozen: a later model change
+        never rewrites them. <strong>Proj − actual</strong> is positive when the
+        projection was too high; <strong>% error</strong> is that as a share of
+        the gallons collected. <strong>Net</strong> adds the misses up so over-
+        and under-projections cancel: how far off the total was. A day's
+        <strong>Total</strong> row counts projected pickups only.
+        <strong>Typical miss</strong> adds the misses without letting them
+        cancel, as a share of gallons collected. Pickups before 8 Oct 2026 were
+        projected by earlier versions of the model.
+      </div>
+    </details>
     ${liveSummaryTableHtml(summary)}
     ${liveVsLineHtml(payload.summary)}
     ${stages ? `<div class="section-caption proj-live-sub">By stage (since stages began, 8 Oct 2026)</div>

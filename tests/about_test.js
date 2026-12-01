@@ -101,9 +101,8 @@ ok(/class="nav-ops">Ops<\/a>\s*<a href="about\.html">About<\/a>/.test(fs.readFil
 ok(/key: "about", label: "About", href: "about\.html"/.test(fs.readFileSync("ops-common.js", "utf8")),
   "the Ops menu links About");
 const proj = fs.readFileSync("projections.html", "utf8");
-ok(/<div class="note proj-beta">[^<]*<a href="about\.html#model">/.test(proj) && !/proj-beta">[\s\S]{600}/.test(
-  proj.slice(proj.indexOf('proj-beta">'), proj.indexOf('proj-beta">') + 700).replace(/<\/div>[\s\S]*/, "")),
-  "projections.html keeps a one-line note linking About in place of the method text");
+ok(/<a class="jump-link" href="about\.html#model">How the projections are made →<\/a>/.test(proj),
+  "projections.html links About as a jump link beside the live test one (Sarge, 2026-11-30)");
 
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);
