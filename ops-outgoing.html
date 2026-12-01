@@ -25,10 +25,10 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=ce63a1d0"></script>
 <script src="route-utils.js?v=343f24d5"></script>
-<script src="ops-common.js?v=81fa8c0e"></script>
+<script src="ops-common.js?v=1bf40b55"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=d4a6085a"></script>
-<script src="ops-db.js?v=08661234"></script>
+<script src="ops-db.js?v=8f243a38"></script>
 <script src="ops-search.js?v=01331840"></script>
 <script>
 /*
@@ -183,22 +183,20 @@ function logEntry(entry) {
 
 async function init() {
   document.getElementById("nav").innerHTML = opsNavHtml("outgoing");
+  // This device's copies first, refreshed behind (ops-instant, 2026-11-30).
+  let opsData = null;
   try {
-    const [out, opsData] = await Promise.all([
-      fetch(`${OUTGOING_FILE}?v=${Date.now()}`).then(r => {
-        if (!r.ok) throw new Error(`Could not load ${OUTGOING_FILE} (HTTP ${r.status})`);
-        return r.json();
-      }),
-      loadOpsData(),
+    await Promise.all([
+      opsLoadFiles([OUTGOING_FILE], ([text]) => { outgoing = JSON.parse(text); }, { instant: true }),
+      loadOpsData({ instant: true }).then(d => { opsData = d; }),
     ]);
-    outgoing = out;
     snap = opsData.snap;
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
   }
   try {
-    store = await opsOpenStore(snap, { onRemote: s => { store = s; render(); } });
+    store = await opsOpenStore(snap, { instant: true, onRemote: s => { store = s; snap = opsData.snap; render(); } });
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;

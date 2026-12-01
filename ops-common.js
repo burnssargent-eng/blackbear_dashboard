@@ -156,6 +156,41 @@ function opsBuildData([projectionsText, snapText]) {
   return { projections, snap, index };
 }
 
+/**
+ * A page's other data files, as texts handed to `apply` (ops-instant, 2026-11-30). With `instant`
+ * and every file kept by the app's worker: the kept copies at once, GitHub's behind, and when one
+ * differs `apply` runs again and the page redraws (opsDbRedraw). A name ending in "?" is optional:
+ * "" when it cannot be had.
+ */
+async function opsLoadFiles(files, apply, { instant = false } = {}) {
+  const names = files.map(f => f.replace(/\?$/, ""));
+  const v = Date.now();
+  const net = Promise.all(files.map((f, i) => fetch(`${names[i]}?v=${v}`).then(r => {
+    if (r.ok) return r.text();
+    if (f.endsWith("?")) return "";
+    throw new Error(`Could not load ${names[i]} (HTTP ${r.status})`);
+  }, err => { if (f.endsWith("?")) return ""; throw err; })));
+  const kept = instant ? await opsKeptFiles(names) : null;
+  if (!kept) { apply(await net); return; }
+  apply(kept);
+  net.then(texts => {
+    if (texts.every((t, i) => t === kept[i])) return;
+    apply(texts);
+    if (typeof opsDbRedraw === "function") opsDbRedraw();
+  }).catch(() => { /* the kept copies stand */ });
+}
+
+/** ops_pickups.json as oil_collections.json's records: { customer_id, name, date, gallons }. */
+function opsPickupRecords(ops) {
+  const name = new Map((ops.customers || []).map(c => [c.customer_id, c.name]));
+  const out = [];
+  Object.entries(ops.pickups || {}).forEach(([id, flat]) => {
+    const cid = Number(id);
+    for (let i = 0; i < flat.length; i += 2) out.push({ customer_id: cid, name: name.get(cid) ?? "", date: flat[i], gallons: flat[i + 1] });
+  });
+  return out;
+}
+
 /** The app worker's kept copies of these files (sw.js keeps each under its bare path), or null. */
 async function opsKeptFiles(files) {
   try {

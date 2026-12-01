@@ -500,8 +500,15 @@ function opsKeptUserId() {
   return null;
 }
 
+// Above this the copy is not kept (that device loads the normal way), so browser storage
+// (about 5 MB on an iPhone) always has room for the queue of unsent changes.
+const OPS_ROWS_MAX_CHARS = 1000000;
 function opsKeepRows() {
-  opsWriteJson(OPS_ROWS_KEY, { user_id: opsDb.user.id, rows: opsDb.rows });
+  try {
+    const text = JSON.stringify({ user_id: opsDb.user.id, rows: opsDb.rows });
+    if (text.length > OPS_ROWS_MAX_CHARS) { window.localStorage.removeItem(OPS_ROWS_KEY); opsLog("rows copy not kept:", text.length, "chars"); return; }
+    window.localStorage.setItem(OPS_ROWS_KEY, text);
+  } catch (err) { /* storage full or blocked: no copy, the page loads the normal way */ }
 }
 
 /*
@@ -600,6 +607,11 @@ function opsDbFilesChanged(snap, index) {
   if (opsDb.stale) { opsDb.filesChanged = true; return true; }
   if (opsDb.store && opsDb.onRemote) opsDb.onRemote(opsDb.store);
   return true;
+}
+
+/** A page's own data files changed after it drew (opsLoadFiles): redraw, now or once fresh. */
+function opsDbRedraw() {
+  if (opsDb) opsDbFilesChanged(opsDb.snap, opsDb.index);
 }
 
 /*

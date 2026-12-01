@@ -30,6 +30,9 @@ DELAY_SEC    = 0.3
 
 # Per-record detail, written alongside the summary oil_data.json.
 COLLECTIONS_JSON = "oil_collections.json"
+# The Ops pages' copy of the same pickups (ops-perf, 2026-11-30): the roster, and per customer
+# only [date, gallons, date, gallons, ...]. ~0.8 MB instead of ~5.7 MB, so a phone parses it fast.
+OPS_PICKUPS_JSON = "ops_pickups.json"
 
 # Listed container capacity and the site's own periodicity, per customer, as
 # shown on each customer page ("Capacity: 220", "Periodicity: 75 days").
@@ -1862,12 +1865,13 @@ def export_collections(df):
     ]
     detail = detail[columns]
 
+    lifecycle = compute_customer_lifecycle(df)
     output = {
         "last_updated": datetime.now().isoformat(),
         "count": int(len(detail)),
         # Per-customer lifecycle travels with the detail file rather than the
         # summary, so the homepage never downloads it.
-        "customers": compute_customer_lifecycle(df),
+        "customers": lifecycle,
         "dormant_cutoff": DORMANT_CUTOFF,
         "records": detail.to_dict(orient="records"),
     }
@@ -1878,6 +1882,28 @@ def export_collections(df):
 
     size_mb = os.path.getsize(COLLECTIONS_JSON) / 1_000_000
     print(f"Exported {COLLECTIONS_JSON} ({len(detail):,} records, {size_mb:.1f} MB)")
+    export_ops_pickups(output)
+
+
+def export_ops_pickups(output):
+    """
+    ops_pickups.json: the same records as oil_collections.json, for the Ops pages
+    (customer page Collections, Calendar). Every record's name is its roster name, so
+    only customer, date and gallons travel, in the record order of the big file.
+    """
+    pickups = {}
+    for r in output["records"]:
+        pickups.setdefault(str(r["customer_id"]), []).extend([r["date"], r["gallons"]])
+    ops = {
+        "last_updated": output["last_updated"],
+        "count": output["count"],
+        "customers": output["customers"],
+        "pickups": pickups,
+    }
+    with open(OPS_PICKUPS_JSON, "w") as f:
+        json.dump(ops, f, separators=(",", ":"), default=str)
+    size_mb = os.path.getsize(OPS_PICKUPS_JSON) / 1_000_000
+    print(f"Exported {OPS_PICKUPS_JSON} ({size_mb:.1f} MB)")
 
 HISTORY_JSON = "customer_history.json"
 
