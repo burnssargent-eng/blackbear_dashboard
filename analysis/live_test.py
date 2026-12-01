@@ -169,6 +169,9 @@ def score_version(payload, gallons, log):
                     level = float(row["oil_left_gallons"])
                     if row.get("capacity"):
                         level = min(level, row["capacity"])
+                # A closer off-season's closed-day trickle sits outside it too
+                # (offseason_gal, 2026-11-30).
+                level += row.get("offseason_gal") or 0.0
                 projected = level + cycle_projection(line - level, max(0.0, row["exposure_days"] + step),
                                                      row.get("usual_gap_days"), row.get("avg_collection"),
                                                      row.get("cycle_weight") or CYCLE_BLEND)

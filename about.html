@@ -233,14 +233,14 @@ customers in order of urgency. Every rule below was adopted only after it beat t
 the <a href="#log">modelling log</a> lists each one with its evidence.</p>
 
 <h3 id="sorting">1. Sorting the customers</h3>
-<p>Each customer goes through these questions in order; the first “yes” decides its section. Three sections get a
+<p>Each customer goes through these questions in order; the first “yes” decides its section. Four sections get a
 projection and are ranked together; the rest are listed without one.</p>
 <ol class="ab-route">
   <li><span>Marked <strong>inactive</strong> or <strong>closed for the season</strong> on its customer page?</span><span class="ab-out">Inactive / seasonal holdout: no projection</span></li>
   <li><span>An <strong>event-driven</strong> or <strong>on-demand</strong> account (fairs; Perrigo's bulk pickups)?</span><span class="ab-out">Own section: no projection</span></li>
   <li><span><strong>Will-call</strong> (detected or set on the page), with a pickup in the last <b data-const="builder STALE_DAYS">180</b> days?</span><span class="ab-out ab-proj">Will-call: estimate, ranked</span></li>
   <li><span>Fewer than <b data-const="builder NEW_MIN_PICKUPS">3</b> pickups, or held after a comeback?</span><span class="ab-out ab-proj">Limited data: estimate, ranked</span></li>
-  <li><span>A <strong>closer</strong> that is now closed (and silent), or whose season opened with no pickup yet?</span><span class="ab-out">Seasonal holdout: no projection</span></li>
+  <li><span>A <strong>closer</strong> that is now closed (and silent), or whose season opened with no pickup yet?</span><span class="ab-out ab-proj">Seasonal holdout: estimate, ranked</span></li>
   <li><span>No pickup in <b data-const="builder STALE_DAYS">180</b> days?</span><span class="ab-out">Stale: figures computed, kept out of the ranking</span></li>
   <li class="ab-final"><span>Everyone else.</span><span class="ab-out ab-proj">Ranked on the main formula</span></li>
 </ol>
@@ -400,7 +400,14 @@ inventing one: a false closure projects zero for a real barrel.</p>
 <ul>
   <li><strong>In season:</strong> <var>r</var> = pooled rate over its last <b data-const="builder WINDOW">6</b> gaps wholly
     inside the season (needs <b data-const="builder CLOSER_MIN_OPEN_GAPS">3</b>; otherwise the stage rate). Season open
-    but no pickup since it opened: held out (“season open, awaiting first pickup”).</li>
+    but no pickup since it opened: held out (“season open, awaiting first pickup”), with an estimate that treats the
+    opening as a pickup: its typical pickup × days since the 1st of the opening month ÷ its usual gap (at most one
+    typical pickup), × <b data-const="builder CYCLE_FACTOR">1.04</b>.</li>
+  <li><strong>Closed and held out:</strong> its own off-season trickle, its average gallons a day on closed-month days
+    over the last 2 years × days since the last pickup (only up to
+    <b data-const="builder ESTIMATE_MAX_DAYS">180</b> days; 0 when it makes no oil while closed). A
+    closer ranked off-season on a recent call adds the same trickle for its closed days. Light on purpose: a
+    heavier figure ran route totals over.</li>
   <li><strong>Off-season but called recently:</strong> the same open-season rate, and <var>d</var> counts open-season days only.</li>
   <li><strong>Season-end taper:</strong> the season's last month counts at ×<b data-const="builder SEASON_END_TAPER">0.8</b>,
     as a seasonal business winds down. Days to the pickup point count the closed months as no oil.</li>
@@ -539,6 +546,7 @@ The full write-ups are in the project's analysis notes.</p>
     <tr><td>18 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Closer detector leans steady</strong>: closed in every one of the 2 years (not on average), 3+ months, the first pickup's year left out, January's pickup read. A year-round override for Texas Roadhouse.</td><td>Texas Roadhouse, open all year, projected 0 gal when 70 were collected. Confirm 2024–25: 43% of closers caught, 92% right, 4 pickups wrongly held (1.9% of gallons), against 52% / 88% / 6 (2.2%). Using every past year caught only 36%.</td></tr>
     <tr><td>19 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td>Seasons set by hand for five customers the detector cannot see yet (one complete year) or reads wrongly.</td><td>Cravens Food Truck Jun–Nov; Gondola's and White Cottage Apr–Nov; Grand Summit Hotel Aug–Apr; Mad Taco Middlebury year-round.</td></tr>
     <tr><td>19 Nov</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>A long-gap oil guard on the closer detector.</td><td>No change at any setting on choose or confirm: a real closer's long gap and Texas Roadhouse's look the same in the oil.</td></tr>
+    <tr><td>30 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Closers between seasons get a figure</strong>: a closed closer its own off-season trickle; one whose season opened with no pickup yet, a ramp to its typical pickup from the opening.</td><td>Scored on route-day totals (a day's stops in one region). Season opened: route-day error −10.0 points (−15.9 to −4.1), confirm years −10.8, 24 of 25 customers better; route totals had run 26% under. Closed: −4.0 points (−7.0 to −1.8), confirm −3.2 (−9.1 to 0.0); heavier figures ran confirm route totals 13% over.</td></tr>
     <tr><td>20 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>7 is a closing code</strong> from 2024-05-01.</td><td>Jim confirmed. Of the 30 sevens since then, 26 were an account's last entry and 4 fell beside a seasonal close. 7 projections moved, none by more than 1.5 gal.</td></tr>
   </tbody>
 </table></div>
@@ -552,8 +560,6 @@ The full write-ups are in the project's analysis notes.</p>
   <li><span class="ab-tag ab-pending">Candidate</span> <strong>A seasonal adjustment.</strong> Projections dip under the
     actual in March–April in every year tested (a ×1.05 spring factor was proposed), and run high from mid-November to
     mid-January. A combined adjustment is being tested on route-day totals.</li>
-  <li><span class="ab-tag ab-pending">Candidate</span> <strong>Closers between seasons.</strong> A small figure for a
-    closer visited in its closed months, and for one whose season has opened with no pickup yet, in place of none.</li>
   <li><span class="ab-tag ab-pending">Open</span> <strong>Customers past 180 days.</strong> Whether stale customers should
     show an estimate (or their average pickup), and where in the ranking.</li>
   <li><span class="ab-tag ab-pending">Watch</span> <strong>One-pickup customers.</strong> A full first barrel reads 100%

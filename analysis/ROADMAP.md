@@ -9,6 +9,26 @@ finishes**, so a fresh session does not redo or skip it.
 
 ## In flight
 
+### Route-total accuracy (started 2026-11-30)
+
+Goal (Sarge): per route-day, projected minus collected near 0; a light number on
+every stop beats none. Studied on `build_row` at every pickup, scored on
+route-days (date × geographic region).
+
+- **Closers between seasons:** a closed closer gets its own off-season trickle,
+  and a season-open closer with no pickup yet ramps to its typical pickup from
+  the opening (`analysis/README.md`, 2026-11-30; `closer_estimates.md`). Built on
+  `projection-route-accuracy`; merge after Sarge sees the evidence.
+- **Next, its own PR: seasonal factor** Nov–Jan ×0.95 and Mar–Apr ×1.05 on top
+  of ×1.04 (replaces the spring-only factor below). Route-day WAPE in those
+  months −1.0 points on dev (CI −1.4 to −0.5), −1.1 on confirm (−1.5 to −0.6),
+  −0.7 on 2018–19; better in 7 of 9 years; the live 30-day bias would have
+  gone +4.8% → −0.1%. The recent overshoot was December's, a pattern seen in 7
+  of 8 years.
+- **Held: 181–365-day returns.** Their estimate runs about −25%, but a flat
+  average pickup or a 14-day ramp to it only fixed the bias; route-day WAPE did
+  not move (CIs cross 0), and more customers got worse than better.
+
 ### Closer detector leans steady (2026-11-18)
 
 Every one of the last 2 complete years, 3+ months, plus the first January
@@ -47,7 +67,12 @@ Projections page's live test shows the two side by side.
 - **Decide around 2026-11-26:** keep it if the blend's live bias is better than
   about −2% and its WAPE no worse than the line's; otherwise set the blend to 0
   and the factor to 1 (the straight line again).
-- **Then:** the spring factor (Mar–Apr ×1.05) as its own PR before March.
+- **Then:** the spring factor (Mar–Apr ×1.05) as its own PR before March;
+  now the seasonal factor under "Route-total accuracy" above.
+- **2026-11-30 reading (route-accuracy study):** live 30-day bias +4.8%, the
+  line's +0.3%; blend WAPE minus line's +1.0 (CI −0.4 to +2.5), so no worse on
+  the evidence so far. The overshoot is December's seasonal one, which ×1.04
+  shows in the backtest too. Recommended: keep. Sarge to decide.
 - Once settled, drop the side-by-side table and `projected_line`.
 
 ### Route planner beta (started 2026-10-17)
