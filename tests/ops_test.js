@@ -153,8 +153,8 @@ ok(nav.includes('href="ops-inactive.html"') && />Inactive</.test(nav), "Inactive
 ok(nav.includes("data-ops-search-open") && nav.includes("data-ops-menu"), "the header has search and the menu");
 ok(/ops-hdr-tab active" aria-current="page"><span class="ops-hdr-long">Assign Routes/.test(nav),
   "Assign Routes and My Route are always in the bar, the current one marked");
-ok(/ops-calendar\.html[^]*ops-assign\.html[^]*ops-myroute\.html[^]*ops-hdr-wide/.test(nav),
-  "the bar's tabs: Calendar, Assign Routes, My Route");
+ok(/ops-myroute\.html[^]*ops-assign\.html[^]*ops-calendar\.html[^]*ops-hdr-wide/.test(nav),
+  "the bar's tabs: My Route, Assign Routes, Calendar");
 const menuHtml = nav.slice(nav.indexOf('id="ops-menu"'));
 ok(/Outgoing[^]*Inactive[^]*Dashboard[^]*Historical Totals[^]*Regions[^]*Schmutz/.test(menuHtml) &&
   !menuHtml.includes("ops-calendar.html") && !/ops-menu-sec|ops-menu-line|>Ops<|>Analytics</.test(menuHtml),
