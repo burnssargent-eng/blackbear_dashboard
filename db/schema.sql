@@ -149,6 +149,11 @@ create table if not exists public.routes (
   other_names text[] not null default '{}',
   sort        integer not null default 0
 );
+-- Edited on the site (Sarge, 2026-12-01; the ⋯ menu on My Route). site_name: our own name for a
+-- source-site route, which supabase_sync.py never writes (it keeps the source site's in name).
+-- removed_at: Remove route on a route made on the site; hidden, never deleted.
+alter table public.routes add column if not exists site_name  text;
+alter table public.routes add column if not exists removed_at timestamptz;
 
 -- Stops on a route, in order. A customer is on a route at most once.
 create table if not exists public.route_stops (
@@ -727,7 +732,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['collections', 'oil_left', 'daily_notes', 'route_stops', 'customers',
-                           'route_tasks', 'route_trucks'] loop
+                           'route_tasks', 'route_trucks', 'routes'] loop
     execute format('drop trigger if exists %I on public.%I', t || '_activity', t);
     execute format('create trigger %I after insert or update or delete on public.%I
                     for each row execute function public.log_activity()', t || '_activity', t);

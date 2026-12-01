@@ -50,7 +50,7 @@ let opsSearch = {
   picked: null,            // customer id whose + was tapped: Assign's bar is open for it
   people: [],              // office_phones: { name, role, phone }, signed in only
   callOpen: null,          // the person whose Call menu is open
-  route: "", must: false, flash: "",
+  route: "", must: false, flash: "", newName: "",   // newName: "+ New Route…"'s name box
   task: { kind: "task", text: "", note: "", msg: "" },
 };
 
@@ -510,7 +510,8 @@ function opsSearchBarHtml() {
       <div class="ops-muted">At ${escapeHtml(c.name)}.</div>
       ${t.msg ? `<div class="text-danger small">${escapeHtml(t.msg)}</div>` : ""}
     </div>`;
-  const label = route === OPS_SEARCH_NEW_ROUTE ? "Create" : route === OPS_SEARCH_NEW_TASK ? "Add task" : "Assign";
+  const label = route === OPS_SEARCH_NEW_TASK ? "Add task" : "Assign";
+  const isNew = route === OPS_SEARCH_NEW_ROUTE;
   return `<div class="ops-assign-bar ops-s-bar">
     ${flash}
     <div class="ops-assign-sel">
@@ -518,8 +519,11 @@ function opsSearchBarHtml() {
       <button type="button" class="btn ops-plain-btn ops-assign-clear" data-s-clear>Clear</button>
     </div>
     ${line}${task}
-    <div class="ops-assign-row">
+    <div class="ops-assign-row${isNew ? " ops-assign-new" : ""}">
       <select id="ops-s-route" class="form-select" aria-label="Assign to route">${opsSearchRouteOptions(routes, store)}</select>
+      ${isNew ? `<input type="text" class="form-control ops-assign-name" id="ops-s-new-name" maxlength="40"
+        placeholder="Route name" aria-label="New route name" autocomplete="off" enterkeyhint="done"
+        value="${escapeHtml(opsSearch.newName || "")}">` : ""}
       ${route === OPS_SEARCH_NEW_TASK ? "" : `<label class="ops-assign-must"><input type="checkbox" class="form-check-input" id="ops-s-must"
         ${opsSearch.must ? "checked" : ""}> Must get</label>`}
       <button type="button" class="btn btn-primary" data-s-assign ${route ? "" : "disabled"}>${label}</button>
@@ -621,11 +625,16 @@ function opsSearchAssign() {
   const routes = opsRouteList(d.snap, store);
   const route = opsSearch.route;
   if (route === OPS_SEARCH_NEW_ROUTE) {
-    const id = createRoute(store);
+    // Named in the bar, as on Assign Routes (Sarge, 2026-12-01); blank: "New route".
+    const name = String(opsSearch.newName || "").trim() || "New route";
+    const id = createRoute(store, name);
     assignToRoute(store, id, [stop], opsSearch.must);
-    saveStore(store);
+    opsSearchSave(store);
+    opsSearch.newName = "";
+    opsSearch.flash = `Added ${escapeHtml(c.name)} to ${escapeHtml(name)}. <a href="ops-myroute.html">Open My Route</a>`;
     opsRecentAdd(c.id);
-    opsSearchGo(`ops-myroute.html?new=${id}`);
+    opsSearch.picked = null;
+    opsSearchDraw();
     return;
   }
   if (route === OPS_SEARCH_NEW_TASK) {
@@ -658,7 +667,10 @@ function opsSearchWire(el) {
     opsSearchDraw();
   });
   input.addEventListener("keydown", e => { if (e.key === "Enter") input.blur(); });
-  el.addEventListener("keydown", e => { if (e.key === "Escape") opsSearchClose(); });
+  el.addEventListener("keydown", e => {
+    if (e.key === "Escape") opsSearchClose();
+    if (e.key === "Enter" && e.target.id === "ops-s-new-name") { e.preventDefault(); e.target.blur(); }
+  });
   el.addEventListener("click", e => {
     if (!e.target.closest) return;
     if (e.target === el || e.target.closest("[data-s-close]")) { opsSearchClose(); return; }
@@ -697,11 +709,17 @@ function opsSearchWire(el) {
     if (e.target.closest("[data-s-assign]")) opsSearchAssign();
   });
   el.addEventListener("change", e => {
-    if (e.target.id === "ops-s-route") { opsSearch.route = e.target.value; opsSearch.task.msg = ""; opsSearchDrawBar(); }
+    if (e.target.id === "ops-s-route") {
+      opsSearch.route = e.target.value; opsSearch.task.msg = "";
+      opsSearchDrawBar();
+      const box = opsSearch.route === OPS_SEARCH_NEW_ROUTE && document.getElementById("ops-s-new-name");
+      if (box) box.focus();
+    }
     if (e.target.id === "ops-s-must") opsSearch.must = e.target.checked;
     if (e.target.id === "ops-s-task-route") opsSearch.task.route = e.target.value;
   });
   el.addEventListener("input", e => {
+    if (e.target.id === "ops-s-new-name") opsSearch.newName = e.target.value;
     if (e.target.id === "ops-s-task-text") opsSearch.task.text = e.target.value;
     if (e.target.id === "ops-s-task-note") opsSearch.task.note = e.target.value;
   });

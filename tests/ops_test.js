@@ -21,7 +21,7 @@ const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js"]
   .map(f => fs.readFileSync(f, "utf8")).join("\n");
 const api = new Function("window", code + `
   return { freshStore, loadStore, saveStore, storeStops, assignToRoute, opsRouteList, OPS_ROUTE_NAMES,
-    addShadowCustomer, createRoute, renameRoute, storeRoutesByCustomer, buildIndex, opsNavHtml, OPS_NAV,
+    addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, OPS_ROUTE_ORDER, storeRoutesByCustomer, buildIndex, opsNavHtml, OPS_NAV,
     recordCollection, todaysCollection, liveRouteTotals, routeSummary, recordTheft, theftGallonsText,
     recordOilLeft, todaysOilLeft, clearOilLeft, collectionLines, daysBracketHtml,
     resolveTownInput, VT_TOWNS, OUT_OF_STATE_TOWNS, TOWN_ALIASES, SPLIT_TOWNS, TOWN_CHOICES,
@@ -141,9 +141,50 @@ const withNew = api.opsRouteList(snap, store);
 ok(made < 0 && withNew.slice(-1)[0].route_id === made && withNew.slice(-1)[0].name === "Barre loop" &&
   withNew.slice(-1)[0].shadow, "a new route gets a negative id, comes last, and keeps its name over a blank rename");
 ok(api.opsRouteList(snap).length === withNew.length - 1, "without the copy, the list is the source site's routes only");
-api.renameRoute(store, route, "Hijack");
-ok(api.opsRouteList(snap, store).find(r => r.route_id === route).name !== "Hijack",
-  "the source site's routes cannot be renamed");
+// A source-site route renamed on the site (Sarge, 2026-12-01): its own name, the source site's an
+// alias; a blank name, or the source site's own, takes it back.
+const srcName = api.opsRouteList(snap).find(r => r.route_id === route).name;
+api.renameRoute(store, route, "  Morning loop ", srcName);
+const renamed = api.opsRouteList(snap, store).find(r => r.route_id === route);
+ok(renamed.name === "Morning loop" && renamed.aliases.includes(srcName),
+  `a source-site route takes a name given on the site, its own kept as an alias (${renamed.aliases.join(", ")})`);
+api.renameRoute(store, route, srcName, srcName);
+ok(!(route in store.routeNames) && api.opsRouteList(snap, store).find(r => r.route_id === route).name === srcName,
+  "renaming it back to the source site's name clears the site's");
+api.renameRoute(store, route, "X", srcName); api.renameRoute(store, route, "  ", srcName);
+ok(!(route in store.routeNames), "a blank name takes a source-site route back to its own");
+
+// Clear route: every stop off, Undo is the caller's copy; Remove route only for a site route.
+{
+  const s = api.loadStore(snap);
+  const r0 = snap.routes[0].route_id;
+  const had = api.storeStops(s, r0).length;
+  const was = api.clearRoute(s, r0);
+  ok(had > 0 && was.length === had && api.storeStops(s, r0).length === 0, `Clear route takes all ${had} stops off`);
+  ok(api.removeRoute(s, r0) === null, "a source-site route cannot be removed");
+  const made2 = api.createRoute(s, "MRV");
+  api.assignToRoute(s, made2, was.slice(0, 2), false);
+  s.my = { routeId: made2 };
+  const undo = api.removeRoute(s, made2);
+  ok(undo && !api.opsRouteList(snap, s).some(r => r.route_id === made2) && api.storeStops(s, made2).length === 0 && s.my === null,
+    "Remove route hides a site route, takes its stops off and drops it as My Route");
+  api.restoreRoute(s, undo);
+  const back = s.newRoutes.find(r => r.route_id === made2);
+  ok(back && back.restored && back.name === "MRV" && api.storeStops(s, made2).length === 2, "Undo brings the route and its stops back");
+}
+
+// The dropdown order (Sarge, 2026-12-01, option C): by area, no headings; MRV by name; the rest last.
+{
+  const ids = snap.route_names.map(r => r.route_id);
+  const s = api.loadStore(snap);
+  const mrv = api.createRoute(s, "MRV"), later = api.createRoute(s, "Barre loop");
+  const order = api.opsRouteList(snap, s).map(r => r.route_id);
+  const want = api.OPS_ROUTE_ORDER.filter(x => typeof x === "number" && ids.includes(x));
+  ok(JSON.stringify(order.filter(x => want.includes(x))) === JSON.stringify(want), "source-site routes follow OPS_ROUTE_ORDER");
+  ok(order.indexOf(mrv) === order.indexOf(2) + 1, "MRV (made on the site) sits after Central Vt, by its name");
+  ok(order[order.length - 1] === later, "a route made later goes at the end");
+  ok(order[0] === 14 && new Set(order).size === order.length, "Cent VT 2 first, each route once");
+}
 
 const on = api.storeRoutesByCustomer(store, list, byId);
 ok((on.get(fresh.customer_id) || []).includes(list.find(r => r.route_id === route).name),

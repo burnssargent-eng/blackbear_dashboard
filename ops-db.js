@@ -58,7 +58,8 @@ const opsClone = x => JSON.parse(JSON.stringify(x));
 
 /** The parts of a store that live in the database. */
 function opsSharedPart(store) {
-  return opsClone({ routes: store.routes || {}, newRoutes: store.newRoutes || [], added: store.added || [],
+  return opsClone({ routes: store.routes || {}, newRoutes: store.newRoutes || [], routeNames: store.routeNames || {},
+    added: store.added || [],
     collections: store.collections || [], outgoing: store.outgoing || [], oilLeft: store.oilLeft || [],
     trucks: store.trucks || {}, replaced: store.replaced || {}, tasks: store.tasks || [] });
 }
@@ -109,8 +110,19 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
   const prevRoutes = new Map((prev.newRoutes || []).map(r => [r.route_id, r]));
   (next.newRoutes || []).forEach(r => {
     const p = prevRoutes.get(r.route_id);
-    if (!p) ops.push({ t: "route-new", id: r.route_id, name: r.name });
+    // `restored`: Undo straight after Remove route, so the database clears removed_at.
+    if (!p) ops.push({ t: "route-new", id: r.route_id, name: r.name, ...(r.restored ? { restored: true } : {}) });
     else if (p.name !== r.name) ops.push({ t: "route-name", id: r.route_id, name: r.name });
+  });
+  // Remove route (the ⋯ menu): hidden, never deleted (routes.removed_at), after its stops are off.
+  const nextRouteIds = new Set((next.newRoutes || []).map(r => r.route_id));
+  const removedRoutes = [...prevRoutes.keys()].filter(id => !nextRouteIds.has(id));
+  // A source-site route's own name on the site (routes.site_name); null takes it back to the source site's.
+  const prevNames = prev.routeNames || {}, nextNames = next.routeNames || {};
+  new Set([...Object.keys(prevNames), ...Object.keys(nextNames)]).forEach(id => {
+    if ((prevNames[id] || null) !== (nextNames[id] || null)) {
+      ops.push({ t: "route-site-name", id: Number(id), name: nextNames[id] || null });
+    }
   });
 
   // A customer added on the site and since taken over is sent inactive, so an
@@ -192,6 +204,8 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
     if (!nextLeft.has(k)) ops.push({ t: "left-delete", customer_id: e.customer_id, day: e.date });
   });
 
+  removedRoutes.forEach(id => ops.push({ t: "route-remove", id }));
+
   // A site customer removed (Undo straight after Add): last, once no stop names it.
   prevAdded.forEach((c, id) => { if (!nextAdded.has(id) && id < 0) ops.push({ t: "customer-delete", id }); });
 
@@ -244,7 +258,8 @@ function opsStoreFromRows(rows, snap, keep = {}) {
     // random point, so two phones never hand out the same one.
     nextId: -(1100000000 + Math.floor(Math.random() * 1000000000)),
     routes,
-    newRoutes: rows.routes.filter(r => r.id < 0).map(r => ({ route_id: r.id, name: r.name })),
+    newRoutes: rows.routes.filter(r => r.id < 0 && !r.removed_at).map(r => ({ route_id: r.id, name: r.name })),
+    routeNames: Object.fromEntries(rows.routes.filter(r => r.id > 0 && r.site_name).map(r => [r.id, r.site_name])),
     added: rows.customers.filter(c => c.id < 0).map(c => ({ customer_id: c.id, name: c.name,
       address: c.address || "", city: c.city || "", capacity: c.capacity, periodicity: c.periodicity_days,
       phone: c.phone || "", notes: c.notes || "", shared_with: c.shared_with,
@@ -387,7 +402,9 @@ async function opsFetchRows() {
   // A ticked task shows to the end of its day: two days back covers any time zone.
   const tasksSince = new Date(Date.now() - 2 * 86400000).toISOString();
   const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks] = await Promise.all([
-    all(() => c.from("routes").select("id,name,sort").order("id"), "routes"),
+    // site_name and removed_at arrive with db/schema.sql (2026-12-01); until it is pasted, without them.
+    all(() => c.from("routes").select("id,name,sort,site_name,removed_at").order("id"), "routes")
+      .catch(() => all(() => c.from("routes").select("id,name,sort").order("id"), "routes")),
     all(() => c.from("route_stops").select("id,route_id,customer_id,position,must_get,jamaal_assignment_id").order("id"), "stops"),
     // Before collected_with_town and replaced_by exist (db/schema.sql not yet pasted) the pages load without them;
     // likewise site_model and site_season (the projection type).
@@ -733,8 +750,12 @@ async function opsSend(op) {
   } };
   let res;
   switch (op.t) {
-    case "route-new": res = await c.from("routes").upsert({ id: op.id, name: op.name, sort: 1000 }); break;
+    case "route-new":
+      res = await c.from("routes").upsert({ id: op.id, name: op.name, sort: 1000, ...(op.restored ? { removed_at: null } : {}) });
+      break;
     case "route-name": res = await c.from("routes").update({ name: op.name }).eq("id", op.id); break;
+    case "route-site-name": res = await c.from("routes").update({ site_name: op.name }).eq("id", op.id); break;
+    case "route-remove": res = await c.from("routes").update({ removed_at: new Date().toISOString() }).eq("id", op.id); break;
     case "customer": res = await c.from("customers").upsert(op.row); break;
     case "replace":
       res = await c.from("customers").update({ replaced_by: op.by, active: false }).eq("id", op.id); break;
@@ -1205,6 +1226,8 @@ function opsFailedLabel(op) {
     case "outgoing-delete": return "Outgoing entry deleted";
     case "stops": return `Route stops · route ${op.route_id}`;
     case "route-new": case "route-name": return `Route · ${op.name}`;
+    case "route-site-name": return `Route name · ${op.name || "the source site's"}`;
+    case "route-remove": return `Route removed · route ${op.id}`;
     case "customer": return `Customer · ${r.name || `#${r.id}`}`;
     case "truck": case "truck-clear": return `Truck · route ${op.route_id} · ${day(op.day)}`;
     default: return op.t;

@@ -96,6 +96,15 @@ body { background: #fff; }
 .ops-assign-row { display: flex; align-items: center; gap: 8px; }
 .ops-assign-row .form-select { flex: 1 1 auto; min-width: 0; max-width: 320px; height: 40px; font-size: 16px; }
 .ops-assign-row .btn { flex: 0 0 auto; height: 40px; padding: 0 16px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+/* "+ New Route…" picked (Sarge, 2026-12-01, option A): the Route name box between the dropdown and
+   Must get. A computer keeps one line; a phone puts the dropdown and the name on lines of their
+   own, then Must get and Assign (Assign at the right). */
+.ops-assign-name { flex: 0 1 240px; min-width: 0; height: 40px; font-size: 16px; }
+@media (max-width: 575.98px) {
+  .ops-assign-new { flex-wrap: wrap; }
+  .ops-assign-new .form-select, .ops-assign-new .ops-assign-name { flex: 1 1 100%; max-width: none; }
+  .ops-assign-new .btn { margin-left: auto; }
+}
 /* "+ Task…": the task form stacks above the dropdown row. */
 .ops-assign-task { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .ops-assign-task .form-select, .ops-assign-task .form-control { height: 40px; font-size: 16px; max-width: 420px; }
@@ -136,6 +145,29 @@ details.ops-route > summary::-webkit-details-marker { display: none; }
 .ops-row-chev { flex: 0 0 auto; color: #adb5bd; font-size: 22px; line-height: 1; transition: transform 150ms ease; }
 details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .ops-route-body { padding: 0 10px 12px; }
+/* The ⋯ menu (Sarge, 2026-12-01): top right of an open route, beside its ›; Clear route, Rename,
+   Remove route. Shown only while the route is open, so a closed list stays plain. */
+.ops-route-more { position: relative; flex: 0 0 auto; }
+details.ops-route:not([open]) .ops-route-more { display: none; }
+.ops-route-more-btn { width: 34px; height: 31px; padding: 0; font-size: 18px; line-height: 1; color: #495057;
+  background: #fff; border: 1px solid #dee2e6; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.ops-route-more-btn[aria-expanded="true"] { background: #e9ecef; }
+.ops-route-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 1050; min-width: 190px; display: flex;
+  flex-direction: column; padding: 4px 0; background: #fff; border: 1px solid #dee2e6; border-radius: 8px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12); }
+.ops-route-menu button { min-height: 44px; padding: 0 14px; text-align: left; font-size: 15px; color: #212529;
+  background: #fff; border: 0; border-bottom: 1px solid #f1f3f5; }
+.ops-route-menu button:last-child { border-bottom: 0; }
+.ops-route-menu button:hover, .ops-route-menu button:focus { background: #f8f9fa; }
+/* A stop's ✕ (Sarge, 2026-12-01, option A): a computer only (a mouse or trackpad); a phone
+   swipes. Faint at the far left, away from the › at the far right; dark under the mouse. */
+.ops-stop-x { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .ops-stop-x { display: inline-flex; flex: 0 0 22px; height: 28px; padding: 0; align-items: center; justify-content: center;
+    font-size: 15px; color: #adb5bd; background: none; border: 0; border-radius: 4px; }
+  .ops-stopA:hover .ops-stop-x { color: #6c757d; }
+  .ops-stop-x:hover, .ops-stop-x:focus-visible { color: #212529; background: #e9ecef; outline: none; }
+}
 
 /* A stop: remove | name over figures | Page. Remove and Page are at opposite
    ends so a slip cannot hit the other. Page is 36px tall; remove, the rare
@@ -698,8 +730,13 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-cap-msg { color: #ffb3b3; font-size: 13px; margin-top: 4px; }
 .ops-list-task { cursor: default; }
 .ops-list-task .ops-card-main { min-width: 0; }
-/* The route list's control row: Truck…, Set as My Route and + Task on one line on a 375px phone. */
+/* The route list's control row: Truck…, Set as My Route and ⋯ on one line on a phone (+ Task sits
+   at the stop search, .ops-route-add; Sarge, 2026-12-01). */
 .ops-route-body select[data-truck] { max-width: 126px; padding-right: 26px; background-position: right 6px center; }
+/* The foot of an open route: the stop search, + Task at its right, one row, the same height. */
+.ops-route-add { display: flex; align-items: center; gap: 8px; }
+.ops-route-add .form-control { flex: 1 1 auto; min-width: 0; }
+.ops-route-add .btn { flex: 0 0 auto; height: 31px; white-space: nowrap; }
 
 /* ── Header (Sarge, 2026-11-20: header C) ─────────────────────────────
    Under 1200px: logo, Assign Routes and My Route, then search and the menu, all 44px

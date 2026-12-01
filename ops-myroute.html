@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=a0921557">
+  <link rel="stylesheet" href="ops.css?v=7e947fbc">
 </head>
 
 <body>
@@ -28,11 +28,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=ce63a1d0"></script>
 <script src="route-utils.js?v=343f24d5"></script>
-<script src="ops-common.js?v=91dcce5e"></script>
+<script src="ops-common.js?v=449ad98a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=d4a6085a"></script>
-<script src="ops-db.js?v=8f243a38"></script>
-<script src="ops-search.js?v=01331840"></script>
+<script src="ops-db.js?v=9e8bb0b8"></script>
+<script src="ops-search.js?v=53eed80d"></script>
 <script src="ops-photos.js?v=e6c91eef"></script>
 <script>
 /*
@@ -54,6 +54,8 @@ let openRoutes = new Set();          // route ids expanded in the list
 let addSearch = {};                  // route id -> text in its Add stop box
 let lastMoved = null;                // { route, i } of the stop just dragged, flashed once
 let removed = null;                  // { route, i, stop, timer }: the last stop removed, until Undo times out
+let routeMenu = null;                // the route id whose ⋯ menu is open (Clear route, Rename, Remove route)
+let routeUndo = null;                // { kind: "clear"|"remove", route, name, stops, undo, timer }: Undo for the ⋯ menu
 let naming = null;                   // { route, text }: a shadow-made route whose name box is open
 let madeNow = null;                  // the route just made with "New Route…": listed first on this visit
 
@@ -102,6 +104,8 @@ function stopCardsHtml(routeId, lines) {
     <div class="ops-swipe">
       <div class="ops-swipe-bg" aria-hidden="true">Remove</div>
       <div class="ops-card ops-stopA${i === moved ? " ops-flash" : ""}" data-drag="${i}" data-route="${routeId}">
+        <button type="button" class="ops-stop-x" data-act="remove" data-route="${routeId}" data-i="${i}"
+          aria-label="Remove ${escapeHtml(l.stop.name)}" title="Remove">✕</button>
         <input class="ops-card-num" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done"
           autocomplete="off" maxlength="2" value="${i + 1}" data-seq="${i}" data-route="${routeId}"
           aria-label="Stop number for ${escapeHtml(l.stop.name)}">
@@ -225,21 +229,56 @@ function routeHtml(route) {
           </select>
           <button type="button" class="btn btn-primary btn-sm" data-act="set" data-route="${id}"
             ${stops.length ? "" : "disabled"}>Set as My Route</button>
-          ${tasksReady ? `<button type="button" class="btn btn-outline-primary btn-sm" data-act="taskadd-open" data-route="${id}">+ Task</button>` : ""}
-          ${route.shadow && !isNaming ? `<button type="button" class="btn ops-plain-btn btn-sm" data-act="rename"
-            data-route="${id}">Rename</button>` : ""}
+          ${routeMenuHtml(route, stops)}
         </div>
         ${route.aliases.length ? `<div class="ops-muted mb-2">Also called ${escapeHtml(route.aliases.join(", "))} on the source site.</div>` : ""}
-        ${taskAdd && taskAdd.routeId === id ? `<div class="mb-2">${taskAddHtml()}</div>` : ""}
         ${listTasksHtml(id)}
         ${stops.length ? `
         <div class="ops-cards">${stopCardsHtml(id, lines)}</div>` : `<div class="ops-muted mb-2">No stops.</div>`}
         ${stops.length ? routeTotalHtml(live, id) : ""}
-        <input type="search" class="form-control form-control-sm" data-add-search="${id}"
-          placeholder="Add a stop: search name or town" value="${escapeHtml(addSearch[id] || "")}" autocomplete="off">
+        <!-- Adding to the route, together at its foot (Sarge, 2026-12-01): the stop search, + Task at its right. -->
+        <div class="ops-route-add">
+          <input type="search" class="form-control form-control-sm" data-add-search="${id}"
+            placeholder="Add a stop: search name or town" value="${escapeHtml(addSearch[id] || "")}" autocomplete="off">
+          ${tasksReady ? `<button type="button" class="btn btn-outline-primary btn-sm" data-act="taskadd-open" data-route="${id}">+ Task</button>` : ""}
+        </div>
         <div data-add-results="${id}">${addMatchesHtml(id)}</div>
+        ${taskAdd && taskAdd.routeId === id ? `<div class="mt-2">${taskAddHtml()}</div>` : ""}
       </div>
     ${isNaming ? "</div>" : "</details>"}`;
+}
+
+/**
+ * The ⋯ menu after Set as My Route (Sarge, 2026-12-01, option C; + Task moved to the stop search): Clear route (often:
+ * Jim starts again once a route is done), Rename, and Remove route for a route made on the site
+ * only (a source-site route comes back each morning). Tucked away from the stops and their search.
+ */
+function routeMenuHtml(route, stops) {
+  const id = route.route_id;
+  if (naming && naming.route === id) return "";
+  const open = routeMenu === id;
+  return `<span class="ops-route-more">
+      <button type="button" class="btn ops-route-more-btn" data-act="route-menu" data-route="${id}"
+        aria-expanded="${open}" aria-label="More for ${escapeHtml(route.name)}">⋯</button>
+      ${open ? `<span class="ops-route-menu" role="menu">
+        ${stops.length ? `<button type="button" role="menuitem" data-act="route-clear" data-route="${id}">Clear route</button>` : ""}
+        <button type="button" role="menuitem" data-act="rename" data-route="${id}">Rename</button>
+        ${route.shadow ? `<button type="button" role="menuitem" data-act="route-remove" data-route="${id}">Remove route</button>` : ""}
+      </span>` : ""}
+    </span>`;
+}
+
+/** The Undo bar for Clear route / Remove route; a stop's own Undo bar gives way to it. */
+function setRouteUndo(u) {
+  if (routeUndo) clearTimeout(routeUndo.timer);
+  if (removed) { clearTimeout(removed.timer); removed = null; }
+  routeUndo = { ...u, timer: setTimeout(() => { routeUndo = null; render(); }, UNDO_MS) };
+}
+
+/** A route's name before any rename on the site (OPS_ROUTE_NAMES or the source site's). */
+function sourceRouteName(routeId) {
+  const r = opsRouteList(data.snap, { ...store, routeNames: {} }).find(x => x.route_id === routeId);
+  return r ? r.name : null;
 }
 
 function renderList() {
@@ -259,7 +298,12 @@ function renderList() {
       <div class="ops-route-list">${empty.map(routeHtml).join("")}</div>` : ""}
     ${removed ? `<div class="ops-undo" role="status">
       <span class="ops-undo-text">Removed ${escapeHtml(removed.stop.name)}</span>
-      <button type="button" class="btn ops-undo-btn" data-act="unremove">Undo</button></div>` : footBarHtml()}`;
+      <button type="button" class="btn ops-undo-btn" data-act="unremove">Undo</button></div>`
+    : routeUndo ? `<div class="ops-undo" role="status">
+      <span class="ops-undo-text">${routeUndo.kind === "clear"
+        ? `Cleared ${escapeHtml(routeUndo.name)} (${routeUndo.stops.length} stop${routeUndo.stops.length === 1 ? "" : "s"})`
+        : `Removed route ${escapeHtml(routeUndo.name)}`}</span>
+      <button type="button" class="btn ops-undo-btn" data-act="route-undo">Undo</button></div>` : footBarHtml()}`;
   document.getElementById("page").innerHTML = html;
   fitStopNames();
   lastMoved = null;
@@ -1055,6 +1099,7 @@ function onAct(b) {
   switch (d.act) {
     case "remove":   // gone at once; Undo puts it back in its place for a few seconds
       if (removed) clearTimeout(removed.timer);
+      if (routeUndo) { clearTimeout(routeUndo.timer); routeUndo = null; }
       removed = { route: routeId, i, stop: stops[i],
         timer: setTimeout(() => { removed = null; render(); }, UNDO_MS) };
       store.routes[routeId] = removeStop(stops, i);
@@ -1080,14 +1125,43 @@ function onAct(b) {
       stopAdd = false;
       break;
     }
+    case "route-menu": routeMenu = routeMenu === routeId ? null : routeId; render(); return;
+    case "route-clear": {   // every stop off at once; Undo puts them back
+      routeMenu = null;
+      const name = routeList.find(r => r.route_id === routeId).name;
+      const was = clearRoute(store, routeId);
+      setRouteUndo({ kind: "clear", route: routeId, name, stops: was });
+      break;
+    }
+    case "route-remove": {   // a route made on the site: hidden, its stops off; Undo brings both back
+      routeMenu = null;
+      const name = routeList.find(r => r.route_id === routeId).name;
+      const undo = removeRoute(store, routeId);
+      if (!undo) return;
+      openRoutes.delete(routeId);
+      routeList = opsRouteList(data.snap, store);
+      setRouteUndo({ kind: "remove", route: routeId, name, undo });
+      break;
+    }
+    case "route-undo": {
+      if (!routeUndo) return;
+      clearTimeout(routeUndo.timer);
+      if (routeUndo.kind === "clear") store.routes[routeUndo.route] = routeUndo.stops;
+      else restoreRoute(store, routeUndo.undo);
+      openRoutes.add(routeUndo.route);
+      routeList = opsRouteList(data.snap, store);
+      routeUndo = null;
+      break;
+    }
     case "rename": {
+      routeMenu = null;
       naming = { route: routeId, text: routeList.find(r => r.route_id === routeId).name };
       render();
       return;
     }
     case "name-done": {
       if (!naming) return;
-      renameRoute(store, naming.route, naming.text);
+      renameRoute(store, naming.route, naming.text, sourceRouteName(naming.route));
       openRoutes.add(naming.route);
       routeList = opsRouteList(data.snap, store);
       naming = null;
@@ -1302,8 +1376,17 @@ function wire() {
       } catch (err) { /* back to the next stop instead */ }
       return;   // the link goes on to the customer page
     }
+    if (routeMenu !== null && !(e.target.closest && e.target.closest(".ops-route-more"))) {
+      routeMenu = null;
+      render();
+      return;
+    }
     const b = e.target.closest && e.target.closest("[data-act]");
-    if (b) { onAct(b); return; }
+    if (b) {
+      if (b.closest("summary")) e.preventDefault();   // the ⋯ menu sits in the route's heading
+      onAct(b);
+      return;
+    }
     // A tap on a task (not its box, link or buttons) shows its Note and Remove; again hides them.
     const tk = e.target.closest && e.target.closest("[data-task]");
     if (tk && !e.target.closest("a, input, textarea, label, button")) {
@@ -1371,6 +1454,12 @@ function wire() {
     if (e.key === "Enter" && taskAdd && e.target.dataset && (e.target.dataset.taskadd === "text" || e.target.dataset.taskadd === "note")) {
       e.preventDefault();
       onAct({ dataset: { act: "taskadd-save" } });
+      return;
+    }
+    // A computer: Delete (or Backspace) on a stop's ✕ removes it, as a click does.
+    if ((e.key === "Delete" || e.key === "Backspace") && e.target.classList && e.target.classList.contains("ops-stop-x")) {
+      e.preventDefault();
+      onAct(e.target);
       return;
     }
     if (e.key === "Enter" && e.target.dataset && e.target.dataset.name !== undefined) {
