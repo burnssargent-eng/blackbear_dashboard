@@ -17,19 +17,15 @@ route-days (date × geographic region).
 
 - **Closers between seasons:** a closed closer gets its own off-season trickle,
   and a season-open closer with no pickup yet ramps to its typical pickup from
-  the opening (`analysis/README.md`, 2026-11-30; `closer_estimates.md`). Built on
-  `projection-route-accuracy`; merge after Sarge sees the evidence.
-- **Next, its own PR: seasonal factor** Nov–Jan ×0.95 and Mar–Apr ×1.05 on top
-  of ×1.04 (replaces the spring-only factor below). Route-day WAPE in those
-  months −1.0 points on dev (CI −1.4 to −0.5), −1.1 on confirm (−1.5 to −0.6),
-  −0.7 on 2018–19; better in 7 of 9 years; the live 30-day bias would have
-  gone +4.8% → −0.1%. The recent overshoot was December's, a pattern seen in 7
-  of 8 years.
-- **Next candidate: cap a season's first estimate** at the customer's own
-  average first-of-season pickup (2+ past seasons). Cousins (Mt. Snow) read
-  157 on 2026-11-30; its first pickups of a season average about 90, and the
-  ramp ran ~2× over on them (Main Lodge 17% under, the other 22 closers 9%
-  under). Spec on `about.html`; score on route-days before adopting.
+  the opening (`analysis/README.md`, 2026-11-30; `closer_estimates.md`). Merged
+  #158 (2026-11-30).
+- **Month factor** Nov–Jan ×0.95, Mar–Apr ×1.05 on top of ×1.04 (`MONTH_FACTORS`;
+  `analysis/README.md`, 2026-11-30; `month_factors.md`). Replaces the spring-only
+  factor. **Watch:** the live test in December and March; the bias in those
+  months should sit near 0.
+- **Rejected: a cap on the season-open estimate** at the customer's own first-of-
+  season pickup (worse on 2024–26). Cousins (Mt. Snow) stays about 2× high until
+  its first pickup.
 - **Held: 181–365-day returns.** Their estimate runs about −25%, but a flat
   average pickup or a 14-day ramp to it only fixed the bias; route-day WAPE did
   not move (CIs cross 0), and more customers got worse than better.
@@ -72,8 +68,8 @@ Projections page's live test shows the two side by side.
 - **Decide around 2026-11-26:** keep it if the blend's live bias is better than
   about −2% and its WAPE no worse than the line's; otherwise set the blend to 0
   and the factor to 1 (the straight line again).
-- **Then:** the spring factor (Mar–Apr ×1.05) as its own PR before March;
-  now the seasonal factor under "Route-total accuracy" above.
+- **Then:** the spring factor; done as the month factor (2026-11-30), under
+  "Route-total accuracy" above.
 - **2026-11-30 reading (route-accuracy study):** live 30-day bias +4.8%, the
   line's +0.3%; blend WAPE minus line's +1.0 (CI −0.4 to +2.5), so no worse on
   the evidence so far. The overshoot is December's seasonal one, which ×1.04

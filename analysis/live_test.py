@@ -50,7 +50,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import backtest_steady_rate as bt
-from build_projection_table import CYCLE_BLEND, cycle_projection
+from build_projection_table import CYCLE_BLEND, CYCLE_FACTOR, cycle_projection
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -172,9 +172,12 @@ def score_version(payload, gallons, log):
                 # A closer off-season's closed-day trickle sits outside it too
                 # (offseason_gal, 2026-11-30).
                 level += row.get("offseason_gal") or 0.0
+                # The served file's own factor: since 2026-11-30 its month's
+                # (MONTH_FACTORS), always 1.04 before.
                 projected = level + cycle_projection(line - level, max(0.0, row["exposure_days"] + step),
                                                      row.get("usual_gap_days"), row.get("avg_collection"),
-                                                     row.get("cycle_weight") or CYCLE_BLEND)
+                                                     row.get("cycle_weight") or CYCLE_BLEND,
+                                                     payload.get("cycle_factor") or CYCLE_FACTOR)
             else:
                 projected = max(0.0, base + rate * step)
             if base > 0 and row.get("range_low") is not None:
