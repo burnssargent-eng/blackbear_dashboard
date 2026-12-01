@@ -22,7 +22,8 @@ route-days (date × geographic region).
 - **Month factor** Nov ×0.95, Dec ×0.92, Jan ×0.93, Mar–Apr ×1.05 on top of
   ×1.04 (`MONTH_FACTORS`; `analysis/README.md`, 2026-11-30 and 2026-12-01;
   `month_factors.md`, `month_factors_dec_jan.md`). Dec/Jan are weak on accuracy
-  (no CI excludes 0). **Watch:** December 2026's live route-day bias. If it runs
+  (no CI excludes 0). **Watch:** December 2026's live bias on the live test's
+  "Current model" row (model version 2026-12-01), not the 30-day row. If it runs
   under, go back to 0.95; a month-by-month factor for the year and a fall-oil
   correction were rejected (2026-12-01).
 - **Rejected: a cap on the season-open estimate** at the customer's own first-of-
@@ -58,12 +59,21 @@ them as "limited data" / "will-call".
 - **Parked:** Arlington Dairy Bar (1137) as a May–Oct true closer and its theft
   dates (waiting on Sarge).
 
-### Cycle blend live check (started 2026-10-29)
+### Cycle blend live check (started 2026-10-29; kept 2026-12-01)
 
 The projection now leans toward each customer's typical pickup as its usual gap
 nears, ×1.04 (`CYCLE_BLEND`, `CYCLE_FACTOR`; `analysis/README.md`, 2026-10-29).
-The live test logs the old straight line beside it (`projected_line`), and the
-Projections page's live test shows the two side by side.
+The live test logs the old straight line beside it (`projected_line`).
+
+- **2026-12-01 (Sarge):** kept; the side-by-side leaves the Projections page and
+  `oil_live_test.json` (trust in the current model). The comparison keeps
+  running in `analysis/live_vs_line.md` (stops and route-days, rewritten
+  nightly); `projected_line` stays in the log. At the switch the LINE led on
+  route-days live: route-day WAPE 14.3% vs 16.8%, bias +1.5% vs +5.9% (36
+  route-days, mostly November's overshoot, before the month factor). The
+  route-day backtest (`line_vs_blend.md`) settles it for the blend: −2.3 points
+  route-day WAPE over 2018–26, every year, 11 of 12 months; the live window
+  went to the line only in 2022, another high November.
 
 - Since the sparsity weight (2026-11-02) each served row carries its own
   `cycle_weight`; older files score at 0.5.
@@ -76,7 +86,8 @@ Projections page's live test shows the two side by side.
   line's +0.3%; blend WAPE minus line's +1.0 (CI −0.4 to +2.5), so no worse on
   the evidence so far. The overshoot is December's seasonal one, which ×1.04
   shows in the backtest too. Recommended: keep. Sarge to decide.
-- Once settled, drop the side-by-side table and `projected_line`.
+- Settled 2026-12-01: the table is gone; `projected_line` stays for
+  `live_vs_line.md`.
 
 ### Route planner beta (started 2026-10-17)
 
