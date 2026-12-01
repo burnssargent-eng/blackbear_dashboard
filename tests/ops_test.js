@@ -260,11 +260,18 @@ const calHtml = fs.readFileSync("ops-calendar.html", "utf8");
 const calScript = calHtml.slice(calHtml.indexOf("<script>\n/*") + 8, calHtml.lastIndexOf("</script>"))
   .replace(/\n\s*init\(\);\s*$/, "\n");
 const cal = new Function("window", "document", code + "\n" + calScript + `
-  return { indexCollections, parseNonPickups, set(b) { byDay = b; }, monthTotal, shiftMonth, gridHtml,
+  return { indexCollections, opsPickupRecords, parseNonPickups, set(b) { byDay = b; }, monthTotal, shiftMonth, gridHtml,
     shiftAnchor, anchorLabel, monthOptions };`)(
   window, { getElementById: () => ({}) });
 const coll = JSON.parse(fs.readFileSync("oil_collections.json", "utf8")).records;
 const days = cal.indexCollections(coll);
+// The Ops pages read the compact ops_pickups.json (ops-instant, 2026-11-30): the same days, totals and names.
+{
+  const fromOps = cal.indexCollections(cal.opsPickupRecords(JSON.parse(fs.readFileSync("ops_pickups.json", "utf8"))));
+  const norm = m => JSON.stringify([...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([d, v]) => [d, v.gallons, v.rows.map(r => [r.customer_id, r.name, r.gallons]).sort()]));
+  ok(norm(fromOps) === norm(days), `ops_pickups.json gives the Calendar the same ${days.size} days as oil_collections.json`);
+}
 cal.set(days);
 const someDay = coll[coll.length - 1].date;
 const handSum = coll.filter(r => r.date === someDay).reduce((s, r) => s + r.gallons, 0);
