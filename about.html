@@ -402,7 +402,14 @@ inventing one: a false closure projects zero for a real barrel.</p>
     inside the season (needs <b data-const="builder CLOSER_MIN_OPEN_GAPS">3</b>; otherwise the stage rate). Season open
     but no pickup since it opened: held out (“season open, awaiting first pickup”), with an estimate that treats the
     opening as a pickup: its typical pickup × days since the 1st of the opening month ÷ its usual gap (at most one
-    typical pickup), × <b data-const="builder CYCLE_FACTOR">1.04</b>.</li>
+    typical pickup), × <b data-const="builder CYCLE_FACTOR">1.04</b>.
+    <em>Known limitation:</em> the season counts from the 1st of its first month and the ramp is done after one usual
+    gap, while the typical pickup is the average of the last 6, mostly peak-season ones. A customer whose first pickup
+    of a season always runs small reads high: Cousins (Mt. Snow) showed 157 on 30 November against first pickups of
+    50–150 (about 90) in its last 8 seasons; on those 8 the rule ran about 2× over, while Main Lodge ran 17% under.
+    <em>Candidate fix, not adopted:</em> cap the estimate at the customer's own average first-of-season pickup (each
+    past season's first pickup whose previous pickup came before that season opened), once it has 2+ past seasons;
+    adopted only if it lowers route-day error across all closers on the choose and confirm years.</li>
   <li><strong>Closed and held out:</strong> its own off-season trickle, its average gallons a day on closed-month days
     over the last 2 years × days since the last pickup (only up to
     <b data-const="builder ESTIMATE_MAX_DAYS">180</b> days; 0 when it makes no oil while closed). A
@@ -546,6 +553,7 @@ The full write-ups are in the project's analysis notes.</p>
     <tr><td>18 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Closer detector leans steady</strong>: closed in every one of the 2 years (not on average), 3+ months, the first pickup's year left out, January's pickup read. A year-round override for Texas Roadhouse.</td><td>Texas Roadhouse, open all year, projected 0 gal when 70 were collected. Confirm 2024–25: 43% of closers caught, 92% right, 4 pickups wrongly held (1.9% of gallons), against 52% / 88% / 6 (2.2%). Using every past year caught only 36%.</td></tr>
     <tr><td>19 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td>Seasons set by hand for five customers the detector cannot see yet (one complete year) or reads wrongly.</td><td>Cravens Food Truck Jun–Nov; Gondola's and White Cottage Apr–Nov; Grand Summit Hotel Aug–Apr; Mad Taco Middlebury year-round.</td></tr>
     <tr><td>19 Nov</td><td><span class="ab-tag ab-reject">Rejected</span></td><td>A long-gap oil guard on the closer detector.</td><td>No change at any setting on choose or confirm: a real closer's long gap and Texas Roadhouse's look the same in the oil.</td></tr>
+    <tr><td>30 Nov</td><td><span class="ab-tag ab-pending">Candidate</span></td><td><strong>Cap a season's first estimate at the customer's own average first-of-season pickup</strong> (2+ past seasons; a season's first pickup = the first whose previous pickup came before that season opened).</td><td>Raised by Cousins (Mt. Snow) at 157 on 30 November: its first pickups of a season ran 50–150 (about 90) in its last 8 seasons, and the ramp ran about 2× over on them (1,403 gal against 725 collected); Main Lodge ran 17% under (983 against 1,180), the other 22 closers 9% under. To be scored on route-day totals before adoption.</td></tr>
     <tr><td>30 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Closers between seasons get a figure</strong>: a closed closer its own off-season trickle; one whose season opened with no pickup yet, a ramp to its typical pickup from the opening.</td><td>Scored on route-day totals (a day's stops in one region). Season opened: route-day error −10.0 points (−15.9 to −4.1), confirm years −10.8, 24 of 25 customers better; route totals had run 26% under. Closed: −4.0 points (−7.0 to −1.8), confirm −3.2 (−9.1 to 0.0); heavier figures ran confirm route totals 13% over.</td></tr>
     <tr><td>20 Nov</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>7 is a closing code</strong> from 2024-05-01.</td><td>Jim confirmed. Of the 30 sevens since then, 26 were an account's last entry and 4 fell beside a seasonal close. 7 projections moved, none by more than 1.5 gal.</td></tr>
   </tbody>
@@ -560,6 +568,9 @@ The full write-ups are in the project's analysis notes.</p>
   <li><span class="ab-tag ab-pending">Candidate</span> <strong>A seasonal adjustment.</strong> Projections dip under the
     actual in March–April in every year tested (a ×1.05 spring factor was proposed), and run high from mid-November to
     mid-January. A combined adjustment is being tested on route-day totals.</li>
+  <li><span class="ab-tag ab-pending">Candidate</span> <strong>A cap on a season's first estimate.</strong> A closer whose
+    first pickup of a season always runs small (Cousins, Mt. Snow) reads about 2× high until that pickup; cap it at its
+    own average first-of-season pickup. To be scored on route-day totals.</li>
   <li><span class="ab-tag ab-pending">Open</span> <strong>Customers past 180 days.</strong> Whether stale customers should
     show an estimate (or their average pickup), and where in the ranking.</li>
   <li><span class="ab-tag ab-pending">Watch</span> <strong>One-pickup customers.</strong> A full first barrel reads 100%

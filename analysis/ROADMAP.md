@@ -25,6 +25,11 @@ route-days (date × geographic region).
   −0.7 on 2018–19; better in 7 of 9 years; the live 30-day bias would have
   gone +4.8% → −0.1%. The recent overshoot was December's, a pattern seen in 7
   of 8 years.
+- **Next candidate: cap a season's first estimate** at the customer's own
+  average first-of-season pickup (2+ past seasons). Cousins (Mt. Snow) read
+  157 on 2026-11-30; its first pickups of a season average about 90, and the
+  ramp ran ~2× over on them (Main Lodge 17% under, the other 22 closers 9%
+  under). Spec on `about.html`; score on route-days before adopting.
 - **Held: 181–365-day returns.** Their estimate runs about −25%, but a flat
   average pickup or a 14-day ramp to it only fixed the bias; route-day WAPE did
   not move (CIs cross 0), and more customers got worse than better.
