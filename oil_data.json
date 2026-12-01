@@ -49539,7 +49539,7 @@
     },
     {
       "month": "2021-12",
-      "region": "Other",
+      "region": "Falcor",
       "gallons": 25
     },
     {
@@ -53359,7 +53359,7 @@
     },
     {
       "month": "2025-09",
-      "region": "Other",
+      "region": "Falcor",
       "gallons": 17
     },
     {
@@ -55171,7 +55171,7 @@
     },
     {
       "year": 2021,
-      "region": "Other",
+      "region": "Falcor",
       "gallons": 25
     },
     {
@@ -55536,7 +55536,7 @@
     },
     {
       "year": 2025,
-      "region": "Other",
+      "region": "Falcor",
       "gallons": 17
     },
     {
@@ -55715,6 +55715,7 @@
     "South / Ski Combined",
     "Summer Snack Stops"
   ],
+  "other_region": "Falcor",
   "theme_regions": [
     "Ski Slopes",
     "South / Ski Combined",
@@ -55738,7 +55739,7 @@
     "Perrigo": "Perrigo Nutritionals, Milton \u2014 bulk on-demand",
     "South / Ski Combined": "every stop in South, plus the southern mountains",
     "Winter / Summer Combined": "both ends of the year: every ski slope stop and every summer snack stop",
-    "Other": "customers not assigned to a named region"
+    "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
   "collections_count": 28138,
@@ -55777,7 +55778,7 @@
       "customers": 51,
       "active": 36
     },
-    "Other": {
+    "Falcor": {
       "customers": 1,
       "active": 1
     },
@@ -56378,7 +56379,7 @@
       1493,
       1508
     ],
-    "Other": [
+    "Falcor": [
       1095
     ],
     "Outer Burlington": [

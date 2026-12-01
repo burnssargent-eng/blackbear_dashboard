@@ -173,11 +173,17 @@ def load_capacities(path=CAPACITY_FILE):
     return out
 
 
+# Our own names for source-site routes (Jim, 2026-11-30); the source site's names go to
+# other_names. ops-common.js OPS_ROUTE_NAMES is the same list, for the pages.
+ROUTE_NAMES = {4: "Stowe/Waterbury"}
+
+
 def route_rows(snap):
     """
     One row per source-site route id, as the shadow site lists them
     (ops-common.js opsRouteList): Today's Routes' name where the route has
-    stops, the Assign dropdown's other names in other_names, dropdown order.
+    stops, the Assign dropdown's other names in other_names, dropdown order;
+    a route in ROUTE_NAMES takes that name, its source-site names in other_names.
     """
     todays = {r["route_id"]: r["name"] for r in snap.get("routes", [])}
     rows = {}
@@ -193,6 +199,11 @@ def route_rows(snap):
     for r in snap.get("routes", []):
         if r["route_id"] not in rows:
             rows[r["route_id"]] = {"id": r["route_id"], "name": r["name"], "other_names": [], "sort": len(rows)}
+    for rid, ours in ROUTE_NAMES.items():
+        row = rows.get(rid)
+        if row and row["name"] != ours:
+            row["other_names"] = [row["name"]] + [n for n in row["other_names"] if n not in (row["name"], ours)]
+            row["name"] = ours
     return list(rows.values())
 
 

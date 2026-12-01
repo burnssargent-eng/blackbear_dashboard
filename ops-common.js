@@ -202,10 +202,19 @@ async function opsKeptFiles(files) {
 }
 
 /**
+ * Our own names for source-site routes, whatever the source site calls them (Jim, 2026-11-30:
+ * route 4 is "MamaBear" in its Assign dropdown and "Stowe/Wtbry/MRV" on Today's Routes; MRV
+ * becomes a route of its own, made on the site). The source site's names stay as aliases, so
+ * search still finds them. supabase_sync.py ROUTE_NAMES is the same list, for the database.
+ */
+const OPS_ROUTE_NAMES = { 4: "Stowe/Waterbury" };
+
+/**
  * Every route id once, in the Assign dropdown's order, named as Today's Routes
  * names it where it has stops (the two pages disagree: route 4 is "MamaBear"
- * in the dropdown and "Stowe/Wtbry/MRV" on Today's Routes). With the shadow
- * copy, the routes made in it ("New Route…") follow, under their own names.
+ * in the dropdown and "Stowe/Wtbry/MRV" on Today's Routes), or as
+ * OPS_ROUTE_NAMES names it. With the shadow copy, the routes made in it
+ * ("New Route…") follow, under their own names.
  */
 function opsRouteList(snap, store = null) {
   const todays = new Map((snap.routes || []).map(r => [r.route_id, r.name]));
@@ -221,6 +230,12 @@ function opsRouteList(snap, store = null) {
   // A route with stops but missing from the dropdown still shows.
   (snap.routes || []).forEach(r => {
     if (!seen.has(r.route_id)) seen.set(r.route_id, { route_id: r.route_id, name: r.name, aliases: [] });
+  });
+  seen.forEach(r => {
+    const ours = OPS_ROUTE_NAMES[r.route_id];
+    if (!ours || r.name === ours) return;
+    r.aliases = [r.name, ...r.aliases.filter(a => a !== r.name && a !== ours)];
+    r.name = ours;
   });
   ((store && store.newRoutes) || []).forEach(r =>
     seen.set(r.route_id, { route_id: r.route_id, name: r.name, aliases: [], shadow: true }));

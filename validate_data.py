@@ -40,6 +40,7 @@ import sys
 
 from check_town_mismatches import load_geojson_towns
 from oil_scraper import COUNTY_MAP, OUT_OF_STATE_BY_CUSTOMER, OUT_OF_STATE_CITIES, REGION_NAMES  # noqa: F401
+from oil_scraper import OTHER_REGION   # the catch-all: "Falcor" since 2026-11-30, "Other" before
 from oil_scraper import _out_of_state_place
 
 DATA_PATH = "oil_data.json"
@@ -1379,11 +1380,14 @@ def check_regions(report, data):
                 "would change the Excel report.")
 
     labels = {r["region"] for r in monthly}
-    unexpected = sorted(labels - set(names) - {"Other"})
+    unexpected = sorted(labels - set(names) - {OTHER_REGION})
     if unexpected:
         report.fail(f"Unexpected region label(s): {unexpected}")
     else:
-        report.ok("All region labels are a known region or 'Other'.")
+        report.ok(f"All region labels are a known region or the catch-all '{OTHER_REGION}'.")
+    if data.get("other_region") != OTHER_REGION:
+        report.fail(f"oil_data.json other_region is {data.get('other_region')!r}, not "
+                    f"{OTHER_REGION!r}: re-run oil_scraper.py.")
 
 
 # ─────────────────────────────────────────────
@@ -1614,11 +1618,11 @@ def check_region_taxonomy(report, data, coll):
         report.info("Theme regions would sort last on gallons anyway this year; "
                     "the pin is not currently observable.")
 
-    if "Other" in names:
-        report.fail("'Other' must not appear in region_names — it is the "
+    if OTHER_REGION in names:
+        report.fail(f"'{OTHER_REGION}' must not appear in region_names — it is the "
                     "catch-all and region.html appends it last on its own.")
     else:
-        report.ok("'Other' is excluded from region_names and stays last in the UI.")
+        report.ok(f"'{OTHER_REGION}' (the catch-all) is excluded from region_names and stays last in the UI.")
 
     # 6. Regions that need an "Includes:" line must have one, and regions whose
     #    own name already lists their contents must NOT carry a redundant one.
@@ -1628,13 +1632,13 @@ def check_region_taxonomy(report, data, coll):
                     "page cannot say what a region includes. Re-run oil_scraper.py.")
     else:
         needs = [n for n in names if n not in SELF_DESCRIBING_REGIONS]
-        blank = [n for n in needs + ["Other"]
+        blank = [n for n in needs + [OTHER_REGION]
                  if not str(desc.get(n, "")).strip()]
         if blank:
             report.fail(f"No region description for: {blank}")
         else:
             report.ok(f"All {len(needs)} regions needing an 'Includes' line have "
-                      "one, plus 'Other'.")
+                      f"one, plus the catch-all '{OTHER_REGION}'.")
 
         redundant = sorted(n for n in SELF_DESCRIBING_REGIONS if desc.get(n))
         if redundant:
@@ -1743,13 +1747,13 @@ def check_region_taxonomy(report, data, coll):
 
     # 10. Coverage: how much of the business actually lands in a named region.
     stats = data.get("region_stats") or {}
-    other = stats.get("Other") or {}
+    other = stats.get(OTHER_REGION) or {}
     if other:
         total = data.get("customer_count") or 0
         n = other.get("customers") or 0
         pct = (n / total * 100) if total else 0
         report.info(f"{n} of {total} customers ({pct:.1f}%) are unassigned "
-                    f"('Other'), {other.get('active')} of them active.")
+                    f"('{OTHER_REGION}'), {other.get('active')} of them active.")
         report.info("Every stop should eventually have a region — send the "
                     "unassigned towns to Jim for a follow-up pass.")
 

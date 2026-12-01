@@ -806,8 +806,11 @@ SELF_DESCRIBING_REGIONS = {
     "Warren / Waitsfield",
 }
 
-# The catch-all. Not a named region, but region.html offers it in the dropdown,
-# so it needs a description too.
+# The catch-all: a customer matching no region lands here. Not a named region,
+# but region.html offers it in the dropdown, so it needs a description too.
+# Called "Other" until Jim named it after the Falcor route on 2026-11-30. Exported
+# as oil_data.json's other_region; every consumer reads the name from there.
+OTHER_REGION = "Falcor"
 OTHER_REGION_DESCRIPTION = "customers not assigned to a named region"
 
 # Regions defined by customer id have no town list to derive an "Includes:" line
@@ -940,7 +943,7 @@ def region_descriptions():
         if not towns:
             continue
         out[name] = ", ".join(TOWN_DISPLAY_NAMES.get(t, t) for t in towns)
-    out["Other"] = OTHER_REGION_DESCRIPTION
+    out[OTHER_REGION] = OTHER_REGION_DESCRIPTION
     return out
 
 
@@ -1342,7 +1345,7 @@ def region_labels(row):
             matched.append("Winter / Summer Combined")
         order = {name: i for i, name in enumerate(REGION_NAMES)}
         matched = sorted(set(matched), key=lambda m: order.get(m, len(order)))
-    return matched or ["Other"]
+    return matched or [OTHER_REGION]
 
 
 def assign_region_labels(df):
@@ -1781,9 +1784,11 @@ def export_json(df):
         "monthly_by_region": records(monthly_region),
         "yearly_by_region":  records(yearly_region),
         # The named regions, ordered by current-year gallons, highest first.
-        # Excludes the "Other" bucket, which still appears in the region
-        # summaries above and is appended after these by region.html.
+        # Excludes the catch-all (OTHER_REGION), which still appears in the
+        # region summaries above and is appended after these by region.html.
         "region_names":      region_display_order(df_region, current_year),
+        # The catch-all's name ("Falcor" since 2026-11-30, "Other" before).
+        "other_region":      OTHER_REGION,
         # Which of those names are theme overlays rather than places. Exported so
         # the homepage can leave them out of Top Regions — where they would rank
         # beside the regions they are drawn from — without hardcoding a name.
