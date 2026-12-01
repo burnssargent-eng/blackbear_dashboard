@@ -34,6 +34,9 @@ header .main-nav .nav-group-menu a.active { color: #3fb950; }
   color: #e6edf3; text-decoration: none; text-align: left; background: none; border: 0; border-bottom: 1px solid #21262d; }
 .dash-menu-item:hover { color: #fff; background: #1c2128; }
 .dash-menu-item.active { color: #3fb950; font-weight: 600; }
+/* Historical's row is a button: without this the shared button.active (dashboard.css) fills it
+   green, so its green words vanish (Sarge, 2026-11-30). Green words only, like the links. */
+.dash-menu-item.dash-menu-head.active { background: none; border-color: #21262d; }
 .dash-menu-sub { min-height: 42px; padding-left: 32px; font-size: 15px; }
 .dash-menu-group[hidden] { display: none; }
 @media (min-width: 861px) { .dash-menu { display: none !important; } }

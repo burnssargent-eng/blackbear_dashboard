@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Top Customers — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=724f24d8">
+  <link rel="stylesheet" href="dashboard.css?v=453e0097">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=d4a6085a" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=b4779603">
+  <link rel="stylesheet" href="dash-search.css?v=285eab80">
   <script src="dash-search.js?v=e7a2fa57" defer></script>
 </head>
 
@@ -216,9 +216,12 @@ function buildShell(page) {
     <a class="back-link" href="index.html">← Back to the dashboard</a>
     <div class="page-subtitle" id="period-label">—</div>
 
-    <div class="controls">
-      <label for="mode-select">Period</label>
-      <select id="mode-select">
+    <!-- Two rows for All Time (period + sort buttons, then search), three for the periods with a
+         month or year (period + its picker, sort buttons, search). No "Period" / "Sort" /
+         "Search" words (Sarge, 2026-11-30); the Month / Year words stay. -->
+    <div class="controls cust-controls" id="cust-controls">
+      <div class="cust-row">
+      <select id="mode-select" aria-label="Period">
         ${VIEW_MODES.map(m =>
           `<option value="${m.value}"${m.value === "alltime" ? " selected" : ""}>${m.label}</option>`).join("")}
       </select>
@@ -238,13 +241,13 @@ function buildShell(page) {
           `<option value="${y}"${y === latestYear ? " selected" : ""}>${y}</option>`).join("")}
       </select>
 
-      <label>Sort</label>
-      <button id="sort-gallons" class="active">Top producers</button>
-      <button id="sort-status">Active first</button>
-
-      <label for="customer-search">Search</label>
+      <span class="cust-sort">
+        <button id="sort-gallons" class="active">Top producers</button>
+        <button id="sort-status">Active first</button>
+      </span>
+      </div>
       <input type="search" id="customer-search" class="table-search"
-             placeholder="Customer name" autocomplete="off">
+             placeholder="Customer name" aria-label="Search customers" autocomplete="off">
     </div>
 
     <div class="jump-links">
@@ -341,6 +344,12 @@ function update() {
     yearLabel: document.getElementById("year-label")
   });
   const showYear = picker === "year";
+  // All Time: the sort buttons share the period's row. A month or year picker takes that
+  // room, so the buttons move to a row of their own, above the search.
+  const bar = document.getElementById("cust-controls");
+  const sortBtns = bar.querySelector(".cust-sort");
+  const firstRow = bar.querySelector(".cust-row");
+  if (picker) firstRow.after(sortBtns); else firstRow.appendChild(sortBtns);
 
   // Yearly works off the year dropdown, so the month it hands downstream is
   // any month inside that year — getMonthsForMode expands it to the full year.
