@@ -202,7 +202,7 @@ function townCustomerRowsHtml(sorted) {
     html += `
       <tr>
         <td class="rank">${rank}</td>
-        <td>${escapeHtml(c.name)}</td>
+        <td>${customerLink(c.customer_id, c.name)}</td>
         <td class="gal">${formatNumber(c.gallons)}</td>
         <td class="num">${formatNumber(c.pickups)}</td>
         <td>${formatDate(c.first)}</td>
