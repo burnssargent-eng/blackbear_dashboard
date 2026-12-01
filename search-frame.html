@@ -21,7 +21,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=d4a6085a"></script>
 <script src="ops-db.js?v=8f243a38"></script>
-<script src="ops-search.js?v=58001430"></script>
+<script src="ops-search.js?v=01331840"></script>
 <script>
 /*
  * The dashboard pages' search (dash-search.js shows this page in a frame over
@@ -30,20 +30,41 @@
  * in this browser. Closing (‹, Escape, a tap outside) tells the dashboard to
  * hide the frame.
  */
-let data = null, store = null;
-
+let data = null, store = null, started = false;
 async function init() {
   try {
     data = await loadOpsData();
     store = await opsOpenStore(data.snap, { index: data.index, onRemote: s => { store = s; opsSearchDraw(); } });
   } catch (err) {
-    document.getElementById("wait").textContent = err.message;
+    const panel = document.getElementById("ops-search");
+    if (panel) panel.hidden = true;
+    const wait = document.getElementById("wait");
+    wait.textContent = err.message;
+    wait.hidden = false;
     return;
   }
   document.getElementById("wait").hidden = true;
-  opsSearchOpen();
+  // Already showing (the box was focused on the tap): keep what was typed, just fill the list.
+  const panel = document.getElementById("ops-search");
+  if (panel && !panel.hidden) { opsSearchDraw(); opsSearchLoad().then(opsSearchDraw, opsSearchDraw); }
+  else opsSearchOpen();
 }
-
+/**
+ * Called by the dashboard (dash-search.js) inside the tap on its search button, so the box
+ * takes the cursor and the phone's keyboard as on the Ops pages. The data loads on the first call.
+ */
+window.dashSearchShow = function () {
+  if (store) { opsSearchOpen(); return; }
+  const el = opsSearchEl();
+  el.hidden = false;
+  document.body.classList.add("ops-s-open");
+  document.getElementById("wait").hidden = true;
+  const input = el.querySelector("#ops-s-q");
+  input.value = opsSearch.q;
+  input.focus();
+  opsSearchDraw();
+  if (!started) { started = true; init(); }
+};
 // Tell the dashboard how tall the search is, so its frame fits it and the page stays in view below.
 let lastHeight = 0;
 function reportHeight() {
@@ -67,10 +88,8 @@ window.addEventListener("resize", reportHeight);
 
 window.addEventListener("message", e => {
   if (e.origin !== window.location.origin || !e.data) return;
-  if (e.data.type === "dash-search-open" && store) opsSearchOpen();
+  if (e.data.type === "dash-search-open") window.dashSearchShow();
 });
-
-init();
 </script>
 </body>
 </html>

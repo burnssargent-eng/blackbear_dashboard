@@ -94,24 +94,45 @@
     btn.classList.toggle("dash-open", open);
   }
 
+  /**
+   * The frame, made hidden soon after the page loads so its search box already exists when
+   * search is tapped: a phone only puts the cursor (and keyboard) in a box during the tap itself,
+   * so the box must be focused there and then, as on the Ops pages (Sarge, 2026-11-30). The frame
+   * reads no data until it is first opened.
+   */
+  function makeFrame() {
+    if (frame) return;
+    frame = document.createElement("iframe");
+    frame.className = "dash-search-frame";
+    frame.title = "Search";
+    frame.hidden = true;
+    frame.src = FRAME;
+    // The page stays in view behind the search, dimmed; a tap on it closes the search.
+    dim = document.createElement("div");
+    dim.className = "dash-search-dim";
+    dim.hidden = true;
+    document.body.appendChild(dim);
+    document.body.appendChild(frame);
+  }
+
   function open() {
-    if (!frame) {
-      frame = document.createElement("iframe");
-      frame.className = "dash-search-frame";
-      frame.title = "Search";
-      frame.src = FRAME;
-      // The page stays in view behind the search, dimmed; a tap on it closes the search.
-      dim = document.createElement("div");
-      dim.className = "dash-search-dim";
-      document.body.appendChild(dim);
-      document.body.appendChild(frame);
-    } else {
-      dim.hidden = false;
-      frame.hidden = false;
-      try { frame.contentWindow.postMessage({ type: "dash-search-open" }, window.location.origin); } catch (err) { /* */ }
-    }
+    makeFrame();
+    dim.hidden = false;
+    frame.hidden = false;
     document.body.classList.add("dash-s-open");
-    frame.focus();
+    let shown = false;
+    try {
+      const win = frame.contentWindow;
+      if (win && typeof win.dashSearchShow === "function") { win.dashSearchShow(); shown = true; }
+    } catch (err) { /* */ }
+    // Tapped before the frame was ready: it opens the search as soon as it is.
+    // (Focusing the frame itself after that would take the cursor back out of the box.)
+    if (!shown) {
+      frame.addEventListener("load", () => {
+        try { frame.contentWindow.dashSearchShow(); } catch (err) { /* */ }
+      }, { once: true });
+      frame.focus();
+    }
   }
 
   function close() {
@@ -161,4 +182,7 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton);
   else addButton();
+  // Ready before the first tap; after the page's own loading, so it never slows the page.
+  if (document.readyState === "complete") setTimeout(makeFrame, 300);
+  else window.addEventListener("load", () => setTimeout(makeFrame, 300));
 })();

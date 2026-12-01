@@ -419,7 +419,12 @@ function opsSearchLinkHtml(label, sub, attrs, query) {
 
 function opsSearchListHtml() {
   const d = opsSearch.data;
-  if (!d) return `<div class="ops-s-note">${opsSearch.error ? escapeHtml(opsSearch.error) : "Loading…"}</div>`;
+  // Nothing while the lists load for an empty box: a "Loading…" row there flashed under the box
+  // on every first open (Sarge, 2026-11-30). Once something is typed, say it is coming.
+  if (!d) {
+    if (opsSearch.error) return `<div class="ops-s-note">${escapeHtml(opsSearch.error)}</div>`;
+    return opsNorm(opsSearch.q) ? `<div class="ops-s-note">Loading…</div>` : "";
+  }
   const store = opsSearchStore();
   const q = opsSearch.q;
   const on = opsSearchOnRoutes(opsRouteList(d.snap, store), store);
