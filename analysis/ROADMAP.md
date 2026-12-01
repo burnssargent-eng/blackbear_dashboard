@@ -539,7 +539,7 @@ Raised by the data, not yet decided by Jim:
   East / Route 5 by its pickup days though it borders West Lebanon, Bakersfield
   Route 15 vs Northwest, Westford Outer Burlington vs Northwest). The 30
   customers with no geographic region (26,325 gal) went into Route 7, Southern
-  Ski Slopes, South, Central South, Route 2 East / Route 5, Central, Route 15
+  Ski Slopes, South, Central South, Route 2 East/Route 5, Central, Route 15
   and Outer Burlington; `REQUIRED_TOWN_REGION` asserts each town. `Other` is
   now one customer, 1095 in Pawtucket RI (a person, 42 gal), left there on
   purpose. Mount Holly's year-round cafe moved Southern Ski Slopes' Nov-Mar

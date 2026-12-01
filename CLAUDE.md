@@ -344,9 +344,9 @@ use "is a past calendar year".
 **Regions overlap and are not exhaustive.** Region totals sum to MORE than
 `all_time_total` while also excluding the catch-all bucket (`Falcor`, `Other` before 2026-11-30). The overlap is
 deliberate and is now entirely the theme regions': `Ski Slopes`,
-`South / Ski Combined`, `Summer Snack Stops` and `Winter / Summer Combined`
+`South/Ski Combined`, `Summer Snack Stops` and `Winter/Summer Combined`
 are overlays drawn from customers who also sit in their own geography, and
-`South / Ski Combined` is built from the South and Southern Ski Slopes rules.
+`South/Ski Combined` is built from the South and Southern Ski Slopes rules.
 There are FOUR of them — `THEME_REGIONS` is the list, and this file named only
 three until 2026-09-21. `Perrigo` is id-based too but is NOT one: it is
 exclusive, so it ranks among the geography instead of being pinned after it. No geographic town belongs
@@ -362,7 +362,7 @@ region at all (`oil_scraper.py:953-955`), theme regions included, so a customer
 with no geography but a theme tag never reaches the bucket and the dashboard's
 figure reads low. On 2026-09-21: 13 in `Other`, but 17 with no geographic
 region — Arlington, Pittsford, Rockingham and Roxbury were masked by
-`Winter / Summer Combined` + `Summer Snack Stops`. Five of the 17 are
+`Winter/Summer Combined` + `Summer Snack Stops`. Five of the 17 are
 out-of-state and will never take a Vermont region, so the list actually worth
 sending Jim was 12. To count them, subtract the union of the non-theme regions
 from the roster; do not read `Other`.

@@ -1394,11 +1394,11 @@ def check_regions(report, data):
 # Region taxonomy (Jim's revision)
 # ─────────────────────────────────────────────
 # Region names Jim replaced. Any of these surviving as a REGION name means a
-# rename or merge did not take: the solos folded into "Waterbury / Stowe",
+# rename or merge did not take: the solos folded into "Stowe/Waterbury",
 # "Woodstock" grew into "Central South", the two carried-forward regions were
 # restyled to the slash convention, "Jay / Montgomery / Troy" widened into
 # "North-Northeast", and the UVM overlay was retired once its customers were
-# counted in Burlington / South Burlington on their own. Note "Woodstock"
+# counted in Burlington/South Burlington on their own. Note "Woodstock"
 # remains a valid TOWN inside Central South — only the region by that name is
 # retired.
 RETIRED_REGIONS = {
@@ -1409,11 +1409,18 @@ RETIRED_REGIONS = {
     "Jay+Montgomery+Troy",
     "Jay / Montgomery / Troy",
     "UVM",
-    # Widened down the Connecticut River and renamed "Route 2 East / Route 5"
+    # Widened down the Connecticut River and renamed "Route 2 East/Route 5"
     # on 2026-09-21.
     "Route 2 East",
     # Renamed "MRV" on 2026-12-01.
     "Warren / Waitsfield",
+    # Sarge, 2026-12-01: no spaces round the slash, and Stowe first to match
+    # the route name.
+    "Burlington / South Burlington",
+    "Waterbury / Stowe",
+    "Route 2 East / Route 5",
+    "Winter / Summer Combined",
+    "South / Ski Combined",
 }
 
 # The regions Jim named, including the three theme regions that cut across
@@ -1421,19 +1428,19 @@ RETIRED_REGIONS = {
 # kept for coverage, not mandated by the taxonomy.
 REQUIRED_REGIONS = [
     "Route 7",
-    "Waterbury / Stowe",
+    "Stowe/Waterbury",
     "Southern Ski Slopes",
     "South",
     "Central",
     "Outer Burlington",
     "Northwest",
-    "Burlington / South Burlington",
+    "Burlington/South Burlington",
     "Route 15",
     "Central South",
-    "Route 2 East / Route 5",
+    "Route 2 East/Route 5",
     "North-Northeast",
     "Ski Slopes",
-    "South / Ski Combined",
+    "South/Ski Combined",
     "Summer Snack Stops",
     # Sarge, 2026-09-21. Perrigo Nutritionals split out of Northwest: a bulk
     # on-demand account, not a route stop. Id-based but NOT a theme region —
@@ -1452,10 +1459,10 @@ REQUIRED_TOWN_REGION = {
     # so asserting one would let the other be dropped unnoticed.
     "Rutland City": "Route 7",
     "Rutland Town": "Route 7",
-    "Stowe": "Waterbury / Stowe",
-    "Waterbury": "Waterbury / Stowe",
+    "Stowe": "Stowe/Waterbury",
+    "Waterbury": "Stowe/Waterbury",
     # Jim, 2026-09-21. Bolton Valley reaches the region through Bolton.
-    "Bolton": "Waterbury / Stowe",
+    "Bolton": "Stowe/Waterbury",
     "Woodstock": "Central South",
     "Pomfret": "Central South",
     "Hartford": "Central South",
@@ -1482,13 +1489,13 @@ REQUIRED_TOWN_REGION = {
     # both, so asserting one would let the other be dropped unnoticed.
     "Saint Albans City": "Northwest",
     "Saint Albans Town": "Northwest",
-    "Brighton": "Route 2 East / Route 5",
+    "Brighton": "Route 2 East/Route 5",
     # Jim, 2026-09-21. Newbury reaches the region through Wells River.
-    "Newbury": "Route 2 East / Route 5",
-    "Fairlee": "Route 2 East / Route 5",
-    "Bradford": "Route 2 East / Route 5",
+    "Newbury": "Route 2 East/Route 5",
+    "Fairlee": "Route 2 East/Route 5",
+    "Bradford": "Route 2 East/Route 5",
     # Lunenburg reaches the region through Gilman.
-    "Lunenburg": "Route 2 East / Route 5",
+    "Lunenburg": "Route 2 East/Route 5",
     "Readsboro": "South",
     # Sarge, 2026-11-14: the towns that had no geographic region.
     "Brandon": "Route 7", "Pittsford": "Route 7", "Lincoln": "Route 7", "Fair Haven": "Route 7",
@@ -1498,9 +1505,9 @@ REQUIRED_TOWN_REGION = {
     "Worcester": "Route 15", "Bakersfield": "Route 15",
     "Claremont": "Central South", "Rockingham": "Central South", "Rochester": "Central South",
     "Weathersfield": "Central South", "Barnard": "Central South", "Hartland": "Central South",
-    "Waterford": "Route 2 East / Route 5", "Groton": "Route 2 East / Route 5",
-    "Hanover": "Route 2 East / Route 5", "Berlin, NH": "Route 2 East / Route 5",
-    "Lancaster, NH": "Route 2 East / Route 5", "Northumberland, NH": "Route 2 East / Route 5",
+    "Waterford": "Route 2 East/Route 5", "Groton": "Route 2 East/Route 5",
+    "Hanover": "Route 2 East/Route 5", "Berlin, NH": "Route 2 East/Route 5",
+    "Lancaster, NH": "Route 2 East/Route 5", "Northumberland, NH": "Route 2 East/Route 5",
 }
 
 # Towns knowingly claimed by two regions. Anything shared but absent from here
@@ -1511,7 +1518,7 @@ EXPECTED_SHARED_TOWNS = {}
 
 # Towns that must NOT land in a given region.
 FORBIDDEN_TOWN_REGION = {
-    "Shelburne": "Burlington / South Burlington",
+    "Shelburne": "Burlington/South Burlington",
     "Newport City": "Northwest",
 }
 
@@ -1556,12 +1563,13 @@ def check_region_taxonomy(report, data, coll):
     else:
         report.ok(f"All {len(REQUIRED_REGIONS)} required regions exported.")
 
-    # 3. Display-name convention: multi-place names join with " / ", not "+".
-    plus = sorted(n for n in names if "+" in n)
+    # 3. Display-name convention: multi-place names join with "/" and no
+    #    spaces (Sarge, 2026-12-01), never "+" or " / ".
+    plus = sorted(n for n in names if "+" in n or " /" in n or "/ " in n)
     if plus:
-        report.fail(f"Region name(s) still using '+' instead of ' / ': {plus}")
+        report.fail(f"Region name(s) not using the '/' convention: {plus}")
     else:
-        report.ok("All multi-place region names use the ' / ' convention.")
+        report.ok("All multi-place region names use the '/' convention.")
 
     # 4. The exported names must be the config's, no more and no less. Order is
     #    data-driven now, so compare as sets and check the ordering separately.

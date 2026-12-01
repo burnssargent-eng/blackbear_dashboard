@@ -77,7 +77,7 @@ function setControls(mode, month, year) {
   $('cust-month-select').value = month || f0.months[f0.months.length - 1];
   $('cust-year-select').value = year || f0.years[f0.years.length - 1];
 }
-const REGIONS = ['Outer Burlington', 'Burlington / South Burlington', 'Central South'];
+const REGIONS = ['Outer Burlington', 'Burlington/South Burlington', 'Central South'];
 let f0;
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('  FAIL ' + msg); } };
@@ -144,7 +144,7 @@ for (const [mode, wantMonth, wantYear] of [
 
 /* ---- 4. Active first ordering ---- */
 console.log('\n4. Sort behaviour');
-f0 = regionFixture('Burlington / South Burlington'); load(f0);
+f0 = regionFixture('Burlington/South Burlington'); load(f0);
 setControls('alltime');
 api.update();
 const gallonsHtml = $('region-customer-list').innerHTML;

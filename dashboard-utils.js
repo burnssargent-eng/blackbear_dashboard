@@ -606,7 +606,7 @@ function renderState(el, kind, message, detail) {
  */
 function navHtml(current, latestYear, defaultRegion) {
   const year = latestYear || new Date().getFullYear();
-  const region = defaultRegion || "Burlington / South Burlington";
+  const region = defaultRegion || "Burlington/South Burlington";
 
   // Regions, Years and Customers sit under "Historical ▸" (Sarge, 2026-11-25), which opens
   // them below it; dash-search.js opens and closes it (and lists them in its phone menu).
