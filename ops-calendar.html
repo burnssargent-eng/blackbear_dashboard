@@ -25,10 +25,10 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=ce63a1d0"></script>
 <script src="route-utils.js?v=343f24d5"></script>
-<script src="ops-common.js?v=81fa8c0e"></script>
+<script src="ops-common.js?v=1bf40b55"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=d4a6085a"></script>
-<script src="ops-db.js?v=08661234"></script>
+<script src="ops-db.js?v=8f243a38"></script>
 <script src="ops-search.js?v=58001430"></script>
 <script>
 /*
@@ -182,26 +182,34 @@ function pick(date) {
 
 async function init() {
   document.getElementById("nav").innerHTML = opsNavHtml("calendar");
+  // This device's copies first, refreshed behind (ops-instant, 2026-11-30); the pickups from the
+  // compact ops_pickups.json, not the 5.7 MB oil_collections.json.
+  let opsData = null, roster = [];
+  const fillNames = () => {
+    names.clear();
+    roster.forEach(c => names.set(c.customer_id, c.name));
+    ((opsData && opsData.snap.assign_list) || []).forEach(a => { if (!names.has(a.customer_id) && a.name) names.set(a.customer_id, a.name); });
+  };
   try {
-    // All at once (ops-perf, 2026-11-30): no wait for oil_data.json's date first.
-    const v = Date.now();
-    const [payload, codesText, opsData] = await Promise.all([
-      loadCollectionsPayload({ last_updated: v }),
-      fetch(`${NON_PICKUP_FILE}?v=${v}`).then(r => r.ok ? r.text() : ""),
-      loadOpsData(),
+    await Promise.all([
+      opsLoadFiles(["ops_pickups.json", `${NON_PICKUP_FILE}?`], ([pickText, codesText]) => {
+        const ops = JSON.parse(pickText);
+        roster = ops.customers || [];
+        byDay = indexCollections(opsPickupRecords(ops));
+        codesByDay = parseNonPickups(codesText);
+        latestDay = [...byDay.keys()].sort().pop() || todayIso();
+        fillNames();
+      }, { instant: true }),
+      loadOpsData({ instant: true }).then(d => { opsData = d; }),
     ]);
     snap = opsData.snap;
-    byDay = indexCollections(payload.records || []);
-    (payload.customers || []).forEach(c => names.set(c.customer_id, c.name));
-    (snap.assign_list || []).forEach(a => { if (!names.has(a.customer_id) && a.name) names.set(a.customer_id, a.name); });
-    codesByDay = parseNonPickups(codesText);
+    fillNames();
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
   }
-  latestDay = [...byDay.keys()].sort().pop() || todayIso();
   try {
-    store = await opsOpenStore(snap, { onRemote: s => { store = s; render(); } });
+    store = await opsOpenStore(snap, { instant: true, onRemote: s => { store = s; snap = opsData.snap; fillNames(); render(); } });
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;

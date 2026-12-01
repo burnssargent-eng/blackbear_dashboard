@@ -922,6 +922,32 @@ def check_outgoing(report):
         report.fail("A Schmutz entry in the outgoing log is zero or negative.")
 
 
+def check_ops_pickups(report, coll_payload):
+    """
+    ops_pickups.json: the Ops pages' compact copy of oil_collections.json (the roster, and
+    per customer [date, gallons, ...]), written beside it by export_collections. The two
+    must hold the same pickups and roster, or the customer page and Calendar disagree with
+    the dashboard.
+    """
+    report.section("OP", "Ops pickups file")
+    path = "ops_pickups.json"
+    if not os.path.exists(path):
+        report.fail(f"{path} missing; rerun oil_scraper.py.")
+        return
+    with open(path) as f:
+        ops = json.load(f)
+    mine = []
+    for cid, flat in ops.get("pickups", {}).items():
+        mine.extend((int(cid), flat[i], flat[i + 1]) for i in range(0, len(flat), 2))
+    theirs = [(r["customer_id"], r["date"], r["gallons"]) for r in coll_payload["records"]]
+    if sorted(mine) != sorted(theirs):
+        report.fail(f"{path} has {len(mine):,} pickups, oil_collections.json {len(theirs):,}, or they differ; rerun oil_scraper.py.")
+    else:
+        report.ok(f"{len(mine):,} pickups, the same as oil_collections.json.")
+    if ops.get("customers") != coll_payload.get("customers"):
+        report.fail(f"{path}'s roster differs from oil_collections.json's; rerun oil_scraper.py.")
+
+
 def check_customer_details(report):
     """
     customer_details.json: addresses and map positions, written from the shared
@@ -1852,6 +1878,7 @@ def main():
     check_route_snapshot(report)
     check_outgoing(report)
     check_customer_details(report)
+    check_ops_pickups(report, coll_payload)
     check_active_customers(report, data, coll)
     check_lifecycle(report, data, coll_payload)
     check_customer_history(report, data, coll)

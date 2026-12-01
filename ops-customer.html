@@ -28,10 +28,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=ce63a1d0"></script>
 <script src="route-utils.js?v=343f24d5"></script>
-<script src="ops-common.js?v=81fa8c0e"></script>
+<script src="ops-common.js?v=1bf40b55"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=d4a6085a"></script>
-<script src="ops-db.js?v=08661234"></script>
+<script src="ops-db.js?v=8f243a38"></script>
 <script src="ops-search.js?v=58001430"></script>
 <script src="ops-photos.js?v=e6c91eef"></script>
 <script>
@@ -45,7 +45,7 @@
  *
  * Read from: jamaal_routes.json (name, town), the shared database (address,
  * notes, phone, position), oil_projections.json, capacity_cache.csv (the site's capacity and
- * periodicity), oil_collections.json and oil_non_pickups.csv (history).
+ * periodicity), ops_pickups.json and oil_non_pickups.csv (history).
  * Phones and addresses come only from the database. Gallons and assignments entered here
  * stay in this browser's shadow copy.
  *
@@ -65,7 +65,7 @@
 
 let data = null, store = null, routeList = [];
 let customer = null;      // { customer_id, name, city, viewOnly }
-let roster = [];          // oil_collections.json's customers: the fallback for an inactive one
+let roster = [];          // ops_pickups.json's customers (oil_collections.json's roster): the fallback for an inactive one
 let regionCustomers = {}; // oil_data.json's region -> customer ids, for an inactive one's regions
 let details = {};         // this customer's address, notes and position (shared database)
 const todayNote = id => (typeof opsTodayNote === "function" ? opsTodayNote(id) : "");
@@ -97,8 +97,10 @@ function parseCapacityRow(text, id) {
   return { capacity: Number(capacity) || null, periodicity_days: Number(periodicity) || null };
 }
 
-function historyFor(id, records, codesText) {
-  const rows = records.filter(r => r.customer_id === id).map(r => ({ date: r.date, gallons: r.gallons }));
+/** flat: this customer's [date, gallons, date, gallons, ...] from ops_pickups.json. */
+function historyFor(id, flat, codesText) {
+  const rows = [];
+  for (let i = 0; i < flat.length; i += 2) rows.push({ date: flat[i], gallons: flat[i + 1] });
   codesText.split(/\r?\n/).forEach(l => {
     const [cid, date, qty] = l.split(",");
     if (Number(cid) === id && date) rows.push({ date, gallons: Number(qty), code: true });
@@ -989,32 +991,40 @@ function applyCustomer(id = customer.customer_id) {
 async function init() {
   document.getElementById("nav").innerHTML = opsNavHtml("");
   const id = Number(param("id"));
-  try {
-    // All at once (ops-perf, 2026-11-30): the files no longer wait for oil_data.json's date,
-    // a fresh ?v= instead (the app's worker asks GitHub by ETag either way).
-    const v = Date.now();
-    const historyFile = loadCustomerHistory({ last_updated: v }).catch(() => null);
-    const [oilData, opsData, allDetails, payload, codesText, capText] = await Promise.all([
-      loadOilData(), loadOpsData(), loadCustomerDetails(), loadCollectionsPayload({ last_updated: v }),
-      fetch(`oil_non_pickups.csv?v=${v}`).then(r => r.ok ? r.text() : ""),
-      fetch(`capacity_cache.csv?v=${v}`).then(r => r.ok ? r.text() : ""),
-    ]);
-    data = opsData;
+  // This device's copies first, refreshed behind (ops-instant, 2026-11-30); the pickups from the
+  // compact ops_pickups.json, not the 5.7 MB oil_collections.json.
+  let allDetails = {};
+  const applyFiles = ([oilText, pickText, codesText, capText, histText]) => {
+    const oilData = JSON.parse(oilText);
+    const ops = JSON.parse(pickText);
     themeRegions = oilData.theme_regions || [];
     regionNames = oilData.region_names || [];
     regionCustomers = oilData.region_customers || {};
-    details = allDetails[String(id)] || {};
     siteFigures = parseCapacityRow(capText, id);
-    history = historyFor(id, payload.records || [], codesText);
-    roster = payload.customers || [];
+    history = historyFor(id, (ops.pickups || {})[String(id)] || [], codesText);
+    roster = ops.customers || [];
     // Not needed for anything on the page but the history card: carry on without it.
-    siteHistory = await historyFile.then(h => (h ? historyIndex(h, payload.customers || []) : null), () => null);
+    try { siteHistory = histText ? historyIndex(JSON.parse(histText), roster) : null; } catch (err) { siteHistory = null; }
+  };
+  try {
+    await Promise.all([
+      loadOpsData({ instant: true }).then(d => { data = d; }),
+      loadCustomerDetails({ instant: true }).then(all => { allDetails = all; }),
+      opsLoadFiles(["oil_data.json", "ops_pickups.json", "oil_non_pickups.csv?", "capacity_cache.csv?", "customer_history.json?"],
+        applyFiles, { instant: true }),
+    ]);
+    details = allDetails[String(id)] || {};
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
   }
   try {
-    store = await opsOpenStore(data.snap, { index: data.index, onRemote: s => { store = s; render(); loadSiteOld(); loadLeftOld(); } });
+    store = await opsOpenStore(data.snap, { index: data.index, instant: true, onRemote: s => {
+      store = s;
+      // Fresh rows refill the shared details: an address or note changed elsewhere shows here too.
+      if (id >= 0 && allDetails[String(id)]) details = allDetails[String(id)];
+      render(); loadSiteOld(); loadLeftOld();
+    } });
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
