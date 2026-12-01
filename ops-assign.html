@@ -55,6 +55,7 @@ let routeList = [];
 let picked = new Set();   // ticked customer ids
 const ASSIGN_HIDDEN_REGIONS = new Set([
   "Southern Ski Slopes", "Winter/Summer Combined", "Ski Slopes", "Summer Snack Stops",
+  "Perrigo",  // one bulk on-demand account, not a route (Sarge, 2026-12-01)
 ]);
 let view = { search: "", region: "", sort: "town", route: "", mustGet: false, newName: "" };
 let groups = [];          // the town groups last drawn, for Select all
