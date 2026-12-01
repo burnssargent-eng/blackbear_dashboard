@@ -751,7 +751,7 @@ select:disabled {
 
 /* Years: the year itself is the larger control, the arrows beside it smaller (Sarge, 2026-11-30). */
 .yr-controls #year-select { height: 36px; font-size: 16px; font-weight: 600; padding: 0 10px; }
-.yr-controls #btn-prev, .yr-controls #btn-next { height: 30px; font-size: 12px; padding: 0 9px; color: #a3adb8; }
+.yr-controls #btn-prev, .yr-controls #btn-next { height: 30px; font-size: 12px; padding: 0 9px; }
 
 /* Live test: the short caption, then "Details…" opening the rest, drawn like the jump links. */
 .proj-details { margin: 0 0 10px; }
