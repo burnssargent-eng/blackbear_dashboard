@@ -1,5 +1,5 @@
 {
- "data_last_updated": "2026-11-30T19:59:02.767678",
+ "data_last_updated": "2026-12-02T03:57:13.987596",
  "latest_pickup": "2026-12-01",
  "summary": [
   {
@@ -7,50 +7,50 @@
    "from": "2026-12-01",
    "model_version": "2026-12-01",
    "model_note": "Closers between seasons get a figure; month factor (Nov x0.95, Dec x0.92, Jan x0.93, Mar-Apr x1.05); estimates that never reach 75% or full sort by how full they are",
-   "scored": 29,
+   "scored": 35,
    "not_projected": 0,
-   "projected_total": 1987.0,
-   "actual_total": 1790,
-   "net_error": 197.0,
-   "wape": 23.2,
-   "bias": 11.0,
-   "median_miss": 6.0
+   "projected_total": 2292.7,
+   "actual_total": 2085,
+   "net_error": 207.7,
+   "wape": 23.0,
+   "bias": 10.0,
+   "median_miss": 6.6
   },
   {
    "window": "Last 7 days",
    "from": "2026-11-25",
-   "scored": 44,
+   "scored": 50,
    "not_projected": 0,
-   "projected_total": 3373.0,
-   "actual_total": 2865,
-   "net_error": 508.0,
-   "wape": 33.4,
-   "bias": 17.7,
-   "median_miss": 13.4
+   "projected_total": 3678.7,
+   "actual_total": 3160,
+   "net_error": 518.7,
+   "wape": 32.3,
+   "bias": 16.4,
+   "median_miss": 11.7
   },
   {
    "window": "Last 30 days",
    "from": "2026-11-02",
-   "scored": 270,
+   "scored": 276,
    "not_projected": 5,
-   "projected_total": 20373.5,
-   "actual_total": 18946,
-   "net_error": 1427.5,
-   "wape": 31.2,
+   "projected_total": 20679.2,
+   "actual_total": 19241,
+   "net_error": 1438.2,
+   "wape": 31.1,
    "bias": 7.5,
-   "median_miss": 15.1
+   "median_miss": 14.3
   },
   {
    "window": "All",
    "from": null,
-   "scored": 632,
+   "scored": 638,
    "not_projected": 48,
-   "projected_total": 46778.9,
-   "actual_total": 46008,
-   "net_error": 770.9,
+   "projected_total": 47084.6,
+   "actual_total": 46303,
+   "net_error": 781.6,
    "wape": 29.9,
    "bias": 1.7,
-   "median_miss": 13.9
+   "median_miss": 13.8
   }
  ],
  "by_stage": [
@@ -78,14 +78,14 @@
   },
   {
    "stage": "established",
-   "scored": 362,
+   "scored": 367,
    "not_projected": 0,
-   "projected_total": 27497.4,
-   "actual_total": 27184,
-   "net_error": 313.4,
-   "wape": 28.4,
-   "bias": 1.2,
-   "median_miss": 13.4
+   "projected_total": 27729.0,
+   "actual_total": 27419,
+   "net_error": 310.0,
+   "wape": 28.3,
+   "bias": 1.1,
+   "median_miss": 13.0
   },
   {
    "stage": "limited data",
@@ -100,14 +100,14 @@
   },
   {
    "stage": "new",
-   "scored": 55,
+   "scored": 56,
    "not_projected": 0,
-   "projected_total": 3646.7,
-   "actual_total": 3085,
-   "net_error": 561.7,
-   "wape": 48.1,
-   "bias": 18.2,
-   "median_miss": 19.1
+   "projected_total": 3720.8,
+   "actual_total": 3145,
+   "net_error": 575.8,
+   "wape": 47.6,
+   "bias": 18.3,
+   "median_miss": 18.8
   },
   {
    "stage": "seasonal",
@@ -143,14 +143,14 @@
  "days": [
   {
    "date": "2026-12-01",
-   "scored": 29,
+   "scored": 35,
    "not_projected": 0,
-   "projected_total": 1987.0,
-   "actual_total": 1790,
-   "net_error": 197.0,
-   "wape": 23.2,
-   "bias": 11.0,
-   "median_miss": 6.0,
+   "projected_total": 2292.7,
+   "actual_total": 2085,
+   "net_error": 207.7,
+   "wape": 23.0,
+   "bias": 10.0,
+   "median_miss": 6.6,
    "rows": [
     {
      "id": 710,
@@ -241,6 +241,21 @@
      "actual": 70,
      "error": -1.3,
      "pct_error": -1.9
+    },
+    {
+     "id": 708,
+     "name": "Collins AreospacePlace",
+     "town": "Vergennes",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-09-14",
+     "predicted_as_of": "2026-12-01",
+     "projected": 35.1,
+     "range_low": 26.3,
+     "range_high": 50.0,
+     "actual": 50,
+     "error": -14.9,
+     "pct_error": -29.8
     },
     {
      "id": 1306,
@@ -346,6 +361,21 @@
      "actual": 75,
      "error": 2.3,
      "pct_error": 3.1
+    },
+    {
+     "id": 1030,
+     "name": "Hinesburg Public House",
+     "town": "Hinesburg",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 44.0,
+     "range_low": 34.9,
+     "range_high": 53.1,
+     "actual": 40,
+     "error": 4.0,
+     "pct_error": 10.0
     },
     {
      "id": 213,
@@ -468,6 +498,21 @@
      "pct_error": 40.0
     },
     {
+     "id": 1480,
+     "name": "Papa Nicks-Hinesburg",
+     "town": "Hinesburg",
+     "stage": "new",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 74.1,
+     "range_low": 51.9,
+     "range_high": 100.1,
+     "actual": 60,
+     "error": 14.1,
+     "pct_error": 23.5
+    },
+    {
      "id": 226,
      "name": "Paradise Provisions",
      "town": "Warren",
@@ -481,6 +526,21 @@
      "actual": 45,
      "error": -17.5,
      "pct_error": -38.9
+    },
+    {
+     "id": 706,
+     "name": "Park Squeeze",
+     "town": "Vergennes",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 27.6,
+     "range_low": 20.6,
+     "range_high": 40.0,
+     "actual": 20,
+     "error": 7.6,
+     "pct_error": 38.0
     },
     {
      "id": 219,
@@ -511,6 +571,21 @@
      "actual": 115,
      "error": 15.1,
      "pct_error": 13.1
+    },
+    {
+     "id": 1164,
+     "name": "Rockers Pizzeria-1028",
+     "town": "Vergennes",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 61.4,
+     "range_low": 51.6,
+     "range_high": 71.1,
+     "actual": 50,
+     "error": 11.4,
+     "pct_error": 22.8
     },
     {
      "id": 444,
@@ -556,6 +631,21 @@
      "actual": 45,
      "error": 6.1,
      "pct_error": 13.6
+    },
+    {
+     "id": 705,
+     "name": "Three Squares",
+     "town": "Vergennes",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 63.5,
+     "range_low": 36.2,
+     "range_high": 90.8,
+     "actual": 75,
+     "error": -11.5,
+     "pct_error": -15.3
     },
     {
      "id": 714,

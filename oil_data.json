@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-01T14:35:30.313309",
+  "last_updated": "2026-12-02T03:57:13.987596",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34764,6 +34764,42 @@
       "geo_town": "Woodstock",
       "gallons": 290,
       "city": "Woodstock"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Burlington",
+      "gallons": 1030,
+      "city": "Burlington"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Hinesburg",
+      "gallons": 100,
+      "city": "Hinesburg"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Middlebury",
+      "gallons": 195,
+      "city": "Middlebury"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Vergennes",
+      "gallons": 195,
+      "city": "Vergennes"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Waitsfield",
+      "gallons": 265,
+      "city": "Waitsfield"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Warren",
+      "gallons": 300,
+      "city": "Warren"
     }
   ],
   "monthly_by_county": [
@@ -42696,6 +42732,21 @@
       "month": "2026-11",
       "county": "Windsor",
       "gallons": 545
+    },
+    {
+      "month": "2026-12",
+      "county": "Addison",
+      "gallons": 390
+    },
+    {
+      "month": "2026-12",
+      "county": "Chittenden",
+      "gallons": 1130
+    },
+    {
+      "month": "2026-12",
+      "county": "Washington",
+      "gallons": 565
     }
   ],
   "yearly_totals": [
@@ -42745,11 +42796,11 @@
     },
     {
       "year": 2026,
-      "gallons": 265687
+      "gallons": 267772
     }
   ],
-  "all_time_total": 2184300,
-  "current_year_total": 265687,
+  "all_time_total": 2186385,
+  "current_year_total": 267772,
   "customer_count": 809,
   "unmapped_total": 41060,
   "monthly_totals": [
@@ -43324,6 +43375,10 @@
     {
       "month": "2026-11",
       "gallons": 17761
+    },
+    {
+      "month": "2026-12",
+      "gallons": 2085
     }
   ],
   "monthly_by_region": [
@@ -54616,6 +54671,31 @@
       "month": "2026-11",
       "region": "Winter/Summer Combined",
       "gallons": 555
+    },
+    {
+      "month": "2026-12",
+      "region": "Burlington/South Burlington",
+      "gallons": 1030
+    },
+    {
+      "month": "2026-12",
+      "region": "MRV",
+      "gallons": 565
+    },
+    {
+      "month": "2026-12",
+      "region": "Route 7",
+      "gallons": 490
+    },
+    {
+      "month": "2026-12",
+      "region": "Ski Slopes",
+      "gallons": 150
+    },
+    {
+      "month": "2026-12",
+      "region": "Winter/Summer Combined",
+      "gallons": 150
     }
   ],
   "yearly_by_region": [
@@ -55607,7 +55687,7 @@
     {
       "year": 2026,
       "region": "Burlington/South Burlington",
-      "gallons": 49199
+      "gallons": 50229
     },
     {
       "year": 2026,
@@ -55622,7 +55702,7 @@
     {
       "year": 2026,
       "region": "MRV",
-      "gallons": 8310
+      "gallons": 8875
     },
     {
       "year": 2026,
@@ -55657,12 +55737,12 @@
     {
       "year": 2026,
       "region": "Route 7",
-      "gallons": 12093
+      "gallons": 12583
     },
     {
       "year": 2026,
       "region": "Ski Slopes",
-      "gallons": 17195
+      "gallons": 17345
     },
     {
       "year": 2026,
@@ -55692,7 +55772,7 @@
     {
       "year": 2026,
       "region": "Winter/Summer Combined",
-      "gallons": 28005
+      "gallons": 28155
     }
   ],
   "region_names": [
@@ -55743,20 +55823,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28138,
+  "collections_count": 28177,
   "out_of_state_total": 41060,
   "active_customer_count": 534,
   "projection": {
-    "latest_data_date": "2026-11-30",
+    "latest_data_date": "2026-12-01",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 265687,
+    "current_ytd": 267772,
     "previous_year_full": 269818,
-    "previous_through_prior_month": 230757,
-    "previous_same_month_total": 20186,
-    "previous_prorated_ytd": 250943.0,
-    "projected_current_year": 285671,
-    "percent_vs_previous_year": 0.058754
+    "previous_through_prior_month": 250943,
+    "previous_same_month_total": 18875,
+    "previous_prorated_ytd": 251551.87,
+    "projected_current_year": 287216,
+    "percent_vs_previous_year": 0.06448
   },
   "region_stats": {
     "Burlington/South Burlington": {

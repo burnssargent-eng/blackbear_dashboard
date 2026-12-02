@@ -671,12 +671,18 @@ pickup_date,customer_id,member_ids,customer,town,stage,status,section,previous_p
 2026-12-01,332,332,Daily Planet-65270,Burlington,established,50/50 default,ranked,2026-11-16,2026-12-01,2026-11-30,2026-12-01,41.3,32.4,50.2,44.1,30,11.3,37.7,14.1
 2026-12-01,352,352,Great Northern,Burlington,established,50/50 default,ranked,2026-11-16,2026-12-01,2026-11-30,2026-12-01,106.1,91.0,121.2,112.1,115,-8.9,-7.7,-2.9
 2026-12-01,444,444,Skinny Pancake-Burlington LakeFront8741,Burlington,seasonal,50/50 default,ranked,2026-11-06,2026-12-01,2026-11-30,2026-12-01,60.1,45.0,87.1,52.3,60,0.1,0.2,-7.7
+2026-12-01,705,705,Three Squares,Vergennes,established,50/50 default,ranked,2026-11-05,2026-12-01,2026-12-01,2026-12-01,63.5,36.2,90.8,60.3,75,-11.5,-15.3,-14.7
+2026-12-01,706,706,Park Squeeze,Vergennes,established,50/50 default,ranked,2026-11-05,2026-12-01,2026-12-01,2026-12-01,27.6,20.6,40.0,26.9,20,7.6,38.0,6.9
+2026-12-01,708,708,Collins AreospacePlace,Vergennes,established,50/50 default,ranked,2026-09-14,2026-12-01,2026-12-01,2026-12-01,35.1,26.3,50.0,46.6,50,-14.9,-29.8,-3.4
 2026-12-01,710,710,Addison County Solid Waste Management District,Middlebury,established,50/50 default,ranked,2026-11-05,2026-12-01,2026-11-30,2026-12-01,36.3,27.3,52.6,26.7,75,-38.7,-51.6,-48.3
 2026-12-01,714,714,Two Brothers Tavern,Middlebury,established,50/50 default,ranked,2026-11-05,2026-12-01,2026-11-30,2026-12-01,149.4,124.9,174.0,160.4,120,29.4,24.5,40.4
+2026-12-01,1030,1030,Hinesburg Public House,Hinesburg,established,50/50 default,ranked,2026-11-05,2026-12-01,2026-12-01,2026-12-01,44.0,34.9,53.1,38.1,40,4.0,10.0,-1.9
 2026-12-01,1070,1070,Burlington Beer Co,Burlington,established,50/50 default,ranked,2026-11-16,2026-12-01,2026-11-30,2026-12-01,97.5,80.3,114.5,103.9,80,17.5,21.9,23.9
+2026-12-01,1164,1164,Rockers Pizzeria-1028,Vergennes,established,50/50 default,ranked,2026-11-05,2026-12-01,2026-12-01,2026-12-01,61.4,51.6,71.1,60.3,50,11.4,22.8,10.3
 2026-12-01,1306,1306,Crispy Burger- Jason (Volcano),Burlington,established,50/50 default,ranked,2026-11-16,2026-12-01,2026-11-30,2026-12-01,85.0,63.7,123.2,89.5,50,35.0,70.0,39.5
 2026-12-01,1318,1318,Irasville County Store,Waitsfield,established,50/50 default,ranked,2026-10-15,2026-12-01,2026-11-30,2026-12-01,64.7,48.5,93.8,75.0,90,-25.3,-28.1,-15.0
 2026-12-01,1336,1336,Frankie’s/Old Penny Cluse,Burlington,established,50/50 default,ranked,2026-11-03,2026-12-01,2026-11-30,2026-12-01,47.9,35.9,69.5,56.0,45,2.9,6.4,11.0
 2026-12-01,1338,1338,Ken’s Pizza,Burlington,established,50/50 default,ranked,2026-11-16,2026-12-01,2026-11-30,2026-12-01,21.6,16.3,31.3,22.8,15,6.6,44.0,7.8
 2026-12-01,1350,1350,Switchback,Burlington,established,50/50 default,ranked,2026-11-16,2026-12-01,2026-11-30,2026-12-01,51.1,38.3,74.1,51.4,45,6.1,13.6,6.4
 2026-12-01,1381,1381,Fire and Gold-North Winooski Ave - 100%,Burlington,established,50/50 default,ranked,2026-11-16,2026-12-01,2026-11-30,2026-12-01,23.6,17.7,34.2,18.2,20,3.6,18.0,-1.8
+2026-12-01,1480,1480,Papa Nicks-Hinesburg,Hinesburg,new,50/50 default,ranked,2026-11-05,2026-12-01,2026-12-01,2026-12-01,74.1,51.9,100.1,72.2,60,14.1,23.5,12.2
