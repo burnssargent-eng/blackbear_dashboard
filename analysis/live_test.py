@@ -158,10 +158,20 @@ def score_version(payload, gallons, log):
             base = row["projected_gal"]
             step = (day - as_of).days
             rate = row.get("rate_gpd") or 0
-            if row.get("line_gal") is not None:
+            line_gal = row.get("line_gal")
+            # A one-pickup estimate (held_estimate with no rate) exports no
+            # line, but it still ramps toward its typical pickup over its gap:
+            # its line is the Oil Left level alone (0 without one), and the
+            # blend below carries the ramp forward. Scored flat until 2026-12-01.
+            if (line_gal is None and not rate and row.get("usual_gap_days")
+                    and row.get("avg_collection") is not None):
+                line_gal = 0.0
+                if payload.get("level_outside_blend") and row.get("oil_left_gallons") is not None:
+                    line_gal = float(row["oil_left_gallons"])
+            if line_gal is not None:
                 # The cycle blend: the straight line moves at the rate, then
                 # the builder's blend is applied at the pickup date.
-                line = max(0.0, row["line_gal"] + rate * step)
+                line = max(0.0, line_gal + rate * step)
                 # A file from before the sparsity weight (2026-11-02) leaned
                 # a fixed CYCLE_BLEND; its rows carry no cycle_weight.
                 # Since 2026-11-16 an Oil Left level is added outside the blend

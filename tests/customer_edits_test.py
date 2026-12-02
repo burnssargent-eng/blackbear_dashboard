@@ -48,6 +48,11 @@ ok(sync.lapsed_statuses([{"id": 1, "site_status": "inactive", "site_status_since
                          {"id": 3, "site_status": "open", "site_status_since": "2026-10-05"}],
                         {1: "2026-10-02", 2: "2026-10-01", 3: "2026-09-30"}) == [1],
    "a pickup after a status's day ends it; one on the day or before does not")
+ok(sync.latest_real_pickup([{"picked_on": "2026-10-03", "gallons": 7},
+                            {"picked_on": "2026-10-02", "gallons": 40}]) == "2026-10-02"
+   and sync.latest_real_pickup([{"picked_on": "2026-10-03", "gallons": 7}]) is None
+   and sync.latest_real_pickup([{"picked_on": "2024-04-30", "gallons": 7}]) == "2024-04-30",
+   "a closing code (7 from 2024-05-01) never ends a status; a 7 before then is 7 gallons")
 
 pins = sync.pins_wanted([
     {"id": 1, "address": "2 B St", "jamaal_address": "1 A St, Barre, VT", "loc": None},   # edited here
