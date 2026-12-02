@@ -29,7 +29,17 @@ function fakeSupabase(tables, timing = {}) {
 
   function readQuery(name) {
     const q = {};
-    ["select", "eq", "gte", "is", "or", "order", "in", "not"].forEach(m => { q[m] = () => q; });
+    // A paged read (.range) ignores its filters, as the page loads did before these were added;
+    // a plain awaited read (a send asking which rows are there) applies eq and in.
+    const filters = [];
+    ["select", "gte", "is", "or", "order", "not", "abortSignal"].forEach(m => { q[m] = () => q; });
+    q.eq = (col, v) => { filters.push(r => r[col] === v); return q; };
+    q.in = (col, list) => { filters.push(r => list.includes(r[col])); return q; };
+    q.then = (ok, bad) => {
+      const rows = JSON.parse(JSON.stringify(all(name).filter(r => filters.every(f => f(r)))));
+      log.push(`read ${name} @${now()}`);
+      return wait(t.readMs).then(() => ({ data: rows, error: null, status: 200 })).then(ok, bad);
+    };
     q.range = (from, to) => {
       // The snapshot is taken now, when the request goes out.
       const rows = JSON.parse(JSON.stringify(all(name).slice(from, to + 1)));

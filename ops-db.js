@@ -158,16 +158,25 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
     if (!(old in nextReplaced)) ops.push({ t: "unreplace", id: Number(old), by });
   });
 
-  const routeIds = new Set([...Object.keys(prev.routes || {}), ...Object.keys(next.routes || {})]);
-  routeIds.forEach(id => {
-    const sig = list => JSON.stringify((list || []).map(s => [s.customer_id, !!s.must_get]));
-    const after = (next.routes || {})[id] || [];
-    if (sig((prev.routes || {})[id]) === sig(after)) return;
+  // A route's stops go as what THIS device changed (Codex review, 2026-12-02): the stops it took
+  // off, the stops it put on, and the moved or re-flagged ones. Sending the whole list and
+  // deleting the rest wiped a stop another phone (or dispatch) had added meanwhile.
+  const stopRows = list => {
     const seen = new Set();
-    const stops = after.filter(s => !seen.has(s.customer_id) && seen.add(s.customer_id))
+    return (list || []).filter(s => !seen.has(s.customer_id) && seen.add(s.customer_id))
       .map((s, k) => ({ customer_id: s.customer_id, position: k + 1, must_get: !!s.must_get,
         jamaal_assignment_id: s.assignment_id > 0 ? s.assignment_id : null }));
-    ops.push({ t: "stops", route_id: Number(id), stops });
+  };
+  const routeIds = new Set([...Object.keys(prev.routes || {}), ...Object.keys(next.routes || {})]);
+  routeIds.forEach(id => {
+    const before = new Map(stopRows((prev.routes || {})[id]).map(r => [r.customer_id, r]));
+    const after = stopRows((next.routes || {})[id]);
+    const afterIds = new Set(after.map(r => r.customer_id));
+    const remove = [...before.keys()].filter(cid => !afterIds.has(cid));
+    const set = after.filter(r => JSON.stringify(before.get(r.customer_id)) !== JSON.stringify(r));
+    if (!remove.length && !set.length) return;
+    const added = set.filter(r => !before.has(r.customer_id)).map(r => r.customer_id);
+    ops.push({ t: "route-stops", route_id: Number(id), remove, set, added });
   });
 
   // `extra` (a barrel drop beside the day's entry) is sent only when set, so a pickup saves even
@@ -766,7 +775,7 @@ async function opsSend(op) {
   const c = { from: table => {
     const t = opsDb.client.from(table);
     const wrap = name => (...args) => t[name](...args).abortSignal(sig);
-    return { upsert: wrap("upsert"), update: wrap("update"), delete: wrap("delete") };
+    return { upsert: wrap("upsert"), update: wrap("update"), delete: wrap("delete"), select: wrap("select") };
   } };
   let res;
   switch (op.t) {
@@ -783,6 +792,33 @@ async function opsSend(op) {
       res = await c.from("customers").update({ replaced_by: null, active: true }).eq("id", op.id).eq("replaced_by", op.by);
       break;
     case "customer-delete": res = await c.from("customers").delete().eq("id", op.id); break;
+    case "route-stops": {
+      // Only the stops this device took off are deleted. Its new stops are written; a moved one
+      // only while it is still on the route, so a stop removed elsewhere meanwhile stays removed.
+      if (op.remove.length) {
+        res = await c.from("route_stops").delete().eq("route_id", op.route_id)
+          .in("customer_id", op.remove);
+        if (res.error) break;
+      }
+      if (op.set.length) {
+        const moved = op.set.filter(s => !op.added.includes(s.customer_id));
+        let present = new Set();
+        if (moved.length) {
+          res = await c.from("route_stops").select("customer_id").eq("route_id", op.route_id)
+            .in("customer_id", moved.map(s => s.customer_id));
+          if (res.error) break;
+          present = new Set((res.data || []).map(r => r.customer_id));
+        }
+        const rows = op.set.filter(s => op.added.includes(s.customer_id) || present.has(s.customer_id));
+        if (rows.length) {
+          res = await c.from("route_stops").upsert(rows.map(s => ({ route_id: op.route_id, ...s })),
+            { onConflict: "route_id,customer_id" });
+        }
+      }
+      if (!res) res = { error: null };
+      break;
+    }
+    // Queued by a page from before 2026-12-02 (the whole route, the rest deleted): still sent.
     case "stops": {
       const ids = op.stops.map(s => s.customer_id);
       let del = c.from("route_stops").delete().eq("route_id", op.route_id);
@@ -1338,7 +1374,7 @@ function opsFailedLabel(op) {
     case "left-delete": return `Oil Left removed · ${who(op.customer_id)} · ${day(op.day)}`;
     case "outgoing-new": return "Outgoing entry";
     case "outgoing-delete": return "Outgoing entry deleted";
-    case "stops": return `Route stops · route ${op.route_id}`;
+    case "stops": case "route-stops": return `Route stops · route ${op.route_id}`;
     case "route-new": case "route-name": return `Route · ${op.name}`;
     case "route-site-name": return `Route name · ${op.name || "the source site's"}`;
     case "route-remove": return `Route removed · route ${op.id}`;
