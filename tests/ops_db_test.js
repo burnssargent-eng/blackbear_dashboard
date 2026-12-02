@@ -28,7 +28,8 @@ const api = new Function("window", "const document = { getElementById: () => nul
     takeOverCustomer, undoTakeOver, isReplaced, opsPredecessors,
     opsApplySiteEdits, opsSaveCustomer, opsPhoneStored, opsCustomerDbRow, opsSiteStatus, opsSaveStatus,
     opsRetryFailed, opsDismissFailed, opsFailedLabel, opsFailedPanelHtml, opsStatusText, opsDbBannerHtml, OPS_FAILED_KEY,
-    addTask, setTaskDone, setTaskRemoved, recordDrop, opsTaskRow };`)(window);
+    addTask, setTaskDone, setTaskRemoved, recordDrop, opsTaskRow,
+    opsRefresh, opsDbSave, opsListen, opsFetchRows };`)(window);
 
 let fails = 0;
 const ok = (cond, msg) => {
@@ -577,6 +578,140 @@ ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device
       "the nightly and the 7am route reset never touch route_tasks");
   }
 
+  await raceTests();
+
   console.log(fails ? `\n${fails} FAILURE(S)` : "\nALL CHECKS PASSED");
   process.exit(fails ? 1 : 0);
 })();
+
+// ── Remote redraws never undo a local write (the My Route save glitch, 2026-12-01) ──
+// A refresh reads the database; if a local write lands after that read began, the rows it brings
+// back are older than the page. Drawing them reverted the save (the stop went back to uncollected
+// at the top of the list, then turned green when the write's own echo arrived).
+async function raceTests() {
+  const { fakeSupabase, wait } = require("./lib/fake_supabase");
+  const stops = route.stops.slice(0, 3);
+  const baseTables = () => ({
+    routes: [{ id: rid, name: route.name || "R", sort: 1 }],
+    route_stops: stops.map((s, k) => ({ id: k + 1, route_id: rid, customer_id: s.customer_id, position: k + 1,
+      must_get: false, jamaal_assignment_id: s.assignment_id })),
+    customers: stops.map(s => ({ id: s.customer_id, name: s.name, capacity: 100 })),
+    collections: [], outgoing: [], route_trucks: [], oil_left: [], daily_notes: [], route_tasks: [],
+  });
+  // A page open on My Route, signed in, with what it drew recorded.
+  const openPage = async (fake, extra = {}) => {
+    api.setDb({ client: fake.client, person: { name: "Test" }, user: { id: "u" }, snap, index: new Map(),
+      queue: [], failed: [], offline: false, flushing: null, refreshWanted: false, onRemote: null, rows: null });
+    const db = api.getDb();
+    db.rows = await api.opsFetchRows();
+    db.store = api.opsStoreFromRows(db.rows, snap, { my: { routeId: rid } });
+    db.synced = api.opsSharedPart(db.store);
+    const draws = [];
+    db.onRemote = s => draws.push(JSON.parse(JSON.stringify(s)));
+    Object.assign(db, extra);
+    return { db, draws };
+  };
+  const has = (s, id) => !!api.todaysCollection(s, id);
+  const settle = () => wait(1200);   // past any follow-up refresh and echo
+
+  // 1. A refresh already reading when Save is tapped (one waiting for the gallons box to blur).
+  {
+    const fake = fakeSupabase(baseTables());
+    const { db, draws } = await openPage(fake);
+    fake.timing.readMs = 300;
+    fake.timing.writeMs = 40;
+    const refresh = api.opsRefresh();   // reads now, answers at 300 ms
+    await wait(20);
+    const page = db.store;              // Save: the stop goes green on the page at once
+    const stop = page.routes[rid][0];
+    api.recordCollection(page, stop, 52);
+    api.saveStore(page);
+    await refresh;
+    await settle();
+    const readAt = Math.min(...fake.log.filter(l => l.startsWith("read collections")).slice(-2).map(l => Number(l.split("@")[1])));
+    const wroteAt = Number((fake.log.find(l => l.startsWith("write upsert collections")) || "@NaN").split("@")[1]);
+    ok(fake.tables.collections.length === 1 && wroteAt < 300, "race set up: the pickup was written while the refresh was still reading");
+    ok(draws.every(s => has(s, stop.customer_id)), "a refresh that began reading before Save never redraws the stop as uncollected"
+      + (draws.some(s => !has(s, stop.customer_id)) ? ` (draw ${draws.findIndex(s => !has(s, stop.customer_id)) + 1} of ${draws.length} lost it)` : ""));
+    ok(has(db.store, stop.customer_id), "the page's store still holds the pickup afterwards");
+    void readAt;
+  }
+
+  // 2. The same race through the live channel: another phone's change arrives as Save is tapped.
+  {
+    const fake = fakeSupabase(baseTables(), { echoMs: 0 });
+    const { db, draws } = await openPage(fake);
+    api.opsListen();
+    fake.timing.readMs = 300;
+    fake.timing.writeMs = 40;
+    await fake.client.from("route_trucks").upsert({ route_id: rid, day: today, truck: "newbiedoo" }, { onConflict: "route_id,day" });
+    await wait(720);                    // the echo's refresh has started reading
+    const page = db.store;
+    const stop = page.routes[rid][1];
+    api.recordCollection(page, stop, 61);
+    api.saveStore(page);
+    await settle();
+    ok(draws.length > 0 && draws.every(s => has(s, stop.customer_id)),
+      "a live update landing during a Save never redraws without the pickup");
+    ok(draws.length > 0 && draws[draws.length - 1].trucks[rid] === "Cub" && has(draws[draws.length - 1], stop.customer_id),
+      "the other phone's change still arrives, with the pickup");
+  }
+
+  // 3. Two refreshes overlap: the older read must not land over the newer one.
+  {
+    const fake = fakeSupabase(baseTables());
+    const { db, draws } = await openPage(fake);
+    fake.timing.readMs = 300;
+    const slow = api.opsRefresh();      // reads the old state, answers at 300 ms
+    await wait(10);
+    fake.tables.route_trucks.push({ route_id: rid, day: today, truck: "newbiedoo" });   // another phone
+    fake.timing.readMs = 30;
+    const quick = api.opsRefresh();
+    await Promise.all([slow, quick]);
+    await settle();
+    ok(draws.length > 0 && draws[draws.length - 1].trucks[rid] === "Cub" && db.store.trucks[rid] === "Cub",
+      "an older read answering last never puts back what a newer one showed");
+  }
+
+  // 4. Writes sent straight to the database (not through the queue) are covered too: Today's note.
+  {
+    const fake = fakeSupabase(baseTables());
+    const { db } = await openPage(fake);
+    fake.timing.readMs = 300;
+    fake.timing.writeMs = 40;
+    const id = stops[0].customer_id;
+    const refresh = api.opsRefresh();
+    await wait(20);
+    await api.opsSaveNotes(id, { notes: "", today: "two barrels" }, { notes: "", today: "" });
+    await refresh;
+    await settle();
+    ok(fake.tables.daily_notes.length === 1, "race set up: today's note was written during the refresh");
+    ok(api.opsTodayNote(id) === "two barrels", "a refresh that began before a note was saved does not wipe it");
+    void db;
+  }
+
+  // 5. A save's own echo redraws nothing: a whole-page redraw a second after Save could land on a
+  // swipe, a hold or a box being opened, and it changed nothing anyone could see.
+  {
+    const fake = fakeSupabase(baseTables(), { echoMs: 0, writeMs: 40, readMs: 60 });
+    const { db, draws } = await openPage(fake);
+    api.opsListen();
+    const page = db.store;
+    api.recordCollection(page, page.routes[rid][2], 45);
+    api.saveStore(page);
+    await settle();
+    ok(fake.tables.collections.length === 1 && fake.log.filter(l => l.startsWith("read collections")).length >= 2,
+      "the echo's refresh ran and read the pickup back");
+    ok(draws.length === 0, `its own echo does not redraw the page (${draws.length} redraw(s))`);
+  }
+
+  // 6. Every remote-redraw path goes through the one guard.
+  {
+    const src = fs.readFileSync("ops-db.js", "utf8");
+    const body = name => { const at = src.indexOf(`function ${name}(`); return src.slice(at, src.indexOf("\n}\n", at)); };
+    ok(/opsFreshRead\(\)/.test(body("opsRefresh")) && /opsFreshRead\(\)|opsReadIsStale\(/.test(body("opsInstantFinish")),
+      "opsRefresh and opsInstantFinish both check that no local write landed since their read began");
+    ["opsSaveNotes", "opsSaveCollectedWith", "opsSaveStatus", "opsSaveCustomer", "opsSaveCapacity", "opsContactsSave"]
+      .forEach(fn => ok(/opsDirectWrite\(/.test(body(fn)), `${fn} marks its write, so a refresh reading meanwhile is dropped`));
+  }
+}

@@ -1,0 +1,77 @@
+// Rendering rules (CLAUDE.md, "Rendering rules"; the glitch sweep of 2026-12-01). The tests cannot
+// see a page move, so each rule is checked where the code would break it. The race itself (a
+// refresh reading while a Save lands) is replayed with a fake database in ops_db_test.js.
+
+process.chdir(require("path").join(__dirname, ".."));
+const fs = require("fs");
+
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) { fails++; console.log("  FAIL " + msg); } else console.log("  ok   " + msg); };
+const read = f => fs.readFileSync(f, "utf8");
+const pages = fs.readdirSync(".").filter(f => /\.(html|js)$/.test(f) && f !== "sw.js");
+/** The body of `function name(` in `src`, up to its closing brace at the start of a line. */
+const body = (src, name) => { const at = src.indexOf(`function ${name}(`); return at < 0 ? "" : src.slice(at, src.indexOf("\n}\n", at)); };
+
+// 1. Focus never scrolls: a plain focus() scrolled to a box in a sticky bar and the screen dashed
+//    up and back ("+ New Route…"). opsFocus, or focus({ preventScroll: true }).
+pages.forEach(f => {
+  const bare = read(f).split("\n").map((l, i) => [l, i + 1]).filter(([l]) => /\.focus\(\s*\)/.test(l));
+  ok(!bare.length, `${f}: no plain focus()${bare.length ? ` (line ${bare.map(b => b[1]).join(", ")})` : ""}`);
+});
+
+// 2. A remote redraw never overwrites an unacknowledged local write, never lands while someone types
+//    or holds, and keeps the box being typed in.
+{
+  const db = read("ops-db.js");
+  const calls = db.split("\n").filter(l => /opsDb\.onRemote\(/.test(l) && !/^\s*(\/\/|\*)/.test(l));
+  ok(calls.length >= 4 && calls.every(l => /opsRedraw\(\(\) => opsDb\.onRemote\(/.test(l)),
+    "every live redraw in ops-db.js goes through opsRedraw (focus, cursor and typed boxes kept)");
+  const refresh = body(db, "opsRefresh");
+  ok((refresh.match(/opsRefreshWhenFree\(\)/g) || []).length >= 2,
+    "opsRefresh checks for typing and gestures before it reads AND when its rows arrive");
+  ok(/opsReadIsStale\(mark\)/.test(refresh) && /opsReadIsStale\(opsDb\.instantRead\)/.test(body(db, "opsInstantFinish")),
+    "both remote paths drop rows read before a local write landed");
+}
+
+// 3. Timers never tear the page down under a finger or a keyboard: an Undo bar's expiry goes
+//    through undoExpired (only the bar goes while a box is being typed in).
+{
+  const mr = read("ops-myroute.html");
+  const timers = mr.split("\n").filter(l => /setTimeout\(/.test(l) && /UNDO_MS/.test(l));
+  ok(timers.length >= 3 && timers.every(l => !/\brender\(\)/.test(l) && /undoExpired\(\)/.test(l)),
+    "My Route's Undo timers end through undoExpired, never a bare render()");
+  ok(/function opsGestureBusy\(\)/.test(mr) && /opsGestureDone\(\)/.test(mr),
+    "My Route tells live updates when a hold, drag or swipe is under way and when it ends");
+}
+
+// 4. Bars a person is using are patched, not replaced (the dropdown just used, the name box).
+{
+  const assign = read("ops-assign.html"), search = read("ops-search.js");
+  ok(!/bar\.innerHTML\s*=/.test(body(assign, "renderBar")) && /opsPatch\(bar,/.test(body(assign, "renderBar")),
+    "Assign Routes' bar is patched in place (opsPatch), never redrawn whole");
+  ok(/opsPatch\(el\.querySelector\("#ops-s-bar"\)/.test(body(search, "opsSearchDrawBar")), "the search panel's + bar likewise");
+  ok(!/focus/i.test(body(assign, "renderBar")) && !/NEW_ROUTE\)[^\n]*focus/i.test(assign) && !/NEW_ROUTE\)[^\n]*focus/i.test(search),
+    "+ New Route… never focuses the name box from code (iPhone's closing picker drops the keyboard)");
+  ok(/drawnList/.test(body(assign, "renderList")) && /replaceWith/.test(body(assign, "renderList")),
+    "Assign Routes' list redraws only the lines that changed (a live update never rebuilds all ~600)");
+  ok(/pointerup/.test(assign) && /pointercancel/.test(assign), "Assign ticks on the finger's lift (pointerup), and a scroll cancels it");
+}
+
+// 5. Nothing moves when data arrives or a status changes.
+{
+  const css = read("ops.css"), dash = read("dash-search.css");
+  ok(/\.ops-shared \{[^}]*white-space: nowrap;[^}]*height: 29px;/.test(css),
+    "the green banner is one line of fixed height, whatever its status says");
+  ok(/html\.ops-member #banner:empty \{[^}]*height: 29px/.test(css) && /classList\.add\("ops-member"\)/.test(read("ops-common.js")),
+    "a device signed in before keeps the banner's place from the first paint");
+  ok(/\.last-updated \{ min-height: 1lh; \}/.test(dash), "the dashboard's Updated line has its height before the data fills it");
+  pages.filter(f => f.endsWith(".html") && /renderPageName\(/.test(read(f))).forEach(f =>
+    ok(/id="page-name" data-named/.test(read(f)), `${f}: its page name's row is kept from the first paint (data-named)`));
+}
+
+// 6. A double tap is one entry where a press logs something (Outgoing's truck buttons, Schmutz).
+ok(/again\(`truck:/.test(read("ops-outgoing.html")) && /again\(`schmutz:/.test(read("ops-outgoing.html")),
+  "Outgoing ignores a second press of the same entry within 1.5 s");
+
+console.log(fails ? `\n${fails} FAILURE(S)` : "\nALL CHECKS PASSED");
+process.exit(fails ? 1 : 0);
