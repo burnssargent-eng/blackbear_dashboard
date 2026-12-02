@@ -157,7 +157,9 @@ ok(!(route in store.routeNames), "a blank name takes a source-site route back to
 // Clear route: every stop off, Undo is the caller's copy; Remove route only for a site route.
 {
   const s = api.loadStore(snap);
-  const r0 = snap.routes[0].route_id;
+  // A route with two stops or more, whichever the day's data puts first: the first route had one
+  // on 2026-12-01 and Undo could only bring one back.
+  const r0 = snap.routes.find(r => r.stops.length >= 2).route_id;
   const had = api.storeStops(s, r0).length;
   const was = api.clearRoute(s, r0);
   ok(had > 0 && was.length === had && api.storeStops(s, r0).length === 0, `Clear route takes all ${had} stops off`);
