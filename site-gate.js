@@ -110,7 +110,7 @@ function gateShow(client, session, message = "") {
     window.location.reload();
   });
   const first = gate.querySelector("input");
-  if (first) first.focus();
+  if (first) first.focus({ preventScroll: true });   // the card is fixed: no scroll (Rendering rules)
 }
 
 /**

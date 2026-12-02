@@ -11,6 +11,14 @@
 
 const OPS_STORAGE_KEY = "bbb-ops-shadow-v1";
 
+// Signed in on this device before (site-gate.js keeps the member's id): the green banner's place is
+// kept from the first paint (ops.css, html.ops-member), so the page does not drop when it arrives.
+try {
+  if (typeof document !== "undefined" && document.documentElement && window.localStorage.getItem("bbb-gate-member")) {
+    document.documentElement.classList.add("ops-member");
+  }
+} catch (err) { /* storage blocked: no reserved place */ }
+
 // The installable app (Sarge, 2026-11-30): sw.js keeps the pages and their files on the phone,
 // so they open with no signal and show a merge on the next open. Https or localhost only.
 if (typeof navigator !== "undefined" && navigator.serviceWorker && typeof window !== "undefined" && window.isSecureContext) {
@@ -120,6 +128,135 @@ if (typeof document !== "undefined" && document.addEventListener) {
     if (e.target.closest("[data-ops-search-open]") && typeof opsSearchOpen === "function") opsSearchOpen();
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape") opsMenuShow(false); });
+}
+
+/* ── Drawing without glitches (Rendering rules, CLAUDE.md) ── */
+
+/**
+ * Focus a box without the browser's own scroll. A plain focus() scrolls the page to the box, and
+ * for a box in a sticky or fixed bar iPhone Safari aims at where the bar would sit in the page,
+ * so the screen dashed up and back ("+ New Route…", 2026-12-01). Scrolls only when the box is
+ * really off screen, and never for one in a bar that is always on screen.
+ */
+function opsFocus(el, { select = false } = {}) {
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  if (select && el.select) el.select();
+  for (let p = el; p && p !== document.body; p = p.parentElement) {
+    const pos = getComputedStyle(p).position;
+    if (pos === "sticky" || pos === "fixed") return;
+  }
+  const r = el.getBoundingClientRect();
+  const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (r.top < 0) window.scrollBy(0, r.top - 12);
+  else if (r.bottom > h) window.scrollBy(0, r.bottom - h + 12);
+}
+
+/** True while someone is typing in a box or (a page's opsGestureBusy) holding, dragging or swiping. */
+function opsPageBusy() {
+  const el = typeof document !== "undefined" && document.activeElement;
+  if (el && el.matches && el.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]), textarea, select")) return "typing";
+  if (typeof opsGestureBusy === "function" && opsGestureBusy()) return "gesture";
+  return "";
+}
+
+/**
+ * Run a page's full redraw without losing what someone is doing: the box with the cursor gets
+ * its focus and cursor back, and every box typed in but not yet saved (a stop's gallons, a theft's
+ * note) keeps its text. A box is matched by its id AND the line it sits in (data-pick), so a
+ * number never lands on another stop when the order changed. Use it for every redraw nobody
+ * asked for: live updates, timers, photos arriving (Rendering rules, CLAUDE.md).
+ */
+function opsRedraw(draw) {
+  if (typeof document === "undefined" || !document.querySelectorAll) return draw();
+  // A field is known by its id, or by its form's first class and its name, and by the line it sits in.
+  const key = el => {
+    const line = el.closest("[data-pick]"), form = el.form || el.closest("form");
+    const who = el.id ? `#${el.id}` : `${form ? (form.getAttribute("class") || "").split(" ")[0] : ""}:${el.name}`;
+    return `${who}|${line ? line.dataset.pick : ""}`;
+  };
+  const fields = () => [...document.querySelectorAll("#page input, #page textarea, #page select")]
+    .filter(el => (el.id || el.name) && el.type !== "button" && el.type !== "submit" && el.type !== "file");
+  const changed = el => (el.type === "checkbox" || el.type === "radio") ? el.checked !== el.defaultChecked
+    : el.nodeName === "SELECT" ? el.selectedIndex !== Math.max(0, [...el.options].findIndex(o => o.defaultSelected))
+    : el.value !== el.defaultValue;
+  const state = el => (el.type === "checkbox" || el.type === "radio") ? el.checked : el.value;
+  const act = document.activeElement;
+  const had = act && act !== document.body && fields().includes(act)
+    ? { key: key(act), start: act.selectionStart, end: act.selectionEnd } : null;
+  const kept = new Map();
+  fields().forEach(el => { if (changed(el)) kept.set(key(el), state(el)); });
+  draw();
+  fields().forEach(el => {
+    const k = key(el);
+    if (!kept.has(k) || changed(el)) return;
+    if (el.type === "checkbox" || el.type === "radio") el.checked = kept.get(k); else el.value = kept.get(k);
+    // A kept choice shows its own parts (Theft's note box, an entry kind's help line), as a person's would.
+    // Only inside a form, whose change handlers only show and hide (a page's own controls act on change).
+    if ((el.nodeName === "SELECT" || el.type === "checkbox") && el.form) el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  if (had && !act.isConnected) {
+    const el = fields().find(x => key(x) === had.key);
+    if (el) {
+      el.focus({ preventScroll: true });
+      try { el.setSelectionRange(had.start, had.end); } catch (err) { /* a number box has no cursor position */ }
+    }
+  }
+}
+
+/**
+ * Draw `html` into `el` by changing only what differs, instead of replacing everything with
+ * innerHTML. Elements that stay keep their identity: the box being typed in keeps its focus,
+ * cursor and keyboard; a dropdown just used is not swapped under the finger. One element added or
+ * removed in a run of siblings (the new route's name box) shifts the rest instead of redrawing them.
+ */
+function opsPatch(el, html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  opsPatchChildren(el, tpl.content);
+}
+
+function opsPatchSame(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return false;
+  if (a.nodeType !== 1) return true;
+  // Same tag, id and first class: a state class added or dropped ("ops-picked") keeps the element.
+  const first = x => (x.getAttribute("class") || "").trim().split(/\s+/)[0];
+  return (a.id || "") === (b.id || "") && first(a) === first(b);
+}
+
+function opsPatchChildren(parent, next) {
+  const want = [...next.childNodes];
+  for (let i = 0; i < want.length; i++) {
+    const n = want[i];
+    let o = parent.childNodes[i];
+    if (o && !opsPatchSame(o, n)) {
+      // A few nodes put in or taken out (a line and its spacing) shift the rest instead of redrawing them.
+      const ahead = k => o.nodeType === 1 && want[i + k] && opsPatchSame(o, want[i + k]);
+      const gone = k => n.nodeType === 1 && parent.childNodes[i + k] && opsPatchSame(parent.childNodes[i + k], n);
+      const put = [1, 2, 3, 4].find(ahead), took = [1, 2, 3, 4].find(gone);
+      if (put && (!took || put <= took)) { parent.insertBefore(n, o); continue; }
+      if (took) { for (let k = 0; k < took; k++) parent.removeChild(parent.childNodes[i]); o = parent.childNodes[i]; }
+      else { parent.replaceChild(n, o); continue; }
+    }
+    if (!o) { parent.appendChild(n); continue; }
+    if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; continue; }
+    [...o.attributes].forEach(a => { if (!n.hasAttribute(a.name)) o.removeAttribute(a.name); });
+    [...n.attributes].forEach(a => { if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); });
+    opsPatchChildren(o, n);
+    // What a form control shows is its state, not its attributes: set it, except in the box being typed in.
+    if (o !== document.activeElement) {
+      if (o.nodeName === "INPUT" && (o.type === "checkbox" || o.type === "radio")) o.checked = n.hasAttribute("checked");
+      else if (o.nodeName === "INPUT" || o.nodeName === "TEXTAREA") {
+        const v = o.nodeName === "TEXTAREA" ? n.textContent : (n.getAttribute("value") || "");
+        if (o.value !== v) o.value = v;
+      }
+    }
+    if (o.nodeName === "SELECT") {
+      const pick = n.querySelector("option[selected]") || n.querySelector("option");
+      if (pick && o.value !== pick.value) o.value = pick.value;
+    }
+  }
+  while (parent.childNodes.length > want.length) parent.removeChild(parent.lastChild);
 }
 
 /* ── Data ───────────────────────────────────────────────── */

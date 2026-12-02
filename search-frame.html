@@ -8,8 +8,8 @@
   <base target="_top">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=7e947fbc">
-  <link rel="stylesheet" href="dash-search.css?v=285eab80">
+  <link rel="stylesheet" href="ops.css?v=45521c2d">
+  <link rel="stylesheet" href="dash-search.css?v=4da0db3d">
 </head>
 
 <body class="dash-frame">
@@ -17,11 +17,11 @@
 
 <script src="dashboard-utils.js?v=ce63a1d0"></script>
 <script src="route-utils.js?v=343f24d5"></script>
-<script src="ops-common.js?v=449ad98a"></script>
+<script src="ops-common.js?v=90b09455"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=d4a6085a"></script>
-<script src="ops-db.js?v=9e8bb0b8"></script>
-<script src="ops-search.js?v=53eed80d"></script>
+<script src="site-gate.js?v=9e22cc3f"></script>
+<script src="ops-db.js?v=0ea5bec9"></script>
+<script src="ops-search.js?v=942cfc28"></script>
 <script>
 /*
  * The dashboard pages' search (dash-search.js shows this page in a frame over
@@ -61,7 +61,7 @@ window.dashSearchShow = function () {
   document.getElementById("wait").hidden = true;
   const input = el.querySelector("#ops-s-q");
   input.value = opsSearch.q;
-  input.focus();
+  opsFocus(input);
   opsSearchDraw();
   if (!started) { started = true; init(); }
 };

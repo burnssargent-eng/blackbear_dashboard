@@ -131,7 +131,7 @@
       frame.addEventListener("load", () => {
         try { frame.contentWindow.dashSearchShow(); } catch (err) { /* */ }
       }, { once: true });
-      frame.focus();
+      frame.focus({ preventScroll: true });
     }
   }
 

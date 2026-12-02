@@ -573,7 +573,7 @@ function opsSearchDraw() {
 function opsSearchDrawBar() {
   const el = document.getElementById("ops-search");
   if (!el) return;
-  el.querySelector("#ops-s-bar").innerHTML = opsSearchBarHtml();
+  opsPatch(el.querySelector("#ops-s-bar"), opsSearchBarHtml());   // the dropdown just used and the name box stay put
 }
 
 function opsSearchOpen() {
@@ -584,8 +584,7 @@ function opsSearchOpen() {
   opsSearch.flash = "";
   const input = el.querySelector("#ops-s-q");
   input.value = opsSearch.q;
-  input.focus();
-  input.select();
+  opsFocus(input, { select: true });
   opsSearchDraw();
   opsSearchLoad().then(opsSearchDraw, opsSearchDraw);
 }
@@ -712,8 +711,7 @@ function opsSearchWire(el) {
     if (e.target.id === "ops-s-route") {
       opsSearch.route = e.target.value; opsSearch.task.msg = "";
       opsSearchDrawBar();
-      const box = opsSearch.route === OPS_SEARCH_NEW_ROUTE && document.getElementById("ops-s-new-name");
-      if (box) box.focus();
+      // "+ New Route…": the name box shows unfocused, as on Assign Routes (iPhone's picker).
     }
     if (e.target.id === "ops-s-must") opsSearch.must = e.target.checked;
     if (e.target.id === "ops-s-task-route") opsSearch.task.route = e.target.value;

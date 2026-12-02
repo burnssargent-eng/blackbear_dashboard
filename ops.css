@@ -15,6 +15,17 @@ body { background: #fff; }
 /* Signed in: the shared database (ops-db.js). Green, and amber while changes wait to send. */
 .ops-shadow.ops-shared { background: #e8f5e9; border-bottom-color: #a5d6a7; }
 .ops-sync-wait { color: #b26a00; font-weight: bold; }
+/* The banner is one line at any width and any status (its height never moves the page): the
+   person's name shortens first, then the status; the buttons never do. */
+.ops-shared { flex-wrap: nowrap; white-space: nowrap; height: 29px; }
+/* A device signed in before keeps the banner's place from the first paint, so the page does not
+   drop when the database answers (ops-common.js sets ops-member). */
+html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom: 1px solid #a5d6a7; }
+.ops-shared-line { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.ops-shared-sep { flex: 0 0 auto; padding: 0 0.3em; }
+.ops-shared-name { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* shrinks long before the status */
+#ops-sync-status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ops-shared > .btn, .ops-shared-line > .btn { flex: 0 0 auto; }
 .ops-signin { background: #fff8e1; border-bottom: 1px solid #f0d78c; font-size: 13px; }
 
 .graytext { color: #888; }

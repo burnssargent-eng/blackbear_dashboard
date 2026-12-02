@@ -183,7 +183,7 @@ route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is
                      on a source-site route holds one morning only (activity_log); Jamaal's stops return
                      the next unless cleared there too, until the cutover. A computer (hover + fine
                      pointer) shows a faint ✕ at a stop's far left (and Delete); phones swipe. Assign and
-                     search: "+ New Route…" opens a Route name box (blank: "New route") and stays put.
+                     search: "+ New Route…" opens a Route name box (blank: "New route"), unfocused, and stays put.
                      Every route dropdown follows OPS_ROUTE_ORDER (ops-common.js: by area, busiest first,
                      no headings; site routes matched by NAME; unlisted ones last). My Route's own list
                      still sorts by most stops.
@@ -269,6 +269,39 @@ Its steps carry on when they fail, so one never blocks the commit; since
 the last step ("Report failed steps", after the commit) fails the run so
 GitHub emails. Steps reading the source site only warn. A new failure-tolerant
 step must do one or the other (`tests/nightly_alerts_test.py` fails otherwise).
+
+## Rendering rules
+
+Every glitch fixed on 2026-12-01 (a saved stop flicking back to plain, a keyboard popping up and
+dropping, typed gallons vanishing, the page jumping on Save) came from one of these broken.
+`tests/rendering_rules_test.js` checks each where it can; the save race itself is replayed with a
+fake database in `tests/ops_db_test.js`. The tests cannot see a page move: check in a browser.
+
+- **A remote redraw never overwrites an unacknowledged local write.** A database read returns the
+  rows as they were when it BEGAN. Every local write bumps `opsWriteGen` (made and acknowledged);
+  a read's rows are used only if `opsReadIsStale(mark)` is false, else it reads again. A new write
+  path sent straight to the database (not the queue) goes through `opsDirectWrite`.
+- **No redraw nobody asked for lands while someone types or holds.** `opsRefresh` checks
+  `opsRefreshWhenFree()` before it reads AND when its rows arrive; a page with gestures defines
+  `opsGestureBusy()` and calls `opsGestureDone()` when the finger lifts.
+- **A redraw that must happen keeps what the person is doing:** wrap it in `opsRedraw(draw)`
+  (focus, cursor, typed-but-unsaved boxes, by id or form + name, and by `data-pick` line). Live
+  updates, timers and late loads (photos, older pickups) all go through it.
+- **Redraw only the part that changed while it is in use:** a bar or form being used is patched
+  with `opsPatch(el, html)`, never `innerHTML`; a timer's end removes only its own bar
+  (`undoExpired`).
+- **Long lists redraw by line:** Assign Routes' list replaces only the lines whose markup changed
+  (`drawnList`), none when nothing did; a full rebuild of ~600 lines held up taps (Select all).
+- **Focus never scrolls:** `opsFocus(el)` (or `focus({ preventScroll: true })`); never plain `focus()`.
+  Never focus a box straight after a dropdown choice ("+ New Route…"): iPhone's closing picker takes
+  the keyboard down again. Show the box; the person taps it.
+- **Nothing moves when data or a status arrives:** a line filled late keeps its height from the
+  first paint (`.last-updated`, `.page-name[data-named]`, `html.ops-member #banner:empty`); status text
+  never wraps (the banner is one 29px line; the name gives way first).
+- **A tap acts on the lift, once:** ticks on `pointerup` (a scroll cancels the pointer); a press
+  that logs something ignores a repeat within 1.5 s.
+- **Boxes on a phone are 16px or more** (an iPhone zooms in on smaller ones).
+- **A new bottom-fixed bar uses the safe-area inset** (see `.ops-assign-bar`).
 
 ## Rules that are easy to break
 
@@ -464,7 +497,7 @@ projection change, along with `analysis/README.md`.
 ```
 python3 validate_data.py          # ~82 checks on the generated data
 python3 check_town_mismatches.py  # town names vs the GeoJSON; exits non-zero on a real mismatch
-node tests/run_all.js             # seven front-end suites; see tests/README.md
+node tests/run_all.js             # every front-end suite; see tests/README.md
 ```
 
 One standing warning, a town configured ahead of its first customer:
