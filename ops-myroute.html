@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=45521c2d">
+  <link rel="stylesheet" href="ops.css?v=2f556f8d">
 </head>
 
 <body>
@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
-<script src="dashboard-utils.js?v=ce63a1d0"></script>
+<script src="dashboard-utils.js?v=eab0865a"></script>
 <script src="route-utils.js?v=343f24d5"></script>
 <script src="ops-common.js?v=90b09455"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
@@ -671,8 +671,8 @@ function telHref(phone) {
  * its words and stretched to fill. Under them, Call spans Note+Photo and Report Theft spans Oil
  * Left+Barrel drop. A button that does not apply (no phone, a barrel already dropped today, a theft
  * already saved) leaves its cell blank, so nothing shifts. Note never reads "Edit note": it would
- * not fit at 375px, and a saved note shows below the block anyway. Under More ▾ on a phone; always
- * on a wide screen, where More ▾ is hidden.
+ * not fit at 375px, and a saved note shows below the block anyway. Under More ▾ on every screen
+ * (a computer too since Sarge, 2026-12-01: it used to show the block always and hide More ▾).
  */
 const NOTE_ICON = `<svg class="ops-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>`;
@@ -684,7 +684,8 @@ function actionBlockHtml(id, d, c, open) {
   const tel = telHref(d.phone);
   const dropped = tasksReady && todaysDrop(store, id);
   const gap = cls => `<span class="ops-act-gap ${cls}" aria-hidden="true"></span>`;
-  return `<div class="ops-act-block${open ? "" : " ops-wide-only"}">
+  if (!open) return "";
+  return `<div class="ops-act-block">
       <button type="button" class="btn ops-act-tile" data-act="note-edit" data-id="${id}">${NOTE_ICON}Note</button>
       ${photosReady ? `<button type="button" class="btn ops-act-tile" data-act="photo-add" data-id="${id}"${busy ? " disabled" : ""}>${PHOTO_ICON}${busy ? "Adding…" : "Photo"}</button>` : gap("")}
       ${oilLeftReady ? `<button type="button" class="btn btn-outline-primary" data-act="left" data-id="${id}">Oil Left</button>` : gap("")}
@@ -696,7 +697,7 @@ function actionBlockHtml(id, d, c, open) {
 }
 
 /**
- * Under the control row: the More block (open on a phone; always on a wide screen), any photo
+ * Under the control row: the More block (when More ▾ is open), any photo
  * error, then the note being edited, or the note and photos.
  */
 function moreHtml(id, d, c, open) {
@@ -766,8 +767,8 @@ function stopHtml(l, k, c, showing) {
   const mapsBtn = maps
     ? `<a class="btn ops-plain-btn ops-maps-btn" href="${maps}" target="_blank" rel="noopener">${mapsText}</a>`
     : `<button type="button" class="btn ops-plain-btn ops-maps-btn" disabled>${mapsText}</button>`;
-  // Maps, gallons and Save on the left; More ▾ evenly between Save and Page › at the right end
-  // (a wide screen shows More's four buttons there instead).
+  // Maps, gallons and Save on the left; More ▾ evenly between Save and Page › at the right end,
+  // on a computer as on a phone (Sarge, 2026-12-01).
   const pageBtn = `<a class="btn ops-plain-btn ops-pick-page" href="ops-customer.html?id=${id}&from=myroute"
     data-page-for="${id}" aria-label="Customer page for ${escapeHtml(l.stop.name)}">Page ›</a>`;
   const theft = c && c.theft;

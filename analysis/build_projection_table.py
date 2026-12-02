@@ -276,7 +276,24 @@ CYCLE_FACTOR = 1.04
 # row on a build day takes the same factor on its blend (not on an Oil Left
 # level or a straight line); gallons, % full and the days to 75% / full move,
 # and the order only where those do. Exported as the payload's cycle_factor.
-MONTH_FACTORS = {11: 0.95, 12: 0.95, 1: 0.95, 3: 1.05, 4: 1.05}
+# December 0.92 and January 0.93 since 2026-12-01 (Sarge; README): every
+# leave-one-year-out fit chose Dec 0.90-0.94 (6 of 8 at 0.92) and Jan 0.93 (8
+# of 9), and they are where route-day WAPE bottoms over 2018-26. Weak on
+# accuracy (no CI excludes 0: Dec -0.23 [-0.71, +0.25], Jan -0.20 [-0.49,
+# +0.08]); December's route-day bias +4.2% -> +1.0% (2024-26 +8.7% -> +5.3%).
+# A month-by-month factor for the whole year chased noise (confirm +0.42).
+MONTH_FACTORS = {11: 0.95, 12: 0.92, 1: 0.93, 3: 1.05, 4: 1.05}
+
+
+# The model version, exported in oil_projections.json and logged with every
+# live-test prediction, so the live test can score the current model on its own
+# ("Current model" row; Sarge, 2026-12-01). Bump the date and the note in the
+# same PR as any change to what a projection is (a model change), never for a
+# data or display change.
+MODEL_VERSION = "2026-12-01"
+MODEL_NOTE = ("Closers between seasons get a figure; month factor (Nov x0.95, Dec x0.92, "
+              "Jan x0.93, Mar-Apr x1.05); estimates that never reach 75% or full sort by "
+              "how full they are")
 
 
 def cycle_factor(asof):
@@ -2549,6 +2566,9 @@ def write_json(rows, asof):
         # CYCLE_FACTOR x this build's month factor (MONTH_FACTORS): what the
         # page test and the live test blend with.
         "cycle_factor": cycle_factor(asof),
+        # The model version (MODEL_VERSION): the live test logs it per prediction.
+        "model_version": MODEL_VERSION,
+        "model_note": MODEL_NOTE,
         # Oil Left's level sits outside the blend (level_projection, 2026-11-16);
         # the live test carries a row forward the same way only when this is set.
         "level_outside_blend": True,

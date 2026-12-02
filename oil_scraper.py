@@ -626,7 +626,7 @@ REGION_TOWNS = {
     # geographic region; it stays in the Ski Slopes theme as well. The region
     # name no longer lists everything it contains, so it has been dropped from
     # SELF_DESCRIBING_REGIONS below and now carries an "Includes:" line.
-    "Waterbury / Stowe": ("Waterbury", "Stowe", "Bolton"),
+    "Stowe/Waterbury": ("Waterbury", "Stowe", "Bolton"),
     # Dover covers West Dover and every Mt. Snow entity; Ludlow covers Okemo.
     # Town matching alone reaches all of them, including TCs in Dover, which the
     # old customer-name matcher missed. Do NOT add name matching back:
@@ -668,7 +668,7 @@ REGION_TOWNS = {
         "Milton", "Fairfax", "Swanton", "Alburgh",
         "Saint Albans City", "Saint Albans Town",
     ),
-    "Burlington / South Burlington": ("Burlington", "South Burlington"),
+    "Burlington/South Burlington": ("Burlington", "South Burlington"),
     # Cambridge covers Jeffersonville via GEO_TOWN_NAME_MAP. Underhill Flats is
     # on Route 15 between Jericho and Cambridge; Jericho itself sits in Outer
     # Burlington, so the boundary here is drawn by history, not by the highway.
@@ -699,7 +699,7 @@ REGION_TOWNS = {
     # Was "Route 2 East" until Jim added the Route 5 towns down the Connecticut
     # River on 2026-09-21 and renamed the region to cover both roads. The old
     # name is in RETIRED_REGIONS so a half-finished rename fails validation.
-    "Route 2 East / Route 5": (
+    "Route 2 East/Route 5": (
         "Cabot", "Plainfield", "Danville", "Saint Johnsbury", "Concord",
         "Brighton", "Lyndon", "Burke", "East Haven", "Marshfield",
         "Newbury", "Fairlee", "Bradford", "Lunenburg",
@@ -708,7 +708,9 @@ REGION_TOWNS = {
         "Waterford", "Groton", "Hanover",
         "Berlin, NH", "Lancaster, NH", "Northumberland, NH",
     ),
-    "Warren / Waitsfield": ("Warren", "Waitsfield"),
+    # Was "Warren / Waitsfield" until Sarge renamed it "MRV" (Mad River Valley)
+    # on 2026-12-01. The old name is in RETIRED_REGIONS.
+    "MRV": ("Warren", "Waitsfield"),
     # Was "Jay / Montgomery / Troy" until Jim widened it across the Northeast
     # Kingdom. Glover is the official town for West Glover, Barton for Orleans
     # and Newport City for Newport.
@@ -784,9 +786,9 @@ REGION_EXCLUDED_IDS = {
 # validate_data.py can tell the two kinds apart without hardcoding a name.
 THEME_REGIONS = (
     "Ski Slopes",
-    "South / Ski Combined",
+    "South/Ski Combined",
     "Summer Snack Stops",
-    "Winter / Summer Combined",
+    "Winter/Summer Combined",
 )
 
 # Some towns are better known by a village name than by their official one.
@@ -798,12 +800,13 @@ TOWN_DISPLAY_NAMES = {
 # Regions that need no "Includes:" line: their own name already lists their
 # contents, so repeating it under the dropdown is noise. North-Northeast is
 # deliberately NOT here — a compass label says nothing about which towns it
-# covers, so it keeps its town list. "Waterbury / Stowe" left this set on
+# covers, so it keeps its town list. "Stowe/Waterbury" left this set on
 # 2026-09-21 when Jim added Bolton: the name stopped being a full list of the
 # contents, so the line has to say so.
 SELF_DESCRIBING_REGIONS = {
-    "Burlington / South Burlington",
-    "Warren / Waitsfield",
+    "Burlington/South Burlington",
+    # "Warren / Waitsfield" left on 2026-12-01 when it became "MRV": the new
+    # name does not list its towns, so the "Includes:" line has to.
 }
 
 # The catch-all: a customer matching no region lands here. Not a named region,
@@ -820,11 +823,11 @@ OTHER_REGION_DESCRIPTION = "customers not assigned to a named region"
 STATIC_REGION_DESCRIPTIONS = {
     "Ski Slopes":
         "on-mountain and resort stops statewide, from Jay Peak to Mount Snow",
-    "South / Ski Combined":
+    "South/Ski Combined":
         "every stop in South, plus the southern mountains",
     "Summer Snack Stops":
         "seasonal snack bars, food trucks, fairgrounds and golf courses",
-    "Winter / Summer Combined":
+    "Winter/Summer Combined":
         "both ends of the year: every ski slope stop and every summer snack stop",
     "Perrigo":
         "Perrigo Nutritionals, Milton — bulk on-demand",
@@ -866,7 +869,7 @@ def _any_matcher(*matchers):
 # REGION_TOWNS at build time means adding a town to South or to Southern Ski
 # Slopes widens this too, so the combined view can never drift from its parts.
 COMPOSITE_REGIONS = {
-    "South / Ski Combined": _any_matcher(
+    "South/Ski Combined": _any_matcher(
         _town_matcher(REGION_TOWNS["South"]),
         _town_matcher(REGION_TOWNS["Southern Ski Slopes"]),
     ),
@@ -874,7 +877,7 @@ COMPOSITE_REGIONS = {
     # the year in one view. Built from the union of the two id sets, so it
     # tracks them automatically. Deliberately left out of REQUIRED_REGIONS in
     # validate_data.py — dropping it later should not fail validation.
-    "Winter / Summer Combined": _customer_matcher(SKI_SLOPE_IDS | SNACK_STOP_IDS),
+    "Winter/Summer Combined": _customer_matcher(SKI_SLOPE_IDS | SNACK_STOP_IDS),
 }
 
 CUSTOM_REGIONS = (
@@ -892,7 +895,7 @@ assert len(dict(CUSTOM_REGIONS)) == len(CUSTOM_REGIONS), "duplicate region name"
 REGION_NAMES = [name for name, _ in CUSTOM_REGIONS]
 
 # Excel forbids  [ ] : * ? / \  in a sheet title and caps it at 31 characters,
-# so a display name like "Waterbury / Stowe" cannot be used as one directly.
+# so a display name like "Stowe/Waterbury" cannot be used as one directly.
 # oil_data.json and the website keep the real names; only the workbook uses these.
 _EXCEL_ILLEGAL = set("[]:*?/\\")
 
@@ -1340,9 +1343,9 @@ def region_labels(row):
             matched = [m for m in matched if m not in SITE_THEMES] + [t for t in SITE_THEMES if t in chosen]
         matched = [m for m in matched if m not in COMPOSITE_REGIONS]
         if "South" in matched or "Southern Ski Slopes" in matched:
-            matched.append("South / Ski Combined")
+            matched.append("South/Ski Combined")
         if "Ski Slopes" in matched or "Summer Snack Stops" in matched:
-            matched.append("Winter / Summer Combined")
+            matched.append("Winter/Summer Combined")
         order = {name: i for i, name in enumerate(REGION_NAMES)}
         matched = sorted(set(matched), key=lambda m: order.get(m, len(order)))
     return matched or [OTHER_REGION]

@@ -1,63 +1,56 @@
 {
- "data_last_updated": "2026-11-30T19:59:02.767678",
- "latest_pickup": "2026-11-30",
+ "data_last_updated": "2026-12-02T03:57:13.987596",
+ "latest_pickup": "2026-12-01",
  "summary": [
   {
-   "window": "Last 7 days",
-   "from": "2026-11-24",
-   "scored": 15,
+   "window": "Current model",
+   "from": "2026-12-01",
+   "model_version": "2026-12-01",
+   "model_note": "Closers between seasons get a figure; month factor (Nov x0.95, Dec x0.92, Jan x0.93, Mar-Apr x1.05); estimates that never reach 75% or full sort by how full they are",
+   "scored": 35,
    "not_projected": 0,
-   "projected_total": 1386.0,
-   "actual_total": 1075,
-   "net_error": 311.0,
-   "wape": 50.3,
-   "bias": 28.9,
-   "median_miss": 30.0,
-   "vs_line": {
-    "paired": 15,
-    "wape_new": 50.3,
-    "bias_new": 28.9,
-    "wape_line": 44.2,
-    "bias_line": 24.8
-   }
+   "projected_total": 2292.7,
+   "actual_total": 2085,
+   "net_error": 207.7,
+   "wape": 23.0,
+   "bias": 10.0,
+   "median_miss": 6.6
+  },
+  {
+   "window": "Last 7 days",
+   "from": "2026-11-25",
+   "scored": 50,
+   "not_projected": 0,
+   "projected_total": 3678.7,
+   "actual_total": 3160,
+   "net_error": 518.7,
+   "wape": 32.3,
+   "bias": 16.4,
+   "median_miss": 11.7
   },
   {
    "window": "Last 30 days",
-   "from": "2026-11-01",
-   "scored": 241,
+   "from": "2026-11-02",
+   "scored": 276,
    "not_projected": 5,
-   "projected_total": 18386.5,
-   "actual_total": 17156,
-   "net_error": 1230.5,
-   "wape": 32.1,
-   "bias": 7.2,
-   "median_miss": 16.1,
-   "vs_line": {
-    "paired": 237,
-    "wape_new": 31.7,
-    "bias_new": 7.0,
-    "wape_line": 30.5,
-    "bias_line": 2.5
-   }
+   "projected_total": 20679.2,
+   "actual_total": 19241,
+   "net_error": 1438.2,
+   "wape": 31.1,
+   "bias": 7.5,
+   "median_miss": 14.3
   },
   {
    "window": "All",
    "from": null,
-   "scored": 603,
+   "scored": 638,
    "not_projected": 48,
-   "projected_total": 44791.9,
-   "actual_total": 44218,
-   "net_error": 573.9,
-   "wape": 30.2,
-   "bias": 1.3,
-   "median_miss": 14.1,
-   "vs_line": {
-    "paired": 260,
-    "wape_new": 31.5,
-    "bias_new": 5.9,
-    "wape_line": 30.2,
-    "bias_line": 1.5
-   }
+   "projected_total": 47084.6,
+   "actual_total": 46303,
+   "net_error": 781.6,
+   "wape": 29.9,
+   "bias": 1.7,
+   "median_miss": 13.8
   }
  ],
  "by_stage": [
@@ -70,14 +63,7 @@
    "net_error": 346.7,
    "wape": 44.4,
    "bias": 37.1,
-   "median_miss": 11.4,
-   "vs_line": {
-    "paired": 1,
-    "wape_new": 1.2,
-    "bias_new": -1.2,
-    "wape_line": 21.5,
-    "bias_line": -21.5
-   }
+   "median_miss": 11.4
   },
   {
    "stage": "closer off-season",
@@ -88,32 +74,18 @@
    "net_error": -8.7,
    "wape": 75.3,
    "bias": -4.3,
-   "median_miss": 35.5,
-   "vs_line": {
-    "paired": 4,
-    "wape_new": 75.3,
-    "bias_new": -4.3,
-    "wape_line": 72.8,
-    "bias_line": -23.1
-   }
+   "median_miss": 35.5
   },
   {
    "stage": "established",
-   "scored": 339,
+   "scored": 367,
    "not_projected": 0,
-   "projected_total": 26001.3,
-   "actual_total": 25739,
-   "net_error": 262.3,
-   "wape": 29.0,
-   "bias": 1.0,
-   "median_miss": 14.1,
-   "vs_line": {
-    "paired": 206,
-    "wape_new": 29.6,
-    "bias_new": 4.3,
-    "wape_line": 28.4,
-    "bias_line": 0.7
-   }
+   "projected_total": 27729.0,
+   "actual_total": 27419,
+   "net_error": 310.0,
+   "wape": 28.3,
+   "bias": 1.1,
+   "median_miss": 13.0
   },
   {
    "stage": "limited data",
@@ -124,50 +96,29 @@
    "net_error": 51.0,
    "wape": 63.4,
    "bias": 13.2,
-   "median_miss": 32.2,
-   "vs_line": {
-    "paired": 4,
-    "wape_new": 58.7,
-    "bias_new": 3.8,
-    "wape_line": 31.0,
-    "bias_line": -8.5
-   }
+   "median_miss": 32.2
   },
   {
    "stage": "new",
-   "scored": 54,
+   "scored": 56,
    "not_projected": 0,
-   "projected_total": 3527.7,
-   "actual_total": 3050,
-   "net_error": 477.7,
-   "wape": 45.9,
-   "bias": 15.7,
-   "median_miss": 18.8,
-   "vs_line": {
-    "paired": 30,
-    "wape_new": 36.7,
-    "bias_new": 7.7,
-    "wape_line": 39.4,
-    "bias_line": 1.3
-   }
+   "projected_total": 3720.8,
+   "actual_total": 3145,
+   "net_error": 575.8,
+   "wape": 47.6,
+   "bias": 18.3,
+   "median_miss": 18.8
   },
   {
    "stage": "seasonal",
-   "scored": 26,
+   "scored": 31,
    "not_projected": 0,
-   "projected_total": 2535.5,
-   "actual_total": 2550,
-   "net_error": -14.5,
-   "wape": 28.1,
-   "bias": -0.6,
-   "median_miss": 18.0,
-   "vs_line": {
-    "paired": 12,
-    "wape_new": 35.3,
-    "bias_new": 24.7,
-    "wape_line": 35.5,
-    "bias_line": 23.0
-   }
+   "projected_total": 2907.4,
+   "actual_total": 2860,
+   "net_error": 47.4,
+   "wape": 27.6,
+   "bias": 1.7,
+   "median_miss": 11.7
   },
   {
    "stage": "will-call",
@@ -178,14 +129,7 @@
    "net_error": 52.3,
    "wape": 51.4,
    "bias": 43.6,
-   "median_miss": 8.2,
-   "vs_line": {
-    "paired": 3,
-    "wape_new": 51.4,
-    "bias_new": 43.6,
-    "wape_line": 29.2,
-    "bias_line": -7.7
-   }
+   "median_miss": 8.2
   }
  ],
  "not_projected_by_section": {
@@ -198,6 +142,544 @@
  },
  "days": [
   {
+   "date": "2026-12-01",
+   "scored": 35,
+   "not_projected": 0,
+   "projected_total": 2292.7,
+   "actual_total": 2085,
+   "net_error": 207.7,
+   "wape": 23.0,
+   "bias": 10.0,
+   "median_miss": 6.6,
+   "rows": [
+    {
+     "id": 710,
+     "name": "Addison County Solid Waste Management District",
+     "town": "Middlebury",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 36.3,
+     "range_low": 27.3,
+     "range_high": 52.6,
+     "actual": 75,
+     "error": -38.7,
+     "pct_error": -51.6
+    },
+    {
+     "id": 206,
+     "name": "Afterthoughts/Sage-Code# 1980 Twist lock",
+     "town": "Waitsfield",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-10-19",
+     "predicted_as_of": "2026-12-01",
+     "projected": 23.4,
+     "range_low": 17.5,
+     "range_high": 33.9,
+     "actual": 25,
+     "error": -1.6,
+     "pct_error": -6.4
+    },
+    {
+     "id": 1070,
+     "name": "Burlington Beer Co",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 97.5,
+     "range_low": 80.3,
+     "range_high": 114.5,
+     "actual": 80,
+     "error": 17.5,
+     "pct_error": 21.9
+    },
+    {
+     "id": 321,
+     "name": "BURLS/El Cortijo-Burlington",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 61.8,
+     "range_low": 48.9,
+     "range_high": 74.6,
+     "actual": 50,
+     "error": 11.8,
+     "pct_error": 23.6
+    },
+    {
+     "id": 211,
+     "name": "Canteen Creemee Company",
+     "town": "Waitsfield",
+     "stage": "seasonal",
+     "section": "ranked",
+     "previous_pickup": "2026-10-19",
+     "predicted_as_of": "2026-12-01",
+     "projected": 74.8,
+     "range_low": 46.7,
+     "range_high": 102.9,
+     "actual": 15,
+     "error": 59.8,
+     "pct_error": 398.7
+    },
+    {
+     "id": 315,
+     "name": "Citizen Cider - 0316",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 68.7,
+     "range_low": 43.4,
+     "range_high": 94.0,
+     "actual": 70,
+     "error": -1.3,
+     "pct_error": -1.9
+    },
+    {
+     "id": 708,
+     "name": "Collins AreospacePlace",
+     "town": "Vergennes",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-09-14",
+     "predicted_as_of": "2026-12-01",
+     "projected": 35.1,
+     "range_low": 26.3,
+     "range_high": 50.0,
+     "actual": 50,
+     "error": -14.9,
+     "pct_error": -29.8
+    },
+    {
+     "id": 1306,
+     "name": "Crispy Burger- Jason (Volcano)",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 85.0,
+     "range_low": 63.7,
+     "range_high": 123.2,
+     "actual": 50,
+     "error": 35.0,
+     "pct_error": 70.0
+    },
+    {
+     "id": 332,
+     "name": "Daily Planet-65270",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 41.3,
+     "range_low": 32.4,
+     "range_high": 50.2,
+     "actual": 30,
+     "error": 11.3,
+     "pct_error": 37.7
+    },
+    {
+     "id": 325,
+     "name": "Farmhouse",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 174.8,
+     "range_low": 154.2,
+     "range_high": 195.4,
+     "actual": 180,
+     "error": -5.2,
+     "pct_error": -2.9
+    },
+    {
+     "id": 1381,
+     "name": "Fire and Gold-North Winooski Ave - 100%",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 23.6,
+     "range_low": 17.7,
+     "range_high": 34.2,
+     "actual": 20,
+     "error": 3.6,
+     "pct_error": 18.0
+    },
+    {
+     "id": 1336,
+     "name": "Frankie’s/Old Penny Cluse",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-03",
+     "predicted_as_of": "2026-12-01",
+     "projected": 47.9,
+     "range_low": 35.9,
+     "range_high": 69.5,
+     "actual": 45,
+     "error": 2.9,
+     "pct_error": 6.4
+    },
+    {
+     "id": 352,
+     "name": "Great Northern",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 106.1,
+     "range_low": 91.0,
+     "range_high": 121.2,
+     "actual": 115,
+     "error": -8.9,
+     "pct_error": -7.7
+    },
+    {
+     "id": 322,
+     "name": "Henrys Diner + Pascolo",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 77.3,
+     "range_low": 51.2,
+     "range_high": 103.4,
+     "actual": 75,
+     "error": 2.3,
+     "pct_error": 3.1
+    },
+    {
+     "id": 1030,
+     "name": "Hinesburg Public House",
+     "town": "Hinesburg",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 44.0,
+     "range_low": 34.9,
+     "range_high": 53.1,
+     "actual": 40,
+     "error": 4.0,
+     "pct_error": 10.0
+    },
+    {
+     "id": 213,
+     "name": "Hostel Tevere",
+     "town": "Warren",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-10-19",
+     "predicted_as_of": "2026-12-01",
+     "projected": 34.9,
+     "range_low": 26.2,
+     "range_high": 50.6,
+     "actual": 30,
+     "error": 4.9,
+     "pct_error": 16.3
+    },
+    {
+     "id": 304,
+     "name": "Hotel Vermont + Hen of the Wood",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 74.8,
+     "range_low": 47.3,
+     "range_high": 102.3,
+     "actual": 80,
+     "error": -5.2,
+     "pct_error": -6.5
+    },
+    {
+     "id": 1318,
+     "name": "Irasville County Store",
+     "town": "Waitsfield",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-10-15",
+     "predicted_as_of": "2026-12-01",
+     "projected": 64.7,
+     "range_low": 48.5,
+     "range_high": 93.8,
+     "actual": 90,
+     "error": -25.3,
+     "pct_error": -28.1
+    },
+    {
+     "id": 1338,
+     "name": "Ken’s Pizza",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 21.6,
+     "range_low": 16.3,
+     "range_high": 31.3,
+     "actual": 15,
+     "error": 6.6,
+     "pct_error": 44.0
+    },
+    {
+     "id": 208,
+     "name": "Mad Moose/Blue Stone-Waitsfield",
+     "town": "Waitsfield",
+     "stage": "new",
+     "section": "ranked",
+     "previous_pickup": "2026-10-15",
+     "predicted_as_of": "2026-12-01",
+     "projected": 119.0,
+     "range_low": 83.3,
+     "range_high": 150.0,
+     "actual": 35,
+     "error": 84.0,
+     "pct_error": 240.0
+    },
+    {
+     "id": 214,
+     "name": "Mad River Barn",
+     "town": "Waitsfield",
+     "stage": "seasonal",
+     "section": "ranked",
+     "previous_pickup": "2026-10-09",
+     "predicted_as_of": "2026-12-01",
+     "projected": 65.2,
+     "range_low": 34.4,
+     "range_high": 96.0,
+     "actual": 60,
+     "error": 5.2,
+     "pct_error": 8.7
+    },
+    {
+     "id": 215,
+     "name": "Mad Taco-Waitsfield",
+     "town": "Waitsfield",
+     "stage": "seasonal",
+     "section": "ranked",
+     "previous_pickup": "2026-10-19",
+     "predicted_as_of": "2026-12-01",
+     "projected": 20.1,
+     "range_low": 15.1,
+     "range_high": 29.3,
+     "actual": 25,
+     "error": -4.9,
+     "pct_error": -19.6
+    },
+    {
+     "id": 212,
+     "name": "Mehurons Supermarket",
+     "town": "Waitsfield",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-10-19",
+     "predicted_as_of": "2026-12-01",
+     "projected": 21.0,
+     "range_low": 15.7,
+     "range_high": 30.4,
+     "actual": 15,
+     "error": 6.0,
+     "pct_error": 40.0
+    },
+    {
+     "id": 1480,
+     "name": "Papa Nicks-Hinesburg",
+     "town": "Hinesburg",
+     "stage": "new",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 74.1,
+     "range_low": 51.9,
+     "range_high": 100.1,
+     "actual": 60,
+     "error": 14.1,
+     "pct_error": 23.5
+    },
+    {
+     "id": 226,
+     "name": "Paradise Provisions",
+     "town": "Warren",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-10-19",
+     "predicted_as_of": "2026-12-01",
+     "projected": 27.5,
+     "range_low": 20.6,
+     "range_high": 39.9,
+     "actual": 45,
+     "error": -17.5,
+     "pct_error": -38.9
+    },
+    {
+     "id": 706,
+     "name": "Park Squeeze",
+     "town": "Vergennes",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 27.6,
+     "range_low": 20.6,
+     "range_high": 40.0,
+     "actual": 20,
+     "error": 7.6,
+     "pct_error": 38.0
+    },
+    {
+     "id": 219,
+     "name": "Pitchers Inn",
+     "town": "Warren",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-10-09",
+     "predicted_as_of": "2026-12-01",
+     "projected": 37.9,
+     "range_low": 28.4,
+     "range_high": 55.0,
+     "actual": 35,
+     "error": 2.9,
+     "pct_error": 8.3
+    },
+    {
+     "id": 327,
+     "name": "RiRa's + Sweetwaters + BKK-inTheAlley",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 130.1,
+     "range_low": 97.6,
+     "range_high": 188.6,
+     "actual": 115,
+     "error": 15.1,
+     "pct_error": 13.1
+    },
+    {
+     "id": 1164,
+     "name": "Rockers Pizzeria-1028",
+     "town": "Vergennes",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 61.4,
+     "range_low": 51.6,
+     "range_high": 71.1,
+     "actual": 50,
+     "error": 11.4,
+     "pct_error": 22.8
+    },
+    {
+     "id": 444,
+     "name": "Skinny Pancake-Burlington LakeFront8741",
+     "town": "Burlington",
+     "stage": "seasonal",
+     "section": "ranked",
+     "previous_pickup": "2026-11-06",
+     "predicted_as_of": "2026-12-01",
+     "projected": 60.1,
+     "range_low": 45.0,
+     "range_high": 87.1,
+     "actual": 60,
+     "error": 0.1,
+     "pct_error": 0.2
+    },
+    {
+     "id": 224,
+     "name": "Sugarbush Resort",
+     "town": "Warren",
+     "stage": "seasonal",
+     "section": "ranked",
+     "previous_pickup": "2026-10-09",
+     "predicted_as_of": "2026-12-01",
+     "projected": 151.7,
+     "range_low": 35.3,
+     "range_high": 268.0,
+     "actual": 150,
+     "error": 1.7,
+     "pct_error": 1.1
+    },
+    {
+     "id": 1350,
+     "name": "Switchback",
+     "town": "Burlington",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-16",
+     "predicted_as_of": "2026-12-01",
+     "projected": 51.1,
+     "range_low": 38.3,
+     "range_high": 74.1,
+     "actual": 45,
+     "error": 6.1,
+     "pct_error": 13.6
+    },
+    {
+     "id": 705,
+     "name": "Three Squares",
+     "town": "Vergennes",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 63.5,
+     "range_low": 36.2,
+     "range_high": 90.8,
+     "actual": 75,
+     "error": -11.5,
+     "pct_error": -15.3
+    },
+    {
+     "id": 714,
+     "name": "Two Brothers Tavern",
+     "town": "Middlebury",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-11-05",
+     "predicted_as_of": "2026-12-01",
+     "projected": 149.4,
+     "range_low": 124.9,
+     "range_high": 174.0,
+     "actual": 120,
+     "error": 29.4,
+     "pct_error": 24.5
+    },
+    {
+     "id": 288,
+     "name": "Warren Store",
+     "town": "Warren",
+     "stage": "established",
+     "section": "ranked",
+     "previous_pickup": "2026-10-09",
+     "predicted_as_of": "2026-12-01",
+     "projected": 39.4,
+     "range_low": 29.6,
+     "range_high": 57.2,
+     "actual": 40,
+     "error": -0.6,
+     "pct_error": -1.5
+    }
+   ]
+  },
+  {
    "date": "2026-11-30",
    "scored": 13,
    "not_projected": 0,
@@ -207,13 +689,6 @@
    "wape": 54.3,
    "bias": 38.2,
    "median_miss": 29.1,
-   "vs_line": {
-    "paired": 13,
-    "wape_new": 54.3,
-    "bias_new": 38.2,
-    "wape_line": 50.5,
-    "bias_line": 31.8
-   },
    "rows": [
     {
      "id": 837,
@@ -315,7 +790,7 @@
      "predicted_as_of": "2026-11-29",
      "projected": 161.2,
      "range_low": 115.3,
-     "range_high": 170,
+     "range_high": 170.0,
      "actual": 45,
      "error": 116.2,
      "pct_error": 258.2
@@ -330,7 +805,7 @@
      "predicted_as_of": "2026-11-29",
      "projected": 98.8,
      "range_low": 74.1,
-     "range_high": 100,
+     "range_high": 100.0,
      "actual": 50,
      "error": 48.8,
      "pct_error": 97.6
@@ -343,9 +818,9 @@
      "section": "ranked",
      "previous_pickup": "2026-10-26",
      "predicted_as_of": "2026-11-29",
-     "projected": 90,
+     "projected": 90.0,
      "range_low": 61.4,
-     "range_high": 90,
+     "range_high": 90.0,
      "actual": 60,
      "error": 30.0,
      "pct_error": 50.0
@@ -422,13 +897,6 @@
    "wape": 36.4,
    "bias": -3.2,
    "median_miss": 43.6,
-   "vs_line": {
-    "paired": 2,
-    "wape_new": 36.4,
-    "bias_new": -3.2,
-    "wape_line": 22.2,
-    "bias_line": 0.3
-   },
    "rows": [
     {
      "id": 537,
@@ -472,13 +940,6 @@
    "wape": 24.2,
    "bias": 9.6,
    "median_miss": 15.0,
-   "vs_line": {
-    "paired": 15,
-    "wape_new": 24.2,
-    "bias_new": 9.6,
-    "wape_line": 15.5,
-    "bias_line": 2.0
-   },
    "rows": [
     {
      "id": 511,
@@ -717,13 +1178,6 @@
    "wape": 34.2,
    "bias": 12.9,
    "median_miss": 15.9,
-   "vs_line": {
-    "paired": 17,
-    "wape_new": 33.3,
-    "bias_new": 16.5,
-    "wape_line": 34.1,
-    "bias_line": 13.0
-   },
    "rows": [
     {
      "id": 1489,
@@ -1022,13 +1476,6 @@
    "wape": 36.8,
    "bias": 21.5,
    "median_miss": 18.5,
-   "vs_line": {
-    "paired": 23,
-    "wape_new": 36.8,
-    "bias_new": 21.5,
-    "wape_line": 30.9,
-    "bias_line": 12.1
-   },
    "rows": [
     {
      "id": 1075,
@@ -1387,13 +1834,6 @@
    "wape": 36.2,
    "bias": 2.5,
    "median_miss": 14.9,
-   "vs_line": {
-    "paired": 14,
-    "wape_new": 36.2,
-    "bias_new": 2.5,
-    "wape_line": 31.9,
-    "bias_line": -6.1
-   },
    "rows": [
     {
      "id": 1417,
@@ -1617,13 +2057,6 @@
    "wape": 46.0,
    "bias": 11.8,
    "median_miss": 17.4,
-   "vs_line": {
-    "paired": 11,
-    "wape_new": 39.7,
-    "bias_new": 4.8,
-    "wape_line": 36.8,
-    "bias_line": -1.4
-   },
    "rows": [
     {
      "id": 115,
@@ -1817,13 +2250,6 @@
    "wape": 22.4,
    "bias": 5.0,
    "median_miss": 9.4,
-   "vs_line": {
-    "paired": 17,
-    "wape_new": 22.4,
-    "bias_new": 5.0,
-    "wape_line": 22.4,
-    "bias_line": -2.1
-   },
    "rows": [
     {
      "id": 1070,
@@ -2092,13 +2518,6 @@
    "wape": 1486.0,
    "bias": 1486.0,
    "median_miss": 371.5,
-   "vs_line": {
-    "paired": 1,
-    "wape_new": 1486.0,
-    "bias_new": 1486.0,
-    "wape_line": 1500.0,
-    "bias_line": 1500.0
-   },
    "rows": [
     {
      "id": 1078,
@@ -2127,13 +2546,6 @@
    "wape": 26.3,
    "bias": -8.1,
    "median_miss": 9.1,
-   "vs_line": {
-    "paired": 10,
-    "wape_new": 26.3,
-    "bias_new": -8.1,
-    "wape_line": 25.1,
-    "bias_line": -18.8
-   },
    "rows": [
     {
      "id": 434,
@@ -2297,13 +2709,6 @@
    "wape": 6.1,
    "bias": -6.1,
    "median_miss": 17.1,
-   "vs_line": {
-    "paired": 1,
-    "wape_new": 6.1,
-    "bias_new": -6.1,
-    "wape_line": 0.1,
-    "bias_line": 0.1
-   },
    "rows": [
     {
      "id": 1171,
@@ -2332,13 +2737,6 @@
    "wape": 33.1,
    "bias": 19.1,
    "median_miss": 16.0,
-   "vs_line": {
-    "paired": 8,
-    "wape_new": 33.1,
-    "bias_new": 19.1,
-    "wape_line": 26.9,
-    "bias_line": 17.3
-   },
    "rows": [
     {
      "id": 1296,
@@ -2517,13 +2915,6 @@
    "wape": 28.9,
    "bias": 22.9,
    "median_miss": 11.9,
-   "vs_line": {
-    "paired": 13,
-    "wape_new": 28.9,
-    "bias_new": 22.9,
-    "wape_line": 23.4,
-    "bias_line": 10.0
-   },
    "rows": [
     {
      "id": 1375,
@@ -2732,13 +3123,6 @@
    "wape": 37.3,
    "bias": -13.2,
    "median_miss": 22.3,
-   "vs_line": {
-    "paired": 20,
-    "wape_new": 37.4,
-    "bias_new": -14.2,
-    "wape_line": 38.8,
-    "bias_line": -15.5
-   },
    "rows": [
     {
      "id": 1417,
@@ -3067,13 +3451,6 @@
    "wape": 33.7,
    "bias": 7.7,
    "median_miss": 11.0,
-   "vs_line": {
-    "paired": 17,
-    "wape_new": 33.7,
-    "bias_new": 7.7,
-    "wape_line": 33.7,
-    "bias_line": 2.7
-   },
    "rows": [
     {
      "id": 710,
@@ -3342,13 +3719,6 @@
    "wape": 18.1,
    "bias": -2.5,
    "median_miss": 18.5,
-   "vs_line": {
-    "paired": 21,
-    "wape_new": 18.1,
-    "bias_new": -2.5,
-    "wape_line": 20.7,
-    "bias_line": -2.9
-   },
    "rows": [
     {
      "id": 273,
@@ -3692,13 +4062,6 @@
    "wape": 19.1,
    "bias": -10.1,
    "median_miss": 12.7,
-   "vs_line": {
-    "paired": 21,
-    "wape_new": 19.1,
-    "bias_new": -10.1,
-    "wape_line": 22.4,
-    "bias_line": -13.2
-   },
    "rows": [
     {
      "id": 329,
@@ -4027,13 +4390,6 @@
    "wape": 32.3,
    "bias": 17.1,
    "median_miss": 16.7,
-   "vs_line": {
-    "paired": 13,
-    "wape_new": 32.3,
-    "bias_new": 17.1,
-    "wape_line": 33.1,
-    "bias_line": 16.6
-   },
    "rows": [
     {
      "id": 417,
@@ -4257,13 +4613,6 @@
    "wape": 29.1,
    "bias": 0.1,
    "median_miss": 10.6,
-   "vs_line": {
-    "paired": 15,
-    "wape_new": 29.1,
-    "bias_new": 0.1,
-    "wape_line": 26.2,
-    "bias_line": -6.8
-   },
    "rows": [
     {
      "id": 1249,
@@ -4502,13 +4851,6 @@
    "wape": 36.3,
    "bias": -25.7,
    "median_miss": 14.4,
-   "vs_line": {
-    "paired": 5,
-    "wape_new": 36.3,
-    "bias_new": -25.7,
-    "wape_line": 34.7,
-    "bias_line": -24.6
-   },
    "rows": [
     {
      "id": 284,
@@ -4627,13 +4969,6 @@
    "wape": 14.3,
    "bias": 8.3,
    "median_miss": 8.9,
-   "vs_line": {
-    "paired": 3,
-    "wape_new": 13.4,
-    "bias_new": 7.7,
-    "wape_line": 18.8,
-    "bias_line": 10.6
-   },
    "rows": [
     {
      "id": 1408,
@@ -4737,13 +5072,6 @@
    "wape": 27.5,
    "bias": 7.0,
    "median_miss": 9.6,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 511,
@@ -4982,13 +5310,6 @@
    "wape": 55.6,
    "bias": 26.1,
    "median_miss": 17.6,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 928,
@@ -5242,13 +5563,6 @@
    "wape": 49.5,
    "bias": -5.7,
    "median_miss": 25.6,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 503,
@@ -5457,13 +5771,6 @@
    "wape": 31.9,
    "bias": 20.6,
    "median_miss": 20.1,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1417,
@@ -5747,13 +6054,6 @@
    "wape": 22.4,
    "bias": -15.3,
    "median_miss": 20.9,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1306,
@@ -5962,13 +6262,6 @@
    "wape": 30.6,
    "bias": -5.7,
    "median_miss": 21.0,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1500,
@@ -6147,13 +6440,6 @@
    "wape": 48.8,
    "bias": 18.2,
    "median_miss": 9.2,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 206,
@@ -6347,13 +6633,6 @@
    "wape": 20.4,
    "bias": -10.5,
    "median_miss": 13.0,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 361,
@@ -6577,13 +6856,6 @@
    "wape": 23.5,
    "bias": -10.4,
    "median_miss": 9.6,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 710,
@@ -6822,13 +7094,6 @@
    "wape": 30.0,
    "bias": -5.8,
    "median_miss": 17.5,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 273,
@@ -7142,13 +7407,6 @@
    "wape": 30.6,
    "bias": -4.0,
    "median_miss": 18.8,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 928,
@@ -7342,13 +7600,6 @@
    "wape": 46.7,
    "bias": 22.6,
    "median_miss": 7.9,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1489,
@@ -7602,13 +7853,6 @@
    "wape": 31.7,
    "bias": 9.9,
    "median_miss": 14.7,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 837,
@@ -7757,13 +8001,6 @@
    "wape": 14.5,
    "bias": -10.2,
    "median_miss": 7.0,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 300,
@@ -7957,13 +8194,6 @@
    "wape": 20.4,
    "bias": 1.9,
    "median_miss": 12.8,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1273,
@@ -8277,13 +8507,6 @@
    "wape": 38.2,
    "bias": 7.3,
    "median_miss": 20.1,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1349,
@@ -8492,13 +8715,6 @@
    "wape": 44.7,
    "bias": -32.9,
    "median_miss": 19.2,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1426,
@@ -8647,13 +8863,6 @@
    "wape": 19.1,
    "bias": -11.1,
    "median_miss": 16.0,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1417,
@@ -8922,13 +9131,6 @@
    "wape": 29.1,
    "bias": -4.7,
    "median_miss": 17.0,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1372,
@@ -9437,13 +9639,6 @@
    "wape": 21.0,
    "bias": -12.8,
    "median_miss": 11.4,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1376,
@@ -9772,13 +9967,6 @@
    "wape": 20.1,
    "bias": -2.0,
    "median_miss": 5.1,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1249,
@@ -9942,13 +10130,6 @@
    "wape": 36.3,
    "bias": 12.7,
    "median_miss": 24.7,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1374,
@@ -10127,13 +10308,6 @@
    "wape": 24.5,
    "bias": -11.8,
    "median_miss": 29.4,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1056,
@@ -10267,13 +10441,6 @@
    "wape": 28.7,
    "bias": -4.8,
    "median_miss": 9.4,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 511,
@@ -10587,13 +10754,6 @@
    "wape": 17.9,
    "bias": -5.1,
    "median_miss": 9.7,
-   "vs_line": {
-    "paired": 0,
-    "wape_new": null,
-    "bias_new": null,
-    "wape_line": null,
-    "bias_line": null
-   },
    "rows": [
     {
      "id": 1273,

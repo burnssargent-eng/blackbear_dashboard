@@ -1,182 +1,7 @@
 {
- "scraped_at": "2026-12-01T12:00:15+00:00",
+ "scraped_at": "2026-12-02T03:57:21+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
-  {
-   "route_id": 10,
-   "name": "Route 7",
-   "assigned_capacity": 2730,
-   "stops": [
-    {
-     "assignment_id": 24721,
-     "customer_id": 1318,
-     "name": "Irasville County Store",
-     "capacity": 150,
-     "days_over": 19,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24720,
-     "customer_id": 211,
-     "name": "Canteen Creemee Company",
-     "capacity": 200,
-     "days_over": 8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24726,
-     "customer_id": 212,
-     "name": "Mehurons Supermarket",
-     "capacity": 65,
-     "days_over": 8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24725,
-     "customer_id": 215,
-     "name": "Mad Taco-Waitsfield",
-     "capacity": 65,
-     "days_over": 8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24722,
-     "customer_id": 208,
-     "name": "Mad Moose/Blue Stone-Waitsfield",
-     "capacity": 150,
-     "days_over": 12,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24719,
-     "customer_id": 206,
-     "name": "Afterthoughts/Sage-Code# 1980 Twist lock",
-     "capacity": 100,
-     "days_over": 8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24727,
-     "customer_id": 213,
-     "name": "Hostel Tevere",
-     "capacity": 65,
-     "days_over": 8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24731,
-     "customer_id": 288,
-     "name": "Warren Store",
-     "capacity": 65,
-     "days_over": 18,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24729,
-     "customer_id": 219,
-     "name": "Pitchers Inn",
-     "capacity": 65,
-     "days_over": 18,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24709,
-     "customer_id": 226,
-     "name": "Paradise Provisions",
-     "capacity": 45,
-     "days_over": -15,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24730,
-     "customer_id": 224,
-     "name": "Sugarbush Resort",
-     "capacity": 300,
-     "days_over": 25,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24724,
-     "customer_id": 1219,
-     "name": "Mad River Glen",
-     "capacity": 100,
-     "days_over": 26,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24723,
-     "customer_id": 214,
-     "name": "Mad River Barn",
-     "capacity": 110,
-     "days_over": 18,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24690,
-     "customer_id": 710,
-     "name": "Addison County Solid Waste Management District",
-     "capacity": 200,
-     "days_over": -154,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24714,
-     "customer_id": 714,
-     "name": "Two Brothers Tavern",
-     "capacity": 200,
-     "days_over": -4,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24718,
-     "customer_id": 705,
-     "name": "Three Squares",
-     "capacity": 205,
-     "days_over": -9,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24716,
-     "customer_id": 706,
-     "name": "Park Squeeze",
-     "capacity": 65,
-     "days_over": -9,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24717,
-     "customer_id": 1164,
-     "name": "Rockers Pizzeria-1028",
-     "capacity": 150,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24715,
-     "customer_id": 708,
-     "name": "Collins AreospacePlace",
-     "capacity": 50,
-     "days_over": 33,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24711,
-     "customer_id": 1030,
-     "name": "Hinesburg Public House",
-     "capacity": 180,
-     "days_over": -22,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24710,
-     "customer_id": 1480,
-     "name": "Papa Nicks-Hinesburg",
-     "capacity": 200,
-     "days_over": -14,
-     "must_get": false
-    }
-   ]
-  },
   {
    "route_id": 12,
    "name": "Southeast",
@@ -195,8 +20,16 @@
   {
    "route_id": 15,
    "name": "Drop tote",
-   "assigned_capacity": 408,
+   "assigned_capacity": 518,
    "stops": [
+    {
+     "assignment_id": 24801,
+     "customer_id": 1393,
+     "name": "Northlands Job Corp",
+     "capacity": 110,
+     "days_over": 294,
+     "must_get": true
+    },
     {
      "assignment_id": 24592,
      "customer_id": 335,
@@ -294,9 +127,200 @@
    ]
   },
   {
+   "route_id": 4,
+   "name": "Stowe/Wtbry/MRV",
+   "assigned_capacity": 3881,
+   "stops": [
+    {
+     "assignment_id": 24799,
+     "customer_id": 1366,
+     "name": "Barr Hill -Load",
+     "capacity": 1,
+     "days_over": 7,
+     "must_get": true
+    },
+    {
+     "assignment_id": 24772,
+     "customer_id": 229,
+     "name": "Prohibition Pig",
+     "capacity": 250,
+     "days_over": -9,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24771,
+     "customer_id": 241,
+     "name": "McGillicuddy's Irish Pub-Waterbury",
+     "capacity": 150,
+     "days_over": -1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24773,
+     "customer_id": 227,
+     "name": "The Reservoir-Waterbury",
+     "capacity": 200,
+     "days_over": -16,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24770,
+     "customer_id": 233,
+     "name": "Maxi's",
+     "capacity": 110,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24769,
+     "customer_id": 1345,
+     "name": "Gallus-Waterbury",
+     "capacity": 150,
+     "days_over": -16,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24774,
+     "customer_id": 238,
+     "name": "Zen Barn",
+     "capacity": 150,
+     "days_over": -1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24767,
+     "customer_id": 267,
+     "name": "Von Trapp Bierhall & Taproom",
+     "capacity": 150,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24763,
+     "customer_id": 270,
+     "name": "Stowe Mountain-Spruce Peak",
+     "capacity": 300,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24758,
+     "customer_id": 263,
+     "name": "Edson Hill Manor",
+     "capacity": 65,
+     "days_over": -1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24768,
+     "customer_id": 1518,
+     "name": "Whereabouts",
+     "capacity": 55,
+     "days_over": 34,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24761,
+     "customer_id": 261,
+     "name": "Piecasso",
+     "capacity": 300,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24759,
+     "customer_id": 262,
+     "name": "Idletyme",
+     "capacity": 300,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24764,
+     "customer_id": 258,
+     "name": "Stowebowl",
+     "capacity": 200,
+     "days_over": -1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24760,
+     "customer_id": 1361,
+     "name": "Outbound Stowe",
+     "capacity": 110,
+     "days_over": -1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24765,
+     "customer_id": 254,
+     "name": "Thai in the mountain (SaenSook)-Mountain Rd",
+     "capacity": 100,
+     "days_over": 7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24766,
+     "customer_id": 252,
+     "name": "The Bench",
+     "capacity": 195,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24762,
+     "customer_id": 249,
+     "name": "Rim Rock-Stowe",
+     "capacity": 150,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24755,
+     "customer_id": 273,
+     "name": "BARBERIAN-Skinny Pancake-Stowe McCarthy's",
+     "capacity": 150,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24754,
+     "customer_id": 287,
+     "name": "Backyard Tavern 50%",
+     "capacity": 200,
+     "days_over": -9,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24800,
+     "customer_id": 248,
+     "name": "Ranch Camp 50%",
+     "capacity": 200,
+     "days_over": -9,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24757,
+     "customer_id": 247,
+     "name": "Doc Ponds",
+     "capacity": 300,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24756,
+     "customer_id": 242,
+     "name": "Cork Wine Bar-Stowe",
+     "capacity": 95,
+     "days_over": -7,
+     "must_get": false
+    }
+   ]
+  },
+  {
    "route_id": 5,
    "name": "Northwest/NY",
-   "assigned_capacity": 560,
+   "assigned_capacity": 960,
    "stops": [
     {
      "assignment_id": 24183,
@@ -315,170 +339,202 @@
      "must_get": false
     },
     {
+     "assignment_id": 24784,
+     "customer_id": 1349,
+     "name": "Concord, Vt Gas Station",
+     "capacity": 100,
+     "days_over": 4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24780,
+     "customer_id": 446,
+     "name": "McGillicuddy's On The Green",
+     "capacity": 200,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24782,
+     "customer_id": 1214,
+     "name": "Pioneer Lakeshore Cafe 50%",
+     "capacity": 150,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24781,
+     "customer_id": 1215,
+     "name": "NY Oven Pizza 50%",
+     "capacity": 150,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24783,
+     "customer_id": 1433,
+     "name": "Three Brothers Pizza-Colchester",
+     "capacity": 100,
+     "days_over": -3,
+     "must_get": false
+    }
+   ]
+  },
+  {
+   "route_id": 6,
+   "name": "OuterBton",
+   "assigned_capacity": 3120,
+   "stops": [
+    {
+     "assignment_id": 24802,
+     "customer_id": 1417,
+     "name": "AL’s FRENCH FRIES 1251-South Burlington",
+     "capacity": 150,
+     "days_over": -15,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24797,
+     "customer_id": 1195,
+     "name": "Chicken Charlies",
+     "capacity": 200,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24798,
+     "customer_id": 1188,
+     "name": "Windjammer",
+     "capacity": 150,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24775,
+     "customer_id": 356,
+     "name": "UVM -Central. Residence",
+     "capacity": 200,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24776,
+     "customer_id": 353,
+     "name": "UVM Harris-Milles",
+     "capacity": 150,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24778,
+     "customer_id": 354,
+     "name": "UVM- Red Stone",
+     "capacity": 150,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24779,
+     "customer_id": 355,
+     "name": "UVM-Living Learning",
+     "capacity": 150,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24777,
+     "customer_id": 358,
+     "name": "UVM- Davis Campus",
+     "capacity": 300,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24795,
+     "customer_id": 351,
+     "name": "FANCYS/PAUL Trom.../Cafe Mamajuana",
+     "capacity": 65,
+     "days_over": -6,
+     "must_get": false
+    },
+    {
      "assignment_id": 24368,
      "customer_id": 300,
      "name": "Blue Bird BBQ - blue keychain in mack",
      "capacity": 300,
      "days_over": 26,
      "must_get": true
-    }
-   ]
-  },
-  {
-   "route_id": 7,
-   "name": "Burlington",
-   "assigned_capacity": 3405,
-   "stops": [
+    },
     {
-     "assignment_id": 24737,
-     "customer_id": 1306,
-     "name": "Crispy Burger- Jason (Volcano)",
+     "assignment_id": 24794,
+     "customer_id": 1135,
+     "name": "Waterworks-Winooski",
      "capacity": 150,
-     "days_over": 1,
+     "days_over": -3,
      "must_get": false
     },
     {
-     "assignment_id": 24740,
-     "customer_id": 1381,
-     "name": "Fire and Gold-North Winooski Ave - 100%",
-     "capacity": 100,
-     "days_over": -13,
+     "assignment_id": 24792,
+     "customer_id": 1538,
+     "name": "Sugar House Hotel",
+     "capacity": 200,
+     "days_over": -10,
      "must_get": false
     },
     {
-     "assignment_id": 24741,
-     "customer_id": 1336,
-     "name": "Frankie’s/Old Penny Cluse",
-     "capacity": 100,
-     "days_over": 7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24750,
-     "customer_id": 328,
-     "name": "Sweetwaters 2.0!!!- 50%",
-     "capacity": 300,
-     "days_over": -4,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24748,
-     "customer_id": 327,
-     "name": "RiRa's 40%",
-     "capacity": 300,
-     "days_over": -6,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24733,
-     "customer_id": 1273,
-     "name": "BKK-inTheAlley 10%",
-     "capacity": 300,
-     "days_over": -13,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24738,
-     "customer_id": 332,
-     "name": "Daily Planet-65270",
-     "capacity": 100,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24735,
-     "customer_id": 321,
-     "name": "BURLS/El Cortijo-Burlington",
-     "capacity": 150,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24739,
-     "customer_id": 325,
-     "name": "Farmhouse",
-     "capacity": 300,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24746,
-     "customer_id": 1338,
-     "name": "Ken’s Pizza",
+     "assignment_id": 24787,
+     "customer_id": 1547,
+     "name": "NEWEST DONWOORI",
      "capacity": 55,
-     "days_over": 1,
+     "days_over": 17,
      "must_get": false
     },
     {
-     "assignment_id": 24747,
-     "customer_id": 323,
-     "name": "Pascolo 50% with Henrys",
-     "capacity": 150,
-     "days_over": 1,
+     "assignment_id": 24785,
+     "customer_id": 434,
+     "name": "Asian Bistro-Winooski",
+     "capacity": 50,
+     "days_over": -10,
      "must_get": false
     },
     {
-     "assignment_id": 24744,
-     "customer_id": 322,
-     "name": "Henrys Diner-50%",
-     "capacity": 150,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24745,
-     "customer_id": 304,
-     "name": "Hotel Vermont - 50%",
-     "capacity": 200,
-     "days_over": -6,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24743,
-     "customer_id": 1037,
-     "name": "Hen of the Wood - 50%",
-     "capacity": 200,
-     "days_over": -6,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24749,
-     "customer_id": 444,
-     "name": "Skinny Pancake-Burlington LakeFront8741",
+     "assignment_id": 24786,
+     "customer_id": 1408,
+     "name": "Donwoori-Winooski",
      "capacity": 150,
      "days_over": -10,
      "must_get": false
     },
     {
-     "assignment_id": 24742,
-     "customer_id": 352,
-     "name": "Great Northern",
+     "assignment_id": 24791,
+     "customer_id": 432,
+     "name": "Sneakers Alley 100%",
      "capacity": 150,
-     "days_over": -2,
+     "days_over": 0,
      "must_get": false
     },
     {
-     "assignment_id": 24736,
-     "customer_id": 315,
-     "name": "Citizen Cider - 0316",
+     "assignment_id": 24793,
+     "customer_id": 429,
+     "name": "The Mule Bar 100pct!",
+     "capacity": 300,
+     "days_over": -12,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24788,
+     "customer_id": 1168,
+     "name": "Onion City Chicken and Oysters",
      "capacity": 150,
-     "days_over": -6,
+     "days_over": -3,
      "must_get": false
     },
     {
-     "assignment_id": 24751,
-     "customer_id": 1350,
-     "name": "Switchback",
-     "capacity": 200,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24734,
-     "customer_id": 1070,
-     "name": "Burlington Beer Co",
-     "capacity": 200,
-     "days_over": 1,
+     "assignment_id": 24790,
+     "customer_id": 135,
+     "name": "Skinny Pancake Commisary",
+     "capacity": 100,
+     "days_over": 169,
      "must_get": false
     }
    ]
@@ -486,16 +542,8 @@
   {
    "route_id": 9,
    "name": "Pickup tote",
-   "assigned_capacity": 260,
+   "assigned_capacity": 150,
    "stops": [
-    {
-     "assignment_id": 24508,
-     "customer_id": 1346,
-     "name": "Cravens Food Truck-Middlebury",
-     "capacity": 110,
-     "days_over": -2,
-     "must_get": true
-    },
     {
      "assignment_id": 24178,
      "customer_id": 1099,
@@ -902,7 +950,7 @@
    "customer_id": 1273,
    "name": "BKK-inTheAlley 10%",
    "city": "Burlington",
-   "days_over": -13
+   "days_over": -28
   },
   {
    "customer_id": 300,
@@ -914,19 +962,19 @@
    "customer_id": 1070,
    "name": "Burlington Beer Co",
    "city": "Burlington",
-   "days_over": 1
+   "days_over": -14
   },
   {
    "customer_id": 321,
    "name": "BURLS/El Cortijo-Burlington",
    "city": "Burlington",
-   "days_over": 1
+   "days_over": -14
   },
   {
    "customer_id": 315,
    "name": "Citizen Cider - 0316",
    "city": "Burlington",
-   "days_over": -6
+   "days_over": -21
   },
   {
    "customer_id": 345,
@@ -950,13 +998,13 @@
    "customer_id": 1306,
    "name": "Crispy Burger- Jason (Volcano)",
    "city": "Burlington",
-   "days_over": 1
+   "days_over": -14
   },
   {
    "customer_id": 332,
    "name": "Daily Planet-65270",
    "city": "Burlington",
-   "days_over": 1
+   "days_over": -14
   },
   {
    "customer_id": 1358,
@@ -1004,19 +1052,19 @@
    "customer_id": 325,
    "name": "Farmhouse",
    "city": "Burlington",
-   "days_over": 1
+   "days_over": -14
   },
   {
    "customer_id": 1381,
    "name": "Fire and Gold-North Winooski Ave - 100%",
    "city": "Burlington",
-   "days_over": -13
+   "days_over": -28
   },
   {
    "customer_id": 1336,
    "name": "Frankie’s/Old Penny Cluse",
    "city": "Burlington",
-   "days_over": 7
+   "days_over": -21
   },
   {
    "customer_id": 1464,
@@ -1028,7 +1076,7 @@
    "customer_id": 352,
    "name": "Great Northern",
    "city": "Burlington",
-   "days_over": -2
+   "days_over": -17
   },
   {
    "customer_id": 1187,
@@ -1052,25 +1100,25 @@
    "customer_id": 1037,
    "name": "Hen of the Wood - 50%",
    "city": "Burlington",
-   "days_over": -6
+   "days_over": -21
   },
   {
    "customer_id": 322,
    "name": "Henrys Diner-50%",
    "city": "Burlington",
-   "days_over": 1
+   "days_over": -14
   },
   {
    "customer_id": 304,
    "name": "Hotel Vermont - 50%",
    "city": "Burlington",
-   "days_over": -6
+   "days_over": -21
   },
   {
    "customer_id": 1338,
    "name": "Ken’s Pizza",
    "city": "Burlington",
-   "days_over": 1
+   "days_over": -14
   },
   {
    "customer_id": 1354,
@@ -1124,7 +1172,7 @@
    "customer_id": 323,
    "name": "Pascolo 50% with Henrys",
    "city": "Burlington",
-   "days_over": 1
+   "days_over": -14
   },
   {
    "customer_id": 335,
@@ -1148,7 +1196,7 @@
    "customer_id": 327,
    "name": "RiRa's 40%",
    "city": "Burlington",
-   "days_over": -6
+   "days_over": -21
   },
   {
    "customer_id": 308,
@@ -1178,19 +1226,19 @@
    "customer_id": 444,
    "name": "Skinny Pancake-Burlington LakeFront8741",
    "city": "Burlington",
-   "days_over": -10
+   "days_over": -35
   },
   {
    "customer_id": 328,
    "name": "Sweetwaters 2.0!!!- 50%",
    "city": "Burlington",
-   "days_over": -4
+   "days_over": -19
   },
   {
    "customer_id": 1350,
    "name": "Switchback",
    "city": "Burlington",
-   "days_over": 1
+   "days_over": -14
   },
   {
    "customer_id": 1029,
@@ -1748,7 +1796,7 @@
    "customer_id": 1480,
    "name": "Papa Nicks-Hinesburg",
    "city": "Hinesburg",
-   "days_over": -14
+   "days_over": -40
   },
   {
    "customer_id": 1351,
@@ -1760,7 +1808,7 @@
    "customer_id": 1030,
    "name": "Hinesburg Public House",
    "city": "Hinesburgh",
-   "days_over": -22
+   "days_over": -48
   },
   {
    "customer_id": 1534,
@@ -1988,13 +2036,13 @@
    "customer_id": 710,
    "name": "Addison County Solid Waste Management District",
    "city": "Middlebury",
-   "days_over": -154
+   "days_over": -180
   },
   {
    "customer_id": 1346,
    "name": "Cravens Food Truck-Middlebury",
    "city": "Middlebury",
-   "days_over": -2
+   "days_over": -28
   },
   {
    "customer_id": 717,
@@ -2046,9 +2094,9 @@
   },
   {
    "customer_id": 714,
-   "name": "Two Brothers Tavern",
+   "name": "Two Brothers Tavern- Call Holmes ahead of time",
    "city": "Middlebury",
-   "days_over": -4
+   "days_over": -30
   },
   {
    "customer_id": 1437,
@@ -3386,7 +3434,7 @@
    "customer_id": 708,
    "name": "Collins AreospacePlace",
    "city": "Vergennes",
-   "days_over": 33
+   "days_over": -45
   },
   {
    "customer_id": 709,
@@ -3416,19 +3464,19 @@
    "customer_id": 706,
    "name": "Park Squeeze",
    "city": "Vergennes",
-   "days_over": -9
+   "days_over": -35
   },
   {
    "customer_id": 1164,
    "name": "Rockers Pizzeria-1028",
    "city": "Vergennes",
-   "days_over": -1
+   "days_over": -27
   },
   {
    "customer_id": 705,
    "name": "Three Squares",
    "city": "Vergennes",
-   "days_over": -9
+   "days_over": -35
   },
   {
    "customer_id": 1266,
@@ -3440,7 +3488,7 @@
    "customer_id": 206,
    "name": "Afterthoughts/Sage-Code# 1980 Twist lock",
    "city": "Waitsfield",
-   "days_over": 8
+   "days_over": -35
   },
   {
    "customer_id": 205,
@@ -3452,7 +3500,7 @@
    "customer_id": 211,
    "name": "Canteen Creemee Company",
    "city": "Waitsfield",
-   "days_over": 8
+   "days_over": -35
   },
   {
    "customer_id": 207,
@@ -3476,7 +3524,7 @@
    "customer_id": 1318,
    "name": "Irasville County Store",
    "city": "Waitsfield",
-   "days_over": 19
+   "days_over": -28
   },
   {
    "customer_id": 1548,
@@ -3488,31 +3536,31 @@
    "customer_id": 208,
    "name": "Mad Moose/Blue Stone-Waitsfield",
    "city": "Waitsfield",
-   "days_over": 12
+   "days_over": -35
   },
   {
    "customer_id": 214,
    "name": "Mad River Barn",
    "city": "Waitsfield",
-   "days_over": 18
+   "days_over": -35
   },
   {
    "customer_id": 1219,
    "name": "Mad River Glen",
    "city": "Waitsfield",
-   "days_over": 26
+   "days_over": -21
   },
   {
    "customer_id": 215,
    "name": "Mad Taco-Waitsfield",
    "city": "Waitsfield",
-   "days_over": 8
+   "days_over": -35
   },
   {
    "customer_id": 212,
    "name": "Mehurons Supermarket",
    "city": "Waitsfield",
-   "days_over": 8
+   "days_over": -35
   },
   {
    "customer_id": 225,
@@ -3554,7 +3602,7 @@
    "customer_id": 213,
    "name": "Hostel Tevere",
    "city": "Warren",
-   "days_over": 8
+   "days_over": -35
   },
   {
    "customer_id": 221,
@@ -3566,13 +3614,13 @@
    "customer_id": 226,
    "name": "Paradise Provisions",
    "city": "Warren",
-   "days_over": -15
+   "days_over": -58
   },
   {
    "customer_id": 219,
    "name": "Pitchers Inn",
    "city": "Warren",
-   "days_over": 18
+   "days_over": -35
   },
   {
    "customer_id": 218,
@@ -3584,7 +3632,7 @@
    "customer_id": 224,
    "name": "Sugarbush Resort",
    "city": "Warren",
-   "days_over": 25
+   "days_over": -18
   },
   {
    "customer_id": 1059,
@@ -3596,7 +3644,7 @@
    "customer_id": 288,
    "name": "Warren Store",
    "city": "Warren",
-   "days_over": 18
+   "days_over": -35
   },
   {
    "customer_id": 1374,
@@ -3950,7 +3998,7 @@
    "customer_id": 1113,
    "name": "Saroms",
    "city": "Winooski",
-   "days_over": -1
+   "days_over": -31
   },
   {
    "customer_id": 135,

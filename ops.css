@@ -442,7 +442,7 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
    Barrel drop, the columns weighted by their words (they never shrink below them). Under them, Call
    (Apple's Phone green, systemGreen #34C759) spans Note+Photo and Report Theft spans Oil Left+Barrel
    drop. A missing button leaves its cell blank (.ops-act-gap). The note and photos come after it.
-   A wide screen has no More ▾ and always shows the block. Fits a 360px phone. */
+   Opened by More ▾ on every screen (Sarge, 2026-12-01). Fits a 360px phone. */
 .ops-act-block { display: grid; grid-template-columns: 62fr 72fr 60fr 84fr; gap: 6px; max-width: 460px;
   margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ccc; cursor: default; }
 .ops-act-block .btn { height: 39px; padding: 0 6px; font-size: 14px; white-space: nowrap; min-width: 0;
@@ -463,10 +463,6 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
 .ops-task-in { font-size: 13px; color: #495057; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A clear gap between Call and the note text and photos below it. */
 .ops-act-block + .ops-auto-notes, .ops-act-block + div + .ops-auto-notes { margin-top: 12px; }
-@media (max-width: 767.98px) { .ops-wide-only { display: none !important; } }
-@media (min-width: 768px) {
-  .ops-row .ops-more-btn { display: none; }
-}
 .ops-note-edit { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; cursor: default; }
 .ops-note-edit textarea { font-size: 16px; }
 .ops-auto-notes { margin-top: 6px; font-size: 14px; cursor: default; }
