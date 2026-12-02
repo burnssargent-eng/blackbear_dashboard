@@ -205,12 +205,14 @@ ok(shared.nextId < -1000000000 && shared.nextId > -2147483648, "new ids start at
   const at = type => ops.findIndex(o => o.t === type);
   ok(ops[at("customer")].row.collected_with_town === "Waterbury" && ops[at("customer")].row.periodicity_days === null,
     "the new customer is sent with its Collected with town and no Periodicity");
-  ok(at("customer") < at("replace") && at("replace") < at("stops")
+  ok(at("customer") < at("replace") && at("replace") < at("route-stops")
      && ops[at("replace")].id === old.customer_id && ops[at("replace")].by === newC.customer_id,
     "writes: new customer, then the old one marked replaced, then the route's stops");
-  const stopOp = ops.find(o => o.t === "stops");
-  ok(stopOp.stops[1].customer_id === newC.customer_id && stopOp.stops[1].jamaal_assignment_id === null,
-    "the swapped stop is sent as a site stop");
+  const stopOp = ops.find(o => o.t === "route-stops");
+  const swapped = stopOp.set.find(x => x.customer_id === newC.customer_id);
+  ok(swapped && swapped.position === 2 && swapped.jamaal_assignment_id === null && stopOp.added.includes(newC.customer_id)
+     && stopOp.remove.join() === String(old.customer_id) && stopOp.set.length === 1,
+    "the swap sends only the old stop off and the new one on, as a site stop in its place");
 
   const afterAdd = api.opsSharedPart(work);
   api.undoTakeOver(work, t);
@@ -219,7 +221,7 @@ ok(shared.nextId < -1000000000 && shared.nextId > -2147483648, "new ids start at
     "Undo puts the old account back on its route and removes the new one");
   const undoOps = api.opsDiff(afterAdd, api.opsSharedPart(work), { today });
   const u = type => undoOps.findIndex(o => o.t === type);
-  ok(u("unreplace") >= 0 && u("unreplace") < u("stops") && u("stops") < u("customer-delete")
+  ok(u("unreplace") >= 0 && u("unreplace") < u("route-stops") && u("route-stops") < u("customer-delete")
      && undoOps[u("customer-delete")].id === newC.customer_id,
     "Undo writes: old account active again, stops back, then the new customer deleted");
 
@@ -243,22 +245,26 @@ ok(send(synced, shared).length === 0, "an untouched store sends nothing");
 let s = JSON.parse(JSON.stringify(shared));
 s.routes[rid] = api.moveStop(s.routes[rid], 0, 2);
 let ops = send(synced, s);
-ok(ops.length === 1 && ops[0].t === "stops" && ops[0].route_id === rid, "a reorder sends that route's stops once");
-ok(ops[0].stops.map(x => x.position).join() === ops[0].stops.map((x, k) => k + 1).join(), "positions are 1..n");
-ok(ops[0].stops[2].customer_id === route.stops[0].customer_id, "in the new order");
-ok(ops[0].stops.every(x => x.jamaal_assignment_id > 0), "source-site stops keep their assignment ids");
+ok(ops.length === 1 && ops[0].t === "route-stops" && ops[0].route_id === rid, "a reorder sends that route's stops once");
+ok(ops[0].remove.length === 0 && ops[0].added.length === 0, "a reorder removes and adds nothing");
+ok(ops[0].set.length === 3 && ops[0].set.find(x => x.customer_id === route.stops[0].customer_id).position === 3,
+  "only the moved stops are sent, at their new positions");
+ok(ops[0].set.every(x => x.jamaal_assignment_id > 0), "source-site stops keep their assignment ids");
 
 s = JSON.parse(JSON.stringify(shared));
 const extra = snap.assign_list.find(a => !route.stops.some(x => x.customer_id === a.customer_id));
 api.assignToRoute(s, rid, [{ customer_id: extra.customer_id, name: extra.name, capacity: 50 }], true);
 ops = send(synced, s);
-const added = ops[0].stops.find(x => x.customer_id === extra.customer_id);
-ok(ops.length === 1 && added && added.must_get && added.jamaal_assignment_id === null, "Assign sends the route with the new Must Get stop");
+const added = ops[0].set.find(x => x.customer_id === extra.customer_id);
+ok(ops.length === 1 && added && added.must_get && added.jamaal_assignment_id === null && ops[0].set.length === 1
+   && ops[0].added.join() === String(extra.customer_id) && !ops[0].remove.length, "Assign sends just the new Must Get stop");
 
 s = JSON.parse(JSON.stringify(shared));
 s.routes[rid] = api.removeStop(s.routes[rid], 1);
 ops = send(synced, s);
-ok(ops.length === 1 && ops[0].stops.length === route.stops.length - 1, "removing a stop sends the shorter route");
+ok(ops.length === 1 && ops[0].remove.join() === String(route.stops[1].customer_id) && !ops[0].added.length
+   && ops[0].set.every(x => x.position < route.stops.findIndex(r => r.customer_id === x.customer_id) + 1),
+  "removing a stop sends that stop off, and moves the later ones up");
 
 s = JSON.parse(JSON.stringify(shared));
 const stop = s.routes[rid][1];
@@ -350,7 +356,7 @@ api.assignToRoute(s, rNew, [cNew], false);
 api.renameRoute(s, rNew, "Barre run");
 ops = send(synced, s);
 const order = ops.map(o => o.t);
-ok(order.indexOf("route-new") < order.indexOf("stops") && order.indexOf("customer") < order.indexOf("stops"),
+ok(order.indexOf("route-new") < order.indexOf("route-stops") && order.indexOf("customer") < order.indexOf("route-stops"),
   "a new route and customer go before the stop that points at them");
 ok(ops.find(o => o.t === "route-new").name === "Barre run" && ops.find(o => o.t === "customer").row.phone === "555",
   "the route's name and the customer's phone go with them");
@@ -374,7 +380,8 @@ ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device
   w = JSON.parse(JSON.stringify(shared));
   api.clearRoute(w, rid);
   o = send(base, w);
-  ok(o.length === 1 && o[0].t === "stops" && o[0].route_id === rid && o[0].stops.length === 0, "Clear route sends the route's stops as none");
+  ok(o.length === 1 && o[0].t === "route-stops" && o[0].route_id === rid && o[0].set.length === 0
+     && o[0].remove.length === route.stops.length, "Clear route takes off the stops this device knew of");
   w = JSON.parse(JSON.stringify(shared));
   const undo = api.removeRoute(w, -7);
   o = send(base, w);
@@ -758,6 +765,55 @@ async function raceTests() {
     ok(db.failed.length === 1 && db.failed[0].op.client_id === "gone" && /deleted/.test(db.failed[0].reason),
       "an edit that changed no row is set aside with its reason");
     ok(fake.tables.collections[0].gallons === 45 && db.queue.length === 0, "an edit to a pickup still there saves");
+  }
+
+  // 9. Two devices on one route: a save sends what THIS device changed, never the whole list.
+  {
+    const onRoute = fake => fake.tables.route_stops.filter(r => r.route_id === rid).map(r => r.customer_id);
+    const other = snap.assign_list.filter(a => !stops.some(x => x.customer_id === a.customer_id)).slice(0, 2);
+    const theirs = { route_id: rid, customer_id: other[0].customer_id, position: 4, must_get: false, jamaal_assignment_id: null };
+    const mine = { customer_id: other[1].customer_id, name: other[1].name, capacity: 50 };
+
+    // Dispatch adds a stop after this phone loaded; the phone then adds its own.
+    let fake = fakeSupabase(baseTables());
+    let { db } = await openPage(fake);
+    fake.tables.route_stops.push({ id: 99, ...theirs });
+    api.assignToRoute(db.store, rid, [mine], false);
+    api.saveStore(db.store);
+    await settle();
+    ok(onRoute(fake).includes(theirs.customer_id) && onRoute(fake).includes(mine.customer_id) && onRoute(fake).length === 5,
+      "a stop added on another device survives this phone's add");
+
+    // The phone reorders and clears; dispatch's stop, unknown to it, stays.
+    fake = fakeSupabase(baseTables());
+    ({ db } = await openPage(fake));
+    fake.tables.route_stops.push({ id: 99, ...theirs });
+    db.store.routes[rid] = api.moveStop(db.store.routes[rid], 0, 2);
+    api.saveStore(db.store);
+    await settle();
+    ok(onRoute(fake).length === 4 && onRoute(fake).includes(theirs.customer_id), "a reorder keeps another device's stop");
+    api.clearRoute(db.store, rid);
+    api.saveStore(db.store);
+    await settle();
+    ok(onRoute(fake).join() === String(theirs.customer_id), "Clear route takes off only the stops this phone knew of");
+
+    // A stop removed on another device is not put back by this phone's reorder.
+    fake = fakeSupabase(baseTables());
+    ({ db } = await openPage(fake));
+    const gone = stops[0].customer_id;
+    fake.tables.route_stops = fake.tables.route_stops.filter(r => r.customer_id !== gone);
+    db.store.routes[rid] = api.moveStop(db.store.routes[rid], 0, 2);
+    api.saveStore(db.store);
+    await settle();
+    ok(!onRoute(fake).includes(gone) && onRoute(fake).length === 2, "a reorder never puts back a stop removed elsewhere");
+
+    // A whole-route change queued by a page from before this fix is still sent as it was.
+    fake = fakeSupabase(baseTables());
+    ({ db } = await openPage(fake));
+    db.queue.push({ t: "stops", route_id: rid, stops: [{ customer_id: stops[2].customer_id, position: 1, must_get: false,
+      jamaal_assignment_id: null }] });
+    await api.opsFlush();
+    ok(onRoute(fake).join() === String(stops[2].customer_id) && !db.failed.length, "an old queued whole-route change still sends");
   }
 
   // 6. Every remote-redraw path goes through the one guard.

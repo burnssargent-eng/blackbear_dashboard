@@ -110,6 +110,8 @@ ops-db.js            the shadow pages' database link. Signed in, a page's store 
                      saveStore diffs it against the last copy sent and queues the writes (kept in localStorage
                      until sent, so offline saves wait). Signed out, the page shows site-gate.js's card; only if
                      the library fails to load does it fall back to the browser copy. ?debug shows a sync log.
+                     A route's stops go as what that device changed (`route-stops`: taken off, put on, moved),
+                     never the whole list, so a stop another phone added meanwhile survives (2026-12-02).
 
 about.html           how the site works and the whole projection model: data flow, architecture, the codes,
                      every classification and variable, and the modelling log (Sarge, 2026-11-30). PUBLIC
