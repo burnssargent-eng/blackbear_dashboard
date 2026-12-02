@@ -13,7 +13,7 @@
   <title>Assign Routes (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=3557cf04">
+  <link rel="stylesheet" href="ops.css?v=2f556f8d">
 </head>
 
 <body>
@@ -26,11 +26,11 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=eab0865a"></script>
 <script src="route-utils.js?v=343f24d5"></script>
-<script src="ops-common.js?v=449ad98a"></script>
+<script src="ops-common.js?v=90b09455"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=d4a6085a"></script>
-<script src="ops-db.js?v=9e8bb0b8"></script>
-<script src="ops-search.js?v=53eed80d"></script>
+<script src="site-gate.js?v=9e22cc3f"></script>
+<script src="ops-db.js?v=0ea5bec9"></script>
+<script src="ops-search.js?v=942cfc28"></script>
 <script>
 /*
  * Assign Routes (shadow). The source site's list of active customers, one
@@ -179,22 +179,43 @@ function townHeadHtml(g, k) {
   </div>`;
 }
 
+/**
+ * Draw the list. Only the lines whose markup changed are replaced, and none when nothing did: a
+ * live update (another phone setting a truck) rebuilt all ~600 lines, ~110 ms on a phone, and a
+ * Select all tapped meanwhile waited for it (2026-12-01). Every part is one element, in order.
+ */
+let drawnList = null;   // { keys, html } as last drawn
 function renderList() {
   const rows = visibleRows();
   const onRoutes = storeRoutesByCustomer(store, routeList, data.index);
-  let body;
+  const parts = [];   // [key, html]
+  groups = [];
   if (view.sort === "town") {
-    groups = [];
     rows.forEach(r => {
       const last = groups[groups.length - 1];
       if (last && last.town === r.groupTown) last.rows.push(r); else groups.push({ town: r.groupTown, rows: [r] });
     });
-    body = groups.map((g, k) => townHeadHtml(g, k) + g.rows.map(r => cardHtml(r, onRoutes, k)).join("")).join("");
+    groups.forEach((g, k) => {
+      parts.push([`t:${k}:${g.town}`, townHeadHtml(g, k)]);
+      g.rows.forEach(r => parts.push([`c:${r.customer_id}`, cardHtml(r, onRoutes, k)]));
+    });
   } else {
-    groups = [];
-    body = rows.map(r => cardHtml(r, onRoutes)).join("");
+    rows.forEach(r => parts.push([`c:${r.customer_id}`, cardHtml(r, onRoutes)]));
   }
-  document.getElementById("list").innerHTML = rows.length ? body : `<div class="text-muted">No customers match.</div>`;
+  if (!parts.length) parts.push(["none", `<div class="text-muted">No customers match.</div>`]);
+  const list = document.getElementById("list");
+  const keys = parts.map(p => p[0]).join("\n");
+  if (drawnList && drawnList.keys === keys && list.children.length === parts.length) {
+    parts.forEach(([, html], i) => {
+      if (html === drawnList.html[i]) return;
+      const t = document.createElement("template");
+      t.innerHTML = html.trim();
+      list.children[i].replaceWith(t.content.firstElementChild);
+    });
+  } else {
+    list.innerHTML = parts.map(p => p[1]).join("");
+  }
+  drawnList = { keys, html: parts.map(p => p[1]) };
   document.getElementById("count").innerHTML = `${rows.length} shown · <span class="ops-on-dot"></span> on a route`;
 }
 
@@ -222,6 +243,25 @@ function setPicked(ids, on) {
   });
   flash = "";
   renderBar();
+}
+
+/**
+ * Tick from a tap on `target`: a town's Select all / Unselect all, or anywhere on a line (as if on
+ * its tick box; › never). Returns the line or button ticked, or null.
+ */
+let liftTicked = null;
+function tickFrom(target) {
+  const tick = target.closest("[data-tick-group]");
+  if (tick) {
+    const ids = groups[Number(tick.dataset.tickGroup)].rows.map(r => r.customer_id);
+    setPicked(ids, !ids.every(id => picked.has(id)));
+    return tick;
+  }
+  const card = target.closest("[data-row]");
+  if (!card || target.closest("a")) return null;
+  const id = Number(card.dataset.row);
+  setPicked([id], !picked.has(id));
+  return card;
 }
 
 let rowsById = null;
@@ -305,10 +345,11 @@ function renderBar() {
   const stops = pickedStops();
   const sel = routeSummary(stops, data.index).totals;
   const isNew = view.route === NEW_ROUTE;
-  if (view.route === NEW_TASK && typeof addTask === "function") { bar.innerHTML = taskBarHtml(stops, sel); return; }
+  if (view.route === NEW_TASK && typeof addTask === "function") { opsPatch(bar, taskBarHtml(stops, sel)); return; }
   // Bottom up: the dropdown row is always there, with the same space above it
   // as below; the selection, the chosen route and any message stack above it.
-  bar.innerHTML = `
+  // Patched, not replaced: the dropdown just used and a box being typed in stay as they are.
+  opsPatch(bar, `
     ${flash ? `<div class="text-success">${flash}</div>` : ""}
     ${stops.length ? `<div class="ops-assign-sel">
       <div class="flex-grow-1"><strong>${stops.length} selected</strong> · ~${formatWhole(sel.projected)} gal / ${formatWhole(sel.capacity)} capacity</div>
@@ -329,7 +370,7 @@ function renderBar() {
       <label class="ops-assign-must"><input type="checkbox" class="form-check-input" id="must"
         ${view.mustGet ? "checked" : ""}> Must get</label>
       <button type="button" class="btn btn-primary" data-assign ${stops.length && view.route ? "" : "disabled"}>Assign</button>
-    </div>`;
+    </div>`);
 }
 
 function render() {
@@ -506,7 +547,7 @@ function buildShell() {
   const openAdd = open => {
     form.hidden = !open;
     document.getElementById("add-open").setAttribute("aria-expanded", String(open));
-    if (open) document.getElementById("add-name").focus();
+    if (open) opsFocus(document.getElementById("add-name"));
   };
   document.getElementById("add-open").addEventListener("click", () => openAdd(form.hidden));
   // Search's "Add customer" action arrives as #add: the form opens.
@@ -562,20 +603,35 @@ function buildShell() {
       drawShared();
       return;
     }
-    const tick = e.target.closest("[data-tick-group]");
-    if (tick) {
-      const ids = groups[Number(tick.dataset.tickGroup)].rows.map(r => r.customer_id);
-      setPicked(ids, !ids.every(id => picked.has(id)));
+    // Ticked on the lift already (pointerup, below): this click is that same tap.
+    if (liftTicked && liftTicked.el === (e.target.closest("[data-tick-group]") || e.target.closest("[data-row]"))
+        && performance.now() - liftTicked.at < 1000) {
+      liftTicked = null;
+      if (e.target.matches("input[type=checkbox]")) e.preventDefault();   // the box was set on the lift: no second toggle
       return;
     }
-    // A tap anywhere on a line ticks it, as if on its tick box; › never does.
-    const card = e.target.closest("[data-row]");
-    if (!card || e.target.matches("input[type=checkbox]") || e.target.closest("a")) return;
-    const id = Number(card.dataset.row);
-    setPicked([id], !picked.has(id));
+    liftTicked = null;
+    if (e.target.matches("input[type=checkbox]")) return;   // keyboard Space on the box: its change event ticks
+    tickFrom(e.target);
+  });
+  // A line (or Select all) ticks on the finger's LIFT, in the same moment the pressed shade clears,
+  // so no frame shows it plain in between (2026-12-01; on click the tick came a beat after the lift).
+  // A scroll that starts on a line never ticks it: the browser cancels the pointer once it pans
+  // (no pointerup), and a finger that moved more than a few pixels is not a tap.
+  let down = null;
+  page.addEventListener("pointerdown", e => { down = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; });
+  page.addEventListener("pointercancel", () => { down = null; });
+  page.addEventListener("pointerup", e => {
+    const d = down;
+    down = null;
+    if (!d || d.id !== e.pointerId || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (Math.abs(e.clientX - d.x) > 8 || Math.abs(e.clientY - d.y) > 8) return;
+    const el = tickFrom(e.target);
+    if (el) liftTicked = { el, at: performance.now() };
   });
   page.addEventListener("change", e => {
     const id = e.target.dataset && e.target.dataset.pick;
+    if (id !== undefined && liftTicked && liftTicked.el === e.target.closest("[data-row]")) return;   // ticked on the lift
     if (id === undefined) return;
     setPicked([Number(id)], e.target.checked);
   });
@@ -640,9 +696,8 @@ function buildShell() {
     if (e.target.id === "route") {
       view.route = e.target.value; flash = ""; taskForm.msg = "";
       renderBar();
-      // "+ New Route…": the name is typed straight away (Sarge, 2026-12-01).
-      const box = view.route === NEW_ROUTE && document.getElementById("new-route-name");
-      if (box) box.focus();
+      // "+ New Route…" shows the name box but never focuses it: iPhone's picker, closing, took the
+      // keyboard straight down again. One tap on the box is reliable (Sarge, 2026-12-01).
     }
     if (e.target.id === "must") view.mustGet = e.target.checked;
     if (e.target.id === "task-route") taskForm.route = e.target.value;

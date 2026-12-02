@@ -67,7 +67,7 @@ header .main-nav .nav-group-menu a.active { color: #3fb950; }
   header h1 { grid-column: 2; grid-row: 1; text-align: center; margin: 0 10px; min-width: 0;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   header .header-center { grid-column: 2; grid-row: 2; position: static; transform: none; width: auto; margin: 0 10px; }
-  header .header-center:not(:has(.page-name:not(:empty))) { display: none; }
+  header .header-center:not(:has(.page-name:not(:empty), .page-name[data-named])) { display: none; }
   /* Centred on the title even when a few pixels wider than its column. */
   header .last-updated { grid-column: 2; grid-row: 3; justify-self: center; width: max-content; margin: 0; text-align: center;
     order: 0; white-space: nowrap; }
@@ -147,3 +147,13 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
 .dash-frame .progress { background: #30363d; }
 .dash-frame .ops-call-list { background: #161b22; border-color: #30363d; }
 .dash-frame .ops-s-call-num { color: #c9d1d9; }
+
+/* Rendering rules (2026-12-01): the "Updated" line has its height before the data fills it, so the
+   header (logo, search, the page under it) does not drop 15px on a phone when the data arrives. */
+.last-updated { min-height: 1lh; }
+/* Likewise the page's name (data-named: a page that sets one once its data is in). */
+.page-name[data-named]:empty::before { content: "\200b"; }
+/* An iPhone zooms in on a box or dropdown under 16px when it is tapped. */
+@media (max-width: 859.98px) {
+  #view-mode, #region-select, #cust-mode-select, #fmr-year, #fmr-q { font-size: 16px; }
+}

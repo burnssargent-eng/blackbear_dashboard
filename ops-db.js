@@ -56,6 +56,17 @@ let opsDb = null;   // set once signed in as a team member: { client, user, pers
 
 const opsClone = x => JSON.parse(JSON.stringify(x));
 
+/**
+ * Whether two shared parts hold the same data, as the database keeps it. A pickup saved here
+ * carries its stop's assignment id and the name shown; read back it has neither. Without this,
+ * every save's own echo redrew the whole page a second later.
+ */
+function opsSameShared(a, b) {
+  const plain = p => JSON.stringify({ ...p, collections: (p.collections || []).map(c => ({ ...c, name: null, assignment_id: null }))
+    .sort((x, y) => String(x.client_id).localeCompare(String(y.client_id))) });
+  return plain(a) === plain(b);
+}
+
 /** The parts of a store that live in the database. */
 function opsSharedPart(store) {
   return opsClone({ routes: store.routes || {}, newRoutes: store.newRoutes || [], routeNames: store.routeNames || {},
@@ -397,7 +408,7 @@ async function opsFetchRows() {
       if (data.length < 1000) return out;
     }
   };
-  const c = opsDbClient;
+  const c = (opsDb && opsDb.client) || opsDbClient;   // the same client; a test passes its own
   const pickupCols = "customer_id,picked_on,gallons,route_id,client_id,theft,theft_note,entered_at";
   // A ticked task shows to the end of its day: two days back covers any time zone.
   const tasksSince = new Date(Date.now() - 2 * 86400000).toISOString();
@@ -545,7 +556,8 @@ function opsInstantStore(snap, index, onRemote) {
       !cache || cache.user_id !== uid || !cache.store || !cache.person) return null;
   opsDb = { client: opsDbClient, user: { id: uid }, person: cache.person, snap, index, onRemote,
     queue: opsReadJson(OPS_QUEUE_KEY, []), failed: opsReadJson(OPS_FAILED_KEY, []), offline: false, synced: null,
-    store: cache.store, rows: kept.rows, flushing: null, refreshWanted: false, stale: true, filesChanged: false };
+    store: cache.store, rows: kept.rows, flushing: null, refreshWanted: false, stale: true, filesChanged: false,
+    instantRead: opsFreshRead() };
   opsApplySiteEdits(snap, index, kept.rows.customers);
   opsFillDetails(kept.rows.customers);
   opsDb.synced = opsSharedPart(cache.store);
@@ -579,14 +591,16 @@ async function opsInstantFinish() {
   const shared = JSON.stringify(opsDb.synced);
   try {
     const rows = (opsRowsEarly && await opsRowsEarly) || await opsFetchRows();
-    if (!opsDb.stale && opsDb.queue.length) {
+    if (opsReadIsStale(opsDb.instantRead)) {
       // Gave up waiting and changes were made since: they go first, then a normal refresh.
-      opsDb.refreshWanted = true;
+      opsDb.stale = false;
       opsDb.offline = false;
-      opsFlush();
+      opsHoldNote(false);
+      if (opsDb.queue.length || opsDirectWrites) { opsDb.refreshWanted = true; opsFlush(); } else opsRefresh();
       opsShowStatus();
       return;
     }
+    opsReadDrawn(opsDb.instantRead);
     opsDb.rows = rows;
     opsApplySiteEdits(opsDb.snap, opsDb.index, rows.customers);
     opsFillDetails(rows.customers);
@@ -599,12 +613,12 @@ async function opsInstantFinish() {
     opsDb.stale = false;
     opsDb.offline = false;
     opsLog("fresh rows", changed ? "(changed: redraw)" : "(same as the copy)");
-    if (changed) opsDb.onRemote(store);
+    if (changed) opsRedraw(() => opsDb.onRemote(store));   // the box tapped meanwhile keeps its focus
   } catch (err) {
     opsDb.offline = true;   // the copy stands, as when a page opens offline
     opsDb.stale = false;
     opsLog("fresh rows FAILED: offline", err && err.message);
-    if (opsDb.filesChanged) opsDb.onRemote(opsDb.store);
+    if (opsDb.filesChanged) opsRedraw(() => opsDb.onRemote(opsDb.store));
   }
   opsDb.filesChanged = false;
   opsHoldNote(false);
@@ -622,7 +636,7 @@ function opsDbFilesChanged(snap, index) {
   opsDb.index = index;
   if (opsDb.rows) opsApplySiteEdits(snap, index, opsDb.rows.customers);
   if (opsDb.stale) { opsDb.filesChanged = true; return true; }
-  if (opsDb.store && opsDb.onRemote) opsDb.onRemote(opsDb.store);
+  if (opsDb.store && opsDb.onRemote) opsRedraw(() => opsDb.onRemote(opsDb.store));
   return true;
 }
 
@@ -689,6 +703,7 @@ function opsDbSave(store) {
   opsDb.store = store;
   opsCacheStore(store);
   if (ops.length) {
+    opsWriteGen++;
     opsDb.queue.push(...ops);
     opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
     opsFlush();
@@ -703,6 +718,7 @@ function opsDbSave(store) {
  */
 function opsQueueOps(ops) {
   if (!opsDb || !opsDb.person) return false;
+  opsWriteGen++;
   opsDb.queue.push(...ops);
   opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
   opsFlush();
@@ -823,6 +839,7 @@ function opsFlush() {
       if (result === "retry") { opsDb.offline = true; break; }
       opsDb.offline = false;
       const op = opsDb.queue.shift();
+      opsWriteGen++;   // acknowledged (or refused): a read that began before this is older than the page
       // Set aside on the device BEFORE the queue drops it, so no moment holds it in neither.
       if (result === "failed") {
         opsDb.failed.push({ op, at: new Date().toISOString(), reason: opsDb.lastRefusal || "refused" });
@@ -868,32 +885,34 @@ function opsTodayNote(id) {
  * or emptying it removes yesterday's row, which would otherwise show again. Throws when not saved.
  */
 async function opsSaveNotes(id, now, was) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to edit notes");
-  const notes = now.notes.trim(), today = now.today.trim(), day = todayIso();
-  if (notes !== (was.notes || "").trim()) {
-    const { error } = await c.from("customers").update({ notes: notes || null }).eq("id", id);
-    if (error) throw new Error(error.message);
-    const row = opsDb.rows && opsDb.rows.customers && opsDb.rows.customers.find(r => r.id === id);
-    if (row) row.notes = notes;
-  }
-  if (today !== (was.today || "").trim()) {
-    // Write today's first, then clear older ones, so a failed save never loses the note.
-    const yesterday = opsDayBefore(day);
-    if (today) {
-      const { error } = await c.from("daily_notes").upsert({ customer_id: id, day, note: today }, { onConflict: "customer_id,day" });
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to edit notes");
+    const notes = now.notes.trim(), today = now.today.trim(), day = todayIso();
+    if (notes !== (was.notes || "").trim()) {
+      const { error } = await c.from("customers").update({ notes: notes || null }).eq("id", id);
       if (error) throw new Error(error.message);
+      const row = opsDb.rows && opsDb.rows.customers && opsDb.rows.customers.find(r => r.id === id);
+      if (row) row.notes = notes;
     }
-    const { error } = today
-      ? await c.from("daily_notes").delete().eq("customer_id", id).eq("day", yesterday)
-      : await c.from("daily_notes").delete().eq("customer_id", id).gte("day", yesterday);
-    if (error) throw new Error(error.message);
-    if (opsDb.rows) {
-      opsDb.rows.dailyNotes = (opsDb.rows.dailyNotes || []).filter(r => !(r.customer_id === id && r.day >= yesterday));
-      if (today) opsDb.rows.dailyNotes.push({ customer_id: id, day, note: today });
+    if (today !== (was.today || "").trim()) {
+      // Write today's first, then clear older ones, so a failed save never loses the note.
+      const yesterday = opsDayBefore(day);
+      if (today) {
+        const { error } = await c.from("daily_notes").upsert({ customer_id: id, day, note: today }, { onConflict: "customer_id,day" });
+        if (error) throw new Error(error.message);
+      }
+      const { error } = today
+        ? await c.from("daily_notes").delete().eq("customer_id", id).eq("day", yesterday)
+        : await c.from("daily_notes").delete().eq("customer_id", id).gte("day", yesterday);
+      if (error) throw new Error(error.message);
+      if (opsDb.rows) {
+        opsDb.rows.dailyNotes = (opsDb.rows.dailyNotes || []).filter(r => !(r.customer_id === id && r.day >= yesterday));
+        if (today) opsDb.rows.dailyNotes.push({ customer_id: id, day, note: today });
+      }
     }
-  }
-  return { notes, today };
+    return { notes, today };
+  });
 }
 
 /* ── Collected with: a one-off town's customer picked up on another town's run ── */
@@ -911,13 +930,15 @@ function opsCollectedWithText(cw) {
 
 /** Set or clear (empty) the town whose run collects this customer. Throws when not saved. */
 async function opsSaveCollectedWith(id, town) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to change this");
-  const value = String(town || "").trim() || null;
-  const { error } = await c.from("customers").update({ collected_with_town: value }).eq("id", id);
-  if (error) throw new Error(error.message);
-  const row = opsDb.rows && opsDb.rows.customers && opsDb.rows.customers.find(r => r.id === id);
-  if (row) row.collected_with_town = value;
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to change this");
+    const value = String(town || "").trim() || null;
+    const { error } = await c.from("customers").update({ collected_with_town: value }).eq("id", id);
+    if (error) throw new Error(error.message);
+    const row = opsDb.rows && opsDb.rows.customers && opsDb.rows.customers.find(r => r.id === id);
+    if (row) row.collected_with_town = value;
+  });
 }
 
 /* ── Customer page edits: name, town, capacity, address, phones ── */
@@ -982,14 +1003,16 @@ function opsSiteStatus(id, lastPickup = "") {
 
 /** Set (or clear, with null) a customer's status from `since`. Throws when not saved. */
 async function opsSaveStatus(id, status, since) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to change this");
-  const up = { site_status: status || null, site_status_since: status ? since : null };
-  const { error } = await c.from("customers").update(up).eq("id", id);
-  if (error) throw new Error(error.message);
-  const k = opsDb.rows && opsDb.rows.customers ? opsDb.rows.customers.findIndex(r => r.id === id) : -1;
-  if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], ...up };
-  opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to change this");
+    const up = { site_status: status || null, site_status_since: status ? since : null };
+    const { error } = await c.from("customers").update(up).eq("id", id);
+    if (error) throw new Error(error.message);
+    const k = opsDb.rows && opsDb.rows.customers ? opsDb.rows.customers.findIndex(r => r.id === id) : -1;
+    if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], ...up };
+    opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
+  });
 }
 
 /** This customer's database row, or null. */
@@ -1015,42 +1038,44 @@ function opsPhoneStored(text) {
  * Throws when not saved.
  */
 async function opsSaveCustomer(id, now, opened) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to edit");
-  const row = opsCustomerDbRow(id) || {};
-  const up = {};
-  const set = (col, value) => { if ((row[col] ?? null) !== value) up[col] = value; };
-  [["name", "site_name", "name"], ["town", "site_town", "city"], ["capacity", "site_capacity", "capacity"]]
-    .forEach(([field, col, theirs]) => {
-      if (now[field] === opened[field]) return;
-      const v = now[field];
-      set(col, v === "" || v === null || v === (row[theirs] ?? null) ? null : v);
-    });
-  if (now.region !== undefined && now.region !== opened.region) set("site_region", now.region || null);
-  if (now.themes !== undefined && (now.themes || []).join(";") !== (opened.themes || []).join(";")) {
-    up.site_themes = [...now.themes];   // an explicit list: [] = in neither theme
-  }
-  set("collected_with_town", now.collected_with || null);
-  if (now.model !== undefined && (now.model !== opened.model || now.season !== opened.season)) {
-    // The projection type (db/schema.sql, site_model): a season only for seasonal.
-    set("site_model", now.model || null);
-    set("site_season", now.model === "seasonal" ? now.season : null);
-  }
-  const address = now.address.trim() || null;
-  if ((row.address || null) !== address) { up.address = address; up.loc = null; }
-  const phone = opsPhoneStored(now.phone) || null;
-  if ((row.phone || null) !== phone) {
-    Object.assign(up, { phone, phone_source: phone ? "site" : null, phone_checked: phone ? todayIso() : null });
-  }
-  if (!Object.keys(up).length) return row;
-  const { error } = await c.from("customers").update(up).eq("id", id);
-  if (error) throw new Error(error.message);
-  if (opsDb.rows && opsDb.rows.customers) {
-    const k = opsDb.rows.customers.findIndex(r => r.id === id);
-    if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], ...up };
-    opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows.customers);
-  }
-  return { ...row, ...up };
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to edit");
+    const row = opsCustomerDbRow(id) || {};
+    const up = {};
+    const set = (col, value) => { if ((row[col] ?? null) !== value) up[col] = value; };
+    [["name", "site_name", "name"], ["town", "site_town", "city"], ["capacity", "site_capacity", "capacity"]]
+      .forEach(([field, col, theirs]) => {
+        if (now[field] === opened[field]) return;
+        const v = now[field];
+        set(col, v === "" || v === null || v === (row[theirs] ?? null) ? null : v);
+      });
+    if (now.region !== undefined && now.region !== opened.region) set("site_region", now.region || null);
+    if (now.themes !== undefined && (now.themes || []).join(";") !== (opened.themes || []).join(";")) {
+      up.site_themes = [...now.themes];   // an explicit list: [] = in neither theme
+    }
+    set("collected_with_town", now.collected_with || null);
+    if (now.model !== undefined && (now.model !== opened.model || now.season !== opened.season)) {
+      // The projection type (db/schema.sql, site_model): a season only for seasonal.
+      set("site_model", now.model || null);
+      set("site_season", now.model === "seasonal" ? now.season : null);
+    }
+    const address = now.address.trim() || null;
+    if ((row.address || null) !== address) { up.address = address; up.loc = null; }
+    const phone = opsPhoneStored(now.phone) || null;
+    if ((row.phone || null) !== phone) {
+      Object.assign(up, { phone, phone_source: phone ? "site" : null, phone_checked: phone ? todayIso() : null });
+    }
+    if (!Object.keys(up).length) return row;
+    const { error } = await c.from("customers").update(up).eq("id", id);
+    if (error) throw new Error(error.message);
+    if (opsDb.rows && opsDb.rows.customers) {
+      const k = opsDb.rows.customers.findIndex(r => r.id === id);
+      if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], ...up };
+      opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows.customers);
+    }
+    return { ...row, ...up };
+  });
 }
 
 /**
@@ -1060,17 +1085,19 @@ async function opsSaveCustomer(id, now, opened) {
  * Throws when not saved.
  */
 async function opsSaveCapacity(ids, capacity) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to change the capacity");
-  for (const id of ids) {
-    const row = opsCustomerDbRow(id) || {};
-    const value = capacity === (row.capacity ?? null) ? null : capacity;
-    const { error } = await c.from("customers").update({ site_capacity: value }).eq("id", id);
-    if (error) throw new Error(error.message);
-    const k = opsDb.rows && opsDb.rows.customers ? opsDb.rows.customers.findIndex(r => r.id === id) : -1;
-    if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], site_capacity: value };
-  }
-  opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to change the capacity");
+    for (const id of ids) {
+      const row = opsCustomerDbRow(id) || {};
+      const value = capacity === (row.capacity ?? null) ? null : capacity;
+      const { error } = await c.from("customers").update({ site_capacity: value }).eq("id", id);
+      if (error) throw new Error(error.message);
+      const k = opsDb.rows && opsDb.rows.customers ? opsDb.rows.customers.findIndex(r => r.id === id) : -1;
+      if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], site_capacity: value };
+    }
+    opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
+  });
 }
 
 /** A customer's other phone numbers (customer_contacts), oldest first; [] when signed out or none. */
@@ -1088,24 +1115,26 @@ async function opsContactsLoad(id) {
  * missing ones removed. Throws when not saved.
  */
 async function opsContactsSave(id, now, was) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to edit");
-  const keep = new Set(now.filter(p => p.id).map(p => p.id));
-  for (const p of now) {
-    const value = opsPhoneStored(p.value), label = (p.label || "").trim() || null;
-    if (!value) continue;
-    const old = p.id && was.find(w => w.id === p.id);
-    if (old && old.value === value && (old.label || null) === label) continue;
-    const { error } = old
-      ? await c.from("customer_contacts").update({ value, label }).eq("id", p.id)
-      : await c.from("customer_contacts").insert({ customer_id: id, kind: "phone", value, label, source: "site" });
-    if (error) throw new Error(error.message.includes("duplicate") ? `${value} is already listed` : error.message);
-  }
-  const gone = was.filter(w => !keep.has(w.id)).map(w => w.id);
-  if (gone.length) {
-    const { error } = await c.from("customer_contacts").delete().in("id", gone);
-    if (error) throw new Error(error.message);
-  }
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to edit");
+    const keep = new Set(now.filter(p => p.id).map(p => p.id));
+    for (const p of now) {
+      const value = opsPhoneStored(p.value), label = (p.label || "").trim() || null;
+      if (!value) continue;
+      const old = p.id && was.find(w => w.id === p.id);
+      if (old && old.value === value && (old.label || null) === label) continue;
+      const { error } = old
+        ? await c.from("customer_contacts").update({ value, label }).eq("id", p.id)
+        : await c.from("customer_contacts").insert({ customer_id: id, kind: "phone", value, label, source: "site" });
+      if (error) throw new Error(error.message.includes("duplicate") ? `${value} is already listed` : error.message);
+    }
+    const gone = was.filter(w => !keep.has(w.id)).map(w => w.id);
+    if (gone.length) {
+      const { error } = await c.from("customer_contacts").delete().in("id", gone);
+      if (error) throw new Error(error.message);
+    }
+  });
 }
 
 /* ── Taking over from ── */
@@ -1125,6 +1154,43 @@ function opsPredecessors(id) {
 }
 
 /* ── Live updates ────────────────────────────────────────── */
+
+/*
+ * A remote redraw never overwrites an unacknowledged local write (2026-12-01). A read returns the
+ * database as it stood when the read BEGAN; a save that lands after that is missing from its rows,
+ * so drawing them put a just-saved stop back to uncollected until the save's own echo redrew it.
+ * Every local write bumps opsWriteGen when it is made and again when the database acknowledges it;
+ * a read notes the count (and its own number) when it begins, and its rows are used only if nothing
+ * was written since, nothing is still waiting, and no newer read has already been drawn.
+ */
+let opsWriteGen = 0;       // bumped as a local write is made and as it is acknowledged
+let opsDirectWrites = 0;   // writes sent straight to the database (notes, customer edits) not yet answered
+let opsReadCount = 0;      // each read's number; the newest one drawn is opsDb.drawnRead
+
+/** Mark the start of a read: pass the mark to opsReadIsStale when its rows arrive. */
+function opsFreshRead() { return { write: opsWriteGen, read: ++opsReadCount }; }
+
+/** True when rows from the read marked `mark` are older than what this page holds. */
+function opsReadIsStale(mark) {
+  return mark.write !== opsWriteGen || opsDb.queue.length > 0 || opsDirectWrites > 0 || mark.read < (opsDb.drawnRead || 0);
+}
+
+/** A read's rows are now what the page shows: an older read still on its way is dropped. */
+function opsReadDrawn(mark) { opsDb.drawnRead = Math.max(opsDb.drawnRead || 0, mark.read); }
+
+/**
+ * Run a write sent straight to the database (not through the queue), so a refresh reading
+ * meanwhile is dropped and read again once it is answered.
+ */
+async function opsDirectWrite(write) {
+  opsWriteGen++;
+  opsDirectWrites++;
+  try { return await write(); } finally {
+    opsDirectWrites--;
+    opsWriteGen++;
+    if (!opsDirectWrites && opsDb && opsDb.refreshWanted && !opsDb.queue.length) { opsDb.refreshWanted = false; opsRefresh(); }
+  }
+}
 
 let opsRefreshTimer = null;
 
@@ -1154,14 +1220,23 @@ function opsListen() {
 async function opsRefresh() {
   if (!opsDb || !opsDb.person || !opsDb.onRemote) return;
   if (opsDb.queue.length) { opsDb.refreshWanted = true; return; }   // the flush calls back once the queue is empty
-  const typing = document.activeElement && document.activeElement.matches("input, textarea, select");
-  if (typing) {
-    document.activeElement.addEventListener("blur", () => setTimeout(opsRefresh, 50), { once: true });
-    return;
-  }
+  if (opsDirectWrites) { opsDb.refreshWanted = true; return; }     // opsDirectWrite calls back once answered
+  if (opsRefreshWhenFree()) return;
+  const mark = opsFreshRead();
   let rows;
   try { rows = await opsFetchRows(); } catch (err) { opsDb.offline = true; opsShowStatus(); return; }
-  if (opsDb.queue.length) { opsDb.refreshWanted = true; return; }   // a save went in while loading
+  if (opsReadIsStale(mark)) {
+    // Written to meanwhile (a Save during the read): these rows predate it. Read again once
+    // every write is answered; a newer read already drawn needs nothing more.
+    opsLog("refresh dropped: a local write landed during the read");
+    if (mark.read < (opsDb.drawnRead || 0)) return;
+    if (opsDb.queue.length || opsDirectWrites) { opsDb.refreshWanted = true; return; }
+    return opsRefresh();
+  }
+  // Checked again now the rows are here: a box tapped or a swipe begun while they were on their
+  // way would be torn down by the redraw (the keyboard popped up and dropped, 2026-12-01).
+  if (opsRefreshWhenFree()) return;
+  opsReadDrawn(mark);
   const store = opsStoreFromRows(rows, opsDb.snap, { my: opsDb.store ? opsDb.store.my : null });
   opsApplySiteEdits(opsDb.snap, opsDb.index, rows.customers);
   const withTowns = r => (r && r.customers || []).filter(c => c.collected_with_town || c.site_name || c.site_town ||
@@ -1170,7 +1245,7 @@ async function opsRefresh() {
     c.site_status_since, c.site_model, c.site_season]);
   const sameNotes = JSON.stringify(rows.dailyNotes) === JSON.stringify(opsDb.rows && opsDb.rows.dailyNotes)
     && JSON.stringify(withTowns(rows)) === JSON.stringify(withTowns(opsDb.rows));
-  if (sameNotes && JSON.stringify(opsSharedPart(store)) === JSON.stringify(opsDb.synced)) return;   // nothing new
+  if (sameNotes && opsSameShared(opsSharedPart(store), opsDb.synced)) return;   // nothing new: no redraw
   opsDb.rows = rows;
   opsDb.store = store;
   opsDb.synced = opsSharedPart(store);
@@ -1178,7 +1253,30 @@ async function opsRefresh() {
   opsCacheStore(store);
   opsKeepRows();
   opsFillDetails(rows.customers);
-  opsDb.onRemote(store);
+  opsRedraw(() => opsDb.onRemote(store));
+}
+
+/**
+ * While someone types or holds, drags or swipes, a refresh waits: it runs again once the box is
+ * left or the finger lifts (opsGestureDone). True when it is waiting.
+ */
+function opsRefreshWhenFree() {
+  const busy = opsPageBusy();
+  if (busy === "typing") {
+    if (!opsDb.refreshOnBlur) {   // one waiting refresh per box, however many updates arrive
+      opsDb.refreshOnBlur = true;
+      document.activeElement.addEventListener("blur", () => { opsDb.refreshOnBlur = false; setTimeout(opsRefresh, 50); }, { once: true });
+    }
+    opsLog("refresh waits: typing");
+    return true;
+  }
+  if (busy === "gesture") { opsDb.refreshAfterGesture = true; opsLog("refresh waits: finger down"); return true; }
+  return false;
+}
+
+/** A page's hold, drag or swipe has ended: a refresh that waited for it runs now. */
+function opsGestureDone() {
+  if (opsDb && opsDb.refreshAfterGesture) { opsDb.refreshAfterGesture = false; setTimeout(opsRefresh, 0); }
 }
 
 /* ── Banner, sign-in ─────────────────────────────────────── */
@@ -1186,7 +1284,7 @@ async function opsRefresh() {
 function opsStatusText() {
   if (!opsDb) return "";
   const parts = [];
-  if (opsDb.queue.length) parts.push(`${opsDb.queue.length} waiting to send`);
+  if (opsDb.queue.length) parts.push(`${opsDb.queue.length} to send`);   // short: the banner is one line on a phone (Sarge, 2026-12-01)
   if (opsDb.failed.length) parts.push(`${opsDb.failed.length} not saved`);
   if (opsDb.offline) parts.push("offline");
   else if (opsDb.stale) parts.push("updating");
@@ -1256,6 +1354,7 @@ function opsFailedPanelHtml() {
 function opsRetryFailed(i) {
   if (!opsDb || !opsDb.failed[i]) return Promise.resolve();
   const [f] = opsDb.failed.splice(i, 1);
+  opsWriteGen++;
   opsDb.queue.push(f.op);
   opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
   opsWriteJson(OPS_FAILED_KEY, opsDb.failed);
@@ -1274,9 +1373,12 @@ function opsDismissFailed(i) {
 /** The shared-mode banner, or null when the page is on this browser's copy. */
 function opsDbBannerHtml() {
   if (!opsDb || !opsDb.person) return null;
+  // One line, whatever the status says: "1 waiting to send" wrapped it to two lines for a moment
+  // after every Save and the page jumped down and back (2026-12-01). The name gives way first.
   return `<div class="ops-shadow ops-shared px-3 py-1 d-flex align-items-center gap-2">
-    <span class="flex-grow-1"><strong>Shared</strong> · ${escapeHtml(opsDb.person.name)} ·
-      <span id="ops-sync-status" class="${opsDb.queue.length || opsDb.failed.length || opsDb.offline
+    <span class="ops-shared-line"><strong>Shared</strong><span class="ops-shared-sep">·</span><span
+      class="ops-shared-name">${escapeHtml(opsDb.person.name)}</span><span class="ops-shared-sep">·</span><span
+      id="ops-sync-status" class="${opsDb.queue.length || opsDb.failed.length || opsDb.offline
         ? "ops-sync-wait" : ""}">${escapeHtml(opsStatusText())}</span>
       <button type="button" id="ops-failed-review" class="btn btn-sm btn-warning py-0 ms-1" data-ops-failed-toggle
         ${opsDb.failed.length ? "" : "hidden"}>Review</button></span>
@@ -1312,7 +1414,7 @@ function opsWireSignIn(container) {
         <button class="btn btn-sm btn-dark">Save password</button>
         <span class="small" data-ops-password-msg>At least 8 characters.</span>
       </form>`);
-      container.querySelector("[data-ops-password-form] input").focus();
+      opsFocus(container.querySelector("[data-ops-password-form] input"));
     } else if (e.target.closest("[data-ops-signout]")) {
       const unsent = opsDb ? (opsDb.queue || []).length + (opsDb.failed || []).length : 0;
       if (unsent && !window.confirm(`${unsent} change(s) have not been saved yet. Sign out and lose them?`)) return;
