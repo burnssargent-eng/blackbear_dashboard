@@ -138,5 +138,26 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(open(cf, "rb").read().startswith(b"customer_id,date,qty\r\n"), "codes file keeps the scraper's \\r\\n")
     ok(b"\r" not in open(rf, "rb").read(), "raw file keeps pandas' \\n")
 
+# A customer page that fails to load keeps its committed pickups (oil_scraper.keep_failed_pickups).
+import pandas as pd  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    raw = os.path.join(tmp, "raw.csv")
+    with open(raw, "w") as f:
+        f.write("customer_id,name,city,county,date,year,month,gallons,is_active,geo_town\n"
+                "5,Five,Barre,Washington,2026-10-01,2026,2026-10,40,True,Barre City\n"
+                "6,Six,Barre,Washington,2026-10-02,2026,2026-10,50,True,Barre City\n"
+                "6,Six,Barre,Washington,2026-10-20,2026,2026-10,55,True,Barre City\n")
+    fresh = pd.DataFrame([{"customer_id": 5, "name": "Five", "city": "Barre", "county": "Washington",
+                           "date": pd.Timestamp("2026-10-30"), "year": 2026, "month": "2026-10",
+                           "gallons": 45, "is_active": True}])
+    out = oil_scraper.keep_failed_pickups(fresh, {6: False}, raw)
+    ok(sorted(zip(out["customer_id"], out["gallons"])) == [(5, 45), (6, 50), (6, 55)],
+       "failed page: its committed pickups kept, a loaded page's replaced")
+    ok(list(out.loc[out["customer_id"] == 6, "is_active"]) == [False, False],
+       "kept rows take tonight's active status")
+    ok(oil_scraper.keep_failed_pickups(fresh, {}, raw) is fresh, "no failures: the scrape as it is")
+    ok(len(oil_scraper.keep_failed_pickups(pd.DataFrame(), {6: True}, raw)) == 2,
+       "every page failed but the lists loaded: the committed rows still come back")
+
 print(f"\n{'All passed' if not fails else f'{fails} FAILED'}")
 sys.exit(1 if fails else 0)

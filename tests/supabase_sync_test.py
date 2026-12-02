@@ -475,5 +475,27 @@ ok(r4["name"] == "Stowe/Waterbury" and r4["other_names"] == ["Stowe/Wtbry/MRV", 
    f"route 4 is Stowe/Waterbury, the source site's names in other_names ({r4})")
 ok(next(r for r in named if r["id"] == 1)["name"] == "Falcor", "other routes keep the source site's name")
 
+# A refused write names its error code, never the body (it can quote the row; the logs are public).
+class _ErrResp:
+    def __init__(self, status, body):
+        self.status_code, self._body, self.text = status, body, json.dumps(body) if body is not None else "<html>"
+
+    def json(self):
+        if self._body is None:
+            raise ValueError("not json")
+        return self._body
+
+
+_db = ss.Db.__new__(ss.Db)
+for resp, want in ((_ErrResp(400, {"code": "23502", "message": "null value", "details": "Failing row contains (12 Main St, 802-555-0100)"}),
+                    "upsert customers: HTTP 400 (23502)"),
+                   (_ErrResp(500, None), "upsert customers: HTTP 500"),
+                   (_ErrResp(400, {"code": "12 Main St, 802-555-0100"}), "upsert customers: HTTP 400")):
+    try:
+        _db._check(resp, "upsert customers")
+        ok(False, "a refused write raises")
+    except ss.SyncError as exc:
+        ok(str(exc) == want and "Main" not in str(exc), f"error message is the code only ({want})")
+
 print(f"\n{'FAILED' if failures else 'All passed'} ({failures} failure(s))")
 sys.exit(1 if failures else 0)

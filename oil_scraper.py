@@ -1262,6 +1262,7 @@ def scrape_all():
     unresolved_city_ids = []
     capacities = {}
     non_pickups = {}
+    failed = {}   # customer_id -> is_active, for each page that did not load
 
     for i, cust in enumerate(customers, 1):
         tag = "active  " if cust["is_active"] else "INACTIVE"
@@ -1290,6 +1291,7 @@ def scrape_all():
             )
         except Exception as e:
             print(f"  [{i:>3}/{len(customers)}] ERROR for {cust['name']}: {e}")
+            failed[cust["customer_id"]] = cust["is_active"]
         time.sleep(DELAY_SEC)
 
     if unresolved_city_ids:
@@ -1300,7 +1302,27 @@ def scrape_all():
     write_capacity_cache(capacities, datetime.now().strftime("%Y-%m-%d"))
     write_non_pickups(non_pickups)
 
-    return pd.DataFrame(all_records)
+    return keep_failed_pickups(pd.DataFrame(all_records), failed)
+
+
+def keep_failed_pickups(df, failed, path="oil_collections_raw.csv"):
+    """
+    Add back the committed pickups of every customer whose page failed to load
+    this run (`failed`: customer_id -> is_active from tonight's lists), as
+    write_non_pickups does for the codes. Without this, one timed-out page
+    dropped that customer's whole history from the CSV and the dashboard for a
+    night, and the database sync deleted its mirrored pickups in the window.
+    """
+    if not failed or not os.path.exists(path):
+        return df
+    old = pd.read_csv(path, parse_dates=["date"])
+    old = old[old["customer_id"].isin(list(failed))].drop(columns=["geo_town"], errors="ignore")
+    if old.empty:
+        return df
+    old["is_active"] = old["customer_id"].map(failed)
+    print(f"Kept {len(old)} committed pickups for {old['customer_id'].nunique()} customer(s) "
+          f"whose page failed to load: {sorted(failed)}")
+    return pd.concat([df, old], ignore_index=True) if not df.empty else old.reset_index(drop=True)
 
 # ─────────────────────────────────────────────
 # REPORTING HELPERS

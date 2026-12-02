@@ -495,6 +495,19 @@ def summary_text(routes, pickups, renames=()):
 
 # ── Talking to the database ─────────────────────────────────
 
+def error_code(resp):
+    """
+    The database's error code (" (23502)", " (PGRST204)"), or "" when it gives
+    none. Never the body: its message or details can quote the failing row,
+    address and phone included, and the Actions logs that print it are public.
+    """
+    try:
+        code = str(resp.json().get("code") or "")
+    except (ValueError, AttributeError):
+        return ""
+    return f" ({code})" if re.fullmatch(r"[A-Z0-9]{1,10}", code) else ""
+
+
 class Db:
     def __init__(self, url, key, dry_run=False):
         self.base = url.rstrip("/") + "/rest/v1"
@@ -506,7 +519,7 @@ class Db:
 
     def _check(self, resp, what):
         if resp.status_code >= 300:
-            raise SyncError(f"{what}: HTTP {resp.status_code} {resp.text[:300]}")
+            raise SyncError(f"{what}: HTTP {resp.status_code}{error_code(resp)}")
         return resp
 
     def select(self, table, query="select=*"):
@@ -795,16 +808,28 @@ def lapsed_statuses(rows, pickups):
                   and (pickups.get(r["id"]) or "") > r["site_status_since"])
 
 
+def latest_real_pickup(rows):
+    """
+    The latest day among `rows` ({picked_on, gallons}) that is a real pickup,
+    or None. A closing code (7 from CLOSING_FROM) is over 3 gallons but is the
+    last entry when an account closes: it must never end an Inactive status.
+    """
+    days = [r["picked_on"] for r in rows if not (r["gallons"] in EMPTY_QTYS or
+            (r["gallons"] == CLOSING_QTY and str(r["picked_on"])[:10] >= CLOSING_FROM))]
+    return max(days) if days else None
+
+
 def clear_lapsed_statuses(db):
     """After the sync: a pickup after a site status (inactive, closed, open) ends it."""
     rows = db.select("customers", "select=id,site_status,site_status_since&site_status=not.is.null")
     latest = {}
     for r in rows:
-        hit = db.select("collections", f"select=picked_on&customer_id=eq.{r['id']}&gallons=gt.3"
+        hit = db.select("collections", f"select=picked_on,gallons&customer_id=eq.{r['id']}&gallons=gt.3"
                                        f"&picked_on=gt.{r['site_status_since']}&order=picked_on.desc"
                         ) if r.get("site_status_since") else []
-        if hit:
-            latest[r["id"]] = hit[0]["picked_on"]
+        day = latest_real_pickup(hit)
+        if day:
+            latest[r["id"]] = day
     gone = lapsed_statuses(rows, latest)
     if gone:
         db.update("customers", f"id=in.({','.join(map(str, gone))})", {"site_status": None, "site_status_since": None})
