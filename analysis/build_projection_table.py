@@ -290,10 +290,10 @@ MONTH_FACTORS = {11: 0.95, 12: 0.92, 1: 0.93, 3: 1.05, 4: 1.05}
 # ("Current model" row; Sarge, 2026-12-01). Bump the date and the note in the
 # same PR as any change to what a projection is (a model change), never for a
 # data or display change.
-MODEL_VERSION = "2026-12-01"
-MODEL_NOTE = ("Closers between seasons get a figure; month factor (Nov x0.95, Dec x0.92, "
-              "Jan x0.93, Mar-Apr x1.05); estimates that never reach 75% or full sort by "
-              "how full they are")
+MODEL_VERSION = "2026-12-02"
+MODEL_NOTE = ("The shop's own pump-out (1078) is on-demand, not projected; closers between "
+              "seasons get a figure; month factor (Nov x0.95, Dec x0.92, Jan x0.93, "
+              "Mar-Apr x1.05); estimates that never reach 75% or full sort by how full they are")
 
 
 def cycle_factor(asof):
@@ -460,6 +460,11 @@ MODEL_OVERRIDES = {
     423: Override(STATUS_ON_DEMAND, "Perrigo Nutritionals", None,
                   "Bulk account: ~8,200 gal/yr against a listed 500, a single "
                   "13,400-gal pickup in Jun 2026. Not a barrel."),
+    1078: Override(STATUS_ON_DEMAND, "BBB- Pump oil @ Shop", None,
+                   "Our own shop's tank, pumped when we choose (Sarge, 2026-12-02): "
+                   "25-400 gal at gaps of days to months. Projected 396 on 2026-11-14 "
+                   "when 25 were pumped, over half of Route 2 East/Route 5's live-test "
+                   "over-projection. Not a customer barrel."),
 
     # ── true closers: held out whenever the month is outside the season ──
     1388: Override(STATUS_TRUE_CLOSER, "Okemo- Mountain Resort", "Dec-Apr",

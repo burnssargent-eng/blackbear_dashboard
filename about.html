@@ -237,7 +237,7 @@ the <a href="#log">modelling log</a> lists each one with its evidence.</p>
 projection and are ranked together; the rest are listed without one.</p>
 <ol class="ab-route">
   <li><span>Marked <strong>inactive</strong> or <strong>closed for the season</strong> on its customer page?</span><span class="ab-out">Inactive / seasonal holdout: no projection</span></li>
-  <li><span>An <strong>event-driven</strong> or <strong>on-demand</strong> account (fairs; Perrigo's bulk pickups)?</span><span class="ab-out">Own section: no projection</span></li>
+  <li><span>An <strong>event-driven</strong> or <strong>on-demand</strong> account (fairs; Perrigo's bulk pickups; our own shop's tank)?</span><span class="ab-out">Own section: no projection</span></li>
   <li><span><strong>Will-call</strong> (detected or set on the page), with a pickup in the last <b data-const="builder STALE_DAYS">180</b> days?</span><span class="ab-out ab-proj">Will-call: estimate, ranked</span></li>
   <li><span>Fewer than <b data-const="builder NEW_MIN_PICKUPS">3</b> pickups, or held after a comeback?</span><span class="ab-out ab-proj">Limited data: estimate, ranked</span></li>
   <li><span>A <strong>closer</strong> that is now closed (and silent), or whose season opened with no pickup yet?</span><span class="ab-out ab-proj">Seasonal holdout: estimate, ranked</span></li>
@@ -479,7 +479,7 @@ gap runs 40–60% above the estimate. When they call, expect about their average
     <tr><td>Inactive</td><td>Marked inactive on the customer page.</td></tr>
     <tr><td>Seasonal holdout</td><td>A closer while closed or silent off-season, one whose season opened with no pickup yet, or one marked closed for the season.</td></tr>
     <tr><td>Event-driven</td><td>Listed by id or set on the customer page: the oil follows events, not days.</td></tr>
-    <tr><td>On-demand</td><td>Listed by id: bulk accounts, not a barrel (Perrigo).</td></tr>
+    <tr><td>On-demand</td><td>Listed by id: bulk accounts and our own shop's tank, not a customer barrel (Perrigo; the shop pump-out).</td></tr>
     <tr><td>Lump-sum</td><td>Collected in lumps at set intervals. Supported, but no customer uses it yet.</td></tr>
   </tbody>
 </table></div>
@@ -580,6 +580,7 @@ The full write-ups are in the project's analysis notes.</p>
     <tr><td>1 Dec</td><td><span class="ab-tag ab-research">Tool</span></td><td><strong>Live test: a “Current model” row</strong>, scoring only the pickups predicted by the model version the site serves now.</td><td>Predictions are frozen, so after a model change the 7-day, 30-day and all-time rows mix the old and new models for weeks. Each projection file now carries a model version, logged with every prediction.</td></tr>
     <tr><td>1 Dec</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>December 0.92 and January 0.93</strong> in place of the 0.95 (November stays 0.95).</td><td>Every leave-one-year-out fit chose December 0.90–0.94 (6 of 8 at 0.92) and January 0.93 (8 of 9); route-day error bottoms there over 2018–26. December route-day bias +4.2% → +1.0% (2024–26: +8.7% → +5.3%), better in 5 of 8 years; January better in 7 of 9. Weak on accuracy: December −0.23 points (−0.71 to +0.25), January −0.20 (−0.49 to +0.08); December's held-out years were slightly worse (+0.14). Adopted on the consistent direction and November 2026's live overshoot (+16% over its last 14 days at ×1.04).</td></tr>
     <tr><td>1 Dec</td><td><span class="ab-tag ab-reject">Rejected</span></td><td><strong>A factor for every month</strong>, a smooth seasonal curve, and a fall-oil correction for winter (discount by the Aug–Oct share of the rate window, or leave Aug–Oct gaps out of a winter rate).</td><td>Every month: fitted on 2021–23, worse on 2024–26 (+0.42, +0.17 to +0.63); its summer factors were noise. The fall corrections tied or lost on route totals, and leaving the fall gaps out barely moved winter bias (+2.0% → +1.5%): customers with fall-heavy windows run over because their gaps are long and sparse, not because of fall oil.</td></tr>
+    <tr><td>2 Dec</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>The shop's own pump-out is on-demand</strong>: our tank, pumped when we choose, no longer projected.</td><td>Its gaps run days to months and its pumps 25–400 gal, so no rate means anything. Live, it was projected 396 gal on 14 Nov when 25 were pumped: +372 gal, over half of Route 2 East/Route 5's over-projection (+43% → about +20% without it).</td></tr>
   </tbody>
 </table></div>
 <p class="ab-muted">All dates are 2026.</p>
