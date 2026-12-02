@@ -36,6 +36,33 @@ const ok = (cond, msg) => {
   if (!cond) { fails++; console.log("  FAIL " + msg); } else console.log("  ok   " + msg);
 };
 
+// ── Taps wait while the page shows the device's copy (opsHoldTaps) ──
+{
+  const handlers = {};
+  const fakeDoc = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], documentElement: { classList: { add() {}, remove() {}, toggle() {} } }, createElement: () => ({ setAttribute() {} }), body: { appendChild() {} },
+    addEventListener: (type, fn) => { (handlers[type] = handlers[type] || []).push(fn); } };
+  const hold = new Function("window", "document", code + "\nreturn { setDb: v => { opsDb = v; }, opsHoldTaps };")(
+    { ...window, addEventListener() {} }, fakeDoc);
+  hold.opsHoldTaps();
+  // A tap target that sits inside the elements `inside` names (matched by selector text).
+  const tap = inside => {
+    const t = { closest: sel => (sel.split(",").some(s => inside.includes(s.trim())) ? t : null) };
+    let held = false;
+    handlers.click.forEach(fn => fn({ type: "click", target: t, preventDefault() { held = true; }, stopPropagation() {} }));
+    return held;
+  };
+  const searchAdd = ["#ops-search [data-s-assign]", "button"];
+  const searchNewRoute = ["#ops-search [data-s-act='newroute']"];
+  const searchOpen = ["a[href]:not([href^='#'])"];
+  const pageButton = ["#page, #banner", "#page", "button"];
+  hold.setDb({ stale: true });
+  ok(tap(searchAdd) && tap(searchNewRoute), "while updating, search's Add and + New Route wait");
+  ok(!tap(searchOpen), "while updating, search still opens a customer");
+  ok(tap(pageButton), "while updating, a page button waits");
+  hold.setDb({ stale: false });
+  ok(!tap(searchAdd) && !tap(pageButton), "once updated, nothing waits");
+}
+
 const snap = JSON.parse(fs.readFileSync("jamaal_routes.json", "utf8"));
 const route = snap.routes.find(r => r.stops.length >= 3);
 const rid = route.route_id;
@@ -703,6 +730,34 @@ async function raceTests() {
     ok(fake.tables.collections.length === 1 && fake.log.filter(l => l.startsWith("read collections")).length >= 2,
       "the echo's refresh ran and read the pickup back");
     ok(draws.length === 0, `its own echo does not redraw the page (${draws.length} redraw(s))`);
+  }
+
+  // 7. An address, note or phone changed on another device redraws the page; nothing changed, no redraw.
+  {
+    const fake = fakeSupabase(baseTables());
+    const { draws } = await openPage(fake);
+    await api.opsRefresh();
+    ok(draws.length === 0, "a refresh with nothing new redraws nothing");
+    const id = stops[0].customer_id;
+    for (const [field, value] of [["address", "12 New St"], ["notes", "gate on left"], ["phone", "802-555-0199"]]) {
+      fake.tables.customers.find(c => c.id === id)[field] = value;
+      const before = draws.length;
+      await api.opsRefresh();
+      ok(draws.length === before + 1, `another device's ${field} edit alone redraws the page`);
+    }
+  }
+
+  // 8. An edit to a pickup deleted on another device is set aside for Review, not counted as saved.
+  {
+    const fake = fakeSupabase({ ...baseTables(), collections: [{ id: 1, client_id: "kept", customer_id: stops[0].customer_id,
+      picked_on: today, gallons: 40, source: "site" }] });
+    const { db } = await openPage(fake);
+    db.queue.push({ t: "pickup-edit", client_id: "gone", values: { gallons: 55 } },
+                  { t: "pickup-edit", client_id: "kept", values: { gallons: 45 } });
+    await api.opsFlush();
+    ok(db.failed.length === 1 && db.failed[0].op.client_id === "gone" && /deleted/.test(db.failed[0].reason),
+      "an edit that changed no row is set aside with its reason");
+    ok(fake.tables.collections[0].gallons === 45 && db.queue.length === 0, "an edit to a pickup still there saves");
   }
 
   // 6. Every remote-redraw path goes through the one guard.

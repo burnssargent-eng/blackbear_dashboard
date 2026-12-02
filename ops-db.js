@@ -656,7 +656,11 @@ function opsHoldTaps() {
   const hold = e => {
     if (!opsDb || !opsDb.stale) return;
     const t = e.target;
-    if (!t || !t.closest || !t.closest("#page, #banner")) return;
+    if (!t || !t.closest) return;
+    // Search (on body, outside #page) stays usable for finding and opening; only its saves
+    // wait: Add / Add task, and + New Route.
+    const searchSave = t.closest("#ops-search [data-s-assign], #ops-search [data-s-act='newroute']");
+    if (!searchSave && !t.closest("#page, #banner")) return;
     const control = t.closest("button, input, select, textarea, label, [data-act], [role=button]");
     if (!control && (t.closest("summary") || t.closest("a[href]:not([href^='#'])"))) return;
     if (e.type === "touchstart" || e.type === "pointerdown" || e.type === "mousedown") { e.stopPropagation(); return; }
@@ -792,7 +796,15 @@ async function opsSend(op) {
     }
     case "pickup-new":
       res = await c.from("collections").upsert(op.row, { onConflict: "client_id", ignoreDuplicates: true }); break;
-    case "pickup-edit": res = await c.from("collections").update(op.values).eq("client_id", op.client_id); break;
+    case "pickup-edit":
+      // Asked back, so an edit to a pickup deleted on another device is set aside (Review)
+      // instead of counting as saved while it changed nothing.
+      res = await c.from("collections").update(op.values).eq("client_id", op.client_id).select("client_id");
+      if (!res.error && Array.isArray(res.data) && !res.data.length) {
+        opsDb.lastRefusal = "that pickup was deleted on another device";
+        return "failed";
+      }
+      break;
     case "pickup-delete": res = await c.from("collections").delete().eq("client_id", op.client_id); break;
     case "outgoing-new":
       res = await c.from("outgoing").upsert(op.row, { onConflict: "client_id", ignoreDuplicates: true }); break;
@@ -1243,8 +1255,12 @@ async function opsRefresh() {
     c.site_capacity != null || c.site_region || c.site_themes || c.site_status || c.site_model).map(c => [c.id,
     c.collected_with_town, c.site_name, c.site_town, c.site_capacity, c.site_region, c.site_themes, c.site_status,
     c.site_status_since, c.site_model, c.site_season]);
+  // Every customer's address, pin, notes and phone (opsFillDetails): an edit to only these on
+  // another device was dropped here, so an open route kept showing the old address.
+  const details = r => (r && r.customers || []).map(c => [c.id, c.address, c.notes, c.phone, c.lat, c.lon, c.loc]);
   const sameNotes = JSON.stringify(rows.dailyNotes) === JSON.stringify(opsDb.rows && opsDb.rows.dailyNotes)
-    && JSON.stringify(withTowns(rows)) === JSON.stringify(withTowns(opsDb.rows));
+    && JSON.stringify(withTowns(rows)) === JSON.stringify(withTowns(opsDb.rows))
+    && JSON.stringify(details(rows)) === JSON.stringify(details(opsDb.rows));
   if (sameNotes && opsSameShared(opsSharedPart(store), opsDb.synced)) return;   // nothing new: no redraw
   opsDb.rows = rows;
   opsDb.store = store;

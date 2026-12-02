@@ -255,8 +255,11 @@ api.update();
 const checked = customers.filter(c => c.last_empty_check);
 ok(checked.length > 0 && checked.every(c => c.days_accumulating < c.days_since &&
   c.last_empty_check > c.last_pickup), `${checked.length} customers with a later empty check count from it`);
-ok(customers.filter(c => !c.last_empty_check).every(c => c.days_accumulating === c.days_since),
-  "every other customer counts from its last pickup");
+// An Oil Left check after the last pickup restarts the clock too (CLAUDE.md, Oil Left).
+const dayGap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+ok(customers.filter(c => !c.last_empty_check).every(c => c.days_accumulating === c.days_since -
+  (c.oil_left_date && c.oil_left_date > c.last_pickup ? dayGap(c.last_pickup, c.oil_left_date) : 0)),
+  "every other customer counts from its last pickup, or a later Oil Left check");
 const rankedChecked = checked.find(c => c.section === "ranked");
 ok(rankedChecked && /Checked empty/.test(api.rankedRowsHtml([rankedChecked])),
   "a ranked row with an empty check renders the note");
@@ -276,7 +279,10 @@ ok(new Set(memberIds).size === memberIds.length, "no customer is in two barrels"
 const sharedRanked = shared.find(c => c.section === "ranked");
 ok(sharedRanked && /Shared barrel:/.test(api.rankedRowsHtml([sharedRanked])),
   "a ranked shared barrel renders its members");
-ok(byId[133] && byId[133].history_start && byId[133].section !== "ranked",
+// Ranked once JJ's own pickups qualify, but never on the old tavern's: before 2027 any
+// previous-year rate (stage "established") could only come from the tavern's pickups.
+ok(byId[133] && byId[133].history_start === "2026-09-22" &&
+  (byId[133].section !== "ranked" || byId[133].stage !== "established" || payload.as_of >= "2027-01-01"),
   "JJ's (133) restarts its history and is not ranked on the old tavern's");
 ok(byId[208] && byId[208].history_start === "2026-01-01",
   "Mad Moose (208) restarts its history at the Blue Stone changeover");

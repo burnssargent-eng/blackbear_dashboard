@@ -54,5 +54,33 @@ ok(fs.existsSync(manifest.start_url), `start_url ${manifest.start_url} exists`);
 for (const icon of manifest.icons) ok(fs.existsSync(icon.src), `icon ${icon.src} exists`);
 ok(fs.existsSync("apple-touch-icon.png"), "apple-touch-icon.png exists");
 
-if (fails) { console.log(`${fails} FAILED`); process.exit(1); }
-console.log(`all ${checks} app checks passed`);
+// A changed page replaces the kept one only once every file it links is kept: swapped in first,
+// a phone losing signal before the new files arrived opened the page offline without its scripts.
+(async () => {
+  const store = new Map();
+  const cache = {
+    match: async k => (store.has(String(k)) ? store.get(String(k)).clone() : undefined),
+    put: async (k, r) => { store.set(String(k), r); },
+    keys: async () => [...store.keys()].map(url => ({ url })),
+    delete: async k => store.delete(String(k.url || k)),
+  };
+  let assetUp = false;
+  const page = `${self.registration.scope}ops-myroute.html`;
+  const asset = `${self.registration.scope}ops.css?v=bbbbbbbb`;
+  const fakeFetch = async url => {
+    if (String(url) === page) return new Response('<link href="ops.css?v=bbbbbbbb">new', { status: 200 });
+    if (String(url) === asset && assetUp) return new Response("css", { status: 200 });
+    throw new Error("no signal");
+  };
+  const sw = new Function("self", "caches", "fetch", `${src}\nreturn { fetchPage };`)(self, {}, fakeFetch);
+  await cache.put(page, new Response("old", { status: 200 }));
+  const first = await sw.fetchPage(cache, page);
+  ok(first === null && (await (await cache.match(page)).text()) === "old",
+    "a new page whose file could not be fetched leaves the old page kept");
+  assetUp = true;
+  const second = await sw.fetchPage(cache, page);
+  ok(second !== null && (await (await cache.match(page)).text()).endsWith("new") && (await cache.match(asset)),
+    "once its file is kept, the new page replaces the old");
+  if (fails) { console.log(`${fails} FAILED`); process.exit(1); }
+  console.log(`all ${checks} app checks passed`);
+})();

@@ -154,6 +154,16 @@ p = ss.pickup_differences(site, {**jam, (7, "2026-10-20"): 90}, "2026-10-23", {}
 ok([x["id"] for x in p["only_jamaal"]] == [7], "a source-site pickup on a day the site was used is listed")
 p = ss.pickup_differences(site + [{"customer_id": 1, "picked_on": "2026-10-20", "gallons": 3}], jam, "2026-10-23", {})
 ok([x["id"] for x in p["gallons_differ"]] == [4], "a barrel drop (3) beside a pickup does not read as 3 more gallons")
+p = ss.pickup_differences([{"customer_id": 8, "picked_on": "2026-10-20", "gallons": 40},
+                          {"customer_id": 10, "picked_on": "2026-10-21", "gallons": 30}],   # the site was used that day
+                         {(8, "2026-10-20"): 40, (8, "2026-10-21"): 40, (10, "2026-10-21"): 30}, "2026-10-23", {})
+ok([(x["id"], x["date"]) for x in p["only_jamaal"]] == [(8, "2026-10-21")] and not p["only_site"],
+   "two source-site pickups on consecutive days and one site entry: the second is listed, not matched twice")
+p = ss.pickup_differences([{"customer_id": 9, "picked_on": "2026-10-21", "gallons": 40},
+                           {"customer_id": 9, "picked_on": "2026-10-22", "gallons": 45}],
+                          {(9, "2026-10-21"): 40, (9, "2026-10-20"): 45}, "2026-10-23", {})
+ok(not p["only_jamaal"] and [(x["id"], x["date"]) for x in p["only_site"]] == [(9, "2026-10-22")],
+   "an exact-day pair is never broken to make an adjacent one")
 
 # ── The source site's history (2026-10-24) ──
 import csv as _csv  # noqa: E402
