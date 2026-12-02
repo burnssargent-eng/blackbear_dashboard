@@ -41,7 +41,9 @@ function fakeSupabase(tables, timing = {}) {
 
   function writeQuery(name, kind, payload, opts = {}) {
     const filters = [];
+    let returning = false;
     const q = {
+      select: () => { returning = true; return q; },
       eq: (col, v) => { filters.push(r => r[col] === v); return q; },
       gte: (col, v) => { filters.push(r => r[col] >= v); return q; },
       in: (col, list) => { filters.push(r => list.includes(r[col])); return q; },
@@ -52,6 +54,7 @@ function fakeSupabase(tables, timing = {}) {
       },
       abortSignal: () => q,
       then: (ok, bad) => wait(t.writeMs).then(() => {
+        let changed = [];
         const rows = all(name);
         const match = r => filters.every(f => f(r));
         if (kind === "upsert") {
@@ -65,12 +68,13 @@ function fakeSupabase(tables, timing = {}) {
           [].concat(payload).forEach(row => rows.push({ id: rows.length + 1000, ...row }));
         } else if (kind === "update") {
           rows.forEach((r, i) => { if (match(r)) rows[i] = { ...r, ...payload }; });
+          if (returning) changed = rows.filter(match);
         } else if (kind === "delete") {
           tables[name] = rows.filter(r => !match(r));
         }
         log.push(`write ${kind} ${name} @${now()}`);
         if (listeners.length) setTimeout(() => listeners.forEach(cb => cb({ table: name })), t.echoMs);
-        return { data: null, error: null, status: 201 };
+        return { data: returning ? changed : null, error: null, status: returning ? 200 : 201 };
       }).then(ok, bad),
     };
     return q;

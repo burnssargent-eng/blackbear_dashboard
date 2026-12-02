@@ -426,7 +426,8 @@ def pickup_differences(site_rows, jamaal, through, names):
     day the nightly scrape covers). A source-site entry counts as missing from
     the site only on days the site was used, so the report does not list every
     pickup from before the site existed. The source site stamps an entry with
-    the day it was typed, so a match one day either side counts.
+    the day it was typed, so a match one day either side counts, each entry
+    matched at most once.
     """
     # A day's gallons over 3 add up; a 0-3 code stands only on a day with no gallons. A barrel
     # drop saved beside a pickup (Sarge, 2026-11-14) would otherwise read as 3 gallons more.
@@ -442,24 +443,36 @@ def pickup_differences(site_rows, jamaal, through, names):
         site.setdefault(key, code)
     used_days = {d for (_, d) in site}
 
-    def near(table, cid, day):
-        d = date.fromisoformat(day)
-        for delta in (0, -1, 1):
+    # Each entry pairs with at most one on the other side: the same day first, then a
+    # day either side. Two Jamaal pickups on consecutive days against one site entry
+    # leave the second unmatched (and listed), not both matched to the same entry.
+    by_day = lambda kv: (kv[0][1], kv[0][0])
+    pair, taken = {}, set()
+    for key in sorted(site, key=lambda k: (k[1], k[0])):
+        if key in jamaal:
+            pair[key] = key
+            taken.add(key)
+    for key in sorted(site, key=lambda k: (k[1], k[0])):
+        if key in pair:
+            continue
+        cid, d = key[0], date.fromisoformat(key[1])
+        for delta in (-1, 1):
             k = (cid, (d + timedelta(days=delta)).isoformat())
-            if k in table:
-                return k
-        return None
+            if k in jamaal and k not in taken:
+                pair[key] = k
+                taken.add(k)
+                break
 
     label = lambda cid, day, gal: {"id": cid, "name": names.get(cid, f"#{cid}"), "date": day, "gallons": gal}
     only_site, only_jamaal, gallons_differ = [], [], []
-    for (cid, day), gal in sorted(site.items(), key=lambda kv: (kv[0][1], kv[0][0])):
-        k = near(jamaal, cid, day)
+    for (cid, day), gal in sorted(site.items(), key=by_day):
+        k = pair.get((cid, day))
         if k is None:
             only_site.append(label(cid, day, gal))
         elif jamaal[k] != gal:
             gallons_differ.append({**label(cid, day, gal), "jamaal_gallons": jamaal[k]})
-    for (cid, day), gal in sorted(jamaal.items(), key=lambda kv: (kv[0][1], kv[0][0])):
-        if day in used_days and day <= through and near(site, cid, day) is None:
+    for (cid, day), gal in sorted(jamaal.items(), key=by_day):
+        if day in used_days and day <= through and (cid, day) not in taken:
             only_jamaal.append(label(cid, day, gal))
     return {"only_site": only_site, "only_jamaal": only_jamaal, "gallons_differ": gallons_differ}
 

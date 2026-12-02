@@ -319,7 +319,7 @@ const calScript = calHtml.slice(calHtml.indexOf("<script>\n/*") + 8, calHtml.las
   .replace(/\n\s*init\(\);\s*$/, "\n");
 const cal = new Function("window", "document", code + "\n" + calScript + `
   return { indexCollections, opsPickupRecords, parseNonPickups, set(b) { byDay = b; }, monthTotal, shiftMonth, gridHtml,
-    shiftAnchor, anchorLabel, monthOptions };`)(
+    shiftAnchor, anchorLabel, monthOptions, setStore(s) { store = s; } };`)(
   window, { getElementById: () => ({}) });
 const coll = JSON.parse(fs.readFileSync("oil_collections.json", "utf8")).records;
 const days = cal.indexCollections(coll);
@@ -351,6 +351,14 @@ const codes = cal.parseNonPickups(fs.readFileSync("oil_non_pickups.csv", "utf8")
 ok([...codes.values()].flat().every(c => (c.qty >= 0 && c.qty <= 3) || c.qty === 7), "every listed code is 0-3 or a closing 7");
 const cells = (cal.gridHtml("2026-02").match(/class="cal-day(?!s)/g) || []).length;
 ok(cells % 7 === 0 && cells >= 28, "a month grid fills whole weeks");
+{
+  // A day whose only entry is a code entered on the site (here a Closing) still opens.
+  const empty = ["2026-02-01", "2026-02-07", "2026-02-08", "2026-02-14"].find(d => !days.get(d) && !codes.has(d));
+  cal.setStore({ collections: [{ customer_id: 1, name: "X", date: empty, gallons: 7 }] });
+  ok(empty && new RegExp(`data-day="${empty}"`).test(cal.gridHtml("2026-02")),
+    "a day with only a site-entered code can be opened");
+  cal.setStore(null);
+}
 
 // ── Outgoing ──
 const outHtml = fs.readFileSync("ops-outgoing.html", "utf8");

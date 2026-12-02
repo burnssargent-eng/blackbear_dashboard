@@ -24,7 +24,7 @@
  * caches. To retire the app, replace the body with self.registration.unregister().
  */
 
-const VERSION = "ops-pwa-2";
+const VERSION = "ops-pwa-3";
 const DATA_WAIT_MS = 1000;   // how long a data file waits for GitHub before the kept copy
 const CACHE = `bb-${VERSION}`;
 
@@ -58,26 +58,35 @@ function plain(text, resp) {
   return new Response(text, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
 }
 
-/** Fetch a page afresh and keep it; its text, or null (not ok, or no network). */
+/**
+ * Fetch a page afresh and keep it, with its files; its text, or null (not ok, no network,
+ * or a file it links could not be kept). The new page replaces the kept one only once every
+ * file it links is kept: a page swapped in first, with the signal lost before its new
+ * fingerprinted files arrived, opened offline with none of its scripts.
+ */
 async function fetchPage(cache, key) {
   try {
     const resp = await fetch(key, { cache: "no-cache", credentials: "same-origin" });
     if (!resp.ok) return null;
     const text = await resp.text();
+    if (!(await keepAssets(cache, text))) return null;
     await cache.put(key, plain(text, resp));
     return text;
   } catch (e) { return null; }
 }
 
-/** Every file a page links, kept if not already. */
+/** Every file a page links, kept if not already. True when all of them are kept. */
 async function keepAssets(cache, html) {
-  await Promise.all(assetsOf(html).map(async href => {
-    if (await cache.match(href)) return;
+  const kept = await Promise.all(assetsOf(html).map(async href => {
+    if (await cache.match(href)) return true;
     try {
       const r = await fetch(href, { mode: new URL(href).origin === self.location.origin ? "same-origin" : "cors" });
-      if (r.ok) await cache.put(href, r);
-    } catch (e) { /* fetched on first use instead */ }
+      if (!r.ok) return false;
+      await cache.put(href, r);
+      return true;
+    } catch (e) { return false; }   // fetched on first use instead
   }));
+  return kept.every(Boolean);
 }
 
 const isPageKey = u => /\.html$|\/$/.test(new URL(u).pathname);
@@ -90,10 +99,7 @@ const pageKeyOf = page => new URL(page, self.registration.scope).href;
 async function refreshAllPages(cache) {
   const kept = (await cache.keys()).map(r => r.url).filter(isPageKey);
   const keys = [...new Set([...PAGES.map(pageKeyOf), ...kept])];
-  await Promise.all(keys.map(async key => {
-    const html = await fetchPage(cache, key);
-    if (html) await keepAssets(cache, html);
-  }));
+  await Promise.all(keys.map(key => fetchPage(cache, key)));   // each with its files, or left as it was
   const linked = new Set();
   for (const req of await cache.keys()) {
     if (!isPageKey(req.url)) continue;
@@ -110,10 +116,7 @@ self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     // One page failing (a bad signal at install) must not stop the rest.
-    await Promise.all(PAGES.map(async page => {
-      const html = await fetchPage(cache, pageKeyOf(page));
-      if (html) await keepAssets(cache, html);
-    }));
+    await Promise.all(PAGES.map(page => fetchPage(cache, pageKeyOf(page))));
     await self.skipWaiting();
   })());
 });

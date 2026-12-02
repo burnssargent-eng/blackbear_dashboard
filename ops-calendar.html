@@ -28,7 +28,7 @@
 <script src="ops-common.js?v=90b09455"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=9e22cc3f"></script>
-<script src="ops-db.js?v=0ea5bec9"></script>
+<script src="ops-db.js?v=d6111b9c"></script>
 <script src="ops-search.js?v=942cfc28"></script>
 <script>
 /*
@@ -100,9 +100,11 @@ function monthOptions(thisMonth) {
 function gridHtml(ym) {
   return calendarGridHtml(ym, day, date => {
     const real = byDay.get(date);
-    const shadow = shadowEntries(date).reduce((s, c) => s + (isCodeQty(c.gallons) ? 0 : c.gallons), 0);
+    const entries = shadowEntries(date);
+    const shadow = entries.reduce((s, c) => s + (isCodeQty(c.gallons) ? 0 : c.gallons), 0);
     return {
-      clickable: !!(real || shadow || codesByDay.has(date)),
+      // A day with only a site-entered code (Empty, Closing, Barrel delivery) opens too: the day view lists it.
+      clickable: !!(real || entries.length || codesByDay.has(date)),
       // Plain numbers in the grid ("1345"), as on the source site, so they fit a phone.
       html: (real ? `<div class="cal-event cal-green">${real.gallons}</div>` : "") +
         (shadow ? `<div class="cal-event cal-yellow" title="${opsShared() ? "Entered on this site" : "Entered in this browser"}">${shadow}</div>` : ""),
