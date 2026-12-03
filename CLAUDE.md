@@ -230,7 +230,9 @@ nightly runs it AFTER the scrape and BEFORE the projection build — swap those
 steps and every pickup is scored by a file that already contains it. Never
 rescore or edit old rows in `analysis/live_test_log.csv` (committed, unlike the
 other analysis CSVs): they cannot be regenerated once the served files move on.
-Only actual gallons are refreshed, from the scrape. `--backfill` rebuilds from
+Only actual gallons are refreshed, from the scrape, plus any Oil Left the same day (actual =
+pumped + left, the left part in `oil_left`; Sarge, 2026-12-02: the projection is what the barrel
+holds). Oil Left is exported after the live test step, so a reading reaches its row the next night. `--backfill` rebuilds from
 git history (first-parent `main`) and is a one-off. Each served file carries the
 builder's `MODEL_VERSION` (since 2026-12-01), logged per prediction
 (`model_version`, blank before); the page's "Current model" row scores only the

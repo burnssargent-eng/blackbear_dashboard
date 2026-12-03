@@ -167,7 +167,9 @@ Oil Left readings and thefts. Each one beats Jamaal's value for that customer fr
   <li><strong>Read Jamaal</strong>: every pickup and code, each customer's capacity and periodicity. Totals, regions,
     towns and the customer roster are rebuilt.</li>
   <li><strong>Score the live test</strong>: each new pickup is compared with the projection the site was showing
-    <em>before</em> it. This runs before the build, so a pickup is never scored by a file that already contains it.</li>
+    <em>before</em> it. This runs before the build, so a pickup is never scored by a file that already contains it.
+    A pickup that left oil in the barrel (Oil Left the same day) is scored against what was pumped plus what was
+    left, since the projection is what the barrel holds.</li>
   <li><strong>Export Oil Left and thefts</strong>, then <strong>build the projections</strong>.</li>
   <li>Read Jamaal's routes and outgoing log; <strong>sync the database</strong> (new customers, route names, Jamaal's
     pickup history); copy new photos.</li>

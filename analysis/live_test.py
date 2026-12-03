@@ -39,6 +39,13 @@ Writes analysis/live_test_log.csv (the record), oil_live_test.json (what
 projections.html displays) and analysis/live_vs_line.md (the running comparison
 of the served blend with the straight line, kept off the page since 2026-12-01).
 No wall-clock timestamps: a rerun on unchanged data writes identical files.
+
+Oil Left on a pickup's day (Sarge, 2026-12-02): the projection estimates what is in
+the barrel, not what the truck took, so a pickup that left oil behind is scored
+against pumped + left (oil_left.csv; a shared barrel's largest member reading, as
+the builder). The gallons left are logged in oil_left beside the actual. Like the
+actual, it is refreshed every run; the nightly exports Oil Left after this step,
+so a day's reading reaches its row the next night.
 """
 
 import argparse
@@ -56,6 +63,7 @@ from build_projection_table import CYCLE_BLEND, CYCLE_FACTOR, cycle_projection
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PROJECTIONS = ROOT / "oil_projections.json"
+OIL_LEFT = ROOT / "oil_left.csv"
 OIL_DATA = ROOT / "oil_data.json"
 LOG_CSV = HERE / "live_test_log.csv"
 OUT_JSON = ROOT / "oil_live_test.json"
@@ -70,7 +78,7 @@ LOG_FIELDS = [
     "pickup_date", "customer_id", "member_ids", "customer", "town", "stage",
     "status", "section", "previous_pickup", "predicted_as_of", "prediction_data",
     "model_version", "projected", "range_low", "range_high", "projected_line",
-    "actual", "error", "pct_error", "error_line",
+    "actual", "oil_left", "error", "pct_error", "error_line",
 ]
 FROZEN = LOG_FIELDS[:LOG_FIELDS.index("actual")]
 
@@ -89,6 +97,16 @@ def gallons_by_date():
     for cid, pickups in bt.load_pickups(ids=None).items():
         for p in pickups:
             out[cid][p["date"]] += p["gallons"]
+    return out
+
+
+def oil_left_by_date():
+    """customer_id -> {date: gallons left}, from oil_left.csv ({} without it)."""
+    out = defaultdict(dict)
+    if OIL_LEFT.exists():
+        with open(OIL_LEFT, newline="") as f:
+            for r in csv.DictReader(f):
+                out[int(r["customer_id"])][date.fromisoformat(r["date"])] = float(r["gallons_left"])
     return out
 
 
@@ -234,11 +252,20 @@ def score_version(payload, gallons, log):
     return added
 
 
-def refresh_actuals(log, gallons):
-    """Re-read each logged pickup's gallons from the scrape; recompute the error."""
+def refresh_actuals(log, gallons, left=None):
+    """
+    Re-read each logged pickup's gallons from the scrape, plus any Oil Left the
+    same day (what the barrel held); recompute the error.
+    """
+    left = left or {}
     for rec in log.values():
         ids = [int(i) for i in str(rec["member_ids"]).split(";")]
-        actual = barrel_gallons(gallons, ids).get(date.fromisoformat(rec["pickup_date"]))
+        day = date.fromisoformat(rec["pickup_date"])
+        actual = barrel_gallons(gallons, ids).get(day)
+        seen = [left[i][day] for i in ids if day in left.get(i, {})]
+        rec["oil_left"] = max(seen) if seen and actual is not None else None
+        if rec["oil_left"]:
+            actual += rec["oil_left"]
         rec["actual"] = actual
         line = rec.get("projected_line")
         rec["error_line"] = (_round(float(line) - actual)
@@ -460,7 +487,7 @@ def main():
     else:
         score_version(json.loads(PROJECTIONS.read_text()), gallons, log)
 
-    refresh_actuals(log, gallons)
+    refresh_actuals(log, gallons, oil_left_by_date())
     write_log(log)
     write_json(log)
     print(f"Live test: {len(log) - before} new pickup(s) scored, {len(log)} in the log. "
