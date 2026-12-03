@@ -183,7 +183,7 @@ const cycleAt = (c, d) => {
   const line = c.rate_gpd * d;
   if (!c.usual_gap_days || c.avg_collection === null) return line;
   const w = c.cycle_weight * Math.min(1, d / c.usual_gap_days);
-  return payload.cycle_factor * ((1 - w) * line + w * c.avg_collection);
+  return payload.cycle_factor * (c.town_factor ?? 1) * ((1 - w) * line + w * c.avg_collection);
 };
 ok(ranked.every(c => c.capacity === null || c.rate_gpd === null || c.periodicity_days === null ||
   Math.abs(cycleAt(c, c.periodicity_days) / (payload.target_fraction * c.capacity) - 1) < 0.02),
@@ -195,7 +195,7 @@ const blendOf = c => {
   // A closer off-season's closed-day trickle (offseason_gal) sits outside it too.
   const level = payload.level_outside_blend ? (c.oil_left_gallons || 0) + (c.offseason_gal || 0) : 0;
   const w = c.cycle_weight * Math.min(1, c.exposure_days / c.usual_gap_days);
-  return level + payload.cycle_factor * ((1 - w) * (c.line_gal - level) + w * c.avg_collection);
+  return level + payload.cycle_factor * (c.town_factor ?? 1) * ((1 - w) * (c.line_gal - level) + w * c.avg_collection);
 };
 const withLine = ranked.filter(c => c.projected_gal !== null && c.line_gal !== null);
 ok(withLine.length > 100 && withLine.every(c =>

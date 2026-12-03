@@ -185,11 +185,13 @@ def score_version(payload, gallons, log):
                 # (offseason_gal, 2026-11-30).
                 level += row.get("offseason_gal") or 0.0
                 # The served file's own factor: since 2026-11-30 its month's
-                # (MONTH_FACTORS), always 1.04 before.
+                # (MONTH_FACTORS), always 1.04 before; since 2026-12-02 x the
+                # row's town_factor (town season, frozen at the build day).
                 projected = level + cycle_projection(line - level, max(0.0, row["exposure_days"] + step),
                                                      row.get("usual_gap_days"), row.get("avg_collection"),
                                                      row.get("cycle_weight") or CYCLE_BLEND,
-                                                     payload.get("cycle_factor") or CYCLE_FACTOR)
+                                                     (payload.get("cycle_factor") or CYCLE_FACTOR)
+                                                     * (row.get("town_factor") or 1.0))
             else:
                 projected = max(0.0, base + rate * step)
             if base > 0 and row.get("range_low") is not None:
