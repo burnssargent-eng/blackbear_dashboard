@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-02T03:57:13.987596",
+  "last_updated": "2026-12-03T08:40:51.008522",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34768,7 +34768,7 @@
     {
       "month": "2026-12",
       "geo_town": "Burlington",
-      "gallons": 1030,
+      "gallons": 1605,
       "city": "Burlington"
     },
     {
@@ -34782,6 +34782,18 @@
       "geo_town": "Middlebury",
       "gallons": 195,
       "city": "Middlebury"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "South Burlington",
+      "gallons": 150,
+      "city": "South Burlington"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Stowe",
+      "gallons": 910,
+      "city": "Stowe"
     },
     {
       "month": "2026-12",
@@ -34800,6 +34812,18 @@
       "geo_town": "Warren",
       "gallons": 300,
       "city": "Warren"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Waterbury",
+      "gallons": 415,
+      "city": "Waterbury"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Winooski",
+      "gallons": 385,
+      "city": "Winooski"
     }
   ],
   "monthly_by_county": [
@@ -42741,12 +42765,17 @@
     {
       "month": "2026-12",
       "county": "Chittenden",
-      "gallons": 1130
+      "gallons": 2240
+    },
+    {
+      "month": "2026-12",
+      "county": "Lamoille",
+      "gallons": 910
     },
     {
       "month": "2026-12",
       "county": "Washington",
-      "gallons": 565
+      "gallons": 980
     }
   ],
   "yearly_totals": [
@@ -42796,12 +42825,12 @@
     },
     {
       "year": 2026,
-      "gallons": 267772
+      "gallons": 270207
     }
   ],
-  "all_time_total": 2186385,
-  "current_year_total": 267772,
-  "customer_count": 809,
+  "all_time_total": 2188820,
+  "current_year_total": 270207,
+  "customer_count": 810,
   "unmapped_total": 41060,
   "monthly_totals": [
     {
@@ -43378,7 +43407,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 2085
+      "gallons": 4520
     }
   ],
   "monthly_by_region": [
@@ -54675,12 +54704,17 @@
     {
       "month": "2026-12",
       "region": "Burlington/South Burlington",
-      "gallons": 1030
+      "gallons": 1755
     },
     {
       "month": "2026-12",
       "region": "MRV",
       "gallons": 565
+    },
+    {
+      "month": "2026-12",
+      "region": "Outer Burlington",
+      "gallons": 385
     },
     {
       "month": "2026-12",
@@ -54690,12 +54724,17 @@
     {
       "month": "2026-12",
       "region": "Ski Slopes",
-      "gallons": 150
+      "gallons": 250
+    },
+    {
+      "month": "2026-12",
+      "region": "Stowe/Waterbury",
+      "gallons": 1325
     },
     {
       "month": "2026-12",
       "region": "Winter/Summer Combined",
-      "gallons": 150
+      "gallons": 250
     }
   ],
   "yearly_by_region": [
@@ -55687,7 +55726,7 @@
     {
       "year": 2026,
       "region": "Burlington/South Burlington",
-      "gallons": 50229
+      "gallons": 50954
     },
     {
       "year": 2026,
@@ -55717,7 +55756,7 @@
     {
       "year": 2026,
       "region": "Outer Burlington",
-      "gallons": 24453
+      "gallons": 24838
     },
     {
       "year": 2026,
@@ -55742,7 +55781,7 @@
     {
       "year": 2026,
       "region": "Ski Slopes",
-      "gallons": 17345
+      "gallons": 17445
     },
     {
       "year": 2026,
@@ -55762,7 +55801,7 @@
     {
       "year": 2026,
       "region": "Stowe/Waterbury",
-      "gallons": 36900
+      "gallons": 38225
     },
     {
       "year": 2026,
@@ -55772,7 +55811,7 @@
     {
       "year": 2026,
       "region": "Winter/Summer Combined",
-      "gallons": 28155
+      "gallons": 28255
     }
   ],
   "region_names": [
@@ -55823,20 +55862,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28177,
+  "collections_count": 28217,
   "out_of_state_total": 41060,
-  "active_customer_count": 534,
+  "active_customer_count": 535,
   "projection": {
-    "latest_data_date": "2026-12-01",
+    "latest_data_date": "2026-12-02",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 267772,
+    "current_ytd": 270207,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 251551.87,
-    "projected_current_year": 287216,
-    "percent_vs_previous_year": 0.06448
+    "previous_prorated_ytd": 252160.74,
+    "projected_current_year": 289128,
+    "percent_vs_previous_year": 0.071566
   },
   "region_stats": {
     "Burlington/South Burlington": {
@@ -55868,8 +55907,8 @@
       "active": 36
     },
     "Outer Burlington": {
-      "customers": 60,
-      "active": 47
+      "customers": 61,
+      "active": 48
     },
     "Perrigo": {
       "customers": 1,
@@ -55996,10 +56035,10 @@
     },
     {
       "year": 2026,
-      "places_serviced": 482,
-      "gained": 48,
+      "places_serviced": 483,
+      "gained": 49,
       "lost": 9,
-      "net": 39
+      "net": 40
     }
   ],
   "dormant_cutoff": "2025-01-01",
@@ -56556,7 +56595,8 @@
       1459,
       1495,
       1517,
-      1538
+      1538,
+      1547
     ],
     "Perrigo": [
       423
@@ -57196,7 +57236,7 @@
     {
       "year": 2026,
       "active_jan1": 469,
-      "gained_new": 48,
+      "gained_new": 49,
       "gained_successor": 6,
       "lost": 0,
       "closed": 0,
@@ -57204,7 +57244,7 @@
       "moved": 0,
       "unknown": 9,
       "moved_followed": 0,
-      "gained": 54,
+      "gained": 55,
       "ended": 11,
       "churn": 0.0,
       "churn_high": 0.0192,
@@ -57229,6 +57269,6 @@
     "avg_gained_new": 62.0,
     "avg_gained_successor": 1.8,
     "median_years_served": 1.6,
-    "current_businesses": 512
+    "current_businesses": 513
   }
 }
