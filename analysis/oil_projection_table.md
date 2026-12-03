@@ -150,9 +150,9 @@ Capacity problems are reported in *flags*, separately from the model status.
 | Limited data | 70 |
 | Missing capacity | 0 |
 | With a capacity warning | 83 |
-| Ranked and projected above listed capacity | 3 |
-| Past the 75% target | 9 |
-| Past full capacity | 3 |
+| Ranked and projected above listed capacity | 2 |
+| Past the 75% target | 8 |
+| Past full capacity | 2 |
 
 | Section | Model status | Customers |
 |---|---|---:|
@@ -181,31 +181,31 @@ Ranked rows only. Sorted by days past capacity, then days past the
 
 | # | Customer | Town | Status | Projected gal | Range | Capacity | % full | Days past 75% | Days past full | Rate (gpd) | Last pickup | Days |
 |---:|---|---|---|---:|---|---:|---:|---:|---:|---:|---|---:|
-| 1 | The Beach House- NORTH BEACH | Burlington | 50/50 default | 130.0 | 78-130 | 130 | 100.0% | 59.9 | 15.4 | 3.02 | 2026-08-28 | 95 |
+| 1 | The Beach House- NORTH BEACH | Burlington | 50/50 default | 130.0 | 78-130 | 130 | 100.0% | 59.0 | 13.0 | 3.02 | 2026-08-28 | 95 |
 | 2 | 802 Deli and Market | Troy | 50/50 default | 55.0 | 39-55 | 55 | 100.0% | 17.2 | 2.0 | 1.15 | 2026-10-20 | 42 |
-| 3 | Vermont Country Club-Waterbury | Waterbury | 50/50 default | 50.0 | 35-50 | 50 | 100.0% | 10.7 | 0.8 | 2.25 | 2026-11-04 | 27 |
-| 4 | Northwest Solid Waste Management District | Fairfax | 50/50 default | 123.8 | 87-150 | 150 | 82.5% | 57.1 | 0.0 | 1.00 | 2026-06-11 | 173 |
-| 5 | AL’s FF food truck-ESSEX at Lowes | Essex Junction | 50/50 default | 52.2 | 37-55 | 55 | 95.0% | 12.1 | 0.0 | 1.43 | 2026-10-05 | 57 |
+| 3 | Northwest Solid Waste Management District | Fairfax | 50/50 default | 123.8 | 87-150 | 150 | 82.5% | 57.1 | 0.0 | 1.00 | 2026-06-11 | 173 |
+| 4 | AL’s FF food truck-ESSEX at Lowes | Essex Junction | 50/50 default | 52.2 | 37-55 | 55 | 94.9% | 12.0 | 0.0 | 1.43 | 2026-10-05 | 57 |
+| 5 | Vermont Country Club-Waterbury | Waterbury | 50/50 default | 47.7 | 33-50 | 50 | 95.5% | 9.0 | 0.0 | 2.25 | 2026-11-04 | 27 |
 | 6 | Sandbar Bar & Grill | South Hero | 50/50 default | 120.9 | 91-150 | 150 | 80.6% | 2.9 | 0.0 | 4.71 | 2026-11-02 | 29 |
-| 7 | Gondola Seasonal Snack Shack Route 15 | Morristown | 50/50 default | 76.7 | 54-100 | 100 | 76.7% | 2.7 | 0.0 | 1.95 | 2026-09-22 | 70 |
-| 8 | Onion City Chicken and Oysters | Winooski | 50/50 default | 123.7 | 96-150 | 150 | 82.5% | 2.1 | 0.0 | 6.99 | 2026-11-13 | 18 |
-| 9 | Farmers & Foragers 4560 (Lauren food truck) | Burlington | 50/50 default | 83.1 | 59-110 | 110 | 75.6% | 1.0 | 0.0 | 2.28 | 2026-10-16 | 46 |
-| 10 | Fusion cafe and bar | Winooski | 50/50 default | 112.1 | 78-146 | 150 | 74.7% | 0.0 | 0.0 | 3.24 | 2026-09-03 | 89 |
+| 7 | Gondola Seasonal Snack Shack Route 15 | Morristown | 50/50 default | 76.1 | 53-100 | 100 | 76.1% | 1.8 | 0.0 | 1.95 | 2026-09-22 | 70 |
+| 8 | Onion City Chicken and Oysters | Winooski | 50/50 default | 119.6 | 92-147 | 150 | 79.8% | 1.4 | 0.0 | 6.99 | 2026-11-13 | 18 |
+| 9 | Fusion cafe and bar | Winooski | 50/50 default | 111.0 | 77-145 | 150 | 74.0% | 0.0 | 0.0 | 3.24 | 2026-09-03 | 89 |
+| 10 | Farmers & Foragers 4560 (Lauren food truck) | Burlington | 50/50 default | 80.8 | 57-110 | 110 | 73.4% | 0.0 | 0.0 | 2.28 | 2026-10-16 | 46 |
 | 11 | Junction Restaurant + JNETME Concessions | Troy | 50/50 default | 108.0 | 81-150 | 150 | 72.0% | 0.0 | 0.0 | 1.99 | 2026-09-15 | 77 |
 | 12 | OLNEY  general store | Barton | 50/50 default | 46.5 | 35-65 | 65 | 71.5% | 0.0 | 0.0 | 0.52 | 2026-08-06 | 117 |
-| 13 | Hoagies-Newport | Newport City | 50/50 default | 211.5 | 148-275 | 300 | 70.5% | 0.0 | 0.0 | 12.06 | 2026-11-12 | 19 |
-| 14 | Toasted Bun-North Troy | Troy | 50/50 default | 102.1 | 71-138 | 145 | 70.4% | 0.0 | 0.0 | 2.96 | 2026-10-20 | 42 |
-| 15 | The Wise Fool | Burlington | 50/50 default | 138.9 | 104-200 | 200 | 69.5% | 0.0 | 0.0 | 5.23 | 2026-11-04 | 27 |
-| 16 | Hannaford-Plattsburgh | Plattsburgh | 50/50 default | 121.3 | 112-131 | 175 | 69.3% | 0.0 | 0.0 | 4.21 | 2026-11-02 | 29 |
-| 17 | FANCYS/PAUL Trom.../Cafe Mamajuana | Burlington | 50/50 default | 43.4 | 33-63 | 65 | 66.8% | 0.0 | 0.0 | 0.71 | 2026-10-08 | 54 |
-| 18 | Nelly's | Saint Albans City | 50/50 default | 132.3 | 98-167 | 200 | 66.2% | 0.0 | 0.0 | 4.71 | 2026-11-02 | 29 |
+| 13 | Toasted Bun-North Troy | Troy | 50/50 default | 102.1 | 71-138 | 145 | 70.4% | 0.0 | 0.0 | 2.96 | 2026-10-20 | 42 |
+| 14 | Hannaford-Plattsburgh | Plattsburgh | 50/50 default | 121.3 | 112-131 | 175 | 69.3% | 0.0 | 0.0 | 4.21 | 2026-11-02 | 29 |
+| 15 | Hoagies-Newport | Newport City | 50/50 default | 203.0 | 142-264 | 300 | 67.7% | 0.0 | 0.0 | 12.06 | 2026-11-12 | 19 |
+| 16 | The Wise Fool | Burlington | 50/50 default | 132.7 | 100-192 | 200 | 66.3% | 0.0 | 0.0 | 5.23 | 2026-11-04 | 27 |
+| 17 | Nelly's | Saint Albans City | 50/50 default | 130.9 | 97-165 | 200 | 65.5% | 0.0 | 0.0 | 4.71 | 2026-11-02 | 29 |
+| 18 | FANCYS/PAUL Trom.../Cafe Mamajuana | Burlington | 50/50 default | 42.4 | 32-62 | 65 | 65.3% | 0.0 | 0.0 | 0.71 | 2026-10-08 | 54 |
 | 19 | HAYBARN-Goddard College- 7532 | Plainfield | 50/50 default | 30.8 | 22-46 | 50 | 61.7% | 0.0 | 0.0 | 0.38 | 2026-09-28 | 64 |
-| 20 | Waterworks-Winooski | Winooski | 50/50 default | 92.4 | 75-110 | 150 | 61.6% | 0.0 | 0.0 | 5.30 | 2026-11-13 | 18 |
-| 21 | McGillicuddy's Irish Pub-Waterbury | Waterbury | 50/50 default | 89.3 | 66-112 | 150 | 59.6% | 0.0 | 0.0 | 3.81 | 2026-11-04 | 27 |
-| 22 | Arandas Mexican-Waterbury | Waterbury | 50/50 default | 32.7 | 24-47 | 55 | 59.4% | 0.0 | 0.0 | 0.61 | 2026-09-25 | 67 |
-| 23 | Bolton Valley | Bolton | 50/50 default | 178.0 | 125-240 | 300 | 59.3% | 0.0 | 0.0 | 3.18 | 2026-10-19 | 43 |
-| 24 | The Genny- Albany General Store | Albany | 50/50 default | 97.8 | 73-123 | 165 | 59.3% | 0.0 | 0.0 | 2.01 | 2026-10-20 | 42 |
-| 25 | Gondola’s Downtown Morrisville | Morristown | semi-closer / call-driven | 94.9 | 59-156 | 165 | 57.5% | 0.0 | 0.0 | 2.71 | 2026-10-27 | 35 |
+| 20 | Waterworks-Winooski | Winooski | 50/50 default | 89.4 | 73-106 | 150 | 59.6% | 0.0 | 0.0 | 5.30 | 2026-11-13 | 18 |
+| 21 | Bolton Valley | Bolton | 50/50 default | 178.0 | 125-240 | 300 | 59.3% | 0.0 | 0.0 | 3.18 | 2026-10-19 | 43 |
+| 22 | The Genny- Albany General Store | Albany | 50/50 default | 97.8 | 73-123 | 165 | 59.3% | 0.0 | 0.0 | 2.01 | 2026-10-20 | 42 |
+| 23 | Arandas Mexican-Waterbury | Waterbury | 50/50 default | 32.4 | 24-47 | 55 | 59.0% | 0.0 | 0.0 | 0.61 | 2026-09-25 | 67 |
+| 24 | Gondola’s Downtown Morrisville | Morristown | semi-closer / call-driven | 94.3 | 58-155 | 165 | 57.1% | 0.0 | 0.0 | 2.71 | 2026-10-27 | 35 |
+| 25 | Jay Village Inn | Jay | 50/50 default | 85.5 | 70-101 | 150 | 57.0% | 0.0 | 0.0 | 2.22 | 2026-10-20 | 42 |
 
 ## Seasonal holdouts (13)
 
@@ -215,12 +215,12 @@ of closure do not read as oil accumulating. Seasons are month-level.
 | Customer | Town | Status | Reason | Last pickup | Days | Rate (gpd) | Avg collection | Capacity | Flags |
 |---|---|---|---|---|---:|---:|---:|---:|---|
 | Jay Peak-Stateside (loading dock) | Jay | true closer | season open — awaiting first pickup (season Nov-Jun; last pickup before it opened) | 2026-04-13 | 232 | 0.00 | 147.5 | 200 | No pickup in 232 days |
-| Main Lodge (Mt. Snow) | Dover | true closer | season open — awaiting first pickup (season Oct-Apr; last pickup before it opened) | 2026-05-13 | 202 | 0.00 | 175.8 | 300 | No pickup in 202 days |
 | Mount Ellen | Waitsfield | true closer | season open — awaiting first pickup (season Nov-Apr; last pickup before it opened); Apr, the season's last month, at x0.8 the rate | 2026-03-30 | 246 | 0.00 | 74.2 | 130 | No pickup in 246 days |
+| Main Lodge (Mt. Snow) | Dover | true closer | season open — awaiting first pickup (season Oct-Apr; last pickup before it opened) | 2026-05-13 | 202 | 0.00 | 175.8 | 300 | No pickup in 202 days |
 | Cousins (Mt. Snow) | Dover | semi-closer / call-driven | season open — awaiting first pickup (season Oct-Apr; last pickup before it opened) | 2026-05-13 | 202 | 0.00 | 150.8 | 300 | No pickup in 202 days |
 | Jay Peak- Hotel Jay -OutsideNow | Jay | semi-closer / call-driven | season open — awaiting first pickup (season Nov-Jun; last pickup before it opened) | 2026-08-31 | 92 | 0.00 | 160.0 | 300 | - |
-| TCs | Dover | closer (detected) | season open — awaiting first pickup (season Nov-Apr; last pickup before it opened) | 2026-03-30 | 246 | 0.00 | 45.0 | 195 | No pickup in 246 days |
 | Suicide 6= Saskadena | Pomfret | true closer | season open — awaiting first pickup (season Nov-Apr; last pickup before it opened); Apr, the season's last month, at x0.8 the rate | 2026-03-23 | 253 | 0.00 | 67.5 | 150 | No pickup in 253 days |
+| TCs | Dover | closer (detected) | season open — awaiting first pickup (season Nov-Apr; last pickup before it opened) | 2026-03-30 | 246 | 0.00 | 45.0 | 195 | No pickup in 246 days |
 | Arlington Dairy Bar | Arlington | closed for the season (marked on the site) | marked closed for the season on the site, 2026-11-12; projecting again from 2027-05-01, its usual season start | 2026-09-10 | 82 | 0.40 | 54.2 | 300 | - |
 | Okemo-Jackson Gore Inn | Ludlow | semi-closer / call-driven | season open — awaiting first pickup (season Dec-Apr; last pickup before it opened) | 2026-10-09 | 53 | 0.00 | 135.8 | 300 | - |
 | Okemo- Mountain Resort | Ludlow | true closer | season open — awaiting first pickup (season Dec-Apr; last pickup before it opened) | 2026-04-30 | 215 | 0.00 | 205.8 | 300 | No pickup in 215 days |
@@ -245,25 +245,25 @@ Detected from long or irregular gaps; collected on call, so no fill estimate.
 | Customer | Town | Status | Reason | Last pickup | Days | Rate (gpd) | Avg collection | Capacity | Flags |
 |---|---|---|---|---|---:|---:|---:|---:|---|
 | Devil Takes a Holiday Cocktail Lounge | Burlington | will-call (detected) | median gap 346 days (over 120) | 2026-07-28 | 126 | 0.36 | 116.7 | 100 | Collection exceeds listed capacity - check capacity; Capacity likely stale/wrong; Capacity below typical pickup |
-| Highland Lodge- Elsa | Greensboro | will-call (detected) | median gap 140 days (over 120) | 2026-08-26 | 97 | 0.23 | 43.3 | 65 | - |
 | Essex HS-Center of Technology | Essex Junction | will-call (detected) | median gap 454 days (over 120) | 2026-06-11 | 173 | 0.09 | 40.0 | 50 | - |
+| Highland Lodge- Elsa | Greensboro | will-call (detected) | median gap 140 days (over 120) | 2026-08-26 | 97 | 0.23 | 43.3 | 65 | - |
 | Black Sheep Bistro | Vergennes | will-call (detected) | median gap 180 days (over 120) | 2026-07-17 | 137 | 0.43 | 75.8 | 150 | - |
 | Copley Hospital | Morristown | will-call (detected) | median gap 164 days (over 120) | 2026-09-22 | 70 | 0.27 | 36.7 | 55 | - |
 | Blodgett ovens | Essex Junction | will-call (detected) | median gap 456 days (over 120) | 2026-06-19 | 165 | 0.13 | 48.3 | 100 | - |
 | 1824 House | Waitsfield | will-call (detected) | median gap 233 days (over 120) | 2026-07-16 | 138 | 0.10 | 35.0 | 55 | - |
 | Richford Country Club | Richford | will-call (detected) | median gap 404 days (over 120) | 2026-08-06 | 117 | 0.16 | 62.5 | 90 | - |
 | Scrag and Row 2025/The Great Eddy-Waitsfield | Waitsfield | will-call (detected) | median gap 160 days (over 120) | 2026-09-05 | 87 | 0.56 | 63.3 | 150 | - |
-| Pho Dang | Winooski | will-call (detected) | median gap 133 days (over 120) | 2026-10-16 | 46 | 0.28 | 32.5 | 50 | Collection exceeds listed capacity - check capacity |
-| Windridge Summer Camp-September Collection | Roxbury | will-call (detected) | median gap 372 days (over 120) | 2026-09-18 | 74 | 0.16 | 55.0 | 55 | - |
 | Mon Vert Café | Woodstock | will-call (detected) | median gap 329 days (over 120) | 2026-09-04 | 88 | 0.23 | 67.5 | 100 | - |
+| Windridge Summer Camp-September Collection | Roxbury | will-call (detected) | median gap 372 days (over 120) | 2026-09-18 | 74 | 0.16 | 55.0 | 55 | - |
+| Pho Dang | Winooski | will-call (detected) | median gap 133 days (over 120) | 2026-10-16 | 46 | 0.28 | 32.5 | 50 | Collection exceeds listed capacity - check capacity |
 | Rabbit Hill Inn | Waterford | will-call (detected) | median gap 125 days (over 120) | 2026-10-06 | 56 | 0.41 | 53.3 | 100 | - |
 | Bethel Sandwhich Shop | Bethel | will-call (detected) | median gap 126 days (over 120) | 2026-10-26 | 36 | 0.28 | 41.7 | 55 | - |
 | The Original - Pittsfield General Store | Pittsfield | will-call (detected) | median gap 227 days (over 120) | 2026-09-10 | 82 | 0.24 | 60.0 | 100 | - |
 | CVMC-Berlin Hospital | Berlin | will-call (detected) | median gap 163 days (over 120) | 2026-09-29 | 63 | 0.18 | 35.0 | 65 | - |
 | Central Vermont Solid Waste Management District | Berlin | will-call (detected) | median gap 183 days (over 120) | 2026-07-10 | 144 | 0.07 | 20.8 | 50 | - |
 | Lake Monsters | Burlington | will-call (detected) | median gap 174 days (over 120) | 2026-09-01 | 91 | 0.76 | 145.8 | 300 | - |
-| MRD-KYLE | Waitsfield | will-call (detected) | median gap 231 days (over 120) | 2026-10-19 | 43 | 0.24 | 47.5 | 55 | - |
 | Auryvedic spa | Williston | will-call (detected) | median gap 174 days (over 120) | 2026-10-16 | 46 | 0.16 | 36.7 | 50 | - |
+| MRD-KYLE | Waitsfield | will-call (detected) | median gap 231 days (over 120) | 2026-10-19 | 43 | 0.24 | 47.5 | 55 | - |
 | JavierBillsAlmostMexican/PicaPica | Saint Johnsbury | will-call (detected) | median gap 171 days (over 120) | 2026-09-28 | 64 | 0.19 | 37.5 | 65 | - |
 | Riverside Farm | Pittsfield | will-call (detected) | median gap 378 days (over 120) | 2026-09-10 | 82 | 0.17 | 67.5 | 100 | - |
 | Spaulding High School | Barre City | will-call (detected) | median gap 384 days (over 120) | 2026-09-18 | 74 | 0.07 | 45.8 | 55 | Capacity likely stale/wrong |
@@ -357,7 +357,7 @@ Customers whose recent collections do not fit the listed capacity. These are
 | Customer | Town | Capacity | Avg collection | Median last 10 | Max ever | Over cap (2y) | Over cap (all) | Flags |
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | Asian Bistro-Winooski | Winooski | 50 | 45.0 | 45.0 | 70 | 6 | 19 | Collection exceeds listed capacity - check capacity; Capacity likely stale/wrong |
-| Vermont Country Club-Waterbury | Waterbury | 50 | 44.2 | 50.0 | 75 | 10 | 17 | Collection exceeds listed capacity - check capacity; Capacity likely stale/wrong; Projected above listed capacity — review capacity/model. |
+| Vermont Country Club-Waterbury | Waterbury | 50 | 44.2 | 50.0 | 75 | 10 | 17 | Collection exceeds listed capacity - check capacity; Capacity likely stale/wrong |
 | Warren Store | Warren | 55 | 41.7 | 35.0 | 70 | 3 | 8 | Collection exceeds listed capacity - check capacity; Capacity likely stale/wrong |
 | Essex House and Tavern | Brighton | 165 | 143.3 | 157.5 | 220 | 4 | 6 | Collection exceeds listed capacity - check capacity; Capacity likely stale/wrong |
 | Pitchers Inn | Warren | 55 | 40.0 | 32.5 | 65 | 2 | 6 | Collection exceeds listed capacity - check capacity; Capacity likely stale/wrong |

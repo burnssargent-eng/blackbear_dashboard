@@ -276,6 +276,7 @@ projection and are ranked together; the rest are listed without one.</p>
     <tr><td><var>s</var></td><td>Lean</td><td><var>s</var> = <b data-const="builder SPARSITY_K">8</b> ÷ (<b data-const="builder SPARSITY_K">8</b> + <var>n</var>): how far the projection can lean toward <var>T</var>.</td></tr>
     <tr><td><var>w</var></td><td>Lean today</td><td><var>w</var> = <var>s</var> × min(1, <var>d</var> ÷ <var>G</var>): 0 right after a pickup, <var>s</var> once the usual gap has passed.</td></tr>
     <tr><td><var>m</var></td><td>Month factor</td><td>Set by the month the projection is made in, the same for every customer that day: below 1 in November–January, above 1 in March–April, 1 otherwise (<a href="#formula">4</a>).</td></tr>
+    <tr><td><var>t</var></td><td>Town season</td><td>The customer's town's restaurant season, from the state's restaurant sales a year ago; 1 where the town is not published (<a href="#formula">4</a>).</td></tr>
     <tr><td><var>P</var></td><td>Projection</td><td>Estimated gallons in the barrel today (<a href="#formula">4</a>).</td></tr>
     <tr><td></td><td>Pickup point</td><td><b data-const="builder TARGET_FRACTION" data-scale="100">75</b>% of <var>C</var>, leaving a buffer against spills.</td></tr>
   </tbody>
@@ -312,8 +313,8 @@ the days between them.</p>
 </ul>
 
 <h3 id="formula">4. The main formula</h3>
-<div class="ab-formula"><var>P</var> = <b data-const="builder CYCLE_FACTOR">1.04</b> × <var>m</var> × [ (1 − <var>w</var>) × <var>r</var> × <var>d</var> + <var>w</var> × <var>T</var> ]
-  <small><var>w</var> = <var>s</var> × min(1, <var>d</var> ÷ <var>G</var>),&nbsp; <var>s</var> = 8 ÷ (8 + <var>n</var>),&nbsp; <var>m</var> = this month's factor (1 in most months)</small></div>
+<div class="ab-formula"><var>P</var> = <b data-const="builder CYCLE_FACTOR">1.04</b> × <var>m</var> × <var>t</var> × [ (1 − <var>w</var>) × <var>r</var> × <var>d</var> + <var>w</var> × <var>T</var> ]
+  <small><var>w</var> = <var>s</var> × min(1, <var>d</var> ÷ <var>G</var>),&nbsp; <var>s</var> = 8 ÷ (8 + <var>n</var>),&nbsp; <var>m</var> = this month's factor (1 in most months),&nbsp; <var>t</var> = the town's season</small></div>
 <ol>
   <li><strong>Straight line</strong>: <var>r</var> × <var>d</var>, the rate times the days.</li>
   <li><strong>Lean toward the typical pickup.</strong> A straight line runs low on early pickups and high on late
@@ -334,6 +335,14 @@ the days between them.</p>
         <tr><td>Other months</td><td class="num">1</td><td class="num">1.04</td><td>No consistent sign; a factor for each fitted noise.</td></tr>
       </tbody>
     </table></div></li>
+  <li><strong>Town season <var>t</var></strong> (since 2 December): the month factor is one figure for the whole
+    state, but Stowe's or Ludlow's December is not Burlington's. The state publishes each town's restaurant sales
+    every month (Meals and Rooms tax receipts, towns with 10 or more restaurants). <var>t</var> = (the town's sales a
+    year ago over the days since the last pickup ÷ its sales a year ago over the
+    <b data-const="builder TOWN_SEASON_PRIOR_DAYS">120</b> days before them) to the power
+    <b data-const="builder TOWN_SEASON_EXPONENT">0.15</b>. Last year's, so it is known on the day (the state
+    publishes two to three months late). Like the month factor, it applies to the lean's part. This December it runs
+    about 0.87–1.04: lowest in the ski towns, where early December is quiet before the holidays.</li>
 </ol>
 <div class="ab-example"><strong>Example.</strong> <var>r</var> = 2 gal/day, <var>d</var> = 30, <var>G</var> = 30,
   <var>T</var> = 70, monthly (<var>n</var> = 12).<br>
@@ -580,6 +589,7 @@ The full write-ups are in the project's analysis notes.</p>
     <tr><td>1 Dec</td><td><span class="ab-tag ab-research">Tool</span></td><td><strong>Live test: a “Current model” row</strong>, scoring only the pickups predicted by the model version the site serves now.</td><td>Predictions are frozen, so after a model change the 7-day, 30-day and all-time rows mix the old and new models for weeks. Each projection file now carries a model version, logged with every prediction.</td></tr>
     <tr><td>1 Dec</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>December 0.92 and January 0.93</strong> in place of the 0.95 (November stays 0.95).</td><td>Every leave-one-year-out fit chose December 0.90–0.94 (6 of 8 at 0.92) and January 0.93 (8 of 9); route-day error bottoms there over 2018–26. December route-day bias +4.2% → +1.0% (2024–26: +8.7% → +5.3%), better in 5 of 8 years; January better in 7 of 9. Weak on accuracy: December −0.23 points (−0.71 to +0.25), January −0.20 (−0.49 to +0.08); December's held-out years were slightly worse (+0.14). Adopted on the consistent direction and November 2026's live overshoot (+16% over its last 14 days at ×1.04).</td></tr>
     <tr><td>1 Dec</td><td><span class="ab-tag ab-reject">Rejected</span></td><td><strong>A factor for every month</strong>, a smooth seasonal curve, and a fall-oil correction for winter (discount by the Aug–Oct share of the rate window, or leave Aug–Oct gaps out of a winter rate).</td><td>Every month: fitted on 2021–23, worse on 2024–26 (+0.42, +0.17 to +0.63); its summer factors were noise. The fall corrections tied or lost on route totals, and leaving the fall gaps out barely moved winter bias (+2.0% → +1.5%): customers with fall-heavy windows run over because their gaps are long and sparse, not because of fall oil.</td></tr>
+    <tr><td>2 Dec</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Town season</strong>: each town's restaurant season from the state's monthly restaurant sales, a year back, on top of the month factor.</td><td>Route-day error −0.32 points on the choose years 2021–23 (−0.60 to −0.08), −0.28 on confirm 2024–26 (−0.43 to −0.12); lower in every year 2021–26, about level in 2020 (COVID: its "last year" was 2019). The strength, 0.15, was best on both. Year-over-year growth in a town's sales added nothing; only its seasonal shape does. Tested and rejected the same day: a looser capacity cap for overflow jugs (worse at every setting), a fixed oil-change weekday (no better than a random one), cold weather (no effect on what is pumped), and oil left in barrels (misses repeat rather than cancel).</td></tr>
     <tr><td>2 Dec</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>The shop's own pump-out is on-demand</strong>: our tank, pumped when we choose, no longer projected.</td><td>Its gaps run days to months and its pumps 25–400 gal, so no rate means anything. Live, it was projected 396 gal on 14 Nov when 25 were pumped: +372 gal, over half of Route 2 East/Route 5's over-projection (+43% → about +20% without it).</td></tr>
   </tbody>
 </table></div>
