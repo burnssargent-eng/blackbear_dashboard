@@ -1,5 +1,5 @@
 {
- "scraped_at": "2026-12-04T12:00:11+00:00",
+ "scraped_at": "2026-12-04T15:40:54+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
@@ -43,144 +43,8 @@
   {
    "route_id": 14,
    "name": "Central Vt 2",
-   "assigned_capacity": 2870,
+   "assigned_capacity": 260,
    "stops": [
-    {
-     "assignment_id": 24831,
-     "customer_id": 1489,
-     "name": "Barr Hill -OIL collection",
-     "capacity": 110,
-     "days_over": -8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24832,
-     "customer_id": 147,
-     "name": "Buddy's Famous Burgers",
-     "capacity": 300,
-     "days_over": 0,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24833,
-     "customer_id": 133,
-     "name": "JJ’s- Langdon Street Tavern",
-     "capacity": 150,
-     "days_over": -14,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24839,
-     "customer_id": 130,
-     "name": "Three Penny Taproom 67%",
-     "capacity": 300,
-     "days_over": -3,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24835,
-     "customer_id": 131,
-     "name": "Namaste ~ 33%",
-     "capacity": 300,
-     "days_over": -3,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24836,
-     "customer_id": 169,
-     "name": "Oakes and Evelyn-33%",
-     "capacity": 150,
-     "days_over": -14,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24834,
-     "customer_id": 143,
-     "name": "Julio's-67%",
-     "capacity": 150,
-     "days_over": 0,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24838,
-     "customer_id": 146,
-     "name": "Sarduccis",
-     "capacity": 200,
-     "days_over": 0,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24830,
-     "customer_id": 1492,
-     "name": "Pizza Hut Berlin",
-     "capacity": 55,
-     "days_over": -7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24821,
-     "customer_id": 1082,
-     "name": "Arandas Mexican-Barre",
-     "capacity": 110,
-     "days_over": 12,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24822,
-     "customer_id": 113,
-     "name": "Asia Gourmet-Barre",
-     "capacity": 150,
-     "days_over": 0,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24827,
-     "customer_id": 1387,
-     "name": "SARKY’s/Foxys Barre",
-     "capacity": 55,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24828,
-     "customer_id": 1401,
-     "name": "Tasty Bites",
-     "capacity": 90,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24825,
-     "customer_id": 117,
-     "name": "Ladder 1-Barre",
-     "capacity": 90,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24829,
-     "customer_id": 1294,
-     "name": "Warren Miller-Jamaican food truck",
-     "capacity": 100,
-     "days_over": 13,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24826,
-     "customer_id": 112,
-     "name": "Mulligans-Barre",
-     "capacity": 200,
-     "days_over": -3,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24824,
-     "customer_id": 111,
-     "name": "Gunner Brook (Brookside Mkt)",
-     "capacity": 100,
-     "days_over": -12,
-     "must_get": false
-    },
     {
      "assignment_id": 24823,
      "customer_id": 110,
@@ -288,16 +152,8 @@
   {
    "route_id": 3,
    "name": "Northeast",
-   "assigned_capacity": 3230,
+   "assigned_capacity": 3165,
    "stops": [
-    {
-     "assignment_id": 24864,
-     "customer_id": 1073,
-     "name": "OLNEY  general store",
-     "capacity": 65,
-     "days_over": 43,
-     "must_get": false
-    },
     {
      "assignment_id": 24521,
      "customer_id": 1473,
@@ -575,13 +431,13 @@
    "customer_id": 1082,
    "name": "Arandas Mexican-Barre",
    "city": "Barre",
-   "days_over": 12
+   "days_over": -65
   },
   {
    "customer_id": 113,
    "name": "Asia Gourmet-Barre",
    "city": "Barre",
-   "days_over": 0
+   "days_over": -28
   },
   {
    "customer_id": 1365,
@@ -611,7 +467,7 @@
    "customer_id": 111,
    "name": "Gunner Brook (Brookside Mkt)",
    "city": "Barre",
-   "days_over": -12
+   "days_over": -40
   },
   {
    "customer_id": 1128,
@@ -623,7 +479,7 @@
    "customer_id": 117,
    "name": "Ladder 1-Barre",
    "city": "Barre",
-   "days_over": -11
+   "days_over": -28
   },
   {
    "customer_id": 1380,
@@ -641,13 +497,13 @@
    "customer_id": 112,
    "name": "Mulligans-Barre",
    "city": "Barre",
-   "days_over": -3
+   "days_over": -20
   },
   {
    "customer_id": 1387,
    "name": "SARKY’s/Foxys Barre",
    "city": "Barre",
-   "days_over": -11
+   "days_over": -28
   },
   {
    "customer_id": 118,
@@ -659,7 +515,7 @@
    "customer_id": 1401,
    "name": "Tasty Bites",
    "city": "Barre",
-   "days_over": -11
+   "days_over": -28
   },
   {
    "customer_id": 127,
@@ -677,7 +533,7 @@
    "customer_id": 1294,
    "name": "Warren Miller-Jamaican food truck",
    "city": "Barre",
-   "days_over": 13
+   "days_over": -30
   },
   {
    "customer_id": 1146,
@@ -731,7 +587,7 @@
    "customer_id": 1492,
    "name": "Pizza Hut Berlin",
    "city": "Berlin",
-   "days_over": -7
+   "days_over": -28
   },
   {
    "customer_id": 106,
@@ -2105,7 +1961,7 @@
    "customer_id": 1489,
    "name": "Barr Hill -OIL collection",
    "city": "Montpelier",
-   "days_over": -8
+   "days_over": -22
   },
   {
    "customer_id": 1552,
@@ -2123,7 +1979,7 @@
    "customer_id": 147,
    "name": "Buddy's Famous Burgers",
    "city": "Montpelier",
-   "days_over": 0
+   "days_over": -28
   },
   {
    "customer_id": 1315,
@@ -2159,7 +2015,7 @@
    "customer_id": 133,
    "name": "JJ’s- Langdon Street Tavern",
    "city": "Montpelier",
-   "days_over": -14
+   "days_over": -28
   },
   {
    "customer_id": 1379,
@@ -2171,7 +2027,7 @@
    "customer_id": 143,
    "name": "Julio's-67%",
    "city": "Montpelier",
-   "days_over": 0
+   "days_over": -28
   },
   {
    "customer_id": 1209,
@@ -2189,7 +2045,7 @@
    "customer_id": 131,
    "name": "Namaste ~ 33%",
    "city": "Montpelier",
-   "days_over": -3
+   "days_over": -17
   },
   {
    "customer_id": 149,
@@ -2201,7 +2057,7 @@
    "customer_id": 169,
    "name": "Oakes and Evelyn-33%",
    "city": "Montpelier",
-   "days_over": -14
+   "days_over": -28
   },
   {
    "customer_id": 1313,
@@ -2237,7 +2093,7 @@
    "customer_id": 146,
    "name": "Sarduccis",
    "city": "Montpelier",
-   "days_over": 0
+   "days_over": -28
   },
   {
    "customer_id": 302,
@@ -2255,7 +2111,7 @@
    "customer_id": 130,
    "name": "Three Penny Taproom 67%",
    "city": "Montpelier",
-   "days_over": -3
+   "days_over": -17
   },
   {
    "customer_id": 152,
@@ -2513,7 +2369,7 @@
    "customer_id": 1073,
    "name": "OLNEY  general store",
    "city": "Orleans",
-   "days_over": 43
+   "days_over": -77
   },
   {
    "customer_id": 1095,

@@ -48,6 +48,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1333,Barnard Inn,Barnard,Windsor,2024-11-25,2024,2024-11,45,True,Barnard
 1333,Barnard Inn,Barnard,Windsor,2024-08-07,2024,2024-08,20,True,Barnard
 1333,Barnard Inn,Barnard,Windsor,2024-05-09,2024,2024-05,20,True,Barnard
+1082,Arandas Mexican-Barre,Barre,Washington,2026-12-04,2026,2026-12,45,True,Barre City
 1082,Arandas Mexican-Barre,Barre,Washington,2026-09-18,2026,2026-09,35,True,Barre City
 1082,Arandas Mexican-Barre,Barre,Washington,2026-07-20,2026,2026-07,35,True,Barre City
 1082,Arandas Mexican-Barre,Barre,Washington,2026-05-29,2026,2026-05,45,True,Barre City
@@ -68,6 +69,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1082,Arandas Mexican-Barre,Barre,Washington,2022-08-19,2022,2022-08,50,True,Barre City
 1082,Arandas Mexican-Barre,Barre,Washington,2022-04-06,2022,2022-04,40,True,Barre City
 1082,Arandas Mexican-Barre,Barre,Washington,2021-12-27,2021,2021-12,40,True,Barre City
+113,Asia Gourmet-Barre,Barre,Washington,2026-12-04,2026,2026-12,65,True,Barre City
 113,Asia Gourmet-Barre,Barre,Washington,2026-11-06,2026,2026-11,70,True,Barre City
 113,Asia Gourmet-Barre,Barre,Washington,2026-09-29,2026,2026-09,60,True,Barre City
 113,Asia Gourmet-Barre,Barre,Washington,2026-09-09,2026,2026-09,60,True,Barre City
@@ -430,6 +432,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1128,Hannaford-South Barre,Barre,Washington,2022-08-23,2022,2022-08,114,True,Barre Town
 1128,Hannaford-South Barre,Barre,Washington,2022-07-26,2022,2022-07,85,True,Barre Town
 1128,Hannaford-South Barre,Barre,Washington,2022-06-29,2022,2022-06,110,True,Barre Town
+117,Ladder 1-Barre,Barre,Washington,2026-12-04,2026,2026-12,25,True,Barre City
 117,Ladder 1-Barre,Barre,Washington,2026-11-17,2026,2026-11,40,True,Barre City
 117,Ladder 1-Barre,Barre,Washington,2026-10-22,2026,2026-10,30,True,Barre City
 117,Ladder 1-Barre,Barre,Washington,2026-09-29,2026,2026-09,30,True,Barre City
@@ -597,6 +600,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1380,Masonic Lodge-Barre,Barre,Washington,2025-06-06,2025,2025-06,35,True,Barre City
 1380,Masonic Lodge-Barre,Barre,Washington,2025-04-07,2025,2025-04,15,True,Barre City
 1380,Masonic Lodge-Barre,Barre,Washington,2025-01-11,2025,2025-01,35,True,Barre City
+112,Mulligans-Barre,Barre,Washington,2026-12-04,2026,2026-12,140,True,Barre City
 112,Mulligans-Barre,Barre,Washington,2026-11-17,2026,2026-11,70,True,Barre City
 112,Mulligans-Barre,Barre,Washington,2026-11-06,2026,2026-11,90,True,Barre City
 112,Mulligans-Barre,Barre,Washington,2026-10-22,2026,2026-10,135,True,Barre City
@@ -810,6 +814,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 118,Spaulding High School,Barre,Washington,2017-05-17,2017,2017-05,100,True,Barre City
 118,Spaulding High School,Barre,Washington,2016-06-27,2016,2016-06,30,True,Barre City
 118,Spaulding High School,Barre,Washington,2015-10-13,2015,2015-10,20,True,Barre City
+1401,Tasty Bites,Barre,Washington,2026-12-04,2026,2026-12,20,True,Barre City
 1401,Tasty Bites,Barre,Washington,2026-11-17,2026,2026-11,30,True,Barre City
 1401,Tasty Bites,Barre,Washington,2026-10-30,2026,2026-10,70,True,Barre City
 1401,Tasty Bites,Barre,Washington,2026-09-29,2026,2026-09,40,True,Barre City
@@ -921,6 +926,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 119,Thunder Road  4567,Barre,Washington,2016-06-27,2016,2016-06,50,True,Barre Town
 119,Thunder Road  4567,Barre,Washington,2015-09-02,2015,2015-09,50,True,Barre Town
 119,Thunder Road  4567,Barre,Washington,2015-05-07,2015,2015-05,75,True,Barre Town
+1294,Warren Miller-Jamaican food truck,Barre,Washington,2026-12-04,2026,2026-12,15,True,Barre City
 1294,Warren Miller-Jamaican food truck,Barre,Washington,2026-10-22,2026,2026-10,20,True,Barre City
 1294,Warren Miller-Jamaican food truck,Barre,Washington,2026-09-09,2026,2026-09,45,True,Barre City
 1294,Warren Miller-Jamaican food truck,Barre,Washington,2026-07-15,2026,2026-07,35,True,Barre City
@@ -6433,6 +6439,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1139,Cloud 9 catering- Sarah-COOK-Food Truck,Colchester,Chittenden,2023-06-14,2023,2023-06,50,True,Colchester
 1139,Cloud 9 catering- Sarah-COOK-Food Truck,Colchester,Chittenden,2022-12-08,2022,2022-12,40,True,Colchester
 1139,Cloud 9 catering- Sarah-COOK-Food Truck,Colchester,Chittenden,2022-07-25,2022,2022-07,60,True,Colchester
+446,McGillicuddy's On The Green,Colchester,Chittenden,2026-12-03,2026,2026-12,70,True,Colchester
 446,McGillicuddy's On The Green,Colchester,Chittenden,2026-11-10,2026,2026-11,90,True,Colchester
 446,McGillicuddy's On The Green,Colchester,Chittenden,2026-10-16,2026,2026-10,110,True,Colchester
 446,McGillicuddy's On The Green,Colchester,Chittenden,2026-09-17,2026,2026-09,120,True,Colchester
@@ -6520,6 +6527,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 446,McGillicuddy's On The Green,Colchester,Chittenden,2021-09-14,2021,2021-09,125,True,Colchester
 446,McGillicuddy's On The Green,Colchester,Chittenden,2021-08-31,2021,2021-08,100,True,Colchester
 446,McGillicuddy's On The Green,Colchester,Chittenden,2021-08-19,2021,2021-08,75,True,Colchester
+1215,NY Oven Pizza 50%,Colchester,Chittenden,2026-12-03,2026,2026-12,35,True,Colchester
 1215,NY Oven Pizza 50%,Colchester,Chittenden,2026-11-10,2026,2026-11,15,True,Colchester
 1215,NY Oven Pizza 50%,Colchester,Chittenden,2026-10-16,2026,2026-10,45,True,Colchester
 1215,NY Oven Pizza 50%,Colchester,Chittenden,2026-09-17,2026,2026-09,50,True,Colchester
@@ -6650,6 +6658,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 425,Pickled Perch,Colchester,Chittenden,2019-05-31,2019,2019-05,50,True,Colchester
 425,Pickled Perch,Colchester,Chittenden,2019-04-10,2019,2019-04,100,True,Colchester
 425,Pickled Perch,Colchester,Chittenden,2018-10-05,2018,2018-10,60,True,Colchester
+1214,Pioneer Lakeshore Cafe 50%,Colchester,Chittenden,2026-12-03,2026,2026-12,35,True,Colchester
 1214,Pioneer Lakeshore Cafe 50%,Colchester,Chittenden,2026-11-10,2026,2026-11,15,True,Colchester
 1214,Pioneer Lakeshore Cafe 50%,Colchester,Chittenden,2026-10-16,2026,2026-10,45,True,Colchester
 1214,Pioneer Lakeshore Cafe 50%,Colchester,Chittenden,2026-09-17,2026,2026-09,50,True,Colchester
@@ -6711,6 +6720,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1214,Pioneer Lakeshore Cafe 50%,Colchester,Chittenden,2023-03-22,2023,2023-03,45,True,Colchester
 1214,Pioneer Lakeshore Cafe 50%,Colchester,Chittenden,2023-02-24,2023,2023-02,36,True,Colchester
 1214,Pioneer Lakeshore Cafe 50%,Colchester,Chittenden,2023-02-07,2023,2023-02,15,True,Colchester
+1433,Three Brothers Pizza-Colchester,Colchester,Chittenden,2026-12-03,2026,2026-12,50,True,Colchester
 1433,Three Brothers Pizza-Colchester,Colchester,Chittenden,2026-09-25,2026,2026-09,100,True,Colchester
 1433,Three Brothers Pizza-Colchester,Colchester,Chittenden,2026-05-28,2026,2026-05,70,True,Colchester
 1433,Three Brothers Pizza-Colchester,Colchester,Chittenden,2026-02-10,2026,2026-02,50,True,Colchester
@@ -10416,6 +10426,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1376,Arandas-Montpelier,Montpelier,Washington,2025-03-26,2025,2025-03,70,True,Montpelier
 1376,Arandas-Montpelier,Montpelier,Washington,2024-12-13,2024,2024-12,30,True,Montpelier
 1376,Arandas-Montpelier,Montpelier,Washington,2024-11-14,2024,2024-11,30,True,Montpelier
+1489,Barr Hill -OIL collection,Montpelier,Washington,2026-12-04,2026,2026-12,20,True,Montpelier
 1489,Barr Hill -OIL collection,Montpelier,Washington,2026-11-20,2026,2026-11,70,True,Montpelier
 1489,Barr Hill -OIL collection,Montpelier,Washington,2026-10-12,2026,2026-10,45,True,Montpelier
 1489,Barr Hill -OIL collection,Montpelier,Washington,2026-09-18,2026,2026-09,35,True,Montpelier
@@ -10425,6 +10436,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1489,Barr Hill -OIL collection,Montpelier,Washington,2026-05-29,2026,2026-05,40,True,Montpelier
 1489,Barr Hill -OIL collection,Montpelier,Washington,2026-05-07,2026,2026-05,35,True,Montpelier
 1489,Barr Hill -OIL collection,Montpelier,Washington,2026-04-20,2026,2026-04,50,True,Montpelier
+147,Buddy's Famous Burgers,Montpelier,Washington,2026-12-04,2026,2026-12,115,True,Montpelier
 147,Buddy's Famous Burgers,Montpelier,Washington,2026-11-06,2026,2026-11,265,True,Montpelier
 147,Buddy's Famous Burgers,Montpelier,Washington,2026-09-29,2026,2026-09,120,True,Montpelier
 147,Buddy's Famous Burgers,Montpelier,Washington,2026-08-27,2026,2026-08,180,True,Montpelier
@@ -10656,6 +10668,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1100,Hugo’s ~,Montpelier,Washington,2022-03-22,2022,2022-03,60,True,Montpelier
 1100,Hugo’s ~,Montpelier,Washington,2022-03-09,2022,2022-03,55,True,Montpelier
 1100,Hugo’s ~,Montpelier,Washington,2022-02-24,2022,2022-02,40,True,Montpelier
+133,JJ’s- Langdon Street Tavern,Montpelier,Washington,2026-12-04,2026,2026-12,35,True,Montpelier
 133,JJ’s- Langdon Street Tavern,Montpelier,Washington,2026-11-20,2026,2026-11,30,True,Montpelier
 133,JJ’s- Langdon Street Tavern,Montpelier,Washington,2026-11-06,2026,2026-11,40,True,Montpelier
 133,JJ’s- Langdon Street Tavern,Montpelier,Washington,2026-10-12,2026,2026-10,95,True,Montpelier
@@ -10804,6 +10817,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1379,JMorgans-100StateSt Hospitality,Montpelier,Washington,2025-01-29,2025,2025-01,55,True,Montpelier
 1379,JMorgans-100StateSt Hospitality,Montpelier,Washington,2024-12-31,2024,2024-12,55,True,Montpelier
 1379,JMorgans-100StateSt Hospitality,Montpelier,Washington,2024-11-26,2024,2024-11,100,True,Montpelier
+143,Julio's-67%,Montpelier,Washington,2026-12-04,2026,2026-12,25,True,Montpelier
 143,Julio's-67%,Montpelier,Washington,2026-11-06,2026,2026-11,55,True,Montpelier
 143,Julio's-67%,Montpelier,Washington,2026-09-29,2026,2026-09,40,True,Montpelier
 143,Julio's-67%,Montpelier,Washington,2026-09-09,2026,2026-09,55,True,Montpelier
@@ -10890,6 +10904,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1209,MJH Massage,Montpelier,Washington,2024-09-24,2024,2024-09,10,True,Montpelier
 1209,MJH Massage,Montpelier,Washington,2023-08-09,2023,2023-08,10,True,Montpelier
 1209,MJH Massage,Montpelier,Washington,2023-01-18,2023,2023-01,7,True,Montpelier
+131,Namaste ~ 33%,Montpelier,Washington,2026-12-04,2026,2026-12,20,True,Montpelier
 131,Namaste ~ 33%,Montpelier,Washington,2026-11-20,2026,2026-11,35,True,Montpelier
 131,Namaste ~ 33%,Montpelier,Washington,2026-11-06,2026,2026-11,15,True,Montpelier
 131,Namaste ~ 33%,Montpelier,Washington,2026-10-30,2026,2026-10,50,True,Montpelier
@@ -11014,6 +11029,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 149,National Life,Montpelier,Washington,2015-09-03,2015,2015-09,55,True,Montpelier
 149,National Life,Montpelier,Washington,2015-05-06,2015,2015-05,15,True,Montpelier
 149,National Life,Montpelier,Washington,2015-04-02,2015,2015-04,20,True,Montpelier
+169,Oakes and Evelyn-33%,Montpelier,Washington,2026-12-04,2026,2026-12,10,True,Montpelier
 169,Oakes and Evelyn-33%,Montpelier,Washington,2026-11-20,2026,2026-11,20,True,Montpelier
 169,Oakes and Evelyn-33%,Montpelier,Washington,2026-11-06,2026,2026-11,25,True,Montpelier
 169,Oakes and Evelyn-33%,Montpelier,Washington,2026-09-29,2026,2026-09,20,True,Montpelier
@@ -11381,6 +11397,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 137,Royal Orchid,Montpelier,Washington,2016-05-01,2016,2016-05,20,True,Montpelier
 137,Royal Orchid,Montpelier,Washington,2015-06-22,2015,2015-06,16,True,Montpelier
 137,Royal Orchid,Montpelier,Washington,2015-03-12,2015,2015-03,12,True,Montpelier
+146,Sarduccis,Montpelier,Washington,2026-12-04,2026,2026-12,100,True,Montpelier
 146,Sarduccis,Montpelier,Washington,2026-11-06,2026,2026-11,80,True,Montpelier
 146,Sarduccis,Montpelier,Washington,2026-10-12,2026,2026-10,60,True,Montpelier
 146,Sarduccis,Montpelier,Washington,2026-09-18,2026,2026-09,70,True,Montpelier
@@ -11633,6 +11650,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 157,State House,Montpelier,Washington,2023-05-18,2023,2023-05,45,True,Montpelier
 157,State House,Montpelier,Washington,2023-01-04,2023,2023-01,50,True,Montpelier
 157,State House,Montpelier,Washington,2020-04-29,2020,2020-04,50,True,Montpelier
+130,Three Penny Taproom 67%,Montpelier,Washington,2026-12-04,2026,2026-12,70,True,Montpelier
 130,Three Penny Taproom 67%,Montpelier,Washington,2026-11-20,2026,2026-11,70,True,Montpelier
 130,Three Penny Taproom 67%,Montpelier,Washington,2026-11-06,2026,2026-11,35,True,Montpelier
 130,Three Penny Taproom 67%,Montpelier,Washington,2026-10-30,2026,2026-10,150,True,Montpelier
@@ -12737,6 +12755,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1147,Bravo Zulu- North Hero,North Hero,Grand Isle,2023-07-13,2023,2023-07,15,True,North Hero
 1147,Bravo Zulu- North Hero,North Hero,Grand Isle,2022-10-27,2022,2022-10,25,True,North Hero
 1147,Bravo Zulu- North Hero,North Hero,Grand Isle,2022-09-13,2022,2022-09,45,True,North Hero
+416,North Hero House,North Hero,Grand Isle,2026-12-03,2026,2026-12,30,True,North Hero
 416,North Hero House,North Hero,Grand Isle,2026-11-02,2026,2026-11,40,True,North Hero
 416,North Hero House,North Hero,Grand Isle,2026-09-30,2026,2026-09,140,True,North Hero
 416,North Hero House,North Hero,Grand Isle,2026-09-01,2026,2026-09,70,True,North Hero
@@ -13527,6 +13546,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1360,Tony’s Homemade Donut’s,Plainfield,Washington,2026-03-23,2026,2026-03,25,True,Plainfield
 1360,Tony’s Homemade Donut’s,Plainfield,Washington,2024-07-17,2024,2024-07,15,True,Plainfield
 1450,Anthony’s Restaurant -Plattsburgh,Plattsburgh,Out-of-State (NY),2025-09-11,2025,2025-09,300,True,
+1173,Hannaford-Plattsburgh,Plattsburgh,Out-of-State (NY),2026-12-03,2026,2026-12,105,True,
 1173,Hannaford-Plattsburgh,Plattsburgh,Out-of-State (NY),2026-11-02,2026,2026-11,155,True,
 1173,Hannaford-Plattsburgh,Plattsburgh,Out-of-State (NY),2026-09-30,2026,2026-09,98,True,
 1173,Hannaford-Plattsburgh,Plattsburgh,Out-of-State (NY),2026-09-01,2026,2026-09,134,True,
@@ -14920,6 +14940,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1409,Pan’sPizza-South Hero,South Hero,Grand Isle,2025-08-22,2025,2025-08,15,True,South Hero
 1409,Pan’sPizza-South Hero,South Hero,Grand Isle,2025-06-06,2025,2025-06,15,True,South Hero
 1409,Pan’sPizza-South Hero,South Hero,Grand Isle,2025-04-01,2025,2025-04,35,True,South Hero
+1396,Sandbar Bar & Grill,South Hero,Grand Isle,2026-12-03,2026,2026-12,130,True,South Hero
 1396,Sandbar Bar & Grill,South Hero,Grand Isle,2026-11-02,2026,2026-11,95,True,South Hero
 1396,Sandbar Bar & Grill,South Hero,Grand Isle,2026-10-16,2026,2026-10,150,True,South Hero
 1396,Sandbar Bar & Grill,South Hero,Grand Isle,2026-09-30,2026,2026-09,75,True,South Hero
@@ -14950,6 +14971,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1471,Thai in Town-South Hero,South Hero,Grand Isle,2026-04-09,2026,2026-04,35,True,South Hero
 1471,Thai in Town-South Hero,South Hero,Grand Isle,2026-02-05,2026,2026-02,45,True,South Hero
 1471,Thai in Town-South Hero,South Hero,Grand Isle,2025-12-02,2025,2025-12,15,True,South Hero
+1319,Two Heros Public House,South Hero,Grand Isle,2026-12-03,2026,2026-12,20,True,South Hero
 1319,Two Heros Public House,South Hero,Grand Isle,2026-11-02,2026,2026-11,70,True,South Hero
 1319,Two Heros Public House,South Hero,Grand Isle,2026-08-17,2026,2026-08,20,True,South Hero
 1319,Two Heros Public House,South Hero,Grand Isle,2026-07-28,2026,2026-07,15,True,South Hero
@@ -15047,6 +15069,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1106,Vermont Law School-South Royalton,South Royalton,Windsor,2022-10-05,2022,2022-10,60,True,Royalton
 1106,Vermont Law School-South Royalton,South Royalton,Windsor,2022-08-02,2022,2022-08,50,True,Royalton
 1106,Vermont Law School-South Royalton,South Royalton,Windsor,2022-03-25,2022,2022-03,50,True,Royalton
+1493,Pizza Hut-St Albans,St Albans,Franklin,2026-12-03,2026,2026-12,30,True,Saint Albans Town
 1493,Pizza Hut-St Albans,St Albans,Franklin,2026-11-02,2026,2026-11,80,True,Saint Albans Town
 1493,Pizza Hut-St Albans,St Albans,Franklin,2026-06-23,2026,2026-06,15,True,Saint Albans Town
 1493,Pizza Hut-St Albans,St Albans,Franklin,2026-06-02,2026,2026-06,20,True,Saint Albans Town
@@ -15083,6 +15106,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1086,Nutra Blend-John,St. Albans,Franklin,2021-11-23,2021,2021-11,1100,True,Saint Albans City
 1086,Nutra Blend-John,St. Albans,Franklin,2021-11-22,2021,2021-11,1350,True,Saint Albans City
 1086,Nutra Blend-John,St. Albans,Franklin,2021-11-17,2021,2021-11,1375,True,Saint Albans City
+1527,Ralstons-StAlbans-Pass 1234,St. Albans,Franklin,2026-12-03,2026,2026-12,100,True,Saint Albans City
 417,Bayside Pavilion,St. Albans City,Franklin,2026-11-02,2026,2026-11,80,True,Saint Albans Town
 417,Bayside Pavilion,St. Albans City,Franklin,2026-09-01,2026,2026-09,150,True,Saint Albans Town
 417,Bayside Pavilion,St. Albans City,Franklin,2026-06-23,2026,2026-06,90,True,Saint Albans Town
@@ -15136,6 +15160,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 417,Bayside Pavilion,St. Albans City,Franklin,2018-10-17,2018,2018-10,125,True,Saint Albans Town
 417,Bayside Pavilion,St. Albans City,Franklin,2018-05-11,2018,2018-05,100,True,Saint Albans Town
 417,Bayside Pavilion,St. Albans City,Franklin,2018-02-27,2018,2018-02,100,True,Saint Albans Town
+421,BLACK RADISH/14thStar-Saint Albans-14th Star,St. Albans City,Franklin,2026-12-03,2026,2026-12,70,True,Saint Albans City
 421,BLACK RADISH/14thStar-Saint Albans-14th Star,St. Albans City,Franklin,2026-11-02,2026,2026-11,100,True,Saint Albans City
 421,BLACK RADISH/14thStar-Saint Albans-14th Star,St. Albans City,Franklin,2026-09-30,2026,2026-09,150,True,Saint Albans City
 421,BLACK RADISH/14thStar-Saint Albans-14th Star,St. Albans City,Franklin,2026-09-01,2026,2026-09,135,True,Saint Albans City
@@ -15190,6 +15215,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 421,BLACK RADISH/14thStar-Saint Albans-14th Star,St. Albans City,Franklin,2021-05-09,2021,2021-05,125,True,Saint Albans City
 421,BLACK RADISH/14thStar-Saint Albans-14th Star,St. Albans City,Franklin,2021-03-09,2021,2021-03,100,True,Saint Albans City
 421,BLACK RADISH/14thStar-Saint Albans-14th Star,St. Albans City,Franklin,2020-10-05,2020,2020-10,125,True,Saint Albans City
+1434,Cafe Montette -StAlbans,St. Albans City,Franklin,2026-12-03,2026,2026-12,15,True,Saint Albans City
 1434,Cafe Montette -StAlbans,St. Albans City,Franklin,2026-11-02,2026,2026-11,20,True,Saint Albans City
 1434,Cafe Montette -StAlbans,St. Albans City,Franklin,2026-09-30,2026,2026-09,50,True,Saint Albans City
 1434,Cafe Montette -StAlbans,St. Albans City,Franklin,2026-06-23,2026,2026-06,15,True,Saint Albans City
@@ -15199,6 +15225,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1434,Cafe Montette -StAlbans,St. Albans City,Franklin,2025-11-20,2025,2025-11,15,True,Saint Albans City
 1434,Cafe Montette -StAlbans,St. Albans City,Franklin,2025-10-15,2025,2025-10,20,True,Saint Albans City
 1434,Cafe Montette -StAlbans,St. Albans City,Franklin,2025-09-16,2025,2025-09,25,True,Saint Albans City
+1138,Kaiju Kitchen-St Albans,St. Albans City,Franklin,2026-12-03,2026,2026-12,15,True,Saint Albans City
 1138,Kaiju Kitchen-St Albans,St. Albans City,Franklin,2026-09-30,2026,2026-09,20,True,Saint Albans City
 1138,Kaiju Kitchen-St Albans,St. Albans City,Franklin,2026-06-23,2026,2026-06,15,True,Saint Albans City
 1138,Kaiju Kitchen-St Albans,St. Albans City,Franklin,2026-04-21,2026,2026-04,15,True,Saint Albans City
@@ -15222,6 +15249,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1138,Kaiju Kitchen-St Albans,St. Albans City,Franklin,2023-02-12,2023,2023-02,30,True,Saint Albans City
 1138,Kaiju Kitchen-St Albans,St. Albans City,Franklin,2022-12-08,2022,2022-12,30,True,Saint Albans City
 1138,Kaiju Kitchen-St Albans,St. Albans City,Franklin,2022-08-31,2022,2022-08,15,True,Saint Albans City
+418,Nelly's,St. Albans City,Franklin,2026-12-03,2026,2026-12,175,True,Saint Albans City
 418,Nelly's,St. Albans City,Franklin,2026-11-02,2026,2026-11,140,True,Saint Albans City
 418,Nelly's,St. Albans City,Franklin,2026-09-30,2026,2026-09,160,True,Saint Albans City
 418,Nelly's,St. Albans City,Franklin,2026-09-01,2026,2026-09,150,True,Saint Albans City
@@ -18424,6 +18452,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1162,Grange at Hill Farm-Sunderland,Sunderland,Windham,2023-08-24,2023,2023-08,90,True,Sunderland
 1162,Grange at Hill Farm-Sunderland,Sunderland,Windham,2023-05-24,2023,2023-05,70,True,Sunderland
 1162,Grange at Hill Farm-Sunderland,Sunderland,Windham,2023-03-08,2023,2023-03,90,True,Sunderland
+1176,Hannaford-Swanton,Swanton,Franklin,2026-12-03,2026,2026-12,67,True,Swanton
 1176,Hannaford-Swanton,Swanton,Franklin,2026-09-30,2026,2026-09,104,True,Swanton
 1176,Hannaford-Swanton,Swanton,Franklin,2026-06-23,2026,2026-06,70,True,Swanton
 1176,Hannaford-Swanton,Swanton,Franklin,2026-04-09,2026,2026-04,83,True,Swanton

@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-03T08:40:51.008522",
+  "last_updated": "2026-12-04T15:40:48.306029",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34767,9 +34767,21 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Barre City",
+      "gallons": 310,
+      "city": "Barre City"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Burlington",
       "gallons": 1605,
       "city": "Burlington"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Colchester",
+      "gallons": 190,
+      "city": "Colchester"
     },
     {
       "month": "2026-12",
@@ -34785,15 +34797,51 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Montpelier",
+      "gallons": 395,
+      "city": "Montpelier"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "North Hero",
+      "gallons": 30,
+      "city": "North Hero"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Saint Albans City",
+      "gallons": 375,
+      "city": "Saint Albans City"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Saint Albans Town",
+      "gallons": 30,
+      "city": "Saint Albans Town"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "South Burlington",
       "gallons": 150,
       "city": "South Burlington"
     },
     {
       "month": "2026-12",
+      "geo_town": "South Hero",
+      "gallons": 150,
+      "city": "South Hero"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Stowe",
       "gallons": 910,
       "city": "Stowe"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Swanton",
+      "gallons": 67,
+      "city": "Swanton"
     },
     {
       "month": "2026-12",
@@ -42765,7 +42813,17 @@
     {
       "month": "2026-12",
       "county": "Chittenden",
-      "gallons": 2240
+      "gallons": 2430
+    },
+    {
+      "month": "2026-12",
+      "county": "Franklin",
+      "gallons": 472
+    },
+    {
+      "month": "2026-12",
+      "county": "Grand Isle",
+      "gallons": 180
     },
     {
       "month": "2026-12",
@@ -42774,8 +42832,13 @@
     },
     {
       "month": "2026-12",
+      "county": "Out-of-State (NY)",
+      "gallons": 105
+    },
+    {
+      "month": "2026-12",
       "county": "Washington",
-      "gallons": 980
+      "gallons": 1685
     }
   ],
   "yearly_totals": [
@@ -42825,13 +42888,13 @@
     },
     {
       "year": 2026,
-      "gallons": 270207
+      "gallons": 271859
     }
   ],
-  "all_time_total": 2188820,
-  "current_year_total": 270207,
-  "customer_count": 810,
-  "unmapped_total": 41060,
+  "all_time_total": 2190472,
+  "current_year_total": 271859,
+  "customer_count": 811,
+  "unmapped_total": 41165,
   "monthly_totals": [
     {
       "month": "2015-01",
@@ -43407,7 +43470,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 4520
+      "gallons": 6172
     }
   ],
   "monthly_by_region": [
@@ -54708,8 +54771,18 @@
     },
     {
       "month": "2026-12",
+      "region": "Central",
+      "gallons": 705
+    },
+    {
+      "month": "2026-12",
       "region": "MRV",
       "gallons": 565
+    },
+    {
+      "month": "2026-12",
+      "region": "Northwest",
+      "gallons": 947
     },
     {
       "month": "2026-12",
@@ -55731,7 +55804,7 @@
     {
       "year": 2026,
       "region": "Central",
-      "gallons": 27355
+      "gallons": 28060
     },
     {
       "year": 2026,
@@ -55751,7 +55824,7 @@
     {
       "year": 2026,
       "region": "Northwest",
-      "gallons": 16368
+      "gallons": 17315
     },
     {
       "year": 2026,
@@ -55862,20 +55935,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28217,
-  "out_of_state_total": 41060,
-  "active_customer_count": 535,
+  "collections_count": 28246,
+  "out_of_state_total": 41165,
+  "active_customer_count": 536,
   "projection": {
-    "latest_data_date": "2026-12-02",
+    "latest_data_date": "2026-12-04",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 270207,
+    "current_ytd": 271859,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 252160.74,
-    "projected_current_year": 289128,
-    "percent_vs_previous_year": 0.071566
+    "previous_prorated_ytd": 253378.48,
+    "projected_current_year": 289498,
+    "percent_vs_previous_year": 0.072936
   },
   "region_stats": {
     "Burlington/South Burlington": {
@@ -55903,8 +55976,8 @@
       "active": 34
     },
     "Northwest": {
-      "customers": 51,
-      "active": 36
+      "customers": 52,
+      "active": 37
     },
     "Outer Burlington": {
       "customers": 61,
@@ -56035,10 +56108,10 @@
     },
     {
       "year": 2026,
-      "places_serviced": 483,
-      "gained": 49,
+      "places_serviced": 484,
+      "gained": 50,
       "lost": 9,
-      "net": 40
+      "net": 41
     }
   ],
   "dormant_cutoff": "2025-01-01",
@@ -56533,7 +56606,8 @@
       1450,
       1471,
       1493,
-      1508
+      1508,
+      1527
     ],
     "Outer Burlington": [
       135,
@@ -57236,7 +57310,7 @@
     {
       "year": 2026,
       "active_jan1": 469,
-      "gained_new": 49,
+      "gained_new": 50,
       "gained_successor": 6,
       "lost": 0,
       "closed": 0,
@@ -57244,7 +57318,7 @@
       "moved": 0,
       "unknown": 9,
       "moved_followed": 0,
-      "gained": 55,
+      "gained": 56,
       "ended": 11,
       "churn": 0.0,
       "churn_high": 0.0192,
@@ -57269,6 +57343,6 @@
     "avg_gained_new": 62.0,
     "avg_gained_successor": 1.8,
     "median_years_served": 1.6,
-    "current_businesses": 513
+    "current_businesses": 514
   }
 }
