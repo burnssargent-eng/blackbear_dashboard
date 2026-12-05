@@ -155,7 +155,11 @@ ops header (ops-common.js opsNavHtml; Sarge, 2026-11-20): under 1200px logo, Ass
 ops-search.js        the header's search on every Ops page: customers (id, name, town; inactive accounts too),
                      then routes, places, pages (+ aliases), actions; one typo only when nothing matches.
                      Each customer has + (Assign Routes' own bar: the route set as My Route first, Must get,
-                     + New Route, + Task; the stop goes at the END of the route) and ›. It changes the page's
+                     + New Route, + Task; the stop goes at the END of the route) and ›.
+                     The + bar's top row logs TODAY's entry as on the customer page (gallons, Save, Oil Left,
+                     Theft; same codes and bars, Undo); the row then shows "Today: 55 gal" in place of the
+                     projection (Sarge, 2026-12-05). Theft hides only once today's entry IS a theft, there,
+                     on the customer page and on My Route. It changes the page's
                      own `store` and redraws through opsDb.onRemote, never a second copy.
 sw.js + ops.webmanifest  the installable app (Sarge, 2026-11-30): "Black Bear" on the home screen, opens My
                      Route full-screen. The Ops pages link the manifest; ops-common.js registers sw.js (scope:
