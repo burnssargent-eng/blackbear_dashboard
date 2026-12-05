@@ -190,6 +190,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 113,Asia Gourmet-Barre,Barre,Washington,2017-10-24,2017,2017-10,60,True,Barre City
 113,Asia Gourmet-Barre,Barre,Washington,2017-09-28,2017,2017-09,60,True,Barre City
 113,Asia Gourmet-Barre,Barre,Washington,2017-09-07,2017,2017-09,125,True,Barre City
+110,Canadian Club,Barre,Washington,2026-12-04,2026,2026-12,25,True,Barre Town
 110,Canadian Club,Barre,Washington,2026-09-25,2026,2026-09,35,True,Barre Town
 110,Canadian Club,Barre,Washington,2026-07-20,2026,2026-07,20,True,Barre Town
 110,Canadian Club,Barre,Washington,2026-05-29,2026,2026-05,75,True,Barre Town
@@ -357,6 +358,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1363,GE-South Barre Gas Station,Barre,Washington,2024-09-24,2024,2024-09,20,True,Barre Town
 1363,GE-South Barre Gas Station,Barre,Washington,2024-09-05,2024,2024-09,60,True,Barre Town
 1363,GE-South Barre Gas Station,Barre,Washington,2024-08-01,2024,2024-08,200,True,Barre Town
+111,Gunner Brook (Brookside Mkt),Barre,Washington,2026-12-04,2026,2026-12,50,True,Barre Town
 111,Gunner Brook (Brookside Mkt),Barre,Washington,2026-10-29,2026,2026-10,43,True,Barre Town
 111,Gunner Brook (Brookside Mkt),Barre,Washington,2026-10-06,2026,2026-10,60,True,Barre Town
 111,Gunner Brook (Brookside Mkt),Barre,Washington,2026-09-09,2026,2026-09,80,True,Barre Town
@@ -7026,6 +7028,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 611,Three Ponds,Danville,Caledonia,2017-09-03,2017,2017-09,30,True,Danville
 611,Three Ponds,Danville,Caledonia,2017-08-03,2017,2017-08,50,True,Danville
 611,Three Ponds,Danville,Caledonia,2017-06-07,2017,2017-06,60,True,Danville
+1473,Hoagies-Derby,Derby,Orleans,2026-12-04,2026,2026-12,25,True,Derby
 1473,Hoagies-Derby,Derby,Orleans,2026-10-06,2026,2026-10,50,True,Derby
 1473,Hoagies-Derby,Derby,Orleans,2026-08-06,2026,2026-08,55,True,Derby
 1473,Hoagies-Derby,Derby,Orleans,2026-05-22,2026,2026-05,25,True,Derby
@@ -8690,6 +8693,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2016-07-07,2016,2016-07,150,True,Jay
 527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2016-05-29,2016,2016-05,130,True,Jay
 527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2015-08-17,2015,2015-08,219,True,Jay
+529,Jay Peak-Stateside (loading dock),Jay,Orleans,2026-12-04,2026,2026-12,80,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2026-04-13,2026,2026-04,180,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2026-02-25,2026,2026-02,130,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2026-01-29,2026,2026-01,90,True,Jay
@@ -8726,6 +8730,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2016-08-18,2016,2016-08,30,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2016-07-07,2016,2016-07,80,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2015-02-09,2015,2015-02,70,True,Jay
+526,Jay Peak-waterslide,Jay,Orleans,2026-12-04,2026,2026-12,110,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2026-10-23,2026,2026-10,125,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2026-10-20,2026,2026-10,190,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2026-08-31,2026,2026-08,70,True,Jay
@@ -8819,6 +8824,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 526,Jay Peak-waterslide,Jay,Orleans,2015-04-16,2015,2015-04,1000,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2015-04-07,2015,2015-04,250,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2015-04-03,2015,2015-04,500,True,Jay
+530,Jay Village Inn,Jay,Orleans,2026-12-04,2026,2026-12,85,True,Jay
 530,Jay Village Inn,Jay,Orleans,2026-10-20,2026,2026-10,125,True,Jay
 530,Jay Village Inn,Jay,Orleans,2026-08-20,2026,2026-08,65,True,Jay
 530,Jay Village Inn,Jay,Orleans,2026-07-24,2026,2026-07,80,True,Jay
@@ -10167,6 +10173,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1357,Uncle Ronnie's Deli-Milton,Milton,Chittenden,2025-03-06,2025,2025-03,70,True,Milton
 1357,Uncle Ronnie's Deli-Milton,Milton,Chittenden,2024-11-14,2024,2024-11,45,True,Milton
 1357,Uncle Ronnie's Deli-Milton,Milton,Chittenden,2024-09-09,2024,2024-09,75,True,Milton
+1540,Bernie’s -Montgomery,Montgomery,Orleans,2026-12-04,2026,2026-12,60,True,Montgomery
 525,Black Lantern-Montgomery,Montgomery,Orleans,2026-07-09,2026,2026-07,30,True,Montgomery
 525,Black Lantern-Montgomery,Montgomery,Orleans,2026-05-11,2026,2026-05,40,True,Montgomery
 525,Black Lantern-Montgomery,Montgomery,Orleans,2026-03-18,2026,2026-03,35,True,Montgomery
@@ -10220,6 +10227,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 525,Black Lantern-Montgomery,Montgomery,Orleans,2019-02-17,2019,2019-02,45,True,Montgomery
 525,Black Lantern-Montgomery,Montgomery,Orleans,2019-02-03,2019,2019-02,50,True,Montgomery
 525,Black Lantern-Montgomery,Montgomery,Orleans,2019-01-05,2019,2019-01,100,True,Montgomery
+524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2026-12-04,2026,2026-12,55,True,Montgomery
 524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2026-07-09,2026,2026-07,10,True,Montgomery
 524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2026-05-11,2026,2026-05,15,True,Montgomery
 524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2026-04-13,2026,2026-04,100,True,Montgomery
@@ -10256,7 +10264,9 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2015-09-28,2015,2015-09,60,True,Montgomery
 524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2015-04-07,2015,2015-04,20,True,Montgomery
 524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2015-02-09,2015,2015-02,27,True,Montgomery
+1535,The Belfry-Montgomery,Montgomery,Orleans,2026-12-04,2026,2026-12,15,True,Montgomery
 1535,The Belfry-Montgomery,Montgomery,Orleans,2026-10-23,2026,2026-10,40,True,Montgomery
+522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2026-12-04,2026,2026-12,80,True,Montgomery
 522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2026-10-23,2026,2026-10,115,True,Montgomery
 522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2026-08-31,2026,2026-08,90,True,Montgomery
 522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2026-07-09,2026,2026-07,70,True,Montgomery
@@ -12519,6 +12529,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 534,Dusit Thai,Newport,Orleans,2017-02-21,2017,2017-02,15,True,Newport City
 534,Dusit Thai,Newport,Orleans,2017-01-31,2017,2017-01,40,True,Newport City
 534,Dusit Thai,Newport,Orleans,2016-12-09,2016,2016-12,20,True,Newport City
+1171,Hoagies-Newport,Newport,Orleans,2026-12-04,2026,2026-12,250,True,Newport City
 1171,Hoagies-Newport,Newport,Orleans,2026-11-12,2026,2026-11,280,True,Newport City
 1171,Hoagies-Newport,Newport,Orleans,2026-10-20,2026,2026-10,180,True,Newport City
 1171,Hoagies-Newport,Newport,Orleans,2026-10-06,2026,2026-10,250,True,Newport City
@@ -12580,6 +12591,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1171,Hoagies-Newport,Newport,Orleans,2022-12-22,2022,2022-12,135,True,Newport City
 1171,Hoagies-Newport,Newport,Orleans,2022-11-01,2022,2022-11,115,True,Newport City
 1171,Hoagies-Newport,Newport,Orleans,2022-09-07,2022,2022-09,525,True,Newport City
+1074,JumbleBite/Hilmers on Main,Newport,Orleans,2026-12-04,2026,2026-12,50,True,Newport City
 1074,JumbleBite/Hilmers on Main,Newport,Orleans,2026-10-20,2026,2026-10,60,True,Newport City
 1074,JumbleBite/Hilmers on Main,Newport,Orleans,2026-09-15,2026,2026-09,35,True,Newport City
 1074,JumbleBite/Hilmers on Main,Newport,Orleans,2026-08-06,2026,2026-08,70,True,Newport City
@@ -12673,6 +12685,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1072,The Warehouse/Cider,Newport,Orleans,2022-01-03,2022,2022-01,70,True,Newport City
 1072,The Warehouse/Cider,Newport,Orleans,2021-11-09,2021,2021-11,40,True,Newport City
 1072,The Warehouse/Cider,Newport,Orleans,2021-10-14,2021,2021-10,70,True,Newport City
+531,"Wal-mart,Newport",Newport,Orleans,2026-12-04,2026,2026-12,195,True,Newport City
 531,"Wal-mart,Newport",Newport,Orleans,2026-10-20,2026,2026-10,242,True,Newport City
 531,"Wal-mart,Newport",Newport,Orleans,2026-08-06,2026,2026-08,143,True,Newport City
 531,"Wal-mart,Newport",Newport,Orleans,2026-07-24,2026,2026-07,230,True,Newport City
@@ -12810,10 +12823,12 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1144,Shore Acres-North Hero,North Hero,Grand Isle,2022-09-13,2022,2022-09,25,True,North Hero
 1144,Shore Acres-North Hero,North Hero,Grand Isle,2022-08-12,2022,2022-08,25,True,North Hero
 1503,Way Out Wax,Burlington,Lamoille,2026-05-27,2026,2026-05,60,True,Hyde Park
+1500,802 Deli and Market,North Troy,Orleans,2026-12-04,2026,2026-12,30,True,Troy
 1500,802 Deli and Market,North Troy,Orleans,2026-10-20,2026,2026-10,30,True,Troy
 1500,802 Deli and Market,North Troy,Orleans,2026-09-15,2026,2026-09,40,True,Troy
 1500,802 Deli and Market,North Troy,Orleans,2026-07-24,2026,2026-07,80,True,Troy
 1500,802 Deli and Market,North Troy,Orleans,2026-06-12,2026,2026-06,100,True,Troy
+1314,Hoagies in North Troy,North Troy,Orleans,2026-12-04,2026,2026-12,100,True,Troy
 1314,Hoagies in North Troy,North Troy,Orleans,2026-10-20,2026,2026-10,125,True,Troy
 1314,Hoagies in North Troy,North Troy,Orleans,2026-08-20,2026,2026-08,65,True,Troy
 1314,Hoagies in North Troy,North Troy,Orleans,2026-07-24,2026,2026-07,130,True,Troy
@@ -12838,6 +12853,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1314,Hoagies in North Troy,North Troy,Orleans,2024-05-21,2024,2024-05,50,True,Troy
 1314,Hoagies in North Troy,North Troy,Orleans,2024-04-18,2024,2024-04,120,True,Troy
 1314,Hoagies in North Troy,North Troy,Orleans,2024-03-18,2024,2024-03,45,True,Troy
+1436,JNETME CONCESSIONS 50%-North Troy,North Troy,Orleans,2026-12-04,2026,2026-12,55,True,Troy
 1436,JNETME CONCESSIONS 50%-North Troy,North Troy,Orleans,2026-09-15,2026,2026-09,15,True,Troy
 1436,JNETME CONCESSIONS 50%-North Troy,North Troy,Orleans,2026-08-20,2026,2026-08,55,True,Troy
 1436,JNETME CONCESSIONS 50%-North Troy,North Troy,Orleans,2026-07-24,2026,2026-07,75,True,Troy
@@ -12848,6 +12864,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1436,JNETME CONCESSIONS 50%-North Troy,North Troy,Orleans,2026-01-29,2026,2026-01,45,True,Troy
 1436,JNETME CONCESSIONS 50%-North Troy,North Troy,Orleans,2025-07-24,2025,2025-07,20,True,Troy
 1436,JNETME CONCESSIONS 50%-North Troy,North Troy,Orleans,2025-06-17,2025,2025-06,50,True,Troy
+1246,Junction Restaurant-50%-North Troy,North Troy,Orleans,2026-12-04,2026,2026-12,60,True,Troy
 1246,Junction Restaurant-50%-North Troy,North Troy,Orleans,2026-09-15,2026,2026-09,15,True,Troy
 1246,Junction Restaurant-50%-North Troy,North Troy,Orleans,2026-08-20,2026,2026-08,60,True,Troy
 1246,Junction Restaurant-50%-North Troy,North Troy,Orleans,2026-07-24,2026,2026-07,75,True,Troy
@@ -13297,6 +13314,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 126,Don Giroux Recycling-Orange,Orange,Washington,2023-06-28,2023,2023-06,150,True,Orange
 126,Don Giroux Recycling-Orange,Orange,Washington,2022-06-21,2022,2022-06,110,True,Orange
 126,Don Giroux Recycling-Orange,Orange,Washington,2020-03-09,2020,2020-03,50,True,Orange
+1073,OLNEY  general store,Orleans,Orleans,2026-12-04,2026,2026-12,60,True,Barton
 1073,OLNEY  general store,Orleans,Orleans,2026-08-06,2026,2026-08,35,True,Barton
 1073,OLNEY  general store,Orleans,Orleans,2026-05-22,2026,2026-05,65,True,Barton
 1073,OLNEY  general store,Orleans,Orleans,2026-01-16,2026,2026-01,25,True,Barton

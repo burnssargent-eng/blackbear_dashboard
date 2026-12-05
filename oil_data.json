@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-04T15:40:48.306029",
+  "last_updated": "2026-12-05T16:07:33.270632",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34773,6 +34773,18 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Barre Town",
+      "gallons": 75,
+      "city": "Barre Town"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Barton",
+      "gallons": 60,
+      "city": "Barton"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Burlington",
       "gallons": 1605,
       "city": "Burlington"
@@ -34785,9 +34797,21 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Derby",
+      "gallons": 25,
+      "city": "Derby"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Hinesburg",
       "gallons": 100,
       "city": "Hinesburg"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Jay",
+      "gallons": 275,
+      "city": "Jay"
     },
     {
       "month": "2026-12",
@@ -34797,9 +34821,21 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Montgomery",
+      "gallons": 210,
+      "city": "Montgomery"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Montpelier",
       "gallons": 395,
       "city": "Montpelier"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Newport City",
+      "gallons": 495,
+      "city": "Newport City"
     },
     {
       "month": "2026-12",
@@ -34842,6 +34878,12 @@
       "geo_town": "Swanton",
       "gallons": 67,
       "city": "Swanton"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Troy",
+      "gallons": 245,
+      "city": "Troy"
     },
     {
       "month": "2026-12",
@@ -42832,13 +42874,18 @@
     },
     {
       "month": "2026-12",
+      "county": "Orleans",
+      "gallons": 1310
+    },
+    {
+      "month": "2026-12",
       "county": "Out-of-State (NY)",
       "gallons": 105
     },
     {
       "month": "2026-12",
       "county": "Washington",
-      "gallons": 1685
+      "gallons": 1760
     }
   ],
   "yearly_totals": [
@@ -42888,12 +42935,12 @@
     },
     {
       "year": 2026,
-      "gallons": 271859
+      "gallons": 273244
     }
   ],
-  "all_time_total": 2190472,
-  "current_year_total": 271859,
-  "customer_count": 811,
+  "all_time_total": 2191857,
+  "current_year_total": 273244,
+  "customer_count": 812,
   "unmapped_total": 41165,
   "monthly_totals": [
     {
@@ -43470,7 +43517,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 6172
+      "gallons": 7557
     }
   ],
   "monthly_by_region": [
@@ -54772,12 +54819,17 @@
     {
       "month": "2026-12",
       "region": "Central",
-      "gallons": 705
+      "gallons": 780
     },
     {
       "month": "2026-12",
       "region": "MRV",
       "gallons": 565
+    },
+    {
+      "month": "2026-12",
+      "region": "North-Northeast",
+      "gallons": 1310
     },
     {
       "month": "2026-12",
@@ -54797,7 +54849,7 @@
     {
       "month": "2026-12",
       "region": "Ski Slopes",
-      "gallons": 250
+      "gallons": 440
     },
     {
       "month": "2026-12",
@@ -54807,7 +54859,7 @@
     {
       "month": "2026-12",
       "region": "Winter/Summer Combined",
-      "gallons": 250
+      "gallons": 440
     }
   ],
   "yearly_by_region": [
@@ -55804,7 +55856,7 @@
     {
       "year": 2026,
       "region": "Central",
-      "gallons": 28060
+      "gallons": 28135
     },
     {
       "year": 2026,
@@ -55819,7 +55871,7 @@
     {
       "year": 2026,
       "region": "North-Northeast",
-      "gallons": 16042
+      "gallons": 17352
     },
     {
       "year": 2026,
@@ -55854,7 +55906,7 @@
     {
       "year": 2026,
       "region": "Ski Slopes",
-      "gallons": 17445
+      "gallons": 17635
     },
     {
       "year": 2026,
@@ -55884,7 +55936,7 @@
     {
       "year": 2026,
       "region": "Winter/Summer Combined",
-      "gallons": 28255
+      "gallons": 28445
     }
   ],
   "region_names": [
@@ -55893,8 +55945,8 @@
     "Central",
     "Outer Burlington",
     "Perrigo",
-    "Northwest",
     "North-Northeast",
+    "Northwest",
     "Central South",
     "Route 15",
     "Route 7",
@@ -55935,20 +55987,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28246,
+  "collections_count": 28264,
   "out_of_state_total": 41165,
-  "active_customer_count": 536,
+  "active_customer_count": 537,
   "projection": {
     "latest_data_date": "2026-12-04",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 271859,
+    "current_ytd": 273244,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
     "previous_prorated_ytd": 253378.48,
-    "projected_current_year": 289498,
-    "percent_vs_previous_year": 0.072936
+    "projected_current_year": 290972,
+    "percent_vs_previous_year": 0.078403
   },
   "region_stats": {
     "Burlington/South Burlington": {
@@ -55972,8 +56024,8 @@
       "active": 27
     },
     "North-Northeast": {
-      "customers": 38,
-      "active": 34
+      "customers": 39,
+      "active": 35
     },
     "Northwest": {
       "customers": 52,
@@ -56108,10 +56160,10 @@
     },
     {
       "year": 2026,
-      "places_serviced": 484,
-      "gained": 50,
+      "places_serviced": 485,
+      "gained": 51,
       "lost": 9,
-      "net": 41
+      "net": 42
     }
   ],
   "dormant_cutoff": "2025-01-01",
@@ -56553,7 +56605,8 @@
       1473,
       1500,
       1513,
-      1535
+      1535,
+      1540
     ],
     "Northwest": [
       416,
@@ -57310,7 +57363,7 @@
     {
       "year": 2026,
       "active_jan1": 469,
-      "gained_new": 50,
+      "gained_new": 51,
       "gained_successor": 6,
       "lost": 0,
       "closed": 0,
@@ -57318,7 +57371,7 @@
       "moved": 0,
       "unknown": 9,
       "moved_followed": 0,
-      "gained": 56,
+      "gained": 57,
       "ended": 11,
       "churn": 0.0,
       "churn_high": 0.0192,
@@ -57343,6 +57396,6 @@
     "avg_gained_new": 62.0,
     "avg_gained_successor": 1.8,
     "median_years_served": 1.6,
-    "current_businesses": 514
+    "current_businesses": 515
   }
 }
