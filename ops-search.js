@@ -52,6 +52,10 @@ let opsSearch = {
   callOpen: null,          // the person whose Call menu is open
   route: "", must: false, flash: "", newName: "",   // newName: "+ New Route…"'s name box
   task: { kind: "task", text: "", note: "", msg: "" },
+  // The bar's entry row (Sarge, 2026-12-05): gallons as on the customer page, Oil Left or Theft open in its place.
+  entry: null,             // null | "left" | "theft"
+  gal: "", leftGal: "", theftGal: "", theftNote: "",
+  undo: null,              // the last entry's Undo (or "Make it Empty"), run from the flash line
 };
 
 /* ── Matching ───────────────────────────────────────────── */
@@ -389,14 +393,24 @@ function opsShortDate(iso) {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-/** One customer: name, then route chips · town · figures; + and ›. */
+/** Today's entry in words: "55 gal", "Empty", "Theft · 15 gal". */
+function opsSearchTodayText(today) {
+  return today.theft ? theftGallonsText(today) : isCodeQty(today.gallons) ? codeText(today.gallons) : `${formatNumber(today.gallons)} gal`;
+}
+
+/**
+ * One customer: name, then route chips · town · figures; + and ›. Once something is entered today
+ * the figures give way to it, "Today: 55 gal" (Sarge, 2026-12-05).
+ */
 function opsSearchCustomerHtml(c, on, query) {
   const routes = on.get(c.id) || [];
   const chips = routes.map(r => `<span class="ops-s-rchip">${escapeHtml(r.name)}</span>` +
     (r.must ? ` <span class="ops-s-must">must get</span>` : "")).join(" ");
   const status = !c.active ? `<span class="ops-s-chip">Inactive</span>`
     : c.marked ? `<span class="ops-s-chip">Marked inactive</span>` : "";
-  const figs = c.active ? stopFiguresHtml(c.row, c.capacity)
+  const today = todaysCollection(opsSearchStore(), c.id);
+  const figs = today ? `<span class="${today.theft ? "text-danger" : "ops-fill-ok"}">Today: ${escapeHtml(opsSearchTodayText(today))}</span>`
+    : c.active ? stopFiguresHtml(c.row, c.capacity)
     : (c.last ? `last pickup ${escapeHtml(opsShortDate(c.last))}` : "no pickups");
   const lead = [chips, status].filter(Boolean).join(" ");
   const sub = `${lead ? `${lead} ` : ""}${c.town ? `${escapeHtml(c.town)} · ` : ""}${figs}`;
@@ -469,7 +483,7 @@ function opsSearchRouteOptions(routes, store) {
 
 /** Assign Routes' bar for the customer whose + was tapped. */
 function opsSearchBarHtml() {
-  const flash = opsSearch.flash ? `<div class="text-success">${opsSearch.flash}</div>` : "";
+  const flash = opsSearch.flash ? `<div class="${opsSearch.flashWarn ? "ops-s-warn" : "text-success"}">${opsSearch.flash}</div>` : "";
   const d = opsSearch.data;
   if (opsSearch.picked === null || !d) return flash ? `<div class="ops-assign-bar ops-s-bar">${flash}</div>` : "";
   const store = opsSearchStore();
@@ -518,6 +532,8 @@ function opsSearchBarHtml() {
       <div class="flex-grow-1"><strong>${escapeHtml(c.name)}</strong></div>
       <button type="button" class="btn ops-plain-btn ops-assign-clear" data-s-clear>Clear</button>
     </div>
+    ${opsSearchEntryHtml(c, store)}
+    <div class="ops-s-divider"></div>
     ${line}${task}
     <div class="ops-assign-row${isNew ? " ops-assign-new" : ""}">
       <select id="ops-s-route" class="form-select" aria-label="Assign to route">${opsSearchRouteOptions(routes, store)}</select>
@@ -529,6 +545,100 @@ function opsSearchBarHtml() {
       <button type="button" class="btn btn-primary" data-s-assign ${route ? "" : "disabled"}>${label}</button>
     </div>
   </div>`;
+}
+
+/**
+ * Today's pickup for the picked customer, as the customer page's Home row (Sarge, 2026-12-05):
+ * gallons, green Save, Oil Left, red Theft; Oil Left and Theft open their forms in its place.
+ * Always today: another day, and edits, are on the customer page's Collections tab.
+ * Theft hides only once today's entry is a theft, as on My Route (Sarge, 2026-12-05); a theft after
+ * a pickup replaces that day's entry (one per customer and day).
+ */
+function opsSearchEntryHtml(c, store) {
+  const today = todaysCollection(store, c.id);
+  const left = typeof todaysOilLeft === "function" ? todaysOilLeft(store, c.id) : null;
+  const done = [
+    today ? opsSearchTodayText(today) : "",
+    left ? `${formatNumber(left.gallons)} gal left` : "",
+  ].filter(Boolean).join(" · ");
+  const status = done ? `<div class="ops-s-today${today && today.theft ? " text-danger" : ""}">Today: ${escapeHtml(done)}</div>` : "";
+  const leftReady = typeof recordOilLeft === "function";
+  if (opsSearch.entry === "left" && leftReady) {
+    return `${status}<form class="ops-s-entry" id="ops-s-left-form" autocomplete="off">
+      <input type="number" inputmode="numeric" min="0" id="ops-s-left-gal" class="form-control" placeholder="Gallons left"
+        aria-label="Oil Left: gallons left in the barrel" value="${escapeHtml(opsSearch.leftGal)}">
+      <button class="btn btn-primary">Save</button>
+      <button type="button" class="btn ops-plain-btn" data-s-entry-cancel>Cancel</button>
+    </form>`;
+  }
+  if (opsSearch.entry === "theft") {
+    return `${status}<form class="ops-s-entry" id="ops-s-theft-form" autocomplete="off">
+      <input type="number" inputmode="numeric" min="0" id="ops-s-theft-gal" class="form-control" placeholder="Theft: gal collected"
+        aria-label="Theft: gallons collected" value="${escapeHtml(opsSearch.theftGal)}">
+      <button class="btn btn-danger">Save</button>
+      <button type="button" class="btn ops-plain-btn" data-s-entry-cancel>Cancel</button>
+    </form>
+    <input type="text" id="ops-s-theft-note" class="form-control ops-s-note-box" maxlength="500" placeholder="Note (optional)"
+      aria-label="Theft note" value="${escapeHtml(opsSearch.theftNote)}">`;
+  }
+  return `${status}<form class="ops-s-entry" id="ops-s-gal-form" autocomplete="off">
+    <input type="number" inputmode="numeric" min="0" id="ops-s-gal" class="form-control" placeholder="# of gallons"
+      aria-label="Gallons collected today" value="${escapeHtml(opsSearch.gal)}">
+    <button class="btn btn-success">Save</button>
+    ${leftReady ? `<button type="button" class="btn btn-outline-primary" data-s-left-open>Oil Left</button>` : ""}
+    ${today && today.theft ? "" : `<button type="button" class="btn btn-danger" data-s-theft-open>Theft</button>`}
+  </form>`;
+}
+
+/**
+ * Save today's pickup, Oil Left or theft for the picked customer: the customer page's records
+ * (recordCollection, recordOilLeft, recordTheft) and its bars (a 2 asks "Did you mean 1?", a 7
+ * says what Closing does). The bar closes; the flash line keeps an Undo that puts back what was there.
+ */
+function opsSearchLog(kind) {
+  const d = opsSearch.data;
+  const store = opsSearchStore();
+  const c = d && opsSearchCustomers(d, store).find(x => x.id === opsSearch.picked);
+  if (!c) return;
+  const cust = { customer_id: c.id, name: c.name };
+  const raw = kind === "left" ? opsSearch.leftGal : kind === "theft" ? opsSearch.theftGal : opsSearch.gal;
+  const typed = String(raw).trim() === "" && kind === "theft" ? 0 : parseInt(raw, 10);
+  if (!Number.isFinite(typed) || typed < 0) return;
+  const clone = x => (x ? JSON.parse(JSON.stringify(x)) : null);
+  const prev = clone(todaysCollection(store, c.id));
+  const prevLeft = typeof todaysOilLeft === "function" ? clone(todaysOilLeft(store, c.id)) : null;
+  const putBack = () => { clearTodaysEntry(store, c.id); if (prev) store.collections.push(prev); };
+  let text, label = "Undo", run = putBack;
+  if (kind === "left") {
+    recordOilLeft(store, cust, typed);
+    text = `Oil Left ${formatNumber(typed)} gal · ${c.name}`;
+    run = () => { clearOilLeft(store, c.id); if (prevLeft) store.oilLeft.push(prevLeft); };
+  } else if (kind === "theft") {
+    recordTheft(store, cust, typed, String(opsSearch.theftNote || "").trim());
+    text = `Theft · ${typed <= 3 ? "empty" : `${formatNumber(typed)} gal`} · ${c.name}`;
+  } else {
+    const g = typedEntry(typed);   // 0 and 1 save as Empty, 3 a barrel delivery
+    recordCollection(store, cust, g);
+    text = `Saved ${isCodeQty(g) ? codeText(g) : `${formatNumber(g)} gal`} · ${c.name}`;
+    if (typed === 2) {
+      text = "2 = sign-up call. Did you mean 1 (empty)?";
+      label = "Make it Empty";
+      run = () => recordCollection(store, cust, 1);
+    } else if (typed === CLOSING_QTY) {
+      text = CLOSING_BAR;
+    }
+  }
+  opsSearchSave(store);
+  opsRecentAdd(c.id);
+  opsSearch.undo = run;
+  opsSearch.flashWarn = typed === 2 && kind === "pickup" || typed === CLOSING_QTY && kind === "pickup";
+  opsSearch.flash = `<span class="ops-s-logged">${escapeHtml(text)}</span>
+    <button type="button" class="btn btn-link p-0 ms-2 ops-s-undo" data-s-undo>${label}</button>`;
+  opsSearch.picked = null;
+  opsSearch.entry = null;
+  opsSearch.gal = opsSearch.leftGal = opsSearch.theftGal = opsSearch.theftNote = "";
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  opsSearchDraw();
 }
 
 function opsSearchTaskRouteOptions(routes, store) {
@@ -609,6 +719,9 @@ function opsSearchPick(id) {
   opsSearch.must = false;
   opsSearch.flash = "";
   opsSearch.task = { kind: "task", text: "", note: "", msg: "", route: mine ? String(mine.route_id) : "" };
+  opsSearch.entry = null;
+  opsSearch.undo = null;
+  opsSearch.gal = opsSearch.leftGal = opsSearch.theftGal = opsSearch.theftNote = "";
   // The keyboard would cover the bar.
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   opsSearchDraw();
@@ -631,6 +744,7 @@ function opsSearchAssign() {
     opsSearchSave(store);
     opsSearch.newName = "";
     opsSearch.flash = `Added ${escapeHtml(c.name)} to ${escapeHtml(name)}. <a href="ops-myroute.html">Open My Route</a>`;
+    opsSearch.flashWarn = false;
     opsRecentAdd(c.id);
     opsSearch.picked = null;
     opsSearchDraw();
@@ -653,6 +767,7 @@ function opsSearchAssign() {
       : `${escapeHtml(c.name)} is already on ${escapeHtml(name)}.`;
   }
   opsRecentAdd(c.id);
+  opsSearch.flashWarn = false;
   opsSearch.picked = null;
   opsSearchDraw();
 }
@@ -702,6 +817,17 @@ function opsSearchWire(el) {
       }
       return;
     }
+    if (e.target.closest("[data-s-undo]")) {
+      const run = opsSearch.undo;
+      opsSearch.undo = null;
+      opsSearch.flash = "";
+      if (run) { const st = opsSearchStore(); run(); opsSearchSave(st); }
+      opsSearchDraw();
+      return;
+    }
+    if (e.target.closest("[data-s-left-open]")) { opsSearch.entry = "left"; opsSearchDrawBar(); return; }
+    if (e.target.closest("[data-s-theft-open]")) { opsSearch.entry = "theft"; opsSearchDrawBar(); return; }
+    if (e.target.closest("[data-s-entry-cancel]")) { opsSearch.entry = null; opsSearchDrawBar(); return; }
     if (e.target.closest("[data-s-clear]")) { opsSearch.picked = null; opsSearch.flash = ""; opsSearchDraw(); return; }
     const kind = e.target.closest("[data-s-kind]");
     if (kind) { opsSearch.task.kind = kind.dataset.sKind; opsSearch.task.msg = ""; opsSearchDrawBar(); return; }
@@ -720,6 +846,17 @@ function opsSearchWire(el) {
     if (e.target.id === "ops-s-new-name") opsSearch.newName = e.target.value;
     if (e.target.id === "ops-s-task-text") opsSearch.task.text = e.target.value;
     if (e.target.id === "ops-s-task-note") opsSearch.task.note = e.target.value;
+    if (e.target.id === "ops-s-gal") opsSearch.gal = e.target.value;
+    if (e.target.id === "ops-s-left-gal") opsSearch.leftGal = e.target.value;
+    if (e.target.id === "ops-s-theft-gal") opsSearch.theftGal = e.target.value;
+    if (e.target.id === "ops-s-theft-note") opsSearch.theftNote = e.target.value;
+  });
+  el.addEventListener("submit", e => {
+    e.preventDefault();
+    const id = e.target.id;
+    if (id === "ops-s-gal-form") opsSearchLog("pickup");
+    else if (id === "ops-s-left-form") opsSearchLog("left");
+    else if (id === "ops-s-theft-form") opsSearchLog("theft");
   });
 }
 

@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=2f556f8d">
+  <link rel="stylesheet" href="ops.css?v=e0603590">
 </head>
 
 <body>
@@ -32,7 +32,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=9e22cc3f"></script>
 <script src="ops-db.js?v=3e5c7125"></script>
-<script src="ops-search.js?v=942cfc28"></script>
+<script src="ops-search.js?v=62872c1c"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -417,6 +417,7 @@ function phoneHtml(phone) {
   return `<a href="tel:${d.length === 10 ? "+1" + d : escapeHtml(phone)}">${escapeHtml(shown)}</a>`;
 }
 
+// Report Theft hides only once today's entry is a theft, as on My Route (Sarge, 2026-12-05).
 function homeHtml(row, today, onRoutes, capacity, left) {
   const st = siteStatus();
   const inactive = customer.viewOnly || (st && st.status === "inactive");
@@ -428,7 +429,7 @@ function homeHtml(row, today, onRoutes, capacity, left) {
              placeholder="# of gallons" required aria-label="Gallons collected">
       <button class="btn btn-success" data-act="save">Save</button>
       ${oilLeftReady ? `<button type="button" class="btn btn-outline-primary" data-left-open>Oil Left</button>` : ""}
-      ${today ? "" : `<button type="button" class="btn btn-danger" data-theft-open>Report Theft</button>`}
+      ${today && today.theft ? "" : `<button type="button" class="btn btn-danger" data-theft-open>Report Theft</button>`}
     </form>`}
     ${left ? `<div class="alert alert-primary py-2">Today: ${formatNumber(left.gallons)} gal left in the barrel, not collected — ${opsWhere()}.
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-left-undo>Undo</button></div>` : ""}
