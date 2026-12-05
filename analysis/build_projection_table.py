@@ -101,7 +101,6 @@ backtest CSVs, so the nightly and a local run agree.
 """
 
 import argparse
-import calendar
 import csv
 import json
 import random
@@ -285,35 +284,14 @@ CYCLE_FACTOR = 1.04
 # A month-by-month factor for the whole year chased noise (confirm +0.42).
 MONTH_FACTORS = {11: 0.95, 12: 0.92, 1: 0.93, 3: 1.05, 4: 1.05}
 
-# Town season (Sarge, 2026-12-02; README "town season"). A town's restaurants
-# have their own year: Stowe's and Ludlow's December is not Burlington's, and
-# the month factors above are one figure for the whole state. The state's
-# Meals and Rooms tax receipts (town_meals.csv: meals receipts by town and
-# month, monthly filers, from tax.vermont.gov) give each town's shape. A row's
-# blend takes
-#     (receipts a year ago over the gap so far /
-#      receipts a year ago over the TOWN_SEASON_PRIOR_DAYS before it) ** TOWN_SEASON_EXPONENT
-# Last year's, so it is known on the build day (the state publishes 2-3 months
-# late) and needs one refresh a year. Year-over-year growth added nothing (its
-# slope ~0); only the shape helps. 1 where the town is not in the file (the
-# state suppresses towns with under 10 restaurants), a month is missing, or the
-# window is not covered. Replay (backtest_town_meals.py; analysis/town_meals.md):
-# exponent fitted on 2023-24, route-day WAPE lower in every year 2021-26.
-TOWN_MEALS = ROOT / "town_meals.csv"
-TOWN_SEASON_EXPONENT = 0.15
-TOWN_SEASON_PRIOR_DAYS = 120
-# Essex Junction left Essex in July 2022; the file holds the two as one series.
-TOWN_MEALS_ALIASES = {"Essex Junction": "Essex"}
-
 
 # The model version, exported in oil_projections.json and logged with every
 # live-test prediction, so the live test can score the current model on its own
 # ("Current model" row; Sarge, 2026-12-01). Bump the date and the note in the
 # same PR as any change to what a projection is (a model change), never for a
 # data or display change.
-MODEL_VERSION = "2026-12-02"
-MODEL_NOTE = ("Town season from the state's restaurant sales by town (x0.15 power); the shop's "
-              "own pump-out (1078) is on-demand, not projected; closers between "
+MODEL_VERSION = "2026-12-05"
+MODEL_NOTE = ("Town season removed; the shop's own pump-out (1078) is on-demand, not projected; closers between "
               "seasons get a figure; month factor (Nov x0.95, Dec x0.92, Jan x0.93, "
               "Mar-Apr x1.05); estimates that never reach 75% or full sort by how full they are")
 
@@ -321,63 +299,6 @@ MODEL_NOTE = ("Town season from the state's restaurant sales by town (x0.15 powe
 def cycle_factor(asof):
     """CYCLE_FACTOR x the build day's MONTH_FACTORS entry (1 for the other months)."""
     return CYCLE_FACTOR * MONTH_FACTORS.get(asof.month, 1.0)
-
-
-_town_cache = {}
-
-
-def load_town_meals():
-    """{town: {(year, month): meals receipts in $k}} from TOWN_MEALS ({} without the file)."""
-    if "meals" not in _town_cache:
-        meals = defaultdict(dict)
-        if TOWN_MEALS.exists():
-            with TOWN_MEALS.open(newline="") as f:
-                for r in csv.DictReader(f):
-                    y, m = r["month"].split("-")
-                    meals[r["town"]][(int(y), int(m))] = float(r["meals_k"])
-        _town_cache["meals"] = dict(meals)
-    return _town_cache["meals"]
-
-
-def customer_towns():
-    """customer_id -> the roster's town (oil_collections.json), the town every page shows."""
-    if "towns" not in _town_cache:
-        data = json.loads(COLLECTIONS.read_text()) if COLLECTIONS.exists() else {}
-        _town_cache["towns"] = {c["customer_id"]: c.get("town") for c in data.get("customers", [])}
-    return _town_cache["towns"]
-
-
-def _meals_per_day(series, start, end):
-    """Mean daily receipts over start..end-1 from monthly totals; None if a month is missing."""
-    total, day = 0.0, start
-    while day < end:
-        month = series.get((day.year, day.month))
-        if not month:
-            return None
-        total += month / calendar.monthrange(day.year, day.month)[1]
-        day += timedelta(days=1)
-    return total / (end - start).days
-
-
-def _year_back(day):
-    return day.replace(year=day.year - 1, day=min(day.day, 28 if day.month == 2 else day.day))
-
-
-def town_season_factor(cid, start, asof):
-    """
-    (last year's receipts over start..asof / over the TOWN_SEASON_PRIOR_DAYS
-    before start) ** TOWN_SEASON_EXPONENT for the customer's town; 1 without data.
-    """
-    town = customer_towns().get(cid)
-    series = load_town_meals().get(TOWN_MEALS_ALIASES.get(town, town))
-    if not series or asof <= start:
-        return 1.0
-    a, b = _year_back(start), _year_back(asof)
-    gap = _meals_per_day(series, a, b)
-    before = _meals_per_day(series, a - timedelta(days=TOWN_SEASON_PRIOR_DAYS), a)
-    if not gap or not before:
-        return 1.0
-    return (gap / before) ** TOWN_SEASON_EXPONENT
 
 # Sparsity-weighted lean (Sarge, 2026-11-02; sparsity_blend.md). The lean
 # toward the typical pickup scales with how little pickup data a customer has,
@@ -1055,7 +976,7 @@ def new_owner_row(cid, extra, capacity, regions, asof):
         "days_past_capacity": None, "days_past_full": None, "implied_periodicity_days": None,
         "model_projected_gallons": None, "line_projected_gallons": None,
         "usual_gap_days": None, "exposure_days": None, "raw_pct_of_listed_capacity": None,
-        "town_factor": None, "model_days_until_75pct": None, "model_days_past_75pct": None,
+        "model_days_until_75pct": None, "model_days_past_75pct": None,
         "model_days_past_capacity": None, "inferred_active_season": None,
         "override_reason": extra["note"], "current_month": MONTHS[asof.month - 1],
         "current_month_index": None, "top_month": None, "top_month_index": None,
@@ -2082,9 +2003,7 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
     line = base + rate * exposure_days if rate is not None else None
     gap = usual_gap(pickups)
     weight = sparsity_weight(pickups, asof)
-    # The month's factor x the town's season (town_season_factor), over the gap so far.
-    town_factor = town_season_factor(cid, last["date"], asof)
-    factor = cycle_factor(asof) * town_factor
+    factor = cycle_factor(asof)
     projected = (level_projection(base, rate, exposure_days, gap, avg_collection, weight, factor)
                  if line is not None else None)
     if left_from and rate is not None:
@@ -2164,10 +2083,10 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
     # Club read 150/150 full in November, 2026-11-02).
     closed_now = (override and override.status in SEASONAL_STATUSES
                   and season_opened(override.season, asof) is None)
-    est = (held_estimate(pickups, asof, section, level, rate, exposure_days, capacity, factor)
+    est = (held_estimate(pickups, asof, section, level, rate, exposure_days, capacity)
            if section in (SECTION_WILL_CALL, SECTION_INSUFFICIENT) and not closed_now
            else closer_estimate(pickups, asof, override.season, level, days_accumulating,
-                                capacity, factor)
+                                capacity)
            if (section == SECTION_SEASONAL and not site_hold and override
                and override.status in SEASONAL_STATUSES) else None)
 
@@ -2223,7 +2142,6 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
         "line_projected_gallons": line,
         "usual_gap_days": gap,
         "cycle_weight": weight,
-        "town_factor": town_factor,
         "exposure_days": exposure_days,
         # Will-call / limited data only: the estimate (also their projection).
         "estimate_gallons": est["gallons"] if est else None,
@@ -2283,7 +2201,7 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
     return row
 
 
-def held_estimate(pickups, asof, section, level, rate, days, capacity, factor=None):
+def held_estimate(pickups, asof, section, level, rate, days, capacity):
     """
     The estimate for a will-call or insufficient-data row (ESTIMATE_PRIOR_GAP),
     or None past ESTIMATE_MAX_DAYS. A comeback counts only its pickups since the
@@ -2320,7 +2238,7 @@ def held_estimate(pickups, asof, section, level, rate, days, capacity, factor=No
            else "1 pickup" if len(seen) == 1 else "2 pickups / comeback")
     lo_f, hi_f = ESTIMATE_RANGE_FACTORS[key]
     return curve_estimate(level, rate, days, gap, typical, weight, capacity, lo_f, hi_f,
-                          factor or cycle_factor(asof), f"{key}: lean {weight:.2f} toward the typical pickup over a "
+                          cycle_factor(asof), f"{key}: lean {weight:.2f} toward the typical pickup over a "
                           f"{gap:g}-day gap; range x{lo_f:.2f} to x{hi_f:.2f}", line)
 
 
@@ -2373,7 +2291,7 @@ def curve_estimate(level, rate, days, gap, typical, weight, capacity, lo_f, hi_f
     return est
 
 
-def closer_estimate(pickups, asof, season, level, days, capacity, factor=None):
+def closer_estimate(pickups, asof, season, level, days, capacity):
     """
     The estimate for a closer held as a seasonal holdout (CLOSER_RANGE_FACTORS
     has the rule and the evidence), or None. Its projected gallons, ranked and
@@ -2396,14 +2314,14 @@ def closer_estimate(pickups, asof, season, level, days, capacity, factor=None):
         lo_f, hi_f = CLOSER_RANGE_FACTORS["closed"]
         off = offseason_rate(pickups, season_months(season), asof) or 0.0
         return curve_estimate(level, off, days, None, typical, None, capacity, lo_f, hi_f,
-                              factor or cycle_factor(asof), f"closed: its own off-season rate, {off:.2f} gal/day, over "
+                              cycle_factor(asof), f"closed: its own off-season rate, {off:.2f} gal/day, over "
                               f"{days} days; range x{lo_f:.2f} to x{hi_f:.2f}",
                               level + off * days, timed=False)
     lo_f, hi_f = CLOSER_RANGE_FACTORS["awaiting first pickup"]
     since = (asof - opened).days
     gap = usual_gap(pickups) or ESTIMATE_PRIOR_GAP
     return curve_estimate(level, 0.0, since, gap, typical, 1.0, capacity, lo_f, hi_f,
-                          factor or cycle_factor(asof), f"season open since {opened.isoformat()}, no pickup yet: ramping "
+                          cycle_factor(asof), f"season open since {opened.isoformat()}, no pickup yet: ramping "
                           f"to the typical pickup over a {gap:g}-day gap; range "
                           f"x{lo_f:.2f} to x{hi_f:.2f}", level)
 
@@ -2482,7 +2400,7 @@ ROUNDING = {
     "capacity": 0, "display_pct_full": 1, "days_until_75pct": 1, "days_past_75pct": 1,
     "days_past_capacity": 1, "days_past_full": 1, "implied_periodicity_days": 1,
     "model_projected_gallons": 1, "line_projected_gallons": 1, "usual_gap_days": 1,
-    "cycle_weight": 3, "town_factor": 3, "estimate_gallons": 1, "estimate_range_low": 1,
+    "cycle_weight": 3, "estimate_gallons": 1, "estimate_range_low": 1,
     "estimate_range_high": 1, "offseason_gallons": 1,
     "exposure_days": 1, "raw_pct_of_listed_capacity": 1,
     "model_days_until_75pct": 1, "model_days_past_75pct": 1,
@@ -2527,7 +2445,7 @@ DETAIL_FIELDS = [
     "seasonal_last_year_gpd", "seasonal_recent_indexed_gpd",
     "oil_rate_gpd_prev_year", "oil_rate_gpd_projected",
     "model_projected_gallons", "line_projected_gallons", "usual_gap_days",
-    "cycle_weight", "town_factor", "exposure_days", "raw_pct_of_listed_capacity",
+    "cycle_weight", "exposure_days", "raw_pct_of_listed_capacity",
     "estimate_gallons", "estimate_range_low", "estimate_range_high", "estimate_basis",
     "model_days_until_75pct", "model_days_past_75pct",
     "model_days_past_capacity", "capacity",
@@ -2626,9 +2544,6 @@ def write_json(rows, asof):
         "exposure_days": ranked_value(r, "exposure_days"),
         "usual_gap_days": ranked_value(r, "usual_gap_days"),
         "cycle_weight": ranked_value(r, "cycle_weight"),
-        # The town's season on this row's blend (town_season_factor); the
-        # blend's factor is the payload's cycle_factor x this.
-        "town_factor": ranked_value(r, "town_factor"),
         # Will-call, limited data and seasonal holdout: the estimate (also
         # their projected_gal).
         "estimate_gal": value(r, "estimate_gallons"),
@@ -2654,7 +2569,7 @@ def write_json(rows, asof):
         "target_fraction": TARGET_FRACTION,
         "sparsity_k": SPARSITY_K,
         # CYCLE_FACTOR x this build's month factor (MONTH_FACTORS): what the
-        # page test and the live test blend with, x each row's town_factor.
+        # page test and the live test blend with.
         "cycle_factor": cycle_factor(asof),
         # The model version (MODEL_VERSION): the live test logs it per prediction.
         "model_version": MODEL_VERSION,
