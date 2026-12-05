@@ -26,12 +26,6 @@ route-days (date × geographic region).
   "Current model" row (model version 2026-12-01), not the 30-day row. If it runs
   under, go back to 0.95; a month-by-month factor for the year and a fall-oil
   correction were rejected (2026-12-01).
-- **Town season** (2026-12-02): each town's restaurant season from the state's
-  monthly meals receipts, a year back, ^0.15 on the blend (`town_meals.csv`,
-  `TOWN_SEASON_EXPONENT`; `analysis/README.md`, `town_meals.md`). Route-day
-  −0.28 on confirm. **Refresh `town_meals.csv` each autumn** (the state's site
-  refuses scripts: pull through a browser); the factor falls back to 1 once last
-  year's months are missing (August 2027 for the current file).
 - **Rejected: a cap on the season-open estimate** at the customer's own first-of-
   season pickup (worse on 2024–26). Cousins (Mt. Snow) stays about 2× high until
   its first pickup.

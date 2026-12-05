@@ -203,8 +203,9 @@ def score_version(payload, gallons, log):
                 # (offseason_gal, 2026-11-30).
                 level += row.get("offseason_gal") or 0.0
                 # The served file's own factor: since 2026-11-30 its month's
-                # (MONTH_FACTORS), always 1.04 before; since 2026-12-02 x the
-                # row's town_factor (town season, frozen at the build day).
+                # (MONTH_FACTORS), always 1.04 before. Files served 2026-12-03 to 05
+                # also carry a row town_factor (the town season, removed 2026-12-05):
+                # used when present, so those predictions score as shown.
                 projected = level + cycle_projection(line - level, max(0.0, row["exposure_days"] + step),
                                                      row.get("usual_gap_days"), row.get("avg_collection"),
                                                      row.get("cycle_weight") or CYCLE_BLEND,

@@ -80,10 +80,6 @@ customer_eras.csv ──(oil_scraper.py, customer_eras.py)──> customer_histo
                      └─> oil_data.json retention_by_year / retention_summary. See "Retention is
                      counted in businesses" below. The nightly also lists source-site RENAMES in
                      its sync_reports row: a possible new owner, to check against the registry.
-town_meals.csv       (committed; public state data) meals receipts by town and month, $k, monthly filers, from
-                     tax.vermont.gov's Meals and Rooms statistics (Town Data sheet). The builder's town season
-                     (town_season_factor, analysis/README.md 2026-12-02). The site refuses scripts: refresh it
-                     through a browser once a year; without last year's months the factor is 1.
 supabase_sync.py --export-oil-left ──> oil_left.csv  (committed: customer id, day, gallons left; nightly,
                      before the projection build). Oil Left = gallons a driver saw left in a barrel and did
                      not collect; its own table, never a collection. The builder starts the barrel's level
