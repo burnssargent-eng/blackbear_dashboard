@@ -1,20 +1,20 @@
 {
- "data_last_updated": "2026-12-05T16:07:33.270632",
+ "data_last_updated": "2026-12-06T16:10:42.201252",
  "latest_pickup": "2026-12-04",
  "summary": [
   {
    "window": "Current model",
-   "from": "2026-12-02",
-   "model_version": "2026-12-02",
-   "model_note": "Town season from the state's restaurant sales by town (x0.15 power); the shop's own pump-out (1078) is on-demand, not projected; closers between seasons get a figure; month factor (Nov x0.95, Dec x0.92, Jan x0.93, Mar-Apr x1.05); estimates that never reach 75% or full sort by how full they are",
-   "scored": 79,
+   "from": "2026-12-05",
+   "model_version": "2026-12-05",
+   "model_note": "Town season removed; the shop's own pump-out (1078) is on-demand, not projected; closers between seasons get a figure; month factor (Nov x0.95, Dec x0.92, Jan x0.93, Mar-Apr x1.05); estimates that never reach 75% or full sort by how full they are",
+   "scored": 0,
    "not_projected": 0,
-   "projected_total": 5452.1,
-   "actual_total": 5357.0,
-   "net_error": 95.1,
-   "wape": 23.5,
-   "bias": 1.8,
-   "median_miss": 9.7
+   "projected_total": 0,
+   "actual_total": 0,
+   "net_error": 0,
+   "wape": null,
+   "bias": null,
+   "median_miss": null
   },
   {
    "window": "Last 7 days",
@@ -171,9 +171,9 @@
      "section": "ranked",
      "previous_pickup": "2026-10-20",
      "predicted_as_of": "2026-12-04",
-     "projected": 55,
+     "projected": 55.0,
      "range_low": 40.4,
-     "range_high": 55,
+     "range_high": 55.0,
      "actual": 30,
      "error": 25.0,
      "pct_error": 83.3
