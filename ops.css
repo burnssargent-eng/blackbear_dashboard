@@ -156,6 +156,16 @@ details.ops-route > summary::-webkit-details-marker { display: none; }
 .ops-row-chev { flex: 0 0 auto; color: #adb5bd; font-size: 22px; line-height: 1; transition: transform 150ms ease; }
 details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .ops-route-body { padding: 0 10px 12px; }
+/* An open route's top line (Sarge, 2026-12-07): Driver… · Truck… · Set as My Route · ⋯ on ONE line.
+   The dropdowns give way first; the button reads "Set my route" on a phone. */
+/* The ⋯ is the stops' › size (.ops-pick-page) and right edge: inset by the card's border + padding. */
+.ops-route-ctl { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; }
+.ops-route-pick { flex: 1 1 0; width: 0; min-width: 0; padding-left: 6px; padding-right: 17px;
+  background-position: right 4px center; background-size: 12px 9px; }
+.ops-set-btn { flex: 0 0 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.ops-route-ctl .ops-route-more { margin-right: 7px; }
+.ops-route-ctl .ops-route-more-btn { width: 36px; height: 32px; }
+.ops-crew { flex: 0 0 auto; font-weight: 500; }
 /* The ⋯ menu (Sarge, 2026-12-01): top right of an open route, beside its ›; Clear route, Rename,
    Remove route. Shown only while the route is open, so a closed list stays plain. */
 .ops-route-more { position: relative; flex: 0 0 auto; }
@@ -227,11 +237,12 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
 @media (max-width: 399.98px) {
   .ops-route-body { padding-left: 6px; padding-right: 6px; }
   .ops-card.ops-stopA { gap: 5px; padding: 3px 4px; }
+  .ops-route-ctl .ops-route-more { margin-right: 5px; }
   .ops-stopA .ops-pick-name { font-size: 15px; }
   .ops-stopA .ops-pick-figs > *, .ops-stopA .ops-pick-figs .ops-proj, .ops-stopA .ops-pick-figs .ops-days,
   .ops-stopA .ops-pick-figs .graytext, .ops-stopA .ops-pick-figs .ops-muted { font-size: 12px; }
   .ops-stopA .ops-pick-figs > .ops-days, .ops-stopA .ops-pick-figs > .ops-fig-more { margin-left: -2px; }
-  .ops-stopA .ops-pick-page { width: 30px; }
+  .ops-stopA .ops-pick-page, .ops-route-ctl .ops-route-more-btn { width: 30px; }
 }
 /* Narrower still (an original iPhone SE, or a phone with its text enlarged a lot). */
 @media (max-width: 349.98px) {
@@ -241,7 +252,8 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
   .ops-stopA .ops-pick-name { font-size: 14px; }
   .ops-stopA .ops-pick-figs > *, .ops-stopA .ops-pick-figs .ops-proj, .ops-stopA .ops-pick-figs .ops-days,
   .ops-stopA .ops-pick-figs .graytext, .ops-stopA .ops-pick-figs .ops-muted { font-size: 11px; }
-  .ops-stopA .ops-pick-page { width: 26px; }
+  .ops-stopA .ops-pick-page, .ops-route-ctl .ops-route-more-btn { width: 26px; }
+  .ops-route-ctl .ops-route-more { margin-right: 4px; }
 }
 /* Under 300px (an original iPhone SE with its text enlarged): names may also drop to 6 or 5
    characters (fitStopNames), and the spacing tightens once more. */
@@ -250,7 +262,8 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
   .ops-route-body { padding-left: 2px; padding-right: 2px; }
   .ops-card.ops-stopA { gap: 3px; padding: 3px 2px; }
   .ops-stopA .ops-pick-figs > .ops-days, .ops-stopA .ops-pick-figs > .ops-fig-more { margin-left: -1px; }
-  .ops-stopA .ops-pick-page { width: 24px; }
+  .ops-stopA .ops-pick-page, .ops-route-ctl .ops-route-more-btn { width: 24px; }
+  .ops-route-ctl .ops-route-more { margin-right: 3px; }
 }
 .ops-stopA .ops-pick-name.hotlist { color: #d00; }
 .ops-card-num { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; text-align: center;
@@ -505,6 +518,8 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
   display: inline-flex; align-items: center; gap: 8px; }
 .ops-drive-title { font-size: 20px; font-weight: 600; line-height: 1.2; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* All routes on an open route (Sarge, 2026-12-07): the customer page's "← My Route" link. */
+.ops-all-routes { display: inline-block; white-space: nowrap; }
 .ops-shadow .btn { font-size: 12px; }
 
 /* My Route: a route made with "New Route…", its name being typed. */
@@ -678,6 +693,10 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-cp-phones { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .ops-cp-split { display: flex; justify-content: space-between; gap: 10px; }
 .ops-cp-split > span:last-child { text-align: right; }
+/* "Stats ▸" (Sarge, 2026-12-07): a plain full-width line opening the figures and region under it. */
+.ops-cp-stats-tog { display: block; width: 100%; min-height: 40px; text-align: left; background: #fff; border: 0;
+  border-top: 1px solid #f1f3f5; color: #495057; font-size: 15px; }
+.ops-cp-stats-arrow { color: #6c757d; font-size: 13px; margin-left: 2px; }
 .ops-cp-tag, .ops-cp-cap { font-size: 12px; color: #6c757d; }
 .ops-cp-none { color: #6c757d; }
 /* Equal thirds; when Projection or Averages would wrap it widens to its text, and the room comes
@@ -737,9 +756,6 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-cap-msg { color: #ffb3b3; font-size: 13px; margin-top: 4px; }
 .ops-list-task { cursor: default; }
 .ops-list-task .ops-card-main { min-width: 0; }
-/* The route list's control row: Truck…, Set as My Route and ⋯ on one line on a phone (+ Task sits
-   at the stop search, .ops-route-add; Sarge, 2026-12-01). */
-.ops-route-body select[data-truck] { max-width: 126px; padding-right: 26px; background-position: right 6px center; }
 /* The foot of an open route: the stop search, + Task at its right, one row, the same height. */
 .ops-route-add { display: flex; align-items: center; gap: 8px; }
 .ops-route-add .form-control { flex: 1 1 auto; min-width: 0; }

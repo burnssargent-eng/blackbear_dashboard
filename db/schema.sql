@@ -179,6 +179,22 @@ create table if not exists public.route_trucks (
   set_at   timestamptz not null default now(),
   primary key (route_id, day)
 );
+-- Tundy, a pickup truck with no tank (Jim, 2026-12-07). The check is replaced, so pasting adds it.
+alter table public.route_trucks drop constraint if exists route_trucks_truck_check;
+alter table public.route_trucks add constraint route_trucks_truck_check
+  check (truck in ('mammabear', 'mackdaddy', 'babybird', 'newbiedoo', 'tundy'));
+
+-- Who drives a route on a given day (Sarge, 2026-12-07), as route_trucks: the page shows the
+-- latest choice until it is changed. The names are the page's list (OPS_DRIVERS, ops-common.js),
+-- so a new driver needs no change here.
+create table if not exists public.route_drivers (
+  route_id integer not null references public.routes (id) on delete cascade,
+  day      date not null,
+  driver   text not null check (char_length(driver) between 1 and 40),
+  set_by   uuid default auth.uid(),
+  set_at   timestamptz not null default now(),
+  primary key (route_id, day)
+);
 
 -- Gallons entered on this site. 0-3 are codes (0/1 empty, 2 sign-up call,
 -- 3 barrel delivery), stored as typed; totals leave them out, as everywhere.
@@ -467,6 +483,7 @@ alter table public.customers    enable row level security;
 alter table public.routes       enable row level security;
 alter table public.route_stops  enable row level security;
 alter table public.route_trucks enable row level security;
+alter table public.route_drivers enable row level security;
 alter table public.collections  enable row level security;
 alter table public.outgoing     enable row level security;
 alter table public.collection_history enable row level security;
@@ -495,8 +512,8 @@ create policy "members read people" on public.people
 do $$
 declare t text;
 begin
-  foreach t in array array['customers', 'routes', 'route_stops', 'route_trucks', 'collections', 'outgoing', 'oil_left', 'daily_notes',
-                       'route_tasks'] loop
+  foreach t in array array['customers', 'routes', 'route_stops', 'route_trucks', 'route_drivers', 'collections', 'outgoing',
+                       'oil_left', 'daily_notes', 'route_tasks'] loop
     execute format('drop policy if exists "members only" on public.%I', t);
     execute format('create policy "members only" on public.%I for all to authenticated
                     using ((select public.is_member())) with check ((select public.is_member()))', t);
@@ -524,7 +541,7 @@ end $$;
 -- Grants: signed-in users only, and `people` is read-only through the site.
 -- The public key alone (role anon) gets nothing.
 revoke all on public.people, public.customers, public.routes, public.route_stops,
-              public.route_trucks, public.collections, public.outgoing,
+              public.route_trucks, public.route_drivers, public.collections, public.outgoing,
               public.collection_history, public.photos, public.theft_log, public.oil_left,
               public.daily_notes, public.route_tasks from anon;
 grant select on public.people to authenticated;
@@ -537,7 +554,7 @@ revoke update, delete on public.photos from authenticated;
 grant select, insert on public.photos to authenticated;
 grant update (caption, removed_at, removed_by) on public.photos to authenticated;
 grant select, insert, update, delete on public.customers, public.routes, public.route_stops,
-      public.route_trucks, public.collections, public.outgoing, public.oil_left, public.daily_notes,
+      public.route_trucks, public.route_drivers, public.collections, public.outgoing, public.oil_left, public.daily_notes,
       public.route_tasks to authenticated;
 
 -- Live updates: Jim sees Sarge's route edits without reloading. Realtime still
@@ -545,7 +562,8 @@ grant select, insert, update, delete on public.customers, public.routes, public.
 do $$
 declare t text;
 begin
-  foreach t in array array['route_stops', 'route_trucks', 'collections', 'outgoing', 'oil_left', 'daily_notes', 'route_tasks'] loop
+  foreach t in array array['route_stops', 'route_trucks', 'route_drivers', 'collections', 'outgoing', 'oil_left', 'daily_notes',
+                           'route_tasks'] loop
     if not exists (select 1 from pg_publication_tables
                    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
@@ -732,7 +750,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['collections', 'oil_left', 'daily_notes', 'route_stops', 'customers',
-                           'route_tasks', 'route_trucks', 'routes'] loop
+                           'route_tasks', 'route_trucks', 'route_drivers', 'routes'] loop
     execute format('drop trigger if exists %I on public.%I', t || '_activity', t);
     execute format('create trigger %I after insert or update or delete on public.%I
                     for each row execute function public.log_activity()', t || '_activity', t);

@@ -38,7 +38,7 @@
 </div>
 
 <script src="dashboard-utils.js?v=eab0865a"></script>
-<script src="route-utils.js?v=343f24d5"></script>
+<script src="route-utils.js?v=a5286f95"></script>
 <script>
 /*
  * Route planner (beta). UNLISTED: not in the nav until Jim has seen it.
@@ -143,7 +143,7 @@ function stopNotesHtml(line, onRoutes, ownRoute) {
 function truckSelectHtml(selected, attrs) {
   return `<select ${attrs}>
     <option value="">Truck…</option>
-    ${TRUCKS.map(t => `<option value="${escapeHtml(t.name)}"${t.name === selected ? " selected" : ""}>` +
+    ${TRUCKS.filter(t => t.capacity).map(t => `<option value="${escapeHtml(t.name)}"${t.name === selected ? " selected" : ""}>` +
       `${escapeHtml(t.name)}${t.capacity ? ` (${formatNumber(t.capacity)} gal)` : ""}</option>`).join("")}
   </select>`;
 }
