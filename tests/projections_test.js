@@ -162,7 +162,9 @@ ok(vals[4] === String(countedHeld), `held-out box counts seasonal/will-call/stal
 // ── Columns ──
 const notYet = ranked.find(c => c.days_until_75 > 0.5);
 const past = ranked.find(c => c.days_past_75 > 0.5);
-ok(notYet && api.daysPastHtml(notYet) === String(-Math.round(notYet.days_until_75)),
+// Rounded as the page and the Ops [n] round it: Math.round(-x), so 1.5 days to go shows -1 on both
+// (rounding the magnitude first gave -2 and failed whenever a customer sat at exactly n.5 days).
+ok(notYet && api.daysPastHtml(notYet) === String(Math.round(-notYet.days_until_75)),
   `not yet at the pickup point shows negative days (${notYet && api.daysPastHtml(notYet)})`);
 ok(past && api.daysPastHtml(past) === Math.round(past.days_past_75).toLocaleString(),
   `past the pickup point shows positive days (${past && api.daysPastHtml(past)})`);
