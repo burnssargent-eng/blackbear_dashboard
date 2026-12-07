@@ -14,12 +14,14 @@
 // `abbr` are the source site's Outgoing names ("mackdaddy", "MD"). The new truck
 // is officially "Cub" (Sarge, 2026-11-02; "Newbie Doo" was its working name). Its
 // key stays "newbiedoo": the database's truck checks and saved rows use it. It is
-// not on the source site yet, so "CU" is ours.
+// not on the source site yet, so "CU" is ours. Tundy is a pickup truck (Jim, 2026-12-07): no
+// tank, so no gallons and no fill bar anywhere (truckFill gives null), and no Outgoing button.
 const TRUCKS = [
   { name: "Mamma Bear", capacity: 1350, key: "mammabear", abbr: "MB" },
   { name: "Mack Daddy", capacity: 2000, key: "mackdaddy", abbr: "MD" },
   { name: "Baby Bird", capacity: 750, key: "babybird", abbr: "BB" },
   { name: "Cub", capacity: 1200, key: "newbiedoo", abbr: "CU" },
+  { name: "Tundy", capacity: null, key: "tundy", abbr: "TU" },
 ];
 
 function truckByName(name) {

@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=14d8ee84">
+  <link rel="stylesheet" href="ops.css?v=3528eced">
 </head>
 
 <body>
@@ -27,11 +27,11 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=eab0865a"></script>
-<script src="route-utils.js?v=343f24d5"></script>
-<script src="ops-common.js?v=01311683"></script>
+<script src="route-utils.js?v=a5286f95"></script>
+<script src="ops-common.js?v=dbb416aa"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=953c2323"></script>
-<script src="ops-db.js?v=e799838f"></script>
+<script src="ops-db.js?v=bba9e741"></script>
 <script src="ops-search.js?v=62872c1c"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
@@ -70,6 +70,7 @@ let regionCustomers = {}; // oil_data.json's region -> customer ids, for an inac
 let details = {};         // this customer's address, notes and position (shared database)
 const todayNote = id => (typeof opsTodayNote === "function" ? opsTodayNote(id) : "");
 let notesEdit = null;     // { notes, today, busy, msg }: Notes and Today's note being edited
+let statsOpen = false;    // Info's "Stats ▸": closed each time the page opens (Sarge, 2026-12-07)
 let infoEdit = null;      // { now, opened, phones, phonesWas, busy, msg, townMsg, townErr }: Info being edited
 let contacts = [];        // this customer's other phones (customer_contacts), signed in
 let theftOpen = false;    // Report Theft's form is showing
@@ -418,7 +419,7 @@ function phoneHtml(phone) {
 }
 
 // Report Theft hides only once today's entry is a theft, as on My Route (Sarge, 2026-12-05).
-function homeHtml(row, today, onRoutes, capacity, left) {
+function homeHtml(row, today, capacity, left) {
   const st = siteStatus();
   const inactive = customer.viewOnly || (st && st.status === "inactive");
   const est = inactive ? { kind: "none" } : stopEstimate(row);   // no projection while inactive
@@ -441,7 +442,7 @@ function homeHtml(row, today, onRoutes, capacity, left) {
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-undo>Undo</button></div>` : ""}
     ${flash ? `<div class="text-success mb-2">${flash}</div>` : ""}
 
-    ${infoEdit ? infoFormHtml() : infoHtml(onRoutes, row, est, capacity, inactive)}
+    ${infoEdit ? infoFormHtml() : infoHtml(row, est, capacity, inactive)}
 
     ${inactive ? "" : `<div class="ops-cp-assign">
       <select id="route" class="form-select" aria-label="Assign to route">
@@ -520,10 +521,11 @@ function editReadyCustomer() {
  * The Info card (Sarge, 2026-11-12, layout "I"): a top line of chips (status, projection type)
  * with ✎ Edit info on the right; the address on its own line and the phones on the next, each
  * extra one with its small grey label, wrapping when there are several; a strip of three oil
- * figures split by fine lines (projection, days to 75% full, average); and region and routes
- * last, right above Assign. No field names: each value says what it is.
+ * figures split by fine lines (projection, days to 75% full, average) and "Region: …" under it,
+ * both behind "Stats ▸" right under the phones, closed on every open of the page (Sarge, 2026-12-07,
+ * when the routes line went too: drivers need the address and phone first).
  */
-function infoHtml(onRoutes, row, est, capacity, inactive) {
+function infoHtml(row, est, capacity, inactive) {
   const st = !customer.viewOnly && statusReady && customer.customer_id > 0 && opsCustomerDbRow(customer.customer_id) ? (siteStatus() || {}).status || "open" : null;
   const ended = customer.viewOnly ? endedAs(customer.customer_id) : null;
   const type = typeWords(row);
@@ -556,10 +558,11 @@ function infoHtml(onRoutes, row, est, capacity, inactive) {
       ${editReadyCustomer() ? `<button type="button" class="btn btn-link ops-cp-edit" data-info-edit>✎ Edit info</button>` : ""}</div>
     <div class="ops-cp-line">${address}</div>
     <div class="ops-cp-line ops-cp-phones">${phones.length ? phones.join("") : `<span class="ops-cp-none">No phone</span>`}</div>
+    <button type="button" class="ops-cp-line ops-cp-stats-tog" data-stats-tog aria-expanded="${statsOpen}">Stats <span
+      class="ops-cp-stats-arrow" aria-hidden="true">${statsOpen ? "▾" : "▸"}</span></button>
+    ${statsOpen ? `<div class="ops-cp-strip">${fig(proj, "Projected gal")}${fig(every, "Periodicity (75%)")}${fig(avg, "Averages")}</div>
+    <div class="ops-cp-line">Region: ${escapeHtml([...geo, ...themes].join(" · ") || "none")}</div>` : ""}
     ${customer.sharedWith ? `<div class="ops-cp-line">Shared barrel with ${escapeHtml(customer.sharedWith)}</div>` : ""}
-    <div class="ops-cp-strip">${fig(proj, "Projected gal")}${fig(every, "Periodicity (75%)")}${fig(avg, "Averages")}</div>
-    <div class="ops-cp-line ops-cp-split"><span>${escapeHtml([...geo, ...themes].join(" · ") || "No region")}</span>
-      <span class="ops-cp-none">${onRoutes.length ? escapeHtml(onRoutes.join(", ")) : "No route"}</span></div>
   </section>`;
 }
 
@@ -931,7 +934,6 @@ function render() {
   const id = customer.customer_id;
   const row = data.index.get(id) || null;
   const today = todaysCollection(store, id);
-  const onRoutes = storeRoutesByCustomer(store, routeList, data.index).get(id) || [];
   const db = id > 0 && typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
   const capacity = (db && db.site_capacity != null ? db.site_capacity : null) ?? ((row && row.capacity) || (siteFigures && siteFigures.capacity));
   const from = param("from");
@@ -945,7 +947,7 @@ function render() {
     ${takeoverHtml(id)}
     ${row && row.members ? `<div class="ops-muted mb-2">Shared barrel: ${escapeHtml(row.members.map(m => m.name).join(" · "))}</div>` : ""}
     <ul class="nav nav-tabs">${tabLink("home", "Home")}${tabLink("collections", "Collections")}</ul>
-    <div class="pt-2">${tab === "home" ? homeHtml(row, today, onRoutes, capacity, oilLeftReady ? todaysOilLeft(store, id) : null)
+    <div class="pt-2">${tab === "home" ? homeHtml(row, today, capacity, oilLeftReady ? todaysOilLeft(store, id) : null)
       : collectionsHtml()}</div>
     ${tab === "home" ? siteHistoryHtml(id) : ""}
     ${undo ? `<div class="ops-undo${undo.wrap ? " ops-undo-wrap" : ""}" role="status"><span class="ops-undo-text">${escapeHtml(undo.text)}</span>
@@ -1235,6 +1237,7 @@ async function init() {
       render();
       return;
     }
+    if (e.target.closest("[data-stats-tog]")) { statsOpen = !statsOpen; render(); return; }
     if (e.target.closest("[data-info-edit]")) {
       const opened = infoValues();
       infoEdit = { now: { ...opened }, opened, phones: contacts.map(p => ({ ...p, value: phoneShown(p.value) })),

@@ -134,6 +134,7 @@ const rows = {
     client_id: "c-old", theft: true, theft_note: "lock cut", entered_at: "2026-10-24T13:00:00Z" }],
   outgoing: [{ client_id: "o-old", day: today, kind: "stillage", truck: "mammabear", gallons: null }],
   trucks: [{ route_id: rid, day: "2026-10-20", truck: "babybird" }, { route_id: rid, day: "2026-10-23", truck: "mackdaddy" }],
+  drivers: [{ route_id: rid, day: "2026-10-23", driver: "Patrick" }, { route_id: rid, day: "2026-10-20", driver: "Stacey" }],
   oilLeft: [{ customer_id: route.stops[2].customer_id, checked_on: today, gallons_left: 30, route_id: rid }],
 };
 const shared = api.opsStoreFromRows(rows, snap, { my: { routeId: rid } });
@@ -145,6 +146,7 @@ ok(shared.newRoutes.length === 1 && shared.newRoutes[0].route_id === -7, "routes
 ok(shared.added.length === 1 && shared.added[0].customer_id === -9 && shared.added[0].city === "Stowe",
   "customers made on the site come back as added customers");
 ok(shared.trucks[rid] === "Mack Daddy", "a route's truck is its latest choice");
+ok(shared.drivers[rid] === "Patrick", "a route's driver is its latest choice");
 ok(shared.collections[0].theft && shared.collections[0].theft.note === "lock cut", "a theft comes back with its note");
 ok(shared.outgoing[0].truck === "mammabear" && shared.outgoing[0].gallons === undefined, "a stillage run comes back");
 ok(shared.my.routeId === rid, "My Route stays the device's own");
@@ -340,6 +342,16 @@ ops = send(synced, s);
 ok(ops.length === 1 && ops[0].t === "truck" && ops[0].truck === "newbiedoo" && ops[0].day === today, "a truck choice is today's, by key");
 s.trucks[rid] = "";
 ok(send(synced, s)[0].t === "truck-clear", "clearing the truck clears today's choice");
+s = JSON.parse(JSON.stringify(shared));
+s.drivers[rid] = "Greg";
+ops = send(synced, s);
+ok(ops.length === 1 && ops[0].t === "driver" && ops[0].driver === "Greg" && ops[0].day === today, "a driver choice is today's, by name");
+s.drivers[rid] = "";
+ok(send(synced, s)[0].t === "driver-clear", "clearing the driver clears today's choice");
+s = JSON.parse(JSON.stringify(shared));
+s.trucks[rid] = "Tundy";
+ops = send(synced, s);
+ok(ops.length === 1 && ops[0].truck === "tundy", "Tundy saves by its key");
 
 s = JSON.parse(JSON.stringify(shared));
 s.outgoing.push({ id: s.nextId--, date: today, kind: "schmutz", gallons: 300 });

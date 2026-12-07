@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=14d8ee84">
+  <link rel="stylesheet" href="ops.css?v=3528eced">
 </head>
 
 <body>
@@ -27,11 +27,11 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=eab0865a"></script>
-<script src="route-utils.js?v=343f24d5"></script>
-<script src="ops-common.js?v=01311683"></script>
+<script src="route-utils.js?v=a5286f95"></script>
+<script src="ops-common.js?v=dbb416aa"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=953c2323"></script>
-<script src="ops-db.js?v=e799838f"></script>
+<script src="ops-db.js?v=bba9e741"></script>
 <script src="ops-search.js?v=62872c1c"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
@@ -42,7 +42,7 @@
  * their customer page, removed (with Undo), or added to straight from a search. A route made with
  * Assign Routes' "New Route…" arrives as ?new=<id>: it opens first, its name ready to type.
  * The driver view lists the route's tasks (not pickups) at the top, ticked as they are done.
- * "Set as My Route" opens the driver view
+ * "Set My Route" opens the driver view
  * for entering gallons. Everything is saved in the shadow copy, in this
  * browser only.
  */
@@ -191,6 +191,32 @@ function routeTotalHtml(totals, routeId) {
       style="width:${Math.min(100, fill.pct)}%"></div></div>` : ""}</div>`;
 }
 
+/**
+ * A route's crew in its bar (Sarge, 2026-12-07): driver, then truck, each in a grey box; only what
+ * is set, so a bar with neither stays plain.
+ */
+function crewHtml(id) {
+  return [store.drivers && store.drivers[id], store.trucks[id]].filter(Boolean)
+    .map(v => `<span class="badge bg-secondary ops-crew">${escapeHtml(v)}</span>`).join("");
+}
+
+/** The drivers to offer: the list, plus a saved name no longer in it, so it still shows. */
+function driverNames(current) {
+  return current && !OPS_DRIVERS.includes(current) ? [...OPS_DRIVERS, current] : OPS_DRIVERS;
+}
+
+/**
+ * The Driver… and Truck… dropdowns of an open route (Sarge, 2026-12-07): one line, never wrapping,
+ * Driver… · Truck… · Set My Route · ⋯; the two dropdowns share what the button leaves, equally; the ⋯ sits
+ * over the stops' ›.
+ */
+function pickHtml(kind, id, blank, names, current) {
+  return `<select class="form-select form-select-sm ops-route-pick" data-${kind}="${id}" aria-label="${kind === "driver" ? "Driver" : "Truck"}">
+            <option value="">${blank}</option>
+            ${names.map(n => `<option${n === current ? " selected" : ""}>${escapeHtml(n)}</option>`).join("")}
+          </select>`;
+}
+
 function routeHtml(route) {
   const stops = storeStops(store, route.route_id);
   const { totals, lines } = routeSummary(stops, data.index);
@@ -218,17 +244,15 @@ function routeHtml(route) {
           <span class="ops-route-name">${escapeHtml(route.name)}</span>
           <span class="ops-route-sum">${sum}</span>
         </div>
-        ${store.trucks[id] ? `<span class="badge bg-secondary">${escapeHtml(store.trucks[id])}</span>` : ""}
+        ${crewHtml(id)}
         <span class="ops-row-chev" aria-hidden="true">›</span>
       </summary>
       <div class="ops-route-body">`}
-        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-          <select class="form-select form-select-sm w-auto" data-truck="${id}" aria-label="Truck">
-            <option value="">Truck…</option>
-            ${TRUCKS.map(t => `<option${t.name === store.trucks[id] ? " selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}
-          </select>
-          <button type="button" class="btn btn-primary btn-sm" data-act="set" data-route="${id}"
-            ${stops.length ? "" : "disabled"}>Set as My Route</button>
+        <div class="ops-route-ctl mb-2">
+          ${pickHtml("driver", id, "Driver…", driverNames(store.drivers[id]), store.drivers[id])}
+          ${pickHtml("truck", id, "Truck…", TRUCKS.map(t => t.name), store.trucks[id])}
+          <button type="button" class="btn btn-primary btn-sm ops-set-btn" data-act="set" data-route="${id}"
+            ${stops.length ? "" : "disabled"}>Set My Route</button>
           ${routeMenuHtml(route, stops)}
         </div>
         ${route.aliases.length ? `<div class="ops-muted mb-2">Also called ${escapeHtml(route.aliases.join(", "))} on the source site.</div>` : ""}
@@ -249,7 +273,7 @@ function routeHtml(route) {
 }
 
 /**
- * The ⋯ menu after Set as My Route (Sarge, 2026-12-01, option C; + Task moved to the stop search): Clear route (often:
+ * The ⋯ menu after Set My Route (Sarge, 2026-12-01, option C; + Task moved to the stop search): Clear route (often:
  * Jim starts again once a route is done), Rename, and Remove route for a route made on the site
  * only (a source-site route comes back each morning). Tucked away from the stops and their search.
  */
@@ -302,7 +326,7 @@ function renderList() {
   const html = `
     <h2>My Route <button type="button" class="btn ops-help-tog" id="help-tog" aria-expanded="${helpOpen}"
       aria-controls="help-text" aria-label="How to use this page">${helpOpen ? "▾" : "▸"}</button></h2>
-    <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>Open a route to see and change its stops; hold a stop to drag it or type a new number in its box, swipe it right to remove it; Set as My Route to start entering gallons.
+    <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>Open a route to see and change its stops; hold a stop to drag it or type a new number in its box, swipe it right to remove it; Set My Route to start entering gallons.
       Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.</div>
     <div class="ops-route-list">${withStops.map(routeHtml).join("")}</div>
     ${empty.length ? `<div class="ops-muted mt-3 mb-1">Routes with no stops</div>
@@ -571,7 +595,8 @@ function renderDriver() {
   const stops = storeStops(store, store.my.routeId);
   if (!route || !stops.length) { store.my = null; saveStore(store); return renderList(); }
   const { lines } = routeSummary(stops, data.index);
-  const truck = truckByName(store.trucks[route.route_id]);
+  // Only a truck with a tank has a fill bar: Tundy (a pickup) has none.
+  const truck = [truckByName(store.trucks[route.route_id])].find(t => t && t.capacity) || null;
   const done = lines.map(l => todaysCollection(store, l.stop.customer_id));
   const live = liveRouteTotals(lines, store);
   const thefts = done.filter(c => c && c.theft).length;
@@ -594,13 +619,7 @@ function renderDriver() {
   const over = truck && live.projected > truck.capacity;
 
   document.getElementById("page").innerHTML = `
-    <div class="d-flex align-items-center gap-2 mb-2">
-      <div class="ops-drive-title flex-grow-1">${escapeHtml(route.name)}</div>
-      <label class="form-check-label text-nowrap small"><input type="checkbox" class="form-check-input" id="compact"
-        ${compact ? "checked" : ""}> Compact</label>
-      ${callMenuHtml()}
-      <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-act="change">All routes</button>
-    </div>
+    ${driveHeadHtml(route)}
     ${tasksBlockHtml(route.route_id)}
     ${order.map(k => stopHtml(lines[k], k, done[k], !compact || lines[k].stop.customer_id === current)).join("")}
     ${addFootHtml(route.route_id)}
@@ -620,6 +639,21 @@ function renderDriver() {
     <div class="ops-muted mb-3" id="map-note"></div>
     ${footBarHtml()}`;
   drawRouteMap(lines, done);
+}
+
+/**
+ * An open route's title (Sarge, 2026-12-07, option 1 of 3): "← All routes" on its own line above it, the
+ * customer page's "← My Route" link in look (a button in behaviour); then the route name, Compact, Call ▾.
+ */
+function driveHeadHtml(route) {
+  return `
+    <div class="mb-2"><a href="ops-myroute.html" class="ops-all-routes" data-act="change">← All routes</a></div>
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <div class="ops-drive-title flex-grow-1">${escapeHtml(route.name)}</div>
+      <label class="form-check-label text-nowrap small"><input type="checkbox" class="form-check-input" id="compact"
+        ${compact ? "checked" : ""}> Compact</label>
+      ${callMenuHtml()}
+    </div>`;
 }
 
 function mapsUrl(id) {
@@ -690,7 +724,7 @@ function actionBlockHtml(id, d, c, open) {
       ${photosReady ? `<button type="button" class="btn ops-act-tile" data-act="photo-add" data-id="${id}"${busy ? " disabled" : ""}>${PHOTO_ICON}${busy ? "Adding…" : "Photo"}</button>` : gap("")}
       ${oilLeftReady ? `<button type="button" class="btn btn-outline-primary" data-act="left" data-id="${id}">Oil Left</button>` : gap("")}
       ${tasksReady && !dropped ? `<button type="button" class="btn ops-drop-btn" data-act="drop" data-id="${id}">Barrel drop</button>` : gap("")}
-      ${tel ? `<a class="btn ops-call-btn ops-act-left" href="${escapeHtml(tel)}" aria-label="Call the customer">${PHONE_ICON}Call</a>` : gap("ops-act-left")}
+      ${tel ? `<a class="btn ops-call-btn ops-act-left" href="${escapeHtml(tel)}" aria-label="Call the customer">${PHONE_ICON}Call Stop</a>` : gap("ops-act-left")}
       ${c && c.theft ? gap("ops-act-right")
         : `<button type="button" class="btn btn-danger ops-act-right" data-act="theft" data-id="${id}" aria-label="Report theft">Report Theft</button>`}
     </div>`;
@@ -1402,7 +1436,8 @@ function wire() {
     }
     const b = e.target.closest && e.target.closest("[data-act]");
     if (b) {
-      if (b.closest("summary")) e.preventDefault();   // the ⋯ menu sits in the route's heading
+      // The ⋯ menu sits in the route's heading; All routes is a link only in look.
+      if (b.closest("summary") || b.tagName === "A" && b.dataset.act === "change") e.preventDefault();
       onAct(b);
       return;
     }
@@ -1456,6 +1491,9 @@ function wire() {
     }
     if (t.dataset.truck !== undefined) {
       store.trucks[t.dataset.truck] = t.value;
+    } else if (t.dataset.driver !== undefined) {
+      store.drivers = store.drivers || {};
+      store.drivers[t.dataset.driver] = t.value;
     } else return;
     saveStore(store);
     render();

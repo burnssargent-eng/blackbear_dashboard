@@ -185,8 +185,15 @@ route names          our own names for source-site routes: OPS_ROUTE_NAMES (ops-
                      (Jim, 2026-11-30; the source site's "MamaBear" / "Stowe/Wtbry/MRV" stay as aliases).
                      MRV (Waitsfield/Warren) is a route MADE ON THE SITE (+ New Route…), never one in
                      route_rows: --routes clears every listed route's stops that the source site lacks.
-route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is Truck… · Set as My Route · ⋯
-                     (the ⋯ in that row is not negotiable); + Task sits at the foot, right of the stop search
+route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is Driver… · Truck… · Set My Route · ⋯
+                     (Sarge, 2026-12-07: ONE line, never wrapping; the two dropdowns equal and giving way first; the ⋯
+                     the stops' › size, right over them; the ⋯ in that row is not negotiable). Drivers (OPS_DRIVERS,
+                     ops-common.js; route_drivers, text, latest choice stands like route_trucks) and trucks show as
+                     grey boxes, driver then truck, on the route's bar, only what is set. Tundy is a pickup: no tank,
+                     so no gallons, %, fill bar or Outgoing button. The driver view: "← All routes" link above the
+                     route name; the stop's call button is "Call Stop". Customer page: the oil figures + "Region:"
+                     sit behind "Stats ▸" under the phones, closed on every open; no routes line.
+                     + Task sits at the foot, right of the stop search
                      (.ops-route-add), its form opening there. The ⋯ opens Clear route, Rename, and Remove
                      route for a site-made route only; each with Undo.
                      Rename of a source-site route is routes.site_name (beats OPS_ROUTE_NAMES; the sync
