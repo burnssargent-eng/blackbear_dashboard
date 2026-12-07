@@ -346,6 +346,10 @@ async function opsKeptFiles(files) {
  */
 const OPS_ROUTE_NAMES = { 4: "Stowe/Waterbury" };
 
+// Who can drive a route (Sarge, 2026-12-07), in the Driver… dropdown's order. route_drivers keeps the
+// name as text, so a new driver is one more name here; a saved name not listed still shows.
+const OPS_DRIVERS = ["Patrick", "Stacey", "Jim", "Greg"];
+
 /**
  * The route dropdowns' order (Sarge, 2026-12-01, option C): by area, the busiest area first
  * (stops loaded in the 30 days to 1 Dec 2026), each area's routes by use; no headings. Central:
@@ -415,13 +419,13 @@ function freshStore(snap) {
     }));
   });
   return { v: 1, base: snap.scraped_at, nextId: -1, routes, added: [], collections: [],
-    outgoing: [], oilLeft: [], trucks: {}, my: null, newRoutes: [], routeNames: {}, replaced: {}, tasks: [] };
+    outgoing: [], oilLeft: [], trucks: {}, drivers: {}, my: null, newRoutes: [], routeNames: {}, replaced: {}, tasks: [] };
 }
 
 function loadStore(snap) {
   try {
     const saved = JSON.parse(window.localStorage.getItem(OPS_STORAGE_KEY) || "null");
-    if (saved && saved.v === 1 && saved.routes) return { outgoing: [], newRoutes: [], routeNames: {}, oilLeft: [], replaced: {}, tasks: [], ...saved };
+    if (saved && saved.v === 1 && saved.routes) return { outgoing: [], newRoutes: [], routeNames: {}, oilLeft: [], replaced: {}, tasks: [], drivers: {}, ...saved };
   } catch (err) { /* blocked storage: work in memory */ }
   return freshStore(snap);
 }

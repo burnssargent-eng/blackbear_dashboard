@@ -72,7 +72,7 @@ function opsSharedPart(store) {
   return opsClone({ routes: store.routes || {}, newRoutes: store.newRoutes || [], routeNames: store.routeNames || {},
     added: store.added || [],
     collections: store.collections || [], outgoing: store.outgoing || [], oilLeft: store.oilLeft || [],
-    trucks: store.trucks || {}, replaced: store.replaced || {}, tasks: store.tasks || [] });
+    trucks: store.trucks || {}, drivers: store.drivers || {}, replaced: store.replaced || {}, tasks: store.tasks || [] });
 }
 
 /**
@@ -248,6 +248,14 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
     ops.push(truck ? { t: "truck", route_id: Number(id), day: today, truck: truck.key }
       : { t: "truck-clear", route_id: Number(id), day: today });
   });
+  // Drivers as trucks: the name itself is the row's value.
+  const driverIds = new Set([...Object.keys(prev.drivers || {}), ...Object.keys(next.drivers || {})]);
+  driverIds.forEach(id => {
+    const before = (prev.drivers || {})[id] || "", after = (next.drivers || {})[id] || "";
+    if (before === after) return;
+    ops.push(after ? { t: "driver", route_id: Number(id), day: today, driver: after }
+      : { t: "driver-clear", route_id: Number(id), day: today });
+  });
   return ops;
 }
 
@@ -271,6 +279,10 @@ function opsStoreFromRows(rows, snap, keep = {}) {
   const trucks = {};
   rows.trucks.slice().sort((a, b) => b.day.localeCompare(a.day)).forEach(t => {
     if (!(t.route_id in trucks)) trucks[t.route_id] = truckName(t.truck);
+  });
+  const drivers = {};
+  (rows.drivers || []).slice().sort((a, b) => b.day.localeCompare(a.day)).forEach(d => {
+    if (!(d.route_id in drivers)) drivers[d.route_id] = d.driver;
   });
   return {
     v: 1, shared: true, base: snap.scraped_at,
@@ -296,6 +308,7 @@ function opsStoreFromRows(rows, snap, keep = {}) {
     outgoing: rows.outgoing.map(e => ({ id: e.client_id, client_id: e.client_id, date: e.day, kind: e.kind,
       ...(e.truck ? { truck: e.truck } : {}), ...(e.gallons !== null ? { gallons: e.gallons } : {}) })),
     trucks,
+    drivers,
     tasks: (rows.tasks || []).map(opsTaskRow),
     my: keep.my || null,
   };
@@ -421,7 +434,7 @@ async function opsFetchRows() {
   const pickupCols = "customer_id,picked_on,gallons,route_id,client_id,theft,theft_note,entered_at";
   // A ticked task shows to the end of its day: two days back covers any time zone.
   const tasksSince = new Date(Date.now() - 2 * 86400000).toISOString();
-  const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks] = await Promise.all([
+  const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers] = await Promise.all([
     // site_name and removed_at arrive with db/schema.sql (2026-12-01); until it is pasted, without them.
     all(() => c.from("routes").select("id,name,sort,site_name,removed_at").order("id"), "routes")
       .catch(() => all(() => c.from("routes").select("id,name,sort").order("id"), "routes")),
@@ -451,8 +464,10 @@ async function opsFetchRows() {
     // Route tasks not removed and not ticked before yesterday; none before the table exists.
     all(() => c.from("route_tasks").select(OPS_TASK_COLS).is("removed_at", null)
       .or(`done_at.is.null,done_at.gte.${tasksSince}`).order("id"), "tasks").catch(() => []),
+    // Who drives each route; none before the table exists (db/schema.sql, 2026-12-07).
+    all(() => c.from("route_drivers").select("route_id,day,driver"), "drivers").catch(() => []),
   ]);
-  return { routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks };
+  return { routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers };
 }
 
 /*
@@ -856,6 +871,12 @@ async function opsSend(op) {
     case "task-set": res = await c.from("route_tasks").upsert(op.row, { onConflict: "client_id" }); break;
     case "truck-clear":
       res = await c.from("route_trucks").delete().eq("route_id", op.route_id).eq("day", op.day); break;
+    case "driver":
+      res = await c.from("route_drivers").upsert({ route_id: op.route_id, day: op.day, driver: op.driver },
+        { onConflict: "route_id,day" });
+      break;
+    case "driver-clear":
+      res = await c.from("route_drivers").delete().eq("route_id", op.route_id).eq("day", op.day); break;
     default: opsDb.lastRefusal = `unknown change "${op.t}"`; return "failed";
   }
   if (res.error) opsLog("send error", op.t, "status", res.status, String(res.error.message || "").slice(0, 120));

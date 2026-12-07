@@ -380,6 +380,14 @@ ok(Object.values(sum.runs).reduce((a, b) => a + b, 0) === handRuns, `month run c
 ok(outApi.runLabels({ babybird: 1, mammabear: 2 }).join(" ") === "MB (2) BB (1)",
   "run labels follow the source site's style, in truck order");
 ok(outApi.TRUCKS.find(t => t.key === "newbiedoo").name === "Cub", "the new truck is Cub (key newbiedoo)");
+{
+  // route_trucks' check must allow every truck the dropdown offers, or a choice is refused.
+  const schema = fs.readFileSync("db/schema.sql", "utf8");
+  const checks = [...schema.matchAll(/route_trucks_truck_check\s+check \(truck in \(([^)]*)\)\)/g)];
+  const allowed = checks.length ? checks[checks.length - 1][1] : "";
+  const missing = outApi.TRUCKS.filter(t => !allowed.includes(`'${t.key}'`)).map(t => t.key);
+  ok(checks.length && !missing.length, `route_trucks' check allows every truck${missing.length ? ` (missing: ${missing})` : ""}`);
+}
 const outCells = (outApi.gridHtml(outMonth).match(/class="cal-day(?!s)/g) || []).length;
 ok(outCells % 7 === 0, "the outgoing report grid fills whole weeks");
 

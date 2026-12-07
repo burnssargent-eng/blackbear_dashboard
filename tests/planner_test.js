@@ -119,7 +119,8 @@ ok(/125% of Test truck/.test(api.truckFillHtml({ projected: 500, low: 400, high:
    !/over the tank/.test(api.truckFillHtml({ projected: 500, low: 400, high: 600 }, "Test truck")),
   "a total over the tank shows its % with no warning words");
 api.TRUCKS.pop();
-ok(api.TRUCKS.every(t => t.capacity > 0), "every truck has a tank capacity");
+ok(api.TRUCKS.every(t => t.capacity > 0 || t.name === "Tundy"), "every truck but Tundy (a pickup) has a tank capacity");
+ok(!/%/.test(api.truckFillHtml({ projected: 500, low: 400, high: 600 }, "Tundy")), "Tundy (no tank) shows no fill");
 
 // ── Page ──
 api.loadState();   // storage blocked: must start empty, not throw
