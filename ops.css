@@ -854,11 +854,17 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-s-page { flex: 0 0 auto; width: 44px; height: 40px; padding: 0; font-size: 20px;
   display: inline-flex; align-items: center; justify-content: center; }
 .ops-s-bar { position: static; flex: 0 0 auto; }
+/* At the top of the screen, not the bottom: no home-swipe inset to clear (Sarge, 2026-12-07). */
+.ops-s-bar.ops-assign-bar { padding-bottom: 8px; }
 /* The bar's entry row (Sarge, 2026-12-05): the customer page's gallons row, box stretching to Save. */
 .ops-s-entry { display: flex; align-items: center; gap: 8px; }
-.ops-s-entry .form-control { flex: 1 1 auto; min-width: 0; height: 44px; font-size: 18px; }
-.ops-s-entry .btn { flex: 0 0 auto; height: 44px; padding: 0 12px; font-size: 16px; white-space: nowrap; }
-.ops-s-note-box { height: 44px; font-size: 16px; }
+/* Option 2 (Sarge, 2026-12-07): 36px tall, 14px buttons at their 16px widths; the box stays 16px (iPhone zoom). */
+.ops-s-entry .form-control { flex: 1 1 auto; min-width: 0; height: 36px; font-size: 16px; }
+.ops-s-entry .btn { flex: 0 0 auto; height: 36px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+.ops-s-entry .btn-success { min-width: 61px; }
+.ops-s-entry .btn-outline-primary { min-width: 78px; }
+.ops-s-entry .btn-danger { min-width: 65px; }
+.ops-s-note-box { height: 36px; font-size: 16px; }
 .ops-s-today { font-size: 14px; color: #198754; font-weight: 600; }
 .ops-s-divider { border-top: 1px solid #e9ecef; }
 .ops-s-warn { color: #b45309; }
