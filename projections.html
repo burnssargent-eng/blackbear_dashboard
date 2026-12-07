@@ -379,7 +379,7 @@ function returnNote(c) {
 
 /** Why the clock restarted after the last pickup. */
 function emptyCheckNote(c) {
-  return `Checked empty ${formatDate(c.last_empty_check)}, counting from then`;
+  return `DNC ${formatDate(c.last_empty_check)} (not collected), counting from then`;
 }
 
 /** Status (when not the default) and flags, as small lines under the name. */

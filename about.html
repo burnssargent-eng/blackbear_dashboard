@@ -216,7 +216,7 @@ in particular, lives in one place (the projection builder) and the pages only di
   <thead><tr><th>Entry</th><th>Meaning</th><th>Shown on the site as</th><th>Effect on the projection</th></tr></thead>
   <tbody>
     <tr><td>0</td><td>Written by Jamaal itself, never by a person (for example when a customer is switched back to active).</td><td>hidden</td><td>None. Not an empty check.</td></tr>
-    <tr><td>1</td><td>The truck checked and the barrel was empty.</td><td>Empty</td><td>Restarts the oil clock that day. The rate is unchanged.</td></tr>
+    <tr><td>1</td><td>In Jamaal: did not collect (DNC). Anything from an empty barrel to about a quarter left and not taken, or a task job done (Jim, 7 Dec 2026). Entered on this site: the barrel was empty (gallons seen and left go in as Oil Left).</td><td>DNC (from Jamaal); Empty (entered on this site)</td><td>Restarts the oil clock that day. The rate is unchanged. Under review for Jamaal's DNCs (below).</td></tr>
     <tr><td>2</td><td>Sign-up call: the day a new client is entered.</td><td>Sign-up call</td><td>Kept, not used.</td></tr>
     <tr><td>3</td><td>Barrel delivery.</td><td>Barrel delivery</td><td>Kept, not used.</td></tr>
     <tr><td>4</td><td>A real pickup of exactly 4 gallons (a data-entry quirk; never rounded).</td><td>4 gal</td><td>Counts as oil.</td></tr>
@@ -376,7 +376,7 @@ oil collected.</p>
 <div class="table-wrap"><table class="data-table">
   <thead><tr><th>Record</th><th>Clock</th><th>Rate</th></tr></thead>
   <tbody>
-    <tr><td>Empty check (a 1)</td><td>Restarts on the day of the check: <var>d</var> counts from there.</td><td>Unchanged.</td></tr>
+    <tr><td>Empty check or DNC (a 1)</td><td>Restarts on the day of the check: <var>d</var> counts from there.</td><td>Unchanged.</td></tr>
     <tr><td>Theft (marked on My Route or the customer page)</td><td>Restarts on the day it was found, from zero.</td><td>The gap that spans the theft is left out of every rate, gallons and days both (the window then has 5 gaps; it does not reach further back). No stolen gallons are guessed into a rate.</td></tr>
     <tr><td>Oil Left (gallons seen and not collected)</td><td>Restarts at the reading, starting from the level seen.</td><td>Added back into the gap's oil (below).</td></tr>
   </tbody>
@@ -585,6 +585,7 @@ The full write-ups are in the project's analysis notes.</p>
     <tr><td>2 Dec</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>Town season</strong>: each town's restaurant season from the state's monthly restaurant sales, a year back, on top of the month factor.</td><td>Route-day error −0.32 points on the choose years 2021–23 (−0.60 to −0.08), −0.28 on confirm 2024–26 (−0.43 to −0.12); lower in every year 2021–26, about level in 2020 (COVID: its "last year" was 2019). The strength, 0.15, was best on both. Year-over-year growth in a town's sales added nothing; only its seasonal shape does. Tested and rejected the same day: a looser capacity cap for overflow jugs (worse at every setting), a fixed oil-change weekday (no better than a random one), cold weather (no effect on what is pumped), and oil left in barrels (misses repeat rather than cancel).</td></tr>
     <tr><td>2 Dec</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>The shop's own pump-out is on-demand</strong>: our tank, pumped when we choose, no longer projected.</td><td>Its gaps run days to months and its pumps 25–400 gal, so no rate means anything. Live, it was projected 396 gal on 14 Nov when 25 were pumped: +372 gal, over half of Route 2 East/Route 5's over-projection (+43% → about +20% without it).</td></tr>
     <tr><td>5 Dec</td><td><span class="ab-tag ab-reject">Rejected</span></td><td><strong>Town season removed</strong>: the state's restaurant sales by town no longer touch any projection.</td><td>Too small to be worth carrying: −0.28 route-day points on the confirm years, and no variant did better (by pickup frequency, by region, by how much a town swings, a strength per customer, institutions left out, the town against the state, other windows, one-sided). It relied on an outside file the state publishes months late and that has to be fetched by hand each year, and it added a factor to a model meant to stay simple.</td></tr>
+      <tr><td>7 Dec</td><td><span class="ab-tag ab-adopt">Adopted</span></td><td><strong>A 1 from Jamaal reads "DNC"</strong> (did not collect), not Empty. A 1 entered on this site still reads Empty.</td><td>Jim: in Jamaal a 1 means the oil was not taken, anything from an empty barrel to about a quarter left, or a task job done. Display only; the projection still restarts the clock at a 1 until the backtest below decides.</td></tr>
   </tbody>
 </table></div>
 <p class="ab-muted">All dates are 2026.</p>
@@ -593,6 +594,9 @@ The full write-ups are in the project's analysis notes.</p>
 <ul>
   <li><span class="ab-tag ab-pending">Open</span> <strong>Customers past 180 days.</strong> Whether stale customers should
     show an estimate (or their average pickup), and where in the ranking.</li>
+  <li><span class="ab-tag ab-pending">Open</span> <strong>Jamaal's DNCs (a 1) and the clock.</strong> A DNC can leave up to
+    about a quarter of a barrel, yet the clock restarts from zero there. Being backtested on route totals: no restart,
+    and a restart that keeps a starting level.</li>
   <li><span class="ab-tag ab-pending">Watch</span> <strong>One-pickup customers.</strong> A full first barrel reads 100%
     full after 44 days and can top the ranking.</li>
 </ul>

@@ -26,7 +26,7 @@ const api = new Function("window", code + `
     recordOilLeft, todaysOilLeft, clearOilLeft, collectionLines, daysBracketHtml,
     resolveTownInput, VT_TOWNS, OUT_OF_STATE_TOWNS, TOWN_ALIASES, SPLIT_TOWNS, TOWN_CHOICES,
     stopFiguresHtml, projectionBadgeText, daysPast75,
-    typedEntry, codeText, entryText, isCodeQty, CLOSING_QTY, todaysDrop, recordDrop, clearDrop, clearTodaysEntry,
+    typedEntry, codeText, sourceCodeText, entryText, isCodeQty, CLOSING_QTY, todaysDrop, recordDrop, clearDrop, clearTodaysEntry,
     routeTasks, addTask, setTaskDone, setTaskRemoved, taskCarriedLabel, taskTitle, todayIso, localDay };`)(window);
 
 let fails = 0;
@@ -540,6 +540,8 @@ ok(api.daysBracketHtml(28.4).includes("[28]") && api.daysBracketHtml(90).include
     "a typed 0 saves as Empty (1); 2 and 3 stay; 4 and up are gallons");
   ok(api.codeText(1) === "Empty" && api.codeText(2) === "Sign-up call" && api.codeText(3) === "Barrel delivery" && api.codeText(7) === "Closing"
      && !/\d/.test(api.codeText(3)), "codes show by name, never the number");
+  ok(api.sourceCodeText(1) === "DNC" && api.codeText(1) === "Empty" && api.sourceCodeText(3) === "Barrel delivery"
+     && api.sourceCodeText(7) === "Closing", "a source-site 1 is DNC (Jim, 2026-12-07); a site 1 stays Empty");
   ok(api.entryText(3) === "Barrel delivery" && api.entryText(52) === "52 gal", "an entry reads as a name or gallons");
   ok(api.typedEntry(7) === api.CLOSING_QTY && api.entryText(7) === "Closing" && api.isCodeQty(7) && !api.isCodeQty(6)
      && !api.isCodeQty(8) && !api.isCodeQty(4), "a typed 7 is Closing, a code; 4, 6 and 8 are gallons");

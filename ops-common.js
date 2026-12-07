@@ -1279,6 +1279,14 @@ function isCodeQty(gallons) {
 function codeText(qty) {
   return CODE_WORDS[qty] || String(qty);
 }
+/**
+ * A code from the source site's records (the nightly files, not a site entry). Jamaal's 1 is
+ * "DNC", did not collect (Jim, 2026-12-07): anything from empty to ~25% left, or a task done.
+ * A 1 entered on this site still means Empty (Oil Left records gallons left).
+ */
+function sourceCodeText(qty) {
+  return qty === 1 ? "DNC" : codeText(qty);
+}
 
 /** An entry's figure: "52 gal", or the code's name. */
 function entryText(gallons) {
