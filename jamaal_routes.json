@@ -1,12 +1,44 @@
 {
- "scraped_at": "2026-12-07T12:00:11+00:00",
+ "scraped_at": "2026-12-07T20:31:22+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
    "route_id": 10,
    "name": "Route 7",
-   "assigned_capacity": 260,
+   "assigned_capacity": 815,
    "stops": [
+    {
+     "assignment_id": 24872,
+     "customer_id": 310,
+     "name": "WHAT ALES YOU/Manhattan Pizza-17395",
+     "capacity": 150,
+     "days_over": 172,
+     "must_get": true
+    },
+    {
+     "assignment_id": 24873,
+     "customer_id": 1394,
+     "name": "The Wise Fool",
+     "capacity": 200,
+     "days_over": 5,
+     "must_get": true
+    },
+    {
+     "assignment_id": 24874,
+     "customer_id": 1389,
+     "name": "CK Dumplings House - North St.",
+     "capacity": 55,
+     "days_over": 199,
+     "must_get": true
+    },
+    {
+     "assignment_id": 24875,
+     "customer_id": 1249,
+     "name": "98 Mill St -St Johnsbury",
+     "capacity": 150,
+     "days_over": 8,
+     "must_get": true
+    },
     {
      "assignment_id": 24866,
      "customer_id": 1275,
