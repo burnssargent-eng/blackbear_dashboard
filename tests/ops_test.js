@@ -221,6 +221,23 @@ ok(/data-ops-menu-group="history" aria-expanded="false"[^]*▸[^]*class="ops-men
   "Historical Totals starts closed, with an arrow");
 ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the small copy, its size fixed");
 
+// ── Driver view (Sarge, 2026-12-07): My Route, Assign, Calendar and search; no menu ──
+{
+  const drv = api.opsNavHtml("myroute", "driver");
+  ok(/ops-myroute\.html[^]*ops-assign\.html[^]*ops-calendar\.html/.test(drv) && drv.includes("data-ops-search-open"),
+    "a driver's header: My Route, Assign, Calendar and search");
+  ok(!drv.includes("data-ops-menu") && !drv.includes('id="ops-menu"') && !/Dashboard|Projections|Outgoing|Inactive|Schmutz/.test(drv),
+    "a driver has no menu and no other links");
+  ok(api.opsNavHtml("myroute", "office").includes("data-ops-menu"), "the office keeps the menu");
+  ok(api.opsNavHtml("myroute").includes("data-ops-menu"), "a device that does not know the role draws the office header");
+  memory["bbb-gate-role"] = "driver";
+  ok(!api.opsNavHtml("myroute").includes("data-ops-menu"), "the role kept on the device picks the driver header, no flash");
+  delete memory["bbb-gate-role"];
+  memory["bbb-ops-shared-cache-v1"] = JSON.stringify({ user_id: "u", person: { name: "Stacey", role: "driver" }, store: {} });
+  ok(!api.opsNavHtml("myroute").includes("data-ops-menu"), "before that, the device's copy of the rows says the role");
+  delete memory["bbb-ops-shared-cache-v1"];
+}
+
 // ── Dashboard nav (dashboard-utils.js navHtml) ──
 {
   const dnav = new Function("window", code + "\nreturn navHtml;")(window)("region", 2026, "Central");

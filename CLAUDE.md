@@ -152,6 +152,11 @@ dash-search.js/.css  every dashboard page (index.html too): the Historical dropd
 ops header (ops-common.js opsNavHtml; Sarge, 2026-11-20): under 1200px logo, Assign Routes ("Assign"
                      under 430px) and My Route always, then search and a menu (Calendar, Outgoing, Inactive |
                      Dashboard, Projections, Historical Totals, Schmutz, About); from 1200px every link in one row.
+                     DRIVER VIEW (Sarge, 2026-12-07): people.role 'driver' (Stacey, Patrick, Greg) gets My Route,
+                     Assign, Calendar and search only, no menu; 'office' (Sarge, Jim) everything. Not secrecy:
+                     search still finds every page and any URL still opens. The role is kept on the device
+                     (bbb-gate-role, written at sign-in by site-gate.js and on each check by ops-db.js; cleared at
+                     sign-out), so the header never flashes the full menu; a changed role redraws it once.
 ops-search.js        the header's search on every Ops page: customers (id, name, town; inactive accounts too),
                      then routes, places, pages (+ aliases), actions; one typo only when nothing matches.
                      Each customer has + (Assign Routes' own bar: the route set as My Route first, Must get,
