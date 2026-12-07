@@ -376,6 +376,9 @@ const opsDbSession = (async () => {
     }
     gateRemember(people.length ? user.id : null);
     if (!people.length) return { user, person: null };
+    if (typeof gateRememberRole === "function") gateRememberRole(people[0].role);
+    // A role changed since this device last looked: the header redraws once (ops-common.js).
+    if (typeof opsNavSyncRole === "function") opsNavSyncRole(people[0].role);
     return { user, person: people[0] };
   } catch (err) { return null; }
 })();

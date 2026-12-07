@@ -53,7 +53,37 @@ const OPS_SEARCH_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="n
 const OPS_MENU_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
   stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>`;
 
-function opsNavHtml(current) {
+/**
+ * The signed-in person's role on this device: 'driver' or 'office'. site-gate.js and ops-db.js
+ * keep it (bbb-gate-role); before either has, the device's copy of the shared rows says it;
+ * unknown is 'office'. Read when the header draws, so a driver never sees the full menu flash.
+ */
+function opsDeviceRole() {
+  try {
+    const kept = window.localStorage.getItem("bbb-gate-role");
+    if (kept) return kept;
+    const cache = JSON.parse(window.localStorage.getItem("bbb-ops-shared-cache-v1") || "null");
+    return (cache && cache.person && cache.person.role) || "office";
+  } catch (err) { return "office"; }
+}
+
+let opsNavDrawn = null;   // { current, role } of the header on this page
+
+/** The role checked online differs from the one the header was drawn for: draw it again. */
+function opsNavSyncRole(role) {
+  if (!opsNavDrawn || !role || role === opsNavDrawn.role || typeof document === "undefined") return;
+  const el = document.getElementById("nav");
+  if (el && el.querySelector(".ops-hdr")) el.innerHTML = opsNavHtml(opsNavDrawn.current, role);
+}
+
+/**
+ * The header. A driver (Sarge, 2026-12-07: Stacey, Patrick, Greg) gets My Route, Assign and
+ * Calendar and search, no menu and no other links, so the site does not overwhelm them; search
+ * still finds every page, and any page still opens for them. The office gets everything.
+ */
+function opsNavHtml(current, role = opsDeviceRole()) {
+  opsNavDrawn = { current, role };
+  const driver = role === "driver";
   const on = key => (key === current ? ' aria-current="page"' : "");
   const cls = (base, key) => `${base}${key === current ? " active" : ""}`;
   const tabs = OPS_NAV.filter(i => i.always).map(i =>
@@ -81,21 +111,21 @@ function opsNavHtml(current) {
         `<a class="ops-menu-item ops-menu-sub" href="${c.href}">${escapeHtml(c.label)}</a>`).join("")}</div>`;
   }).join("");
   return `
-  <nav class="ops-hdr" aria-label="Main">
+  <nav class="ops-hdr${driver ? " ops-hdr-driver" : ""}" aria-label="Main">
     <div class="ops-hdr-bar">
       <img class="ops-hdr-logo" src="logo-hdr.png" width="210" height="150" alt="Black Bear Biodiesel"
         onerror="this.style.visibility='hidden'">
       ${tabs}
-      <span class="ops-hdr-wide">${wide}</span>
+      ${driver ? "" : `<span class="ops-hdr-wide">${wide}</span>`}
       <span class="ops-hdr-gap"></span>
       <span class="ops-hdr-btns">
         <button type="button" class="ops-hdr-btn ops-hdr-search" data-ops-search-open aria-label="Search">
           ${OPS_SEARCH_ICON}<span class="ops-hdr-search-text">Search</span></button>
-        <button type="button" class="ops-hdr-btn ops-hdr-menu" data-ops-menu aria-expanded="false" aria-controls="ops-menu"
-          aria-label="Menu">${OPS_MENU_ICON}</button>
+        ${driver ? "" : `<button type="button" class="ops-hdr-btn ops-hdr-menu" data-ops-menu aria-expanded="false" aria-controls="ops-menu"
+          aria-label="Menu">${OPS_MENU_ICON}</button>`}
       </span>
     </div>
-    <div class="ops-menu" id="ops-menu" hidden>${menu}</div>
+    ${driver ? "" : `<div class="ops-menu" id="ops-menu" hidden>${menu}</div>`}
   </nav>`;
 }
 
