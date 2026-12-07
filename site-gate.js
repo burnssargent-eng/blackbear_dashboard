@@ -26,8 +26,21 @@ function gateEsc(s) {
 function gateRemember(userId) {
   try {
     if (userId) window.localStorage.setItem(GATE_MEMBER_KEY, userId);
-    else window.localStorage.removeItem(GATE_MEMBER_KEY);
+    else {
+      window.localStorage.removeItem(GATE_MEMBER_KEY);
+      window.localStorage.removeItem(GATE_ROLE_KEY);
+    }
   } catch (err) { /* private mode: every page just checks */ }
+}
+
+// The signed-in person's `people.role` ('office' | 'driver'), kept on this device so the Ops
+// header draws the driver view at once, with no flash of the full menu (Sarge, 2026-12-07).
+const GATE_ROLE_KEY = "bbb-gate-role";
+function gateRememberRole(role) {
+  try {
+    if (role) window.localStorage.setItem(GATE_ROLE_KEY, role);
+    else window.localStorage.removeItem(GATE_ROLE_KEY);
+  } catch (err) { /* private mode: the header learns it on each load */ }
 }
 
 function gateRemembered() {
@@ -93,7 +106,13 @@ function gateShow(client, session, message = "") {
     form.querySelector("button").disabled = true;
     const { error } = await client.auth.signInWithPassword({
       email: String(data.get("email")).trim(), password: String(data.get("password")) });
-    if (!error) { window.location.reload(); return; }
+    if (!error) {
+      // The role first, so the page that reloads draws the right header straight away.
+      const member = await gateMember(client).catch(() => null);
+      if (member && member.person) gateRememberRole(member.person.role);
+      window.location.reload();
+      return;
+    }
     form.querySelector(".ops-gate-msg").textContent =
       /invalid login/i.test(error.message) ? "Wrong email or password." : `Could not sign in: ${error.message}`;
     form.querySelector("button").disabled = false;
@@ -151,6 +170,7 @@ if (typeof document !== "undefined" && document.currentScript && document.curren
       }
       if (!member.person) { gateRemember(null); show(member); return; }
       gateRemember(member.user.id);
+      gateRememberRole(member.person.role);
       unlock();
     })();
   }
