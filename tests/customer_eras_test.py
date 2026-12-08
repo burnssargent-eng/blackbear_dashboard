@@ -96,6 +96,18 @@ ok(b2["5/1"]["gain_type"] == "successor" and b2["6/1"]["followed_by"] == ["5/1"]
 rows2 = ce.retention_by_year(list(b2.values()), eras2, 2016, 2023)
 ok(sum(r["gained"] for r in rows2) == len(b2) - 1, "non_recurring is left out of the counts")
 
+# An account we closed ourselves: its own ending, never churn.
+reg4, p4 = registry("6,1,Dropped,,dropped,,,\n")
+eras4 = ce.build_eras(customers, records, reg4, p4)
+b4 = {b["id"]: b for b in ce.build_businesses(eras4)}
+rows4 = {r["year"]: r for r in ce.retention_by_year(list(b4.values()), eras4, 2016, 2023)}
+ok(not p4 and b4["6/1"]["end_reason"] == "dropped", "dropped is a valid ending")
+r19 = rows4[2019]
+ok(r19["dropped"] == 1 and r19["lost"] == 0 and r19["churn"] == 0
+   and r19["churn_high"] == round((r19["unknown"] + r19["moved"]) / r19["active_jan1"], 4),
+   "dropped counts on its own line, not in churn or its high end")
+ok(ce.retention_summary(list(rows4.values()), list(b4.values()))["dropped_total"] == 1, "summary counts dropped")
+
 # Bad rows: listed, skipped, never raised.
 _, bad = registry("7,1,A,,,,,\n7,3,B,,,,,\n8,1,C,,,,,\n8,2,D,,,,,\n9,1,E,2020-01-01,,,,\n10,1,F,,gone,,,\n")
 ok(len(bad) == 4, f"four bad rows are reported, not raised ({len(bad)})")

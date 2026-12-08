@@ -339,7 +339,8 @@ a barrel at a place; when a restaurant closes and the next tenant keeps the
 barrel, both run on one account. `customer_eras.csv` (committed; names, dates,
 reasons and public links only) splits an account into eras at their `end`
 dates and says how each ended: `lost` (still open, stopped using us: the only
-churn), `closed` (also a place that stopped frying: no oil to collect is not
+churn), `dropped` (we closed the account: not churn, its own line; Sarge,
+2026-12-08), `closed` (also a place that stopped frying: no oil to collect is not
 churn; Sarge, 2026-12-07), `changed_hands` (a successor took the site and is our
 customer), `moved`, `continued` (duplicate account or a partner leaving a
 shared barrel), `non_recurring`. An ended era nobody classified is `unknown`,
