@@ -13,7 +13,7 @@
   <title>Assign Routes (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=3528eced">
+  <link rel="stylesheet" href="ops.css?v=7aec7a5d">
 </head>
 
 <body>
@@ -38,7 +38,7 @@
  * box each and "Assign to route" in a bar at the foot. Added here:
  *   - each customer's projected gallons over capacity and [days past full];
  *   - by town, a heading per town with Select all, so a
- *     swath of stops is one tap; Urgent lists the builder's ranking instead;
+ *     swath of stops is one tap; ~Oil (the urgent sort) lists the builder's ranking instead;
  *   - a running total of the ticked customers, and the chosen route's stops,
  *     gallons and truck fill before → after assigning them;
  *   - "+ New Route…" in the route list: makes a route of the ticked customers
@@ -113,7 +113,7 @@ let urgencyRank = new Map();
 
 /**
  * Marked inactive on the customer page (and no pickup since): grouped last in
- * Town view under "Inactive", left out of Urgent unless searched for.
+ * Town view under "Inactive", left out of ~Oil unless searched for.
  */
 function isInactive(r) {
   if (typeof opsSiteStatus !== "function" || r.customer_id < 0) return false;
@@ -145,10 +145,10 @@ const asStop = r => ({ customer_id: r.customer_id, name: r.name, capacity: r.cap
 /**
  * A customer on one line: tick box, name, its figures, and › (the customer
  * page). A tap anywhere but › ticks it. A dot after the name means it is on a
- * route already (the routes are in its tooltip). In Urgent order the town
+ * route already (the routes are in its tooltip). In ~Oil order the town
  * follows the name, as there is no town heading above. A customer collected
  * with another town's run shows "New Haven · w/ Middlebury": after the name in
- * Urgent order, on a second line under that town's heading in Town order.
+ * ~Oil order, on a second line under that town's heading in Town order.
  */
 function cardHtml(r, onRoutes, k = "") {
   const on = onRoutes.get(r.customer_id) || [];
@@ -530,7 +530,7 @@ function buildShell() {
     <div class="d-flex gap-2 mb-1">
       <div class="ops-seg" role="group" aria-label="Order">
         <button type="button" data-sort="town" aria-pressed="true">Town</button>
-        <button type="button" data-sort="urgent" aria-pressed="false">Urgent</button>
+        <button type="button" data-sort="urgent" aria-pressed="false">~Oil</button>
       </div>
       <select id="region" class="form-select ops-ctl" aria-label="Region">
         <option value="">All regions</option>
@@ -618,10 +618,18 @@ function buildShell() {
   // so no frame shows it plain in between (2026-12-01; on click the tick came a beat after the lift).
   // A scroll that starts on a line never ticks it: the browser cancels the pointer once it pans
   // (no pointerup), and a finger that moved more than a few pixels is not a tap.
+  // The pressed shade is a class, cleared in the same moment as the tick (see .ops-pressing, ops.css).
   let down = null;
-  page.addEventListener("pointerdown", e => { down = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; });
-  page.addEventListener("pointercancel", () => { down = null; });
+  const unpress = () => { if (down && down.el) down.el.classList.remove("ops-pressing"); };
+  page.addEventListener("pointerdown", e => {
+    unpress();
+    down = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+    const el = down && !e.target.closest("a") && (e.target.closest("[data-tick-group]") || e.target.closest("[data-row]"));
+    if (el) { down.el = el; el.classList.add("ops-pressing"); }
+  });
+  page.addEventListener("pointercancel", () => { unpress(); down = null; });
   page.addEventListener("pointerup", e => {
+    unpress();
     const d = down;
     down = null;
     if (!d || d.id !== e.pointerId || (e.pointerType === "mouse" && e.button !== 0)) return;
