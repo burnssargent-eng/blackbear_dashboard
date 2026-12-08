@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=3528eced">
+  <link rel="stylesheet" href="ops.css?v=7aec7a5d">
 </head>
 
 <body>
@@ -52,7 +52,12 @@ const SOURCE_CUSTOMER_URL = "https://jammal28.dreamhosters.com/tracking/customer
 let data = null, store = null, routeList = [];
 let openRoutes = new Set();          // route ids expanded in the list
 let addSearch = {};                  // route id -> text in its Add stop box
-let lastMoved = null;                // { route, i } of the stop just dragged, flashed once
+let lastMoved = null;                // { route, i, n }: the stop (or n stops) just moved, flashed once
+let ticked = null;                   // { route, ids: Set of customer ids }: stops ticked to move together (one route at a time)
+let tickQuiet = 0;                   // until this time a click is the tail of a tap, drag or swipe already handled
+// A touch that lands while the page is still gliding stops the scroll; it is not a tap.
+let lastScroll = 0;
+addEventListener("scroll", () => { lastScroll = Date.now(); }, { passive: true });
 let removed = null;                  // { route, i, stop, timer }: the last stop removed, until Undo times out
 let routeMenu = null;                // the route id whose ⋯ menu is open (Clear route, Rename, Remove route)
 let routeUndo = null;                // { kind: "clear"|"remove", route, name, stops, undo, timer }: Undo for the ⋯ menu
@@ -91,30 +96,75 @@ function stopLabelHtml(l, sharedWith = null) {
 }
 
 /**
- * The route's stops, one line each in Assign Routes' format: number box | name
- * (cut short when long) | figures | › (the customer page). A stop moves by
- * holding and dragging it, or by typing a new place in its number box (25
- * places is too far to drag: Jim, 2026-11-19). Swiping a stop left to right
+ * The route's stops, one 36px card each, 2px apart (Sarge, 2026-12-07):
+ * name (cut short when long) | figures | › (the customer page). A tap anywhere on a stop but
+ * its › ticks it, as Assign Routes selects (no tick box: the room goes to the name); a ticked
+ * stop fills light blue, keeps its grey border and shows a blue "✓ " before its name (Sarge,
+ * 2026-12-08). A stop moves by holding and dragging it. Ticked stops move together: hold any ticked one and they fold
+ * into one card ("+2") that drags like a single stop and unfolds where it is let go; an
+ * unticked stop held drags alone. No typing a place (it went with the number box, Sarge,
+ * 2026-12-07). Swiping a stop left to right
  * shows a red Remove strip under it; a swipe past 60% of the line removes it
  * (Undo for a few seconds), a shorter one slides back.
  */
 function stopCardsHtml(routeId, lines) {
-  const moved = lastMoved && lastMoved.route === routeId ? lastMoved.i : null;
-  return lines.map((l, i) => `
+  const mv = lastMoved && lastMoved.route === routeId ? lastMoved : null;
+  const tk = ticked && ticked.route === routeId ? ticked.ids : null;
+  return lines.map((l, i) => {
+    const on = !!tk && tk.has(l.stop.customer_id);
+    const flash = mv && i >= mv.i && i < mv.i + (mv.n || 1);
+    return `
     <div class="ops-swipe">
       <div class="ops-swipe-bg" aria-hidden="true">Remove</div>
-      <div class="ops-card ops-stopA${i === moved ? " ops-flash" : ""}" data-drag="${i}" data-route="${routeId}">
+      <div class="ops-card ops-stopA${on ? " ops-ticked" : ""}${flash ? " ops-flash" : ""}" data-drag="${i}" data-route="${routeId}" data-cid="${l.stop.customer_id}">
         <button type="button" class="ops-stop-x" data-act="remove" data-route="${routeId}" data-i="${i}"
           aria-label="Remove ${escapeHtml(l.stop.name)}" title="Remove">✕</button>
-        <input class="ops-card-num" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done"
-          autocomplete="off" maxlength="2" value="${i + 1}" data-seq="${i}" data-route="${routeId}"
-          aria-label="Stop number for ${escapeHtml(l.stop.name)}">
         <span class="ops-pick-name${l.stop.must_get ? " hotlist" : ""}">${escapeHtml(l.stop.name)}</span>
         <span class="ops-pick-figs">${stopLabelHtml(l, l.dupOf !== null ? lines[l.dupOf].stop.name : null)}</span>
         <a class="btn ops-plain-btn ops-pick-page" href="ops-customer.html?id=${l.stop.customer_id}&from=myroute"
           aria-label="Customer page for ${escapeHtml(l.stop.name)}">›</a>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+}
+
+/** Ticks only for stops still on their route (another phone may have moved or removed one). */
+function tidyTicks() {
+  if (!ticked) return;
+  const here = new Set(storeStops(store, ticked.route).map(s => s.customer_id));
+  ticked.ids.forEach(id => { if (!here.has(id)) ticked.ids.delete(id); });
+  if (!ticked.ids.size) ticked = null;
+}
+
+/** A tick: on its own route only (ticking on another route starts afresh there). */
+function toggleTick(route, id) {
+  if (!ticked || ticked.route !== route) ticked = { route, ids: new Set() };
+  if (ticked.ids.has(id)) ticked.ids.delete(id); else ticked.ids.add(id);
+  if (!ticked.ids.size) ticked = null;
+}
+
+function tickBarHtml() {
+  if (!ticked) return "";
+  const n = ticked.ids.size;
+  return `<div class="ops-undo" id="ops-tick-bar" role="status">
+      <span class="ops-undo-text">${n} ticked · hold one to drag${n > 1 ? " all" : ""}</span>
+      <button type="button" class="btn ops-undo-btn" data-act="untick">Clear</button></div>`;
+}
+
+/**
+ * A tick shown at once, without redrawing the page (Rendering rules: a tap acts on the lift;
+ * redraw only what changed): each stop line's ticked state, its box, and the foot bar.
+ */
+function showTicks() {
+  document.querySelectorAll(".ops-stopA[data-cid]").forEach(line => {
+    const on = !!ticked && ticked.route === Number(line.dataset.route) && ticked.ids.has(Number(line.dataset.cid));
+    line.classList.toggle("ops-ticked", on);
+  });
+  if (removed || routeUndo || footBar) return;   // a bar with an Undo or a question keeps its place
+  const bar = document.getElementById("ops-tick-bar"), html = tickBarHtml();
+  if (!html) { if (bar) bar.remove(); }
+  else if (bar) bar.outerHTML = html;
+  else document.getElementById("page").insertAdjacentHTML("beforeend", html);
 }
 
 /**
@@ -317,6 +367,7 @@ function sourceRouteName(routeId) {
 }
 
 function renderList() {
+  tidyTicks();
   // The route just made comes first, so it is in view as the page opens and after naming it;
   // then most stops first (Sarge, 2026-10-25), ties in the Assign dropdown's order.
   const first = r => (r.route_id === madeNow ? 0 : 1);
@@ -326,7 +377,7 @@ function renderList() {
   const html = `
     <h2>My Route <button type="button" class="btn ops-help-tog" id="help-tog" aria-expanded="${helpOpen}"
       aria-controls="help-text" aria-label="How to use this page">${helpOpen ? "▾" : "▸"}</button></h2>
-    <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>Open a route to see and change its stops; hold a stop to drag it or type a new number in its box, swipe it right to remove it; Set My Route to start entering gallons.
+    <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>Open a route to see and change its stops; hold a stop to drag it (tap several to tick them, then hold one to drag them together), swipe it right to remove it; Set My Route to start entering gallons.
       Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.</div>
     <div class="ops-route-list">${withStops.map(routeHtml).join("")}</div>
     ${empty.length ? `<div class="ops-muted mt-3 mb-1">Routes with no stops</div>
@@ -338,7 +389,7 @@ function renderList() {
       <span class="ops-undo-text">${routeUndo.kind === "clear"
         ? `Cleared ${escapeHtml(routeUndo.name)} (${routeUndo.stops.length} stop${routeUndo.stops.length === 1 ? "" : "s"})`
         : `Removed route ${escapeHtml(routeUndo.name)}`}</span>
-      <button type="button" class="btn ops-undo-btn" data-act="route-undo">Undo</button></div>` : footBarHtml()}`;
+      <button type="button" class="btn ops-undo-btn" data-act="route-undo">Undo</button></div>` : (footBarHtml() || tickBarHtml())}`;
   document.getElementById("page").innerHTML = html;
   fitStopNames();
   lastMoved = null;
@@ -354,24 +405,30 @@ function renderList() {
  * then 0.2 s after testing 0.15/0.2/0.25 on the one-line stops (2026-11-19).
  * Platform long-press is longer (iOS 0.5 s). Once lifted, touchmove is cancelled
  * so the page stops scrolling; near the top or bottom edge it auto-scrolls.
- * Mouse works the same way. */
+ * Mouse works the same way.
+ * Holding a TICKED stop while others on its route are ticked folds them into it: the
+ * others' lines hide (never redrawn: a phone sends the drag only to the line first
+ * touched, so that line must stay in the page), the held one shows "+N" with two cards
+ * behind it, and the group lands, in its order, where it is let go (Sarge, 2026-12-07). */
 const HOLD_MS = 200, SLOP = 10, EDGE = 70;
 let press = null;
 
-function startPress(row, x, y, swipeOnly = false) {
+function startPress(row, x, y) {
   press = { row, route: Number(row.dataset.route), i: Number(row.dataset.drag),
-    x0: x, y0: y, x, y, active: false };
+    x0: x, y0: y, x, y, active: false, gliding: Date.now() - lastScroll < 120 };
   press.fill = document.createElement("div");
-  // On the number box a press can only swipe: holding it is for typing, not dragging.
-  if (swipeOnly) return;
   // The fill sweeping across tells the finger to stay put.
   const b = row.getBoundingClientRect();
   press.fill.className = "ops-hold-fill";
   Object.assign(press.fill.style, { left: `${b.left + scrollX}px`, top: `${b.top + scrollY}px`,
     width: `${b.width}px`, height: `${b.height}px` });
-  document.body.appendChild(press.fill);
-  press.fill.getBoundingClientRect();   // start from scaleX(0)
-  press.fill.classList.add("ops-sweep");
+  const sweep = fill => {
+    document.body.appendChild(fill);
+    fill.getBoundingClientRect();   // start from scaleX(0)
+    fill.classList.add("ops-sweep");
+  };
+  // A quick tap ticks, so the sweep waits 80 ms (then runs 120 ms) and a tap shows no flicker.
+  press.fillTimer = setTimeout(sweep, 80, press.fill);
   press.timer = setTimeout(liftStop, HOLD_MS);
 }
 
@@ -382,7 +439,9 @@ function opsGestureBusy() { return !!press || swipeSettling; }
 function cancelPress() {
   if (!press) return;
   clearTimeout(press.timer);
+  clearTimeout(press.fillTimer);
   cancelAnimationFrame(press.raf);
+  document.body.classList.remove("ops-dragging");
   press.fill.remove();
   press = null;
   if (!swipeSettling && typeof opsGestureDone === "function") opsGestureDone();
@@ -391,17 +450,30 @@ function cancelPress() {
 function liftStop() {
   const p = press;
   p.active = true;
+  clearTimeout(p.fillTimer);
   p.fill.remove();
   if (navigator.vibrate) navigator.vibrate(25);
-  p.rows = [...p.row.closest(".ops-cards").querySelectorAll("[data-drag]")];
-  // Each stop's slot: its height plus the gap to the next card.
+  const grab = p.y - p.row.getBoundingClientRect().top;   // finger to the line's top, before any fold
+  const ids = ticked && ticked.route === p.route ? ticked.ids : null;
+  p.group = !!ids && ids.size > 1 && ids.has(Number(p.row.dataset.cid));
+  const all = [...p.row.closest(".ops-cards").querySelectorAll("[data-drag]")];
+  if (p.group) {
+    p.hidden = all.filter(r => r !== p.row && ids.has(Number(r.dataset.cid))).map(r => r.parentElement);
+    p.hidden.forEach(w => { w.style.display = "none"; });
+    p.row.classList.add("ops-stacked");
+    p.row.querySelector(".ops-pick-name").insertAdjacentHTML("afterend", `<span class="ops-stack-n">+${ids.size - 1}</span>`);
+  }
+  p.rows = p.group ? all.filter(r => r.parentElement.style.display !== "none") : all;
+  p.i = p.rows.indexOf(p.row);
+  // Each stop's slot: its height plus the gap to the next line.
   p.rects = p.rows.map((r, k) => {
     const b = r.getBoundingClientRect(), next = p.rows[k + 1];
-    const h = next ? next.getBoundingClientRect().top - b.top : b.height + 5;
+    const h = next ? next.getBoundingClientRect().top - b.top : b.height + 2;
     return { top: b.top + scrollY, h };
   });
-  p.grab = p.y + scrollY - p.rects[p.i].top;
+  p.grab = grab;   // the held line stays under the finger, wherever the fold moved it
   p.row.classList.add("ops-lifted");
+  document.body.classList.add("ops-dragging");   // the foot bar steps aside while a stop is carried
   p.rows.forEach((r, k) => { if (k !== p.i) r.classList.add("ops-sliding"); });
   dragTo();
   edgeScroll();
@@ -436,8 +508,29 @@ function dropStop() {
   if (!p) return;
   if (p.swipe) { endSwipe(); return; }
   cancelPress();
-  if (!p.active) return;
-  if (p.target !== p.i) {
+  if (!p.active) {
+    // A tap (lifted before the hold, never moved past 10px): it ticks HERE, on the lift, not on
+    // the click that follows (which a phone sends late); that click is then ignored.
+    tickQuiet = Date.now() + 400;
+    if (!p.gliding) {
+      toggleTick(p.route, Number(p.row.dataset.cid));
+      showTicks();
+    }
+    return;
+  }
+  tickQuiet = Date.now() + 400;   // the click after a drag's lift is not a tap
+  if (p.group) {
+    // The group, in its order, goes where the held stop was let go among the others; ticks clear.
+    const ids = ticked.ids, stops = storeStops(store, p.route);
+    const block = stops.filter(s => ids.has(s.customer_id)), rest = stops.filter(s => !ids.has(s.customer_id));
+    const next = [...rest.slice(0, p.target), ...block, ...rest.slice(p.target)];
+    if (next.some((s, k) => s !== stops[k])) {
+      store.routes[p.route] = next;
+      saveStore(store);
+    }
+    lastMoved = { route: p.route, i: p.target, n: block.length };
+    ticked = null;
+  } else if (p.target !== p.i) {
     store.routes[p.route] = moveStop(storeStops(store, p.route), p.i, p.target);
     saveStore(store);
     lastMoved = { route: p.route, i: p.target };
@@ -456,6 +549,7 @@ function startSwipe() {
   const p = press, dx = p.x - p.x0, dy = p.y - p.y0;
   if (dx <= 0 || dx < 2 * Math.abs(dy)) return false;
   clearTimeout(p.timer);
+  clearTimeout(p.fillTimer);
   p.fill.remove();
   p.swipe = true;
   p.width = p.row.getBoundingClientRect().width;
@@ -474,6 +568,7 @@ function swipeTo() {
 function endSwipe() {
   const p = press;
   press = null;
+  tickQuiet = Date.now() + 400;
   swipeSettling = true;   // live updates wait until the line has slid out or back
   const settled = () => { swipeSettling = false; if (typeof opsGestureDone === "function") opsGestureDone(); };
   const row = p.row, wrap = row.parentElement;
@@ -487,21 +582,21 @@ function endSwipe() {
   }
 }
 
+/** A press that can tick, drag or swipe a stop: anywhere on its line but the ✕ and the ›. */
 function dragRow(e) {
-  if (store.my || (e.target.closest("button, a, input, select") && !numBox(e))) return null;
+  if (store.my || e.target.closest("button, a, input, select")) return null;
   return e.target.closest("[data-drag]");
 }
 
-/** A press on a stop's number box: it can start a swipe (the box is where a right swipe begins), never a drag. */
-function numBox(e) {
-  return !!e.target.closest(".ops-card-num");
-}
-
+// A phone follows a tap with copies as mouse events (mousedown, mouseup): those are not a second press,
+// or a tap's tick would be undone at once.
+let lastTouch = 0;
 function wireDrag(page) {
   page.addEventListener("touchstart", e => {
+    lastTouch = Date.now();
     if (e.touches.length !== 1) { cancelPress(); return; }
     const row = dragRow(e);
-    if (row) startPress(row, e.touches[0].clientX, e.touches[0].clientY, numBox(e));
+    if (row) startPress(row, e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
   document.addEventListener("touchmove", e => {
     if (!press) return;
@@ -518,10 +613,9 @@ function wireDrag(page) {
   document.addEventListener("touchcancel", () => { if (press && press.active) dropStop(); else cancelPress(); });
   page.addEventListener("contextmenu", e => { if (e.target.closest("[data-drag]")) e.preventDefault(); });
   page.addEventListener("mousedown", e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || Date.now() - lastTouch < 1000) return;
     const row = dragRow(e);
-    if (row && numBox(e)) startPress(row, e.clientX, e.clientY, true);   // the box still takes focus
-    else if (row) { e.preventDefault(); startPress(row, e.clientX, e.clientY); }
+    if (row) { e.preventDefault(); startPress(row, e.clientX, e.clientY); }
   });
   document.addEventListener("mousemove", e => {
     if (!press) return;
@@ -1157,6 +1251,7 @@ function onAct(b) {
         timer: setTimeout(() => { removed = null; undoExpired(); }, UNDO_MS) };
       store.routes[routeId] = removeStop(stops, i);
       break;
+    case "untick": ticked = null; showTicks(); return;
     case "unremove": {
       if (!removed) return;
       clearTimeout(removed.timer);
@@ -1434,6 +1529,15 @@ function wire() {
       render();
       return;
     }
+    // A tap ticks on its lift (dropStop); a click reaching here with no lift before it (a
+    // keyboard, an assistive tool) ticks instead.
+    const tapLine = !store.my && e.target.closest && e.target.closest(".ops-stopA[data-cid]");
+    if (tapLine && !e.target.closest("a, button, input, select")) {
+      if (Date.now() < tickQuiet) return;
+      toggleTick(Number(tapLine.dataset.route), Number(tapLine.dataset.cid));
+      showTicks();
+      return;
+    }
     const b = e.target.closest && e.target.closest("[data-act]");
     if (b) {
       // The ⋯ menu sits in the route's heading; All routes is a link only in look.
@@ -1477,18 +1581,6 @@ function wire() {
       render();
       return;
     }
-    if (t.dataset.seq !== undefined) {   // a stop's number typed: it moves there, the rest renumber
-      const route = Number(t.dataset.route), from = Number(t.dataset.seq);
-      const stops = storeStops(store, route);
-      const n = parseInt(t.value, 10);
-      const to = Number.isFinite(n) ? Math.max(1, Math.min(stops.length, n)) - 1 : from;
-      if (to === from) { t.value = from + 1; return; }
-      store.routes[route] = setStopNumber(stops, from, to + 1);
-      lastMoved = { route, i: to };
-      saveStore(store);
-      render();
-      return;
-    }
     if (t.dataset.truck !== undefined) {
       store.trucks[t.dataset.truck] = t.value;
     } else if (t.dataset.driver !== undefined) {
@@ -1498,16 +1590,7 @@ function wire() {
     saveStore(store);
     render();
   });
-  // A stop's number box: the old number is selected, so typing replaces it; Enter moves the stop.
-  page.addEventListener("focusin", e => {
-    if (e.target.dataset && e.target.dataset.seq !== undefined) setTimeout(() => e.target.select(), 0);
-  });
   page.addEventListener("keydown", e => {
-    if (e.key === "Enter" && e.target.dataset && e.target.dataset.seq !== undefined) {
-      e.preventDefault();
-      e.target.blur();
-      return;
-    }
     if (e.key === "Enter" && taskAdd && e.target.dataset && (e.target.dataset.taskadd === "text" || e.target.dataset.taskadd === "note")) {
       e.preventDefault();
       onAct({ dataset: { act: "taskadd-save" } });

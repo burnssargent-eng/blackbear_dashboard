@@ -73,7 +73,7 @@ supabase_sync.py --export-site-edits ──> customer_edits.csv  (committed: cus
                      Region: a site region replaces the town's geographic region(s), site themes replace
                      Ski Slopes / Summer Snack Stops, the composites follow (oil_scraper.region_labels).
                      Status (site_status): inactive = the builder's "inactive" section, no projection, grouped
-                     last on Assign and out of Urgent; closed_season = held until the usual season start
+                     last on Assign and out of ~Oil (the urgent sort); closed_season = held until the usual season start
                      (MODEL_OVERRIDES or detected season), then the oil clock starts there; open = the clock
                      starts that day. A pickup after the status's day ends it (the sync clears it).
 customer_eras.csv ──(oil_scraper.py, customer_eras.py)──> customer_history.json (eras + businesses)

@@ -55,6 +55,18 @@ pages.forEach(f => {
   ok(/drawnList/.test(body(assign, "renderList")) && /replaceWith/.test(body(assign, "renderList")),
     "Assign Routes' list redraws only the lines that changed (a live update never rebuilds all ~600)");
   ok(/pointerup/.test(assign) && /pointercancel/.test(assign), "Assign ticks on the finger's lift (pointerup), and a scroll cancels it");
+  // 2026-12-08: iPhone holds :active until its late click, so a pressed shade drawn with :active sat
+  // over the new picked fill (late, flickering). The shade is a class cleared with the tick.
+  const css = read("ops.css");
+  ok(!/\.ops-pick-line:active/.test(css) && !/[^.]\bops-town-tick:active\s*\{\s*background:\s*#cfe2ff/.test(css)
+    && /\.ops-pick-line\.ops-pressing/.test(css) && /classList\.remove\("ops-pressing"\)/.test(assign),
+    "Assign's pressed shade is a class cleared on the lift, never :active");
+  // My Route: a tap ticks a stop on the lift (dropStop), changing only the lines and the bar
+  // (showTicks), and the mouse copies a phone sends after a tap do not press again.
+  const mr = read("ops-myroute.html");
+  ok(/toggleTick\(/.test(body(mr, "dropStop")) && /showTicks\(\)/.test(body(mr, "dropStop")) && !/render\(\)/.test(body(mr, "showTicks")),
+    "My Route ticks a stop on the finger's lift, without redrawing the page");
+  ok(/Date\.now\(\) - lastTouch < 1000/.test(mr), "My Route ignores the mouse copies of a tap (or the tick is undone at once)");
 }
 
 // 5. Nothing moves when data arrives or a status changes.
