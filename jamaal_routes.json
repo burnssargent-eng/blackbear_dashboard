@@ -1,12 +1,44 @@
 {
- "scraped_at": "2026-12-08T12:00:11+00:00",
+ "scraped_at": "2026-12-08T19:20:49+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
    "route_id": 10,
    "name": "Route 7",
-   "assigned_capacity": 765,
+   "assigned_capacity": 1535,
    "stops": [
+    {
+     "assignment_id": 24885,
+     "customer_id": 1248,
+     "name": "Sparky’s BBQ and Grill- 1977",
+     "capacity": 100,
+     "days_over": 54,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24887,
+     "customer_id": 447,
+     "name": "McGillicuddy's Five Corners",
+     "capacity": 300,
+     "days_over": 10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24888,
+     "customer_id": 1032,
+     "name": "McGillicuddy's Alehouse-Williston",
+     "capacity": 200,
+     "days_over": 1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24889,
+     "customer_id": 1178,
+     "name": "Hannaford- Bradford",
+     "capacity": 170,
+     "days_over": -37,
+     "must_get": true
+    },
     {
      "assignment_id": 24872,
      "customer_id": 310,
@@ -60,96 +92,8 @@
   {
    "route_id": 11,
    "name": "Southwest",
-   "assigned_capacity": 2085,
+   "assigned_capacity": 445,
    "stops": [
-    {
-     "assignment_id": 24882,
-     "customer_id": 1369,
-     "name": "The Karribean-West Lebanon",
-     "capacity": 100,
-     "days_over": -5,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24881,
-     "customer_id": 1119,
-     "name": "Hannaford-West Lebanon",
-     "capacity": 170,
-     "days_over": -20,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24880,
-     "customer_id": 928,
-     "name": "Burger King-West Lebanon",
-     "capacity": 200,
-     "days_over": -26,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24877,
-     "customer_id": 1486,
-     "name": "Cardinal Cafe-Claremont",
-     "capacity": 55,
-     "days_over": 48,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24876,
-     "customer_id": 931,
-     "name": "Burger King-Claremont",
-     "capacity": 150,
-     "days_over": 26,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24878,
-     "customer_id": 1192,
-     "name": "Hannaford-Claremont",
-     "capacity": 165,
-     "days_over": 25,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24868,
-     "customer_id": 1462,
-     "name": "Lost Marble-Manchester",
-     "capacity": 150,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24869,
-     "customer_id": 1234,
-     "name": "Road Runner",
-     "capacity": 150,
-     "days_over": 2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24870,
-     "customer_id": 1443,
-     "name": "Lola Woodfired /Austin Poulin/ Sam's Wood Fired Pi",
-     "capacity": 100,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24867,
-     "customer_id": 733,
-     "name": "Copper Grouse",
-     "capacity": 300,
-     "days_over": -3,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24871,
-     "customer_id": 734,
-     "name": "Manchester Hockeypas-0150",
-     "capacity": 100,
-     "days_over": -158,
-     "must_get": false
-    },
     {
      "assignment_id": 24866,
      "customer_id": 1275,
@@ -1161,19 +1105,19 @@
    "customer_id": 931,
    "name": "Burger King-Claremont",
    "city": "Claremont",
-   "days_over": 26
+   "days_over": -50
   },
   {
    "customer_id": 1486,
    "name": "Cardinal Cafe-Claremont",
    "city": "Claremont",
-   "days_over": 48
+   "days_over": -28
   },
   {
    "customer_id": 1192,
    "name": "Hannaford-Claremont",
    "city": "Claremont",
-   "days_over": 25
+   "days_over": -51
   },
   {
    "customer_id": 1337,
@@ -1791,31 +1735,31 @@
    "customer_id": 733,
    "name": "Copper Grouse",
    "city": "Manchester",
-   "days_over": -3
+   "days_over": -30
   },
   {
    "customer_id": 1462,
    "name": "Lost Marble-Manchester",
    "city": "Manchester",
-   "days_over": -1
+   "days_over": -28
   },
   {
    "customer_id": 1234,
    "name": "Road Runner",
    "city": "Manchester",
-   "days_over": 2
+   "days_over": -25
   },
   {
    "customer_id": 1443,
    "name": "Lola Woodfired /Austin Poulin/ Sam's Wood Fired Pi",
    "city": "Manchester Center",
-   "days_over": -1
+   "days_over": -28
   },
   {
    "customer_id": 734,
    "name": "Manchester Hockeypas-0150",
    "city": "Manchester Center",
-   "days_over": -158
+   "days_over": -185
   },
   {
    "customer_id": 608,
@@ -3567,13 +3511,13 @@
    "customer_id": 928,
    "name": "Burger King-West Lebanon",
    "city": "West Lebanon",
-   "days_over": -26
+   "days_over": -34
   },
   {
    "customer_id": 1119,
    "name": "Hannaford-West Lebanon",
    "city": "West Lebanon",
-   "days_over": -20
+   "days_over": -28
   },
   {
    "customer_id": 930,
@@ -3585,7 +3529,7 @@
    "customer_id": 1369,
    "name": "The Karribean-West Lebanon",
    "city": "West Lebanon",
-   "days_over": -5
+   "days_over": -48
   },
   {
    "customer_id": 1543,

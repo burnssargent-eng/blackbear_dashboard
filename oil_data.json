@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-07T20:31:16.742535",
+  "last_updated": "2026-12-08T19:20:44.621130",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34815,6 +34815,12 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Manchester",
+      "gallons": 185,
+      "city": "Manchester"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Middlebury",
       "gallons": 195,
       "city": "Middlebury"
@@ -42854,6 +42860,11 @@
     },
     {
       "month": "2026-12",
+      "county": "Bennington",
+      "gallons": 185
+    },
+    {
+      "month": "2026-12",
       "county": "Chittenden",
       "gallons": 2430
     },
@@ -42876,6 +42887,11 @@
       "month": "2026-12",
       "county": "Orleans",
       "gallons": 1310
+    },
+    {
+      "month": "2026-12",
+      "county": "Out-of-State (NH)",
+      "gallons": 165
     },
     {
       "month": "2026-12",
@@ -42935,13 +42951,13 @@
     },
     {
       "year": 2026,
-      "gallons": 273244
+      "gallons": 273594
     }
   ],
-  "all_time_total": 2191857,
-  "current_year_total": 273244,
+  "all_time_total": 2192207,
+  "current_year_total": 273594,
   "customer_count": 812,
-  "unmapped_total": 41165,
+  "unmapped_total": 41330,
   "monthly_totals": [
     {
       "month": "2015-01",
@@ -43517,7 +43533,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 7557
+      "gallons": 7907
     }
   ],
   "monthly_by_region": [
@@ -54823,6 +54839,11 @@
     },
     {
       "month": "2026-12",
+      "region": "Central South",
+      "gallons": 165
+    },
+    {
+      "month": "2026-12",
       "region": "MRV",
       "gallons": 565
     },
@@ -54850,6 +54871,16 @@
       "month": "2026-12",
       "region": "Ski Slopes",
       "gallons": 440
+    },
+    {
+      "month": "2026-12",
+      "region": "South",
+      "gallons": 185
+    },
+    {
+      "month": "2026-12",
+      "region": "South/Ski Combined",
+      "gallons": 185
     },
     {
       "month": "2026-12",
@@ -55861,7 +55892,7 @@
     {
       "year": 2026,
       "region": "Central South",
-      "gallons": 15765
+      "gallons": 15930
     },
     {
       "year": 2026,
@@ -55911,12 +55942,12 @@
     {
       "year": 2026,
       "region": "South",
-      "gallons": 4705
+      "gallons": 4890
     },
     {
       "year": 2026,
       "region": "South/Ski Combined",
-      "gallons": 11550
+      "gallons": 11735
     },
     {
       "year": 2026,
@@ -55987,20 +56018,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28264,
-  "out_of_state_total": 41165,
+  "collections_count": 28274,
+  "out_of_state_total": 41330,
   "active_customer_count": 537,
   "projection": {
-    "latest_data_date": "2026-12-04",
+    "latest_data_date": "2026-12-08",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 273244,
+    "current_ytd": 273594,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 253378.48,
-    "projected_current_year": 290972,
-    "percent_vs_previous_year": 0.078403
+    "previous_prorated_ytd": 255813.97,
+    "projected_current_year": 288571,
+    "percent_vs_previous_year": 0.069504
   },
   "region_stats": {
     "Burlington/South Burlington": {
