@@ -17,6 +17,7 @@ The registry, one row per era:
   end_reason         why the era ended:
       lost           the business still runs and stopped using us (true churn)
       closed         the business closed and no customer of ours took the site
+                     (also: stopped frying, so no oil; not churn. Sarge 2026-12-07)
       changed_hands  a successor took the site and became our customer
       moved          the business moved; `next` is its new era (blank = we
                      did not follow it)

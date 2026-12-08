@@ -339,14 +339,15 @@ a barrel at a place; when a restaurant closes and the next tenant keeps the
 barrel, both run on one account. `customer_eras.csv` (committed; names, dates,
 reasons and public links only) splits an account into eras at their `end`
 dates and says how each ended: `lost` (still open, stopped using us: the only
-churn), `closed`, `changed_hands` (a successor took the site and is our
+churn), `closed` (also a place that stopped frying: no oil to collect is not
+churn; Sarge, 2026-12-07), `changed_hands` (a successor took the site and is our
 customer), `moved`, `continued` (duplicate account or a partner leaving a
 shared barrel), `non_recurring`. An ended era nobody classified is `unknown`,
 never lost. `moved`/`continued` chain eras into one business across accounts.
 Churn = lost / businesses active on 1 January (Sarge, 2026-11-03); the
 "to" figure adds unknowns and moves we did not follow. Reviewed by Sarge
-2026-11-03 for the slash-name handovers; the ~286 other inactive accounts are
-still `unknown`. `validate_data.py` (section H) fails on a bad row, on a pickup
+2026-11-03 for the slash-name handovers; Jim classified the rest on
+2026-12-07 (his "Closed" sometimes meant "closed to us": web-check it first). `validate_data.py` (section H) fails on a bad row, on a pickup
 outside every business, and on a `HISTORY_STARTS` date that starts no era (the
 projection builder still keeps its own copy; moving it onto the registry would
 change ~25 customers' projections, so it is a model change, not done).

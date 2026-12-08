@@ -79,11 +79,11 @@ customer_id,era,business,end,end_reason,next,note,source
 144,1,Kismet,,closed,,,Jim 2026-12-07
 154,1,Montpelier Elks,,closed,,,https://vtdigger.org/2022/03/01/montpelier-voters-pass-budget-and-purchase-country-club/
 155,1,Deli at Kurrle Fuels,,closed,,,https://www.timesargus.com/kurrle-fuels-has-been-sold/article_637baf3f-951e-5a03-b427-9407a5640054.html
-156,1,Mountaineers,,lost,,No longer fries,Jim 2026-12-07
+156,1,Mountaineers,,closed,,No longer fries,Jim 2026-12-07
 160,1,Norwich University,,lost,,Recycles its own oil,Jim 2026-12-07
 164,1,Rocket J's-Northfield,,closed,,,Jim 2026-12-07
 165,1,"Burgers, Dawgs and More",,closed,,,Jim 2026-12-07
-168,1,Northfield Falls Store,,lost,,No longer fries,Jim 2026-12-07
+168,1,Northfield Falls Store,,closed,,No longer fries,Jim 2026-12-07
 216,1,Slide Brook Lodge,,closed,,,Jim 2026-12-07; https://www.yelp.com/biz/slide-brook-tavern-warren
 217,1,Food Truck Mike,,closed,,,Jim 2026-12-07
 220,1,Avalanche Pizza,,closed,,,Jim 2026-12-07
@@ -99,7 +99,7 @@ customer_id,era,business,end,end_reason,next,note,source
 245,1,The Malt Shop,,closed,,,Jim 2026-12-07
 251,1,Picnic Social,,closed,,,Jim 2026-12-07
 253,1,Sushi Yoshi,,lost,,Now with Buffalo Biodiesel,Jim 2026-12-07
-255,1,The Butchery,,lost,,No longer fries,Jim 2026-12-07
+255,1,The Butchery,,closed,,No longer fries,Jim 2026-12-07
 256,1,The Dutch Pancake,,closed,,,Jim 2026-12-07; https://www.yelp.com/biz/dutch-pancake-cafe-stowe-6
 260,1,Stowe Sandwich Co,,closed,,,Jim 2026-12-07
 264,1,Hob Knobb Inn,,closed,,,Jim 2026-12-07; https://www.yelp.com/biz/hob-knob-inn-stowe-3
@@ -129,7 +129,7 @@ customer_id,era,business,end,end_reason,next,note,source
 341,1,Poco (August First parking lot),,continued,1386/1,"Poco, new account (Jim)",Jim 2026-12-07; roster
 342,1,Chinese mall (25%),,closed,,,Jim 2026-12-07
 343,1,5 Guys (75% dumpster),,closed,,,Jim 2026-12-07
-346,1,Foam,,lost,,No longer fries,Jim 2026-12-07
+346,1,Foam,,closed,,No longer fries,Jim 2026-12-07
 347,1,75 Penny Lane,,closed,,,Jim 2026-12-07
 348,1,Grandma's Spanish Kitchen,,closed,,,Jim 2026-12-07
 349,1,Cafe Saint Paul 30-36-6,,closed,,,https://www.yelp.com/biz/caf%C3%A9-saint-paul-burlington
@@ -182,7 +182,7 @@ customer_id,era,business,end,end_reason,next,note,source
 612,1,The Wine Gate,,closed,,,Jim 2026-12-07
 613,1,Bailiwicks,,closed,,,Jim 2026-12-07
 614,1,Kingdom Tap,,closed,,,Jim 2026-12-07
-618,1,Wildflower Inn,,lost,,No longer fries,Jim 2026-12-07
+618,1,Wildflower Inn,,closed,,No longer fries,Jim 2026-12-07
 621,1,Whippi Dip,,closed,,,Jim 2026-12-07
 623,1,VT DOT,,non_recurring,,,web check 2026-11
 701,1,Peg & Ter,,closed,,Closed Oct 2023,Jim 2026-12-07; https://www.sevendaysvt.com/?p=141991
@@ -201,7 +201,7 @@ customer_id,era,business,end,end_reason,next,note,source
 731,1,Country House Restaurant,,closed,,,Jim 2026-12-07
 801,1,M and M,,closed,,,Jim 2026-12-07
 805,1,A Wicked Slice,,closed,,,Jim 2026-12-07
-808,1,Clear River Tavern,,lost,,No longer fries,Jim 2026-12-07
+808,1,Clear River Tavern,,closed,,No longer fries,Jim 2026-12-07
 811,1,Domenics,,closed,,,Jim 2026-12-07
 812,1,Outback Pizza/Fuzzy Diner,,closed,,,Jim 2026-12-07
 813,1,Fire on the Mountain,,closed,,,Jim 2026-12-07
@@ -215,7 +215,7 @@ customer_id,era,business,end,end_reason,next,note,source
 832,1,Randolph Tech School,,closed,,,Jim 2026-12-07
 835,1,Sandy's,,closed,,,Jim 2026-12-07
 906,1,Brattleboro parking lot,,non_recurring,,,web check 2026-11
-907,1,JJ Happgood,,lost,,No longer fries,Jim 2026-12-07
+907,1,JJ Happgood,,closed,,No longer fries,Jim 2026-12-07
 908,1,Johnny SeeSaw,,lost,,Now with Buffalo Biodiesel,Jim 2026-12-07
 909,1,Village Pizza-Ludlow,,lost,,Now with Amenico,Jim 2026-12-07
 912,1,Sam Steakhouse,,closed,,,Jim 2026-12-07
@@ -228,7 +228,7 @@ customer_id,era,business,end,end_reason,next,note,source
 926,1,Speedway 51,,closed,,Track renamed Riverside Speedway,Jim 2026-12-07; https://riversidegroveton.com/wp-content/uploads/2026/03/2026-Kart-Schedule-1.pdf
 927,1,Bailiwicks,,closed,,,Jim 2026-12-07
 929,1,BaitedHook,,closed,,,Jim 2026-12-07
-933,1,Smokin Bowls,,lost,,No longer fries,Jim 2026-12-07
+933,1,Smokin Bowls,,closed,,No longer fries,Jim 2026-12-07
 1000,1,RandyMontP,,non_recurring,,,web check 2026-11
 1001,1,Howie Michaelson,,non_recurring,,,web check 2026-11
 1002,1,"Justin, Enfield",,non_recurring,,,web check 2026-11
@@ -255,7 +255,7 @@ customer_id,era,business,end,end_reason,next,note,source
 1087,1,Bea better Emily,,closed,,,Jim 2026-12-07
 1088,1,The Nest @ Golden Eagle,,closed,,,Jim 2026-12-07
 1098,1,Franklins Restaurant,,lost,,Now with Buffalo Biodiesel,Jim 2026-12-07
-1104,1,Black-back Pub,,lost,,No longer fries,Jim 2026-12-07
+1104,1,Black-back Pub,,closed,,No longer fries,Jim 2026-12-07
 1105,1,Grazers-WINOOSKI 50pct,,closed,,,Jim 2026-12-07
 1114,1,Red Wagon 20%,,closed,,,Jim 2026-12-07
 1115,1,The Shoppe Food Truck- Adam- Matt,,closed,,,Jim 2026-12-07
