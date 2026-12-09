@@ -1,11 +1,26 @@
 {
- "scraped_at": "2026-12-09T12:00:20+00:00",
+ "scraped_at": "2026-12-09T22:02:16+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
    "route_id": 10,
    "name": "Route 7",
-   "assigned_capacity": 630,
+   "assigned_capacity": 100,
+   "stops": [
+    {
+     "assignment_id": 24890,
+     "customer_id": 1499,
+     "name": "Vegan AF",
+     "capacity": 100,
+     "days_over": 210,
+     "must_get": true
+    }
+   ]
+  },
+  {
+   "route_id": 14,
+   "name": "Central Vt 2",
+   "assigned_capacity": 380,
    "stops": [
     {
      "assignment_id": 24889,
@@ -16,19 +31,11 @@
      "must_get": true
     },
     {
-     "assignment_id": 24890,
-     "customer_id": 1499,
-     "name": "Vegan AF",
-     "capacity": 100,
-     "days_over": 210,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24875,
-     "customer_id": 1249,
-     "name": "98 Mill St -St Johnsbury",
-     "capacity": 150,
-     "days_over": 10,
+     "assignment_id": 24801,
+     "customer_id": 1393,
+     "name": "Northlands Job Corp",
+     "capacity": 110,
+     "days_over": 302,
      "must_get": true
     },
     {
@@ -37,29 +44,6 @@
      "name": "North Star Bowling",
      "capacity": 100,
      "days_over": 6,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24801,
-     "customer_id": 1393,
-     "name": "Northlands Job Corp",
-     "capacity": 110,
-     "days_over": 302,
-     "must_get": true
-    }
-   ]
-  },
-  {
-   "route_id": 14,
-   "name": "Central Vt 2",
-   "assigned_capacity": 1,
-   "stops": [
-    {
-     "assignment_id": 24891,
-     "customer_id": 1424,
-     "name": "BBB-Load Stinger",
-     "capacity": 1,
-     "days_over": -142,
      "must_get": true
     }
    ]
@@ -98,7 +82,7 @@
   {
    "route_id": 2,
    "name": "Central Vt",
-   "assigned_capacity": 965,
+   "assigned_capacity": 665,
    "stops": [
     {
      "assignment_id": 24708,
@@ -106,14 +90,6 @@
      "name": "VFW -Hyde Park",
      "capacity": 100,
      "days_over": -29,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24525,
-     "customer_id": 1490,
-     "name": "Under Canvas Camping",
-     "capacity": 200,
-     "days_over": 189,
      "must_get": true
     },
     {
@@ -138,14 +114,6 @@
      "name": "The Genny- Albany General Store",
      "capacity": 165,
      "days_over": -10,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24784,
-     "customer_id": 1349,
-     "name": "Concord, Vt Gas Station",
-     "capacity": 100,
-     "days_over": 12,
      "must_get": false
     }
    ]
@@ -192,7 +160,7 @@
   {
    "route_id": 6,
    "name": "OuterBton",
-   "assigned_capacity": 2446,
+   "assigned_capacity": 1,
    "stops": [
     {
      "assignment_id": 24895,
@@ -200,110 +168,6 @@
      "name": "BBB- add METAL barrel",
      "capacity": 1,
      "days_over": -22,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24873,
-     "customer_id": 1394,
-     "name": "The Wise Fool",
-     "capacity": 200,
-     "days_over": 7,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24874,
-     "customer_id": 1389,
-     "name": "CK Dumplings House - North St.",
-     "capacity": 55,
-     "days_over": 201,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24894,
-     "customer_id": 411,
-     "name": "Vespa Pizza",
-     "capacity": 130,
-     "days_over": 6,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24885,
-     "customer_id": 1248,
-     "name": "Sparky’s BBQ and Grill- 1977",
-     "capacity": 100,
-     "days_over": 55,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24887,
-     "customer_id": 447,
-     "name": "McGillicuddy's Five Corners",
-     "capacity": 300,
-     "days_over": 11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24892,
-     "customer_id": 1053,
-     "name": "Namaste Garden 50%-Essex Jct",
-     "capacity": 200,
-     "days_over": 8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24893,
-     "customer_id": 1402,
-     "name": "Pick Thai -50% EssexJCT",
-     "capacity": 200,
-     "days_over": 8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24898,
-     "customer_id": 1495,
-     "name": "Folinos-Williston",
-     "capacity": 200,
-     "days_over": -7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24899,
-     "customer_id": 1459,
-     "name": "Jersey Mike's - Williston",
-     "capacity": 110,
-     "days_over": -14,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24897,
-     "customer_id": 403,
-     "name": "Bliss Bee -Williston-(300)",
-     "capacity": 300,
-     "days_over": -5,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24900,
-     "customer_id": 401,
-     "name": "Grazers pc 1425- Williston Garage",
-     "capacity": 300,
-     "days_over": -7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24888,
-     "customer_id": 1032,
-     "name": "McGillicuddy's Alehouse-Williston",
-     "capacity": 200,
-     "days_over": 2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24563,
-     "customer_id": 1498,
-     "name": "Barre Country Club-Plainfield",
-     "capacity": 150,
-     "days_over": 75,
      "must_get": false
     }
    ]
@@ -409,7 +273,7 @@
    "customer_id": 1498,
    "name": "Barre Country Club-Plainfield",
    "city": "",
-   "days_over": 75
+   "days_over": -58
   },
   {
    "customer_id": 1477,
@@ -763,7 +627,7 @@
    "customer_id": 1389,
    "name": "CK Dumplings House - North St.",
    "city": "Burlington",
-   "days_over": 201
+   "days_over": -28
   },
   {
    "customer_id": 1491,
@@ -1033,7 +897,7 @@
    "customer_id": 1394,
    "name": "The Wise Fool",
    "city": "Burlington",
-   "days_over": 7
+   "days_over": -28
   },
   {
    "customer_id": 1529,
@@ -1213,13 +1077,13 @@
    "customer_id": 1349,
    "name": "Concord, Vt Gas Station",
    "city": "Concord",
-   "days_over": 12
+   "days_over": -28
   },
   {
    "customer_id": 617,
    "name": "Moose Look Diner",
    "city": "Concord",
-   "days_over": -5
+   "days_over": -45
   },
   {
    "customer_id": 521,
@@ -1243,13 +1107,13 @@
    "customer_id": 1490,
    "name": "Under Canvas Camping",
    "city": "Dalton",
-   "days_over": 189
+   "days_over": -28
   },
   {
    "customer_id": 610,
    "name": "GoodFellas / Nacho Mama",
    "city": "Danville",
-   "days_over": 5
+   "days_over": -35
   },
   {
    "customer_id": 1094,
@@ -1423,31 +1287,31 @@
    "customer_id": 447,
    "name": "McGillicuddy's Five Corners",
    "city": "Essex Junction",
-   "days_over": 11
+   "days_over": -18
   },
   {
    "customer_id": 1053,
    "name": "Namaste Garden 50%-Essex Jct",
    "city": "Essex Junction",
-   "days_over": 8
+   "days_over": -21
   },
   {
    "customer_id": 1402,
    "name": "Pick Thai -50% EssexJCT",
    "city": "Essex Junction",
-   "days_over": 8
+   "days_over": -21
   },
   {
    "customer_id": 1248,
    "name": "Sparky’s BBQ and Grill- 1977",
    "city": "Essex Junction",
-   "days_over": 55
+   "days_over": -28
   },
   {
    "customer_id": 411,
    "name": "Vespa Pizza",
    "city": "Essex Junction",
-   "days_over": 6
+   "days_over": -35
   },
   {
    "customer_id": 422,
@@ -1765,7 +1629,7 @@
    "customer_id": 1539,
    "name": "Lunenburg Station",
    "city": "Lunenberg",
-   "days_over": 12
+   "days_over": -28
   },
   {
    "customer_id": 1465,
@@ -2485,7 +2349,7 @@
    "customer_id": 1424,
    "name": "BBB-Load Stinger",
    "city": "Plainfield",
-   "days_over": -142
+   "days_over": -365
   },
   {
    "customer_id": 1425,
@@ -2929,7 +2793,7 @@
    "customer_id": 1249,
    "name": "98 Mill St -St Johnsbury",
    "city": "St. Johnsbury",
-   "days_over": 10
+   "days_over": -30
   },
   {
    "customer_id": 1293,
@@ -3631,7 +3495,7 @@
    "customer_id": 403,
    "name": "Bliss Bee -Williston-(300)",
    "city": "Williston",
-   "days_over": -5
+   "days_over": -41
   },
   {
    "customer_id": 1299,
@@ -3643,13 +3507,13 @@
    "customer_id": 1495,
    "name": "Folinos-Williston",
    "city": "Williston",
-   "days_over": -7
+   "days_over": -28
   },
   {
    "customer_id": 401,
    "name": "Grazers pc 1425- Williston Garage",
    "city": "Williston",
-   "days_over": -7
+   "days_over": -28
   },
   {
    "customer_id": 1183,
@@ -3661,13 +3525,13 @@
    "customer_id": 1459,
    "name": "Jersey Mike's - Williston",
    "city": "Williston",
-   "days_over": -14
+   "days_over": -50
   },
   {
    "customer_id": 1032,
    "name": "McGillicuddy's Alehouse-Williston",
    "city": "Williston",
-   "days_over": 2
+   "days_over": -19
   },
   {
    "customer_id": 1211,

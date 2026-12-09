@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-08T19:20:44.621130",
+  "last_updated": "2026-12-09T22:02:09.137662",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34786,7 +34786,7 @@
     {
       "month": "2026-12",
       "geo_town": "Burlington",
-      "gallons": 1605,
+      "gallons": 1840,
       "city": "Burlington"
     },
     {
@@ -34797,9 +34797,27 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Concord",
+      "gallons": 155,
+      "city": "Concord"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Danville",
+      "gallons": 75,
+      "city": "Danville"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Derby",
       "gallons": 25,
       "city": "Derby"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Essex Junction",
+      "gallons": 370,
+      "city": "Essex Junction"
     },
     {
       "month": "2026-12",
@@ -34812,6 +34830,12 @@
       "geo_town": "Jay",
       "gallons": 275,
       "city": "Jay"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Lunenburg",
+      "gallons": 25,
+      "city": "Lunenburg"
     },
     {
       "month": "2026-12",
@@ -34851,6 +34875,18 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Plainfield",
+      "gallons": 110,
+      "city": "Plainfield"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Rutland City",
+      "gallons": 50,
+      "city": "Rutland City"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Saint Albans City",
       "gallons": 375,
       "city": "Saint Albans City"
@@ -34860,6 +34896,12 @@
       "geo_town": "Saint Albans Town",
       "gallons": 30,
       "city": "Saint Albans Town"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Saint Johnsbury",
+      "gallons": 125,
+      "city": "Saint Johnsbury"
     },
     {
       "month": "2026-12",
@@ -34914,6 +34956,12 @@
       "geo_town": "Waterbury",
       "gallons": 415,
       "city": "Waterbury"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Williston",
+      "gallons": 430,
+      "city": "Williston"
     },
     {
       "month": "2026-12",
@@ -42865,8 +42913,18 @@
     },
     {
       "month": "2026-12",
+      "county": "Caledonia",
+      "gallons": 355
+    },
+    {
+      "month": "2026-12",
       "county": "Chittenden",
-      "gallons": 2430
+      "gallons": 3465
+    },
+    {
+      "month": "2026-12",
+      "county": "Essex",
+      "gallons": 25
     },
     {
       "month": "2026-12",
@@ -42891,7 +42949,7 @@
     {
       "month": "2026-12",
       "county": "Out-of-State (NH)",
-      "gallons": 165
+      "gallons": 275
     },
     {
       "month": "2026-12",
@@ -42900,8 +42958,13 @@
     },
     {
       "month": "2026-12",
+      "county": "Rutland",
+      "gallons": 50
+    },
+    {
+      "month": "2026-12",
       "county": "Washington",
-      "gallons": 1760
+      "gallons": 1870
     }
   ],
   "yearly_totals": [
@@ -42951,13 +43014,13 @@
     },
     {
       "year": 2026,
-      "gallons": 273594
+      "gallons": 275279
     }
   ],
-  "all_time_total": 2192207,
-  "current_year_total": 273594,
-  "customer_count": 812,
-  "unmapped_total": 41330,
+  "all_time_total": 2193892,
+  "current_year_total": 275279,
+  "customer_count": 813,
+  "unmapped_total": 41440,
   "monthly_totals": [
     {
       "month": "2015-01",
@@ -43533,7 +43596,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 7907
+      "gallons": 9592
     }
   ],
   "monthly_by_region": [
@@ -54830,7 +54893,7 @@
     {
       "month": "2026-12",
       "region": "Burlington/South Burlington",
-      "gallons": 1755
+      "gallons": 1990
     },
     {
       "month": "2026-12",
@@ -54841,6 +54904,11 @@
       "month": "2026-12",
       "region": "Central South",
       "gallons": 165
+    },
+    {
+      "month": "2026-12",
+      "region": "Falcor",
+      "gallons": 110
     },
     {
       "month": "2026-12",
@@ -54860,12 +54928,17 @@
     {
       "month": "2026-12",
       "region": "Outer Burlington",
-      "gallons": 385
+      "gallons": 1185
+    },
+    {
+      "month": "2026-12",
+      "region": "Route 2 East/Route 5",
+      "gallons": 490
     },
     {
       "month": "2026-12",
       "region": "Route 7",
-      "gallons": 490
+      "gallons": 540
     },
     {
       "month": "2026-12",
@@ -55882,7 +55955,7 @@
     {
       "year": 2026,
       "region": "Burlington/South Burlington",
-      "gallons": 50954
+      "gallons": 51189
     },
     {
       "year": 2026,
@@ -55893,6 +55966,11 @@
       "year": 2026,
       "region": "Central South",
       "gallons": 15930
+    },
+    {
+      "year": 2026,
+      "region": "Falcor",
+      "gallons": 110
     },
     {
       "year": 2026,
@@ -55912,7 +55990,7 @@
     {
       "year": 2026,
       "region": "Outer Burlington",
-      "gallons": 24838
+      "gallons": 25638
     },
     {
       "year": 2026,
@@ -55927,12 +56005,12 @@
     {
       "year": 2026,
       "region": "Route 2 East/Route 5",
-      "gallons": 11939
+      "gallons": 12429
     },
     {
       "year": 2026,
       "region": "Route 7",
-      "gallons": 12583
+      "gallons": 12633
     },
     {
       "year": 2026,
@@ -56018,20 +56096,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28274,
-  "out_of_state_total": 41330,
-  "active_customer_count": 537,
+  "collections_count": 28293,
+  "out_of_state_total": 41440,
+  "active_customer_count": 538,
   "projection": {
-    "latest_data_date": "2026-12-08",
+    "latest_data_date": "2026-12-09",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 273594,
+    "current_ytd": 275279,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 255813.97,
-    "projected_current_year": 288571,
-    "percent_vs_previous_year": 0.069504
+    "previous_prorated_ytd": 256422.84,
+    "projected_current_year": 289659,
+    "percent_vs_previous_year": 0.073535
   },
   "region_stats": {
     "Burlington/South Burlington": {
@@ -56047,8 +56125,8 @@
       "active": 42
     },
     "Falcor": {
-      "customers": 1,
-      "active": 1
+      "customers": 2,
+      "active": 2
     },
     "MRV": {
       "customers": 31,
@@ -56191,10 +56269,10 @@
     },
     {
       "year": 2026,
-      "places_serviced": 485,
-      "gained": 51,
+      "places_serviced": 487,
+      "gained": 52,
       "lost": 9,
-      "net": 42
+      "net": 43
     }
   ],
   "dormant_cutoff": "2025-01-01",
@@ -56563,7 +56641,8 @@
       1486
     ],
     "Falcor": [
-      1095
+      1095,
+      1490
     ],
     "MRV": [
       204,
@@ -57394,7 +57473,7 @@
     {
       "year": 2026,
       "active_jan1": 469,
-      "gained_new": 51,
+      "gained_new": 52,
       "gained_successor": 6,
       "lost": 0,
       "closed": 0,
@@ -57402,7 +57481,7 @@
       "moved": 0,
       "unknown": 9,
       "moved_followed": 0,
-      "gained": 57,
+      "gained": 58,
       "ended": 11,
       "churn": 0.0,
       "churn_high": 0.0192,
@@ -57427,6 +57506,6 @@
     "avg_gained_new": 62.0,
     "avg_gained_successor": 1.8,
     "median_years_served": 1.6,
-    "current_businesses": 515
+    "current_businesses": 516
   }
 }
