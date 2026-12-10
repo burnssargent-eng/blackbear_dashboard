@@ -317,7 +317,7 @@ A plain run rewrites the CSV, the Excel report and both JSONs, and is
 idempotent. `.github/workflows/nightly-update.yml` runs `--rescrape` at 1:50am
 Vermont time, started by the database's pg_cron (`dispatch_nightly`, db/schema.sql;
 Sarge, 2026-12-10: GitHub's 07:00 UTC schedule ran 9-15 h late). That schedule stays
-as a fallback and its "due" job skips it once the database's run started that day.
+as a fallback and its "due" job skips it once the database's run that day succeeded or is running.
 It commits straight to `main`, so expect a data diff most mornings.
 Its steps carry on when they fail, so one never blocks the commit; since
 2026-11-15 each step that matters after the cutover records its failure, and
