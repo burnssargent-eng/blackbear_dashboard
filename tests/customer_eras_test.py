@@ -152,5 +152,19 @@ ok(not p6 and e6["6/1"]["end_reason"] == "changed_hands" and e6["6/1"]["next"] =
 e6, p6 = site({6: E("changed_hands", n=999)})
 ok(not p6 and e6["6/1"]["end_reason"] == "unknown", "a successor with no pickups yet: the ending waits")
 
+# compute_history takes the pickups as oil_scraper passes them: a one-pass zip. Reading it for
+# the site endings first emptied it, and the rebuild of 2026-12-10 exported 0 businesses.
+with tempfile.TemporaryDirectory() as tmp:
+    reg_path, end_path = os.path.join(tmp, "eras.csv"), os.path.join(tmp, "endings.csv")
+    with open(reg_path, "w") as fh:
+        fh.write("customer_id,era,business,end,end_reason,next,note,source\n")
+    with open(end_path, "w") as fh:
+        fh.write("customer_id,end_reason,detail,next,set_on\n6,closed,,,2020-01-05\n")
+    once = zip(*zip(*records))   # the same rows, readable only once
+    h = ce.compute_history(customers, once, 2023, path=reg_path, endings_path=end_path)
+    ok(len(h["businesses"]) == len(customers) and sum(b["gallons"] for b in h["businesses"]) == sum(g for _, _, g in records),
+       "pickups passed as a one-pass iterator still reach every business")
+    ok(any(e["key"] == "6/1" and e["end_reason"] == "closed" for e in h["eras"]), "and the site ending still applies")
+
 print(f"\n{'FAILED' if fails else 'All passed'} ({fails} failure(s))")
 sys.exit(1 if fails else 0)

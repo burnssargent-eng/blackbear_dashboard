@@ -409,6 +409,9 @@ def apply_site_endings(registry, endings, customers, records):
 def compute_history(customers, records, current_year, path=ERAS_FILE, endings_path=ENDINGS_FILE):
     """Everything the pages need: eras, businesses, the yearly table and its summary."""
     registry, problems = load_registry(path)
+    # Read twice (the site endings, then the eras): a one-pass iterator (oil_scraper's zip) would
+    # reach build_eras empty, and every business would vanish (2026-12-10).
+    records = list(records)
     apply_site_endings(registry, load_site_endings(endings_path), customers, records)
     eras = build_eras(customers, records, registry, problems)
     businesses = build_businesses(eras)
