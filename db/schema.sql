@@ -143,8 +143,9 @@ alter table public.customers add constraint customers_site_model_check
 -- How an inactive customer's business ended (Sarge, 2026-12-10), picked when it is
 -- marked inactive (customer page) or on the Inactive page:
 --   end_reason  closed, lost, dropped, changed_hands, moved, idle, continued
---               (same business as another account), non_recurring (one-off).
---               Null = not given ("Don't know"): listed under Needs a reason.
+--               (same business as another account), non_recurring (one-off), other
+--               (the note says what; counted as unclassified). Null = not given:
+--               listed under Needs a reason.
 --   end_detail  a canned word: the competitor for lost, why for dropped.
 --   end_next    the successor (changed_hands) or where it went (moved, continued).
 --   end_note    free text. PRIVATE: never exported, never in the repo.
@@ -159,7 +160,7 @@ alter table public.customers add column if not exists end_note   text;
 alter table public.customers add column if not exists end_set_on date;
 alter table public.customers drop constraint if exists customers_end_reason_check;
 alter table public.customers add constraint customers_end_reason_check
-  check (end_reason in ('closed', 'lost', 'dropped', 'changed_hands', 'moved', 'idle', 'continued', 'non_recurring'));
+  check (end_reason in ('closed', 'lost', 'dropped', 'changed_hands', 'moved', 'idle', 'continued', 'non_recurring', 'other'));
 
 -- Routes: Jamaal's route ids. Jamaal shows some routes under different names on
 -- different pages, kept in `other_names`.
