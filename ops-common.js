@@ -1304,7 +1304,15 @@ const CODE_WORDS = { 0: "Empty", 1: "Empty", 2: "Sign-up call", 3: "Barrel deliv
  * inactive: that is the customer page's status (a bar says so, with Undo).
  */
 const CLOSING_QTY = 7;
-const CLOSING_BAR = "7 = Closing. To take it off routes, set its status to Inactive on the customer page.";
+const CLOSING_BAR = "7 = Closing.";
+
+/**
+ * The customer page with Edit info open at Mark inactive, Since `day` and the Why? boxes showing:
+ * where every closing bar's "Mark inactive…" goes (Sarge, 2026-12-10).
+ */
+function closingHref(id, day) {
+  return `ops-customer.html?id=${encodeURIComponent(id)}&inactive=${encodeURIComponent(day || todayIso())}`;
+}
 
 /** An entry that is a code, not gallons: 0-3 or a closing 7. */
 function isCodeQty(gallons) {

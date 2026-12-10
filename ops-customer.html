@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=2c5744a6">
+  <link rel="stylesheet" href="ops.css?v=38829b54">
 </head>
 
 <body>
@@ -29,12 +29,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=977b1393"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=15f97885"></script>
+<script src="ops-common.js?v=897fb0f2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=953c2323"></script>
 <script src="ops-db.js?v=bba9e741"></script>
 <script src="ops-endings.js?v=e09a1b4b"></script>
-<script src="ops-search.js?v=7095828f"></script>
+<script src="ops-search.js?v=544cf8d8"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -614,6 +614,41 @@ function endingCardHtml() {
     </div></div>`;
 }
 
+/** Open the Info card's edit form. */
+function openInfoEdit() {
+  const opened = infoValues();
+  infoEdit = { now: { ...opened }, opened, phones: contacts.map(p => ({ ...p, value: phoneShown(p.value) })),
+    phonesWas: customer.customer_id > 0 && typeof opsContactsSave === "function" ? contacts : null,
+    status: { choice: null, since: todayIso() }, busy: false, msg: "", townMsg: "", townErr: false,
+    ending: opsEndingState(typeof opsEndingOf === "function" ? opsEndingOf(customer.customer_id, lastPickupIso()) : null, endingName) };
+}
+
+/**
+ * A closing 7's "Mark inactive…" (here, or ?inactive=<day> from My Route and search; Sarge,
+ * 2026-12-10): Edit info open at Mark inactive, Since that day, the Why? boxes showing. An account
+ * already inactive, or view-only, opens the band's Why? picker instead. False when neither can show.
+ */
+function openClosing(day) {
+  const id = customer.customer_id;
+  const since = /^\d{4}-\d{2}-\d{2}$/.test(day || "") && day <= todayIso() ? day : todayIso();
+  const st = siteStatus();
+  const canMark = !customer.viewOnly && statusReady && id > 0 && opsCustomerDbRow(id) && !(st && st.status === "inactive");
+  tab = "home";
+  if (canMark) {
+    openInfoEdit();
+    infoEdit.status = { choice: "inactive", since };
+  } else if (id > 0 && typeof opsEndings !== "undefined" && opsEndings !== null) {
+    endEdit = { ...opsEndingState(opsEndingOf(id, lastPickupIso()), endingName), busy: false, msg: "" };
+  } else {
+    return false;
+  }
+  render();
+  // Asked for with a tap: bring the form up to the top (the bar sat at the foot).
+  const form = document.querySelector("[data-info-form], .ops-end-card");
+  if (form && form.scrollIntoView) form.scrollIntoView({ block: "start" });
+  return true;
+}
+
 /** A phone as the form shows it: (802) 555-0123, or as typed. */
 function phoneShown(phone) {
   const d = String(phone).replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
@@ -990,6 +1025,7 @@ function render() {
       : collectionsHtml()}</div>
     ${tab === "home" ? siteHistoryHtml(id) : ""}
     ${undo ? `<div class="ops-undo${undo.wrap ? " ops-undo-wrap" : ""}" role="status"><span class="ops-undo-text">${escapeHtml(undo.text)}</span>
+      ${undo.closeDay ? `<button type="button" class="btn ops-undo-btn" data-close-inactive="${undo.closeDay}">Mark inactive…</button>` : ""}
       <button type="button" class="btn ops-undo-btn" data-undo-bar>${escapeHtml(undo.label || "Undo")}</button></div>` : ""}`;
 
   if (tab === "home" && details.lat != null) {
@@ -1085,7 +1121,15 @@ async function init() {
   // Why each inactive business ended (ops-endings.js); the pickers show once it has loaded.
   // Its account search lists the same customers as the site's search.
   opsEndingCandidates = () => opsSearchCustomers({ snap: data.snap, index: data.index, hist: histRaw }, store);
-  opsLoadEndings().then(m => { if (m) opsRedraw(render); });
+  opsLoadEndings().then(m => {
+    if (m) opsRedraw(render);
+    // From a closing bar elsewhere (closingHref): open Mark inactive once, then drop the ?inactive.
+    const day = param("inactive");
+    if (day !== null && day !== undefined && day !== "") {
+      openClosing(day);
+      try { history.replaceState(null, "", `ops-customer.html?id=${encodeURIComponent(customer.customer_id)}`); } catch (err) { /* keep the URL */ }
+    }
+  });
 
   const page = document.getElementById("page");
   page.addEventListener("input", e => {
@@ -1196,7 +1240,7 @@ async function init() {
       addEntry(kind, gallons, date, String(form.get("note") || "").trim());
       adding = false;
       const added = kind === "pickup" && gallons === CLOSING_QTY ? store.collections.find(c => !had.has(c)) : null;
-      if (added) undo = { text: CLOSING_BAR, wrap: true,
+      if (added) undo = { text: CLOSING_BAR, wrap: true, closeDay: date,
         run: () => { store.collections = store.collections.filter(c => c !== added && !(added.client_id && c.client_id === added.client_id)); saveStore(store); } };
       render();
       return;
@@ -1244,7 +1288,7 @@ async function init() {
     flash = "";
     if (typed === 2) undo = { text: "2 = sign-up call. Did you mean 1 (empty)?", label: "Make it Empty", wrap: true,
       run: () => { recordCollection(store, customer, 1); saveStore(store); } };
-    if (typed === CLOSING_QTY) undo = { text: CLOSING_BAR, wrap: true,
+    if (typed === CLOSING_QTY) undo = { text: CLOSING_BAR, wrap: true, closeDay: todayIso(),
       run: () => { clearTodaysEntry(store, customer.customer_id); saveStore(store); } };
     render();
   });
@@ -1305,15 +1349,9 @@ async function init() {
       return;
     }
     if (e.target.closest("[data-stats-tog]")) { statsOpen = !statsOpen; render(); return; }
-    if (e.target.closest("[data-info-edit]")) {
-      const opened = infoValues();
-      infoEdit = { now: { ...opened }, opened, phones: contacts.map(p => ({ ...p, value: phoneShown(p.value) })),
-        phonesWas: customer.customer_id > 0 && typeof opsContactsSave === "function" ? contacts : null,
-        status: { choice: null, since: todayIso() }, busy: false, msg: "", townMsg: "", townErr: false,
-        ending: opsEndingState(typeof opsEndingOf === "function" ? opsEndingOf(customer.customer_id, lastPickupIso()) : null, endingName) };
-      render();
-      return;
-    }
+    if (e.target.closest("[data-info-edit]")) { openInfoEdit(); render(); return; }
+    const closeBtn = e.target.closest("[data-close-inactive]");
+    if (closeBtn) { undo = null; openClosing(closeBtn.dataset.closeInactive); return; }
     if (e.target.closest("[data-info-cancel]")) { infoEdit = null; render(); return; }
     if (e.target.closest("[data-ie-add]")) { infoEdit.phones.push({ value: "", label: "" }); render(); return; }
     const rm = e.target.closest("[data-ie-remove]");

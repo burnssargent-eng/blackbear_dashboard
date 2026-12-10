@@ -633,6 +633,8 @@ function opsSearchLog(kind) {
   opsSearch.undo = run;
   opsSearch.flashWarn = typed === 2 && kind === "pickup" || typed === CLOSING_QTY && kind === "pickup";
   opsSearch.flash = `<span class="ops-s-logged">${escapeHtml(text)}</span>
+    ${typed === CLOSING_QTY && kind === "pickup" ? `<button type="button" class="btn btn-link p-0 ms-2 ops-s-undo"
+      data-s-close="${c.id}">Mark inactive…</button>` : ""}
     <button type="button" class="btn btn-link p-0 ms-2 ops-s-undo" data-s-undo>${label}</button>`;
   opsSearch.picked = null;
   opsSearch.entry = null;
@@ -817,6 +819,8 @@ function opsSearchWire(el) {
       }
       return;
     }
+    const close = e.target.closest("[data-s-close]");
+    if (close) { opsSearchGo(closingHref(Number(close.dataset.sClose))); return; }
     if (e.target.closest("[data-s-undo]")) {
       const run = opsSearch.undo;
       opsSearch.undo = null;

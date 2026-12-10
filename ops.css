@@ -1061,3 +1061,5 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .ops-end-hit { width: 100%; min-height: 52px; background: #fff; border: 0; border-bottom: 1px solid #e9ecef; text-align: left; }
 .ops-end-hit:last-child { border-bottom: 0; }
 .ops-end-hit:hover { background: #f8f9fa; }
+/* A closing 7's bar: "Mark inactive…" (a link on My Route) sits beside Undo. */
+a.ops-undo-btn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }

@@ -84,5 +84,18 @@ E.setEndings(new Map([[5, { end_reason: "closed", end_set_on: "2026-11-01" }]]))
 ok(E.opsEndingOf(5, "2026-10-20").end_reason === "closed", "an ending stands before a later pickup");
 ok(E.opsEndingOf(5, "2026-11-20") === null, "a real pickup after it voids it");
 
+// A typed 7 (closing) offers Mark inactive… everywhere it is typed (Sarge, 2026-12-10).
+const common = fs.readFileSync("ops-common.js", "utf8");
+const href = new Function("todayIso", common.slice(common.indexOf("function closingHref(")).split(/\n}\n/)[0] + "\n}\nreturn closingHref;")(() => "2026-12-10");
+ok(href(42, "2026-12-09") === "ops-customer.html?id=42&inactive=2026-12-09" && href(42) === "ops-customer.html?id=42&inactive=2026-12-10",
+  "closingHref: the customer page at Mark inactive, since the 7's day (today by default)");
+ok(/href="\$\{closingHref\(b\.customerId\)\}">Mark inactive…/.test(fs.readFileSync("ops-myroute.html", "utf8")), "My Route's closing bar links to it");
+ok(/data-s-close=/.test(search) && /opsSearchGo\(closingHref\(/.test(search), "the search bar's quick entry offers it");
+const cust = fs.readFileSync("ops-customer.html", "utf8");
+ok(/closeDay: date/.test(cust) && /closeDay: todayIso\(\)/.test(cust) && /data-close-inactive/.test(cust),
+  "the customer page's own 7s (today's entry and Add entry) offer it, dated to the entry");
+ok(/param\("inactive"\)/.test(cust) && /openClosing\(day\)/.test(cust) && /history\.replaceState/.test(cust),
+  "?inactive= opens Mark inactive once, then leaves the address");
+
 console.log(fails ? `\n${fails} FAILED` : "\nALL CHECKS PASSED");
 process.exit(fails ? 1 : 0);

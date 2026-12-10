@@ -30,6 +30,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Let a burst of saves settle (Sarge, 2026-12-10): saves made during these 2 minutes are
+      # in this run's export, and the run they queued then finds nothing new and commits nothing.
+      - name: Let a burst of saves settle
+        run: sleep 120
+
       # A nightly in progress commits the same files: let it finish first (up to an hour).
       - name: Wait for a running nightly
         env:
@@ -86,7 +91,17 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add customer_edits.csv customer_endings.csv oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_collection_report.xlsx oil_projections.json
+          # Keep the repo small (Sarge, 2026-12-10): the Excel report waits for the nightly (no
+          # page reads it), and a file whose only change is its last_updated time stays as it was.
+          # oil_data.json always goes: oil_projections.json's data_last_updated must match it.
+          git checkout -- oil_collection_report.xlsx
+          for f in oil_collections.json ops_pickups.json customer_history.json; do
+            if python -c "import json,subprocess,sys; f=sys.argv[1]; a=json.loads(subprocess.check_output(['git','show','HEAD:'+f])); b=json.load(open(f)); [d.pop('last_updated',None) for d in (a,b)]; sys.exit(0 if a==b else 1)" "$f"; then
+              echo "$f: only its time changed; left as it was"
+              git checkout -- "$f"
+            fi
+          done
+          git add customer_edits.csv customer_endings.csv oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_projections.json
           git commit -m "Rebuild after customer edits" || { echo "No changes to commit"; exit 0; }
           # A nightly that started meanwhile exported these edits itself and will commit the
           # same files: leave them to it rather than make its push conflict.
