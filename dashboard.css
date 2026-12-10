@@ -768,8 +768,8 @@ select:disabled {
 .cust-controls select, .cust-controls .table-search { font-size: 16px; }
 .cust-controls .table-search { width: 100%; }
 /* On a computer the boxes take the buttons' 13px ("Top producers"; Sarge, 2026-12-10). A phone
-   keeps 16px: an iPhone zooms in on a smaller box when it is tapped. */
-@media (min-width: 860px) {
+   keeps 16px, held sideways too (a big iPhone is ~930px wide then): it zooms in on a smaller box. */
+@media (min-width: 860px) and (hover: hover) and (pointer: fine) {
   .proj-controls select, .proj-controls .table-search,
   .cust-controls select, .cust-controls .table-search { font-size: 13px; }
 }
