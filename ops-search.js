@@ -518,9 +518,9 @@ function opsSearchBarHtml() {
       <label for="ops-s-task-route" class="ops-note-label">Task on route</label>
       <select id="ops-s-task-route" class="form-select">${opsSearchTaskRouteOptions(routes, store)}</select>
       ${drop ? "" : `<label for="ops-s-task-text" class="ops-note-label">Task</label>
-        <input class="form-control" id="ops-s-task-text" maxlength="200" value="${escapeHtml(t.text)}">`}
+        <input class="form-control" id="ops-s-task-text" maxlength="200" placeholder="Task" value="${escapeHtml(t.text)}">`}
       <label for="ops-s-task-note" class="ops-note-label">Note <span class="text-muted fw-normal">(optional)</span></label>
-      <input class="form-control" id="ops-s-task-note" maxlength="500" value="${escapeHtml(t.note)}">
+      <input class="form-control" id="ops-s-task-note" maxlength="500" placeholder="Note (optional)" value="${escapeHtml(t.note)}">
       <div class="ops-muted">At ${escapeHtml(c.name)}.</div>
       ${t.msg ? `<div class="text-danger small">${escapeHtml(t.msg)}</div>` : ""}
     </div>`;
@@ -535,7 +535,7 @@ function opsSearchBarHtml() {
     ${opsSearchEntryHtml(c, store)}
     <div class="ops-s-divider"></div>
     ${line}${task}
-    <div class="ops-assign-row${isNew ? " ops-assign-new" : ""}">
+    <div class="ops-assign-row${isNew ? " ops-assign-new" : ""}${route === OPS_SEARCH_NEW_TASK ? " ops-assign-taskrow" : ""}">
       <select id="ops-s-route" class="form-select" aria-label="Assign to route">${opsSearchRouteOptions(routes, store)}</select>
       ${isNew ? `<input type="text" class="form-control ops-assign-name" id="ops-s-new-name" maxlength="40"
         placeholder="Route name" aria-label="New route name" autocomplete="off" enterkeyhint="done"
@@ -644,7 +644,7 @@ function opsSearchLog(kind) {
 function opsSearchTaskRouteOptions(routes, store) {
   const mine = store.my ? String(store.my.routeId) : "";
   const chosen = opsSearch.task.route ?? mine;
-  return `<option value="">Choose a route…</option>` + routes.map(r =>
+  return `<option value="">Task on route…</option>` + routes.map(r =>
     `<option value="${r.route_id}"${String(r.route_id) === String(chosen) ? " selected" : ""}>${escapeHtml(r.name)}</option>`).join("");
 }
 

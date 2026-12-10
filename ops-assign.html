@@ -13,7 +13,7 @@
   <title>Assign Routes (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=bc46838e">
+  <link rel="stylesheet" href="ops.css?v=7c6e095e">
 </head>
 
 <body>
@@ -31,7 +31,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=953c2323"></script>
 <script src="ops-db.js?v=bba9e741"></script>
-<script src="ops-search.js?v=62872c1c"></script>
+<script src="ops-search.js?v=7095828f"></script>
 <script>
 /*
  * Assign Routes (shadow). The source site's list of active customers, one
@@ -318,18 +318,18 @@ function taskBarHtml(stops, sel) {
       </div>
       <label for="task-route" class="ops-note-label">Task on route</label>
       <select id="task-route" class="form-select">
-        <option value="">Choose a route…</option>
+        <option value="">Task on route…</option>
         ${routeList.map(r => `<option value="${r.route_id}"${String(r.route_id) === String(f.route) ? " selected" : ""}>${escapeHtml(r.name)}</option>`).join("")}
       </select>
       ${drop ? "" : `<label for="task-text" class="ops-note-label">Task</label>
-        <input class="form-control" id="task-text" maxlength="200" value="${escapeHtml(f.text)}">`}
+        <input class="form-control" id="task-text" maxlength="200" placeholder="Task" value="${escapeHtml(f.text)}">`}
       <label for="task-note" class="ops-note-label">Note <span class="text-muted fw-normal">(optional)</span></label>
-      <input class="form-control" id="task-note" maxlength="500" value="${escapeHtml(f.note)}">
+      <input class="form-control" id="task-note" maxlength="500" placeholder="Note (optional)" value="${escapeHtml(f.note)}">
       <div class="ops-muted">${one ? `At ${escapeHtml(one.name)} (the ticked customer).`
         : picked.size > 1 ? "Tick one customer to tie the task to it." : drop ? "Tick the customer getting the barrel." : "No customer ticked: a task for the route."}</div>
       ${f.msg ? `<div class="text-danger small">${escapeHtml(f.msg)}</div>` : ""}
     </div>
-    <div class="ops-assign-row">
+    <div class="ops-assign-row ops-assign-taskrow">
       <select id="route" class="form-select" aria-label="Assign to route">
         <option value="">Assign to route…</option>
         ${routeList.map(r => `<option value="${r.route_id}">${escapeHtml(r.name)}</option>`).join("")}
