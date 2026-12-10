@@ -327,7 +327,6 @@ day: an upper bound, for the record only, never used in a rate.
 | 1056 | Quechee Gorge Snack Bar | semi-closer / call-driven | Mar-Oct | Quiet Dec-Feb with Nov/Dec off-season pickups. |
 | 803 | Toziers- | semi-closer / call-driven | Apr-Oct | 2,165 gal/yr; quiet Dec-Feb with November pickups in 2 of 3 years. |
 | 824 | White Cottage | semi-closer / call-driven | Apr-Nov | Apr-Nov (Sarge, 2026-11-19). Pickups May to early Nov; the detector reads Mar-Nov, its spring oil spread back into March. |
-| 1498 | Barre Country Club-Plainfield | true closer | May-Oct | Golf course (Sarge, 2026-11-02). One pickup on this account; the old one (602, Barre Country Club) ran Apr 30-Nov 2, 2015-19. Without it, its 1-pickup estimate read 150/150 full in November. |
 | 902 | Carinthia Lodge (Mt. Snow) | true closer | Oct-Apr | 3-month quiet block repeats, repeatability 0.80. Close call: one July pickup (2023) in three summers. |
 | 1346 | Cravens Food Truck-Middlebury | true closer | Jun-Nov | Food truck, closed Dec 1 to Jun 1 (Sarge, 2026-11-19): no pickups Nov 25 2025 - Jun 12 2026. One complete year, so the detector cannot see it until 2027. |
 | 517 | Enosburgh Falls Country Club | true closer | Jun-Oct | Golf course: pickups only Jun-Oct since 2018. ~100 gal/yr. |

@@ -29,6 +29,14 @@ route-days (date × geographic region).
 - **Rejected: a cap on the season-open estimate** at the customer's own first-of-
   season pickup (worse on 2024–26). Cousins (Mt. Snow) stays about 2× high until
   its first pickup.
+- **Will-calls past 180 days** stay projected to 1.5× their usual gap, capped at
+  365 (2026-12-10; `will_call_stale.md`). **Watch:** the 5 rows it brought back
+  (Sarkys part 2, The Hatchery, Maple Soul, Fox Farm, Essex HS) on the live test.
+- **Next (Sarge, 2026-12-10): four projection types** — Steady, Seasonal, Seasonal
+  (true closer), Will call; event-driven / on-demand keep their labels; limited
+  data, stale and inactive stay states. Barre Country Club's closer label is off
+  (2026-12-10); still to do: auto-demote a true closer on an in-season-closed
+  pickup, no closer with limited data, an evidence field checked by validate_data.
 - **Held: 181–365-day returns.** Their estimate runs about −25%, but a flat
   average pickup or a 14-day ramp to it only fixed the bias; route-day WAPE did
   not move (CIs cross 0), and more customers got worse than better.

@@ -58,7 +58,11 @@ section. A closer held out as a seasonal holdout gets a light estimate too (sinc
 `closer_estimate`): closed, its own off-season trickle × days (often 0); season open with no
 pickup yet, the opening as a pickup, ramping to its typical pickup; never one marked closed on
 the site. **An override always wins over the detector**,
-and stale wins over will-call. Rows without their own WAPE get calibrated
+and stale wins over will-call, but a will-call goes stale only past 1.5× its usual gap
+(at least `STALE_DAYS`, at most 365; `will_call_stale_days`, since 2026-12-10, `will_call_stale.md`).
+**A true closer needs closed seasons on its own account (or its business through
+`customer_eras.csv`) and a documented closure**, never a business type alone (Sarge, 2026-12-10:
+Barre Country Club, set as a golf course, pumped 110 gal in December). Rows without their own WAPE get calibrated
 range factors (`RANGE_FACTORS`), never a flat ±20%. A customer NOT in the
 registry whose last 2 complete years EACH show the same closed block of 3+
 months is a *detected closer* (`seasonal_open.closed_months`; leans steady since
