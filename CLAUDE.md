@@ -202,7 +202,8 @@ route names          our own names for source-site routes: OPS_ROUTE_NAMES (ops-
                      MRV (Waitsfield/Warren) is a route MADE ON THE SITE (+ New Route…), never one in
                      route_rows: --routes clears every listed route's stops that the source site lacks.
 route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is Driver… · Truck… · Set My Route · ⋯
-                     (Sarge, 2026-12-07: ONE line, never wrapping; the two dropdowns equal and giving way first; the ⋯
+                     (Sarge, 2026-12-07: ONE line, never wrapping; 2026-12-10: the truck box fits "Mamma Bear", the driver box
+                     takes the rest, the button reads "Set route" under 400px, no "Also called" line; the ⋯
                      the stops' › size, right over them; the ⋯ in that row is not negotiable). Drivers (OPS_DRIVERS,
                      ops-common.js; route_drivers, text, latest choice stands like route_trucks) and trucks show as
                      grey boxes, driver then truck, on the route's bar, only what is set. Tundy is a pickup: no tank,

@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=38829b54">
+  <link rel="stylesheet" href="ops.css?v=06f75ec5">
 </head>
 
 <body>
@@ -258,7 +258,7 @@ function driverNames(current) {
 
 /**
  * The Driver… and Truck… dropdowns of an open route (Sarge, 2026-12-07): one line, never wrapping,
- * Driver… · Truck… · Set My Route · ⋯; the two dropdowns share what the button leaves, equally; the ⋯ sits
+ * Driver… · Truck… · Set My Route · ⋯; the truck box fits its longest name, the driver takes the rest; the ⋯ sits
  * over the stops' ›.
  */
 function pickHtml(kind, id, blank, names, current) {
@@ -303,10 +303,9 @@ function routeHtml(route) {
           ${pickHtml("driver", id, "Driver…", driverNames(store.drivers[id]), store.drivers[id])}
           ${pickHtml("truck", id, "Truck…", TRUCKS.map(t => t.name), store.trucks[id])}
           <button type="button" class="btn btn-primary btn-sm ops-set-btn" data-act="set" data-route="${id}"
-            ${stops.length ? "" : "disabled"}>Set My Route</button>
+            ${stops.length ? "" : "disabled"}><span class="ops-set-long">Set My Route</span><span class="ops-set-short">Set route</span></button>
           ${routeMenuHtml(route, stops)}
         </div>
-        ${route.aliases.length ? `<div class="ops-muted mb-2">Also called ${escapeHtml(route.aliases.join(", "))} on the source site.</div>` : ""}
         ${listTasksHtml(id)}
         ${stops.length ? `
         <div class="ops-cards">${stopCardsHtml(id, lines)}</div>` : `<div class="ops-muted mb-2">No stops.</div>`}
