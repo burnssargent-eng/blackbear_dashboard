@@ -145,7 +145,7 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
 .dash-frame .form-check-input { background-color: #0d1117; border-color: #8b949e; }
 .dash-frame .form-check-input:checked { background-color: #238636; border-color: #238636; }
 .dash-frame .progress { background: #30363d; }
-.dash-frame .ops-call-list { background: #161b22; border-color: #30363d; }
+.dash-frame .ops-call-list:not(.ops-s-call-list) { background: #161b22; border-color: #30363d; }
 .dash-frame .ops-s-call-num { color: #c9d1d9; }
 
 /* Rendering rules (2026-12-01): the "Updated" line has its height before the data fills it, so the
