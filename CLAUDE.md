@@ -85,7 +85,9 @@ rebuild-edits.yml    a customer page save that changes an exported edit (custome
                      (no scrape) and the builder --today, committed in ~5-7 min (2 min settle first, so a burst is one commit; no Excel, and no file whose only change is last_updated) (Sarge, 2026-12-10: Jim marks
                      Inactive and expects it off Projections). Own concurrency group (a burst = one rebuild;
                      in data-commits it could cancel a waiting nightly); waits out a running nightly and skips
-                     its push if one started meanwhile. Never the live test, Oil Left or thefts.
+                     its push if one started meanwhile. Never the live test, Oil Left or thefts. Publishes
+                     nothing if validate_data.py has a FAIL the data before it did not have (a FAIL
+                     already there does not block it; Sarge, 2026-12-10, after a rebuild shipped 0 businesses).
 supabase_sync.py --export-oil-left ──> oil_left.csv  (committed: customer id, day, gallons left; nightly,
                      before the projection build). Oil Left = gallons a driver saw left in a barrel and did
                      not collect; its own table, never a collection. The builder starts the barrel's level
@@ -310,8 +312,11 @@ run dates it to the latest pickup, so it matches the nightly only on a day
 that had pickups.
 
 A plain run rewrites the CSV, the Excel report and both JSONs, and is
-idempotent. `.github/workflows/nightly-update.yml` runs `--rescrape` at 07:00
-UTC and commits straight to `main`, so expect a data diff most mornings.
+idempotent. `.github/workflows/nightly-update.yml` runs `--rescrape` at 1:50am
+Vermont time, started by the database's pg_cron (`dispatch_nightly`, db/schema.sql;
+Sarge, 2026-12-10: GitHub's 07:00 UTC schedule ran 9-15 h late). That schedule stays
+as a fallback and its "due" job skips it once the database's run started that day.
+It commits straight to `main`, so expect a data diff most mornings.
 Its steps carry on when they fail, so one never blocks the commit; since
 2026-11-15 each step that matters after the cutover records its failure, and
 the last step ("Report failed steps", after the commit) fails the run so

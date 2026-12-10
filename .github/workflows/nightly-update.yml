@@ -1,5 +1,8 @@
 name: Nightly Oil Data Update
 
+# Started at 2am Vermont time by the shared database (db/schema.sql, public.dispatch_nightly;
+# Sarge, 2026-12-10): GitHub started this schedule 9-15 hours late. The schedule stays as a
+# fallback, and the "due" job below skips it when the database's run already started today.
 on:
   schedule:
     - cron: "0 7 * * *"
@@ -14,7 +17,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Skip a late schedule after the database's 2am run
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          since=$(date -u -d "$(TZ=America/New_York date -d 'today 00:00' --iso-8601=seconds)" +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-update.yml --event workflow_dispatch \
+            --limit 10 --json createdAt -q "[.[] | select(.createdAt >= \"$since\")] | length")
+          if [ "${n:-0}" != "0" ]; then
+            echo "The database's run already started today (Vermont): this late schedule is skipped"
+            echo "run=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "No run yet today: this schedule is the fallback"
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
+
   update-data:
+    needs: due
+    if: needs.due.outputs.run == 'yes'
     runs-on: ubuntu-latest
 
     steps:

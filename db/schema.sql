@@ -671,6 +671,35 @@ select cron.schedule('morning-routes', '0 11,12 * * *', $cron$
   where extract(hour from now() at time zone 'America/New_York') = 7
 $cron$);
 
+-- The nightly at 1:50am Vermont time (Sarge, 2026-12-10): GitHub started the
+-- nightly's own 07:00 UTC schedule 9-15 hours late. Same token and the same
+-- daylight-saving trick as the morning routes (fires at 05:50 and 06:50 UTC;
+-- only the one that is 1am in Vermont calls GitHub). 1:50, not 2:00, so that
+-- GitHub's schedule, on time or late, always comes after it and skips itself
+-- (nightly-update.yml, job "due"). To start it now (a test): select public.dispatch_nightly();
+create or replace function public.dispatch_nightly()
+returns bigint
+language sql
+security definer
+set search_path = ''
+as $$
+  select net.http_post(
+    url := 'https://api.github.com/repos/burnssargent-eng/blackbear_dashboard/actions/workflows/nightly-update.yml/dispatches',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                      where name = 'github_dispatch_token'),
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'blackbear-nightly'),
+    body := '{"ref": "main"}'::jsonb);
+$$;
+revoke all on function public.dispatch_nightly() from public, anon, authenticated;
+
+select cron.schedule('nightly-update', '50 5,6 * * *', $cron$
+  select public.dispatch_nightly()
+  where extract(hour from now() at time zone 'America/New_York') = 1
+$cron$);
+
 -- Edits reach Projections in minutes (Sarge, 2026-12-10): a customer page save
 -- that changes what customer_edits.csv exports (name, town, capacity, region,
 -- themes, status, projection type, why it went inactive) starts rebuild-edits.yml, which exports the
