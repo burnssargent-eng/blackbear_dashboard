@@ -788,7 +788,23 @@ pickup_date,customer_id,member_ids,customer,town,stage,status,section,previous_p
 2026-12-09,1249,1249,98 Mill St -St Johnsbury,Saint Johnsbury,established,50/50 default,ranked,2026-10-30,2026-12-08,2026-12-08,2026-12-05,86.3,64.8,125.1,99.8,125,,-38.7,-31.0,-25.2
 2026-12-09,1349,1349,"Concord, Vt Gas Station",Concord,established,50/50 default,ranked,2026-10-30,2026-12-08,2026-12-08,2026-12-05,62.6,46.9,90.7,71.8,65,,-2.4,-3.7,6.8
 2026-12-09,1389,1389,CK Dumplings House - North St.,Burlington,,limited data,limited data,2026-04-24,2026-12-08,2026-12-08,2026-12-05,,,,,45,,,,
-2026-12-09,1394,1394,The Wise Fool,Burlington,established,50/50 default,ranked,2026-11-04,2026-12-08,2026-12-08,2026-12-05,163.1,122.3,200,184.2,190,,-26.9,-14.2,-5.8
+2026-12-09,1394,1394,The Wise Fool,Burlington,established,50/50 default,ranked,2026-11-04,2026-12-08,2026-12-08,2026-12-05,163.1,122.3,200.0,184.2,190,,-26.9,-14.2,-5.8
 2026-12-09,1495,1495,Folinos-Williston,Williston,new,50/50 default,ranked,2026-11-18,2026-12-08,2026-12-08,2026-12-05,62.6,43.9,84.6,63.9,50,,12.6,25.2,13.9
 2026-12-09,1498,1498,Barre Country Club-Plainfield,Plainfield,,true closer,limited data,2026-07-29,2026-12-08,2026-12-08,2026-12-05,,,,,110,,,,
-2026-12-09,1539,1539,Lunenburg Station,Lunenburg,limited data,limited data,limited data,2026-10-30,2026-12-08,2026-12-08,2026-12-05,56.5,33.3,110,0.0,25,,31.5,126.0,-25.0
+2026-12-09,1539,1539,Lunenburg Station,Lunenburg,limited data,limited data,limited data,2026-10-30,2026-12-08,2026-12-08,2026-12-05,56.5,33.3,110.0,0.0,25,,31.5,126.0,-25.0
+2026-12-10,106,106,"Wal-mart Berlin ,Vt",Berlin,established,50/50 default,ranked,2026-09-29,2026-12-10,2026-12-10,2026-12-10,86.1,64.6,124.8,79.7,10,,76.1,761.0,69.7
+2026-12-10,107,107,"Exit 7, Berlin Rest Area-Maplewoods",Berlin,established,50/50 default,ranked,2026-11-30,2026-12-10,2026-12-10,2026-12-10,79.5,56.8,102.3,69.7,90,,-10.5,-11.7,-20.3
+2026-12-10,158,158,South Village Mobile (Convenience Plus),Northfield,new,50/50 default,ranked,2026-11-20,2026-12-10,2026-12-10,2026-12-10,54.4,38.6,81.0,57.1,65,,-10.6,-16.3,-7.9
+2026-12-10,161,161,GOOD MEASURE!!!!-(1980),Northfield,established,50/50 default,ranked,2026-11-20,2026-12-10,2026-12-10,2026-12-10,99.4,76.8,122.0,111.5,150,,-50.6,-33.7,-38.5
+2026-12-10,501,501;502;504,Positive Pie + Village Restaurant + Cork & Fork (Hardwick),Hardwick,established,50/50 default,ranked,2026-11-23,2026-12-10,2026-12-10,2026-12-10,99.7,74.7,144.5,92.8,100,,-0.3,-0.3,-7.2
+2026-12-10,503,503,Hardwick House of Pizza,Hardwick,established,50/50 default,ranked,2026-11-23,2026-12-10,2026-12-10,2026-12-10,30.6,23.2,38.0,28.4,25,,5.6,22.4,3.4
+2026-12-10,508,508,Pizza on Main -Morrisville,Morristown,new,50/50 default,ranked,2026-11-23,2026-12-10,2026-12-10,2026-12-10,44.0,26.4,72.3,31.8,30,,14.0,46.7,1.8
+2026-12-10,512,512,North Country Donuts,Morristown,established,50/50 default,ranked,2026-11-23,2026-12-10,2026-12-10,2026-12-10,22.3,16.7,32.4,18.7,20,,2.3,11.5,-1.3
+2026-12-10,515,515,Two Sons Bakery/Fork and Gavel-HydePark,Hyde Park,established,50/50 default,ranked,2026-11-23,2026-12-10,2026-12-10,2026-12-10,60.7,44.4,76.9,50.7,30,,30.7,102.3,20.7
+2026-12-10,551,551,The Genny- Albany General Store,Albany,established,50/50 default,ranked,2026-10-20,2026-12-10,2026-12-10,2026-12-10,109.9,81.6,138.2,102.3,100,,9.9,9.9,2.3
+2026-12-10,600,600,Positive Pie-Plainfield,Plainfield,established,50/50 default,ranked,2026-10-26,2026-12-10,2026-12-10,2026-12-10,67.3,54.2,80.4,83.9,50,,17.3,34.6,33.9
+2026-12-10,1071,1071,Lost Nation Brewery,Morristown,established,50/50 default,ranked,2026-11-23,2026-12-10,2026-12-10,2026-12-10,29.2,21.9,42.3,25.7,15,,14.2,94.7,10.7
+2026-12-10,1085,1085,Hardwick kwik stop and deli,Hardwick,established,50/50 default,ranked,2026-10-23,2026-12-10,2026-12-10,2026-12-10,79.0,49.9,108.0,80.9,150,,-71.0,-47.3,-69.1
+2026-12-10,1390,1390,Folignos Pizza-Northfield,Northfield,established,50/50 default,ranked,2026-11-20,2026-12-10,2026-12-10,2026-12-10,29.8,22.4,43.2,27.6,5,,24.8,496.0,22.6
+2026-12-10,1456,1456,Green Trails/Pond Village,Brookfield,new,50/50 default,ranked,2026-09-18,2026-12-10,2026-12-10,2026-12-10,40.8,29.0,60.8,53.0,40,,0.8,2.0,13.0
+2026-12-10,1504,1504,Two Peas in A Pod-Hardwick,Hardwick,new,50/50 default,ranked,2026-11-23,2026-12-10,2026-12-10,2026-12-10,60.3,42.2,81.4,54.3,20,,40.3,201.5,34.3

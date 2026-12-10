@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-10T20:47:09.057764",
+  "last_updated": "2026-12-10T23:47:49.975269",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34767,6 +34767,12 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Albany",
+      "gallons": 100,
+      "city": "Albany"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Barre City",
       "gallons": 310,
       "city": "Barre City"
@@ -34782,6 +34788,18 @@
       "geo_town": "Barton",
       "gallons": 60,
       "city": "Barton"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Berlin",
+      "gallons": 100,
+      "city": "Berlin"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Brookfield",
+      "gallons": 40,
+      "city": "Brookfield"
     },
     {
       "month": "2026-12",
@@ -34821,9 +34839,21 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Hardwick",
+      "gallons": 295,
+      "city": "Hardwick"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Hinesburg",
       "gallons": 100,
       "city": "Hinesburg"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Hyde Park",
+      "gallons": 85,
+      "city": "Hyde Park"
     },
     {
       "month": "2026-12",
@@ -34863,6 +34893,12 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Morristown",
+      "gallons": 65,
+      "city": "Morristown"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Newport City",
       "gallons": 495,
       "city": "Newport City"
@@ -34875,8 +34911,14 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Northfield",
+      "gallons": 220,
+      "city": "Northfield"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Plainfield",
-      "gallons": 110,
+      "gallons": 160,
       "city": "Plainfield"
     },
     {
@@ -42914,7 +42956,7 @@
     {
       "month": "2026-12",
       "county": "Caledonia",
-      "gallons": 355
+      "gallons": 650
     },
     {
       "month": "2026-12",
@@ -42939,12 +42981,12 @@
     {
       "month": "2026-12",
       "county": "Lamoille",
-      "gallons": 910
+      "gallons": 1060
     },
     {
       "month": "2026-12",
       "county": "Orleans",
-      "gallons": 1310
+      "gallons": 1410
     },
     {
       "month": "2026-12",
@@ -42964,7 +43006,12 @@
     {
       "month": "2026-12",
       "county": "Washington",
-      "gallons": 1870
+      "gallons": 2240
+    },
+    {
+      "month": "2026-12",
+      "county": "Windsor",
+      "gallons": 40
     }
   ],
   "yearly_totals": [
@@ -43014,12 +43061,12 @@
     },
     {
       "year": 2026,
-      "gallons": 275279
+      "gallons": 276234
     }
   ],
-  "all_time_total": 2193892,
-  "current_year_total": 275279,
-  "customer_count": 813,
+  "all_time_total": 2194847,
+  "current_year_total": 276234,
+  "customer_count": 814,
   "unmapped_total": 41440,
   "monthly_totals": [
     {
@@ -43596,7 +43643,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 9592
+      "gallons": 10547
     }
   ],
   "monthly_by_region": [
@@ -54898,7 +54945,7 @@
     {
       "month": "2026-12",
       "region": "Central",
-      "gallons": 780
+      "gallons": 1140
     },
     {
       "month": "2026-12",
@@ -54918,7 +54965,7 @@
     {
       "month": "2026-12",
       "region": "North-Northeast",
-      "gallons": 1310
+      "gallons": 1410
     },
     {
       "month": "2026-12",
@@ -54932,8 +54979,13 @@
     },
     {
       "month": "2026-12",
+      "region": "Route 15",
+      "gallons": 445
+    },
+    {
+      "month": "2026-12",
       "region": "Route 2 East/Route 5",
-      "gallons": 490
+      "gallons": 540
     },
     {
       "month": "2026-12",
@@ -55960,7 +56012,7 @@
     {
       "year": 2026,
       "region": "Central",
-      "gallons": 28135
+      "gallons": 28495
     },
     {
       "year": 2026,
@@ -55980,7 +56032,7 @@
     {
       "year": 2026,
       "region": "North-Northeast",
-      "gallons": 17352
+      "gallons": 17452
     },
     {
       "year": 2026,
@@ -56000,12 +56052,12 @@
     {
       "year": 2026,
       "region": "Route 15",
-      "gallons": 12688
+      "gallons": 13133
     },
     {
       "year": 2026,
       "region": "Route 2 East/Route 5",
-      "gallons": 12429
+      "gallons": 12479
     },
     {
       "year": 2026,
@@ -56096,20 +56148,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28293,
+  "collections_count": 28312,
   "out_of_state_total": 41440,
   "active_customer_count": 538,
   "projection": {
-    "latest_data_date": "2026-12-09",
+    "latest_data_date": "2026-12-10",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 275279,
+    "current_ytd": 276234,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 256422.84,
-    "projected_current_year": 289659,
-    "percent_vs_previous_year": 0.073535
+    "previous_prorated_ytd": 257031.71,
+    "projected_current_year": 289976,
+    "percent_vs_previous_year": 0.074708
   },
   "region_stats": {
     "Burlington/South Burlington": {
@@ -56149,7 +56201,7 @@
       "active": 1
     },
     "Route 15": {
-      "customers": 38,
+      "customers": 39,
       "active": 33
     },
     "Route 2 East/Route 5": {
@@ -56269,9 +56321,9 @@
     },
     {
       "year": 2026,
-      "places_serviced": 487,
-      "gained": 52,
-      "lost": 9,
+      "places_serviced": 488,
+      "gained": 53,
+      "lost": 10,
       "net": 43
     }
   ],
@@ -56876,7 +56928,8 @@
       1497,
       1503,
       1504,
-      1515
+      1515,
+      1554
     ],
     "Route 2 East/Route 5": [
       547,
@@ -57495,7 +57548,7 @@
     {
       "year": 2026,
       "active_jan1": 471,
-      "gained_new": 50,
+      "gained_new": 51,
       "gained_successor": 6,
       "lost": 2,
       "dropped": 0,
@@ -57503,12 +57556,12 @@
       "closed": 7,
       "changed_hands": 2,
       "moved": 0,
-      "unknown": 0,
+      "unknown": 1,
       "moved_followed": 0,
-      "gained": 56,
-      "ended": 11,
+      "gained": 57,
+      "ended": 12,
       "churn": 0.0042,
-      "churn_high": 0.0042,
+      "churn_high": 0.0064,
       "history_start": false,
       "partial": true
     }
@@ -57523,8 +57576,8 @@
     "lost_total": 27,
     "dropped_total": 6,
     "idle_total": 11,
-    "unknown_total": 0,
-    "ended_total": 262,
+    "unknown_total": 1,
+    "ended_total": 263,
     "site_retention": 0.1198,
     "site_handovers": 26,
     "site_closures": 217,

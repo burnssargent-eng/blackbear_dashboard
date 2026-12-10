@@ -1,226 +1,20 @@
 {
- "scraped_at": "2026-12-10T12:00:15+00:00",
+ "scraped_at": "2026-12-10T23:47:57+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
-   "route_id": 10,
-   "name": "Route 7",
-   "assigned_capacity": 1301,
+   "route_id": 15,
+   "name": "Drop tote",
+   "assigned_capacity": 400,
    "stops": [
     {
-     "assignment_id": 24845,
-     "customer_id": 600,
-     "name": "Positive Pie-Plainfield",
-     "capacity": 150,
-     "days_over": 0,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24919,
-     "customer_id": 106,
-     "name": "Wal-mart Berlin ,Vt",
-     "capacity": 150,
-     "days_over": -8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24918,
-     "customer_id": 107,
-     "name": "Exit 7, Berlin Rest Area-Maplewoods",
-     "capacity": 200,
-     "days_over": -10,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24921,
-     "customer_id": 161,
-     "name": "GOOD MEASURE!!!!-(1980)",
-     "capacity": 1980,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24920,
-     "customer_id": 1390,
-     "name": "Folignos Pizza-Northfield",
-     "capacity": 150,
-     "days_over": -8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24922,
-     "customer_id": 159,
-     "name": "Northfield Pizza/ Depot Square 50%",
-     "capacity": 100,
-     "days_over": -22,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24923,
-     "customer_id": 162,
-     "name": "O'Maddis 50%",
-     "capacity": 100,
-     "days_over": -22,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24924,
-     "customer_id": 158,
-     "name": "South Village Mobile (Convenience Plus)",
-     "capacity": 150,
-     "days_over": -22,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24926,
-     "customer_id": 1558,
-     "name": "^^^Move 150 to other side of building, near door",
-     "capacity": 1,
-     "days_over": 0,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24925,
-     "customer_id": 1456,
-     "name": "Green Trails/Pond Village",
-     "capacity": 100,
-     "days_over": 47,
-     "must_get": false
-    }
-   ]
-  },
-  {
-   "route_id": 14,
-   "name": "Central Vt 2",
-   "assigned_capacity": 2106,
-   "stops": [
-    {
-     "assignment_id": 24895,
-     "customer_id": 1447,
-     "name": "BBB- add METAL barrel",
-     "capacity": 1,
-     "days_over": -21,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24910,
-     "customer_id": 1504,
-     "name": "Two Peas in A Pod-Hardwick",
-     "capacity": 200,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24906,
-     "customer_id": 504,
-     "name": "Cork & Fork/Scale House ~25%",
-     "capacity": 200,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24909,
-     "customer_id": 501,
-     "name": "Positive Pie 3 ~25%",
-     "capacity": 200,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24911,
-     "customer_id": 502,
-     "name": "Village Restaurant-Hardwick~ 50%",
-     "capacity": 200,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24907,
-     "customer_id": 503,
-     "name": "Hardwick House of Pizza",
-     "capacity": 90,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24908,
-     "customer_id": 1085,
-     "name": "Hardwick kwik stop and deli",
-     "capacity": 150,
-     "days_over": 3,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24846,
-     "customer_id": 551,
-     "name": "The Genny- Albany General Store",
-     "capacity": 165,
-     "days_over": -9,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24708,
-     "customer_id": 1554,
-     "name": "VFW -Hyde Park",
-     "capacity": 100,
+     "assignment_id": 24928,
+     "customer_id": 733,
+     "name": "Copper Grouse",
+     "capacity": 300,
      "days_over": -28,
      "must_get": true
     },
-    {
-     "assignment_id": 24912,
-     "customer_id": 515,
-     "name": "Two Sons Bakery/Fork and Gavel-HydePark",
-     "capacity": 150,
-     "days_over": -13,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24914,
-     "customer_id": 1071,
-     "name": "Lost Nation Brewery",
-     "capacity": 120,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24915,
-     "customer_id": 512,
-     "name": "North Country Donuts",
-     "capacity": 100,
-     "days_over": -13,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24916,
-     "customer_id": 508,
-     "name": "Pizza on Main -Morrisville",
-     "capacity": 165,
-     "days_over": -13,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24913,
-     "customer_id": 1352,
-     "name": "Gondola’s Downtown Morrisville",
-     "capacity": 165,
-     "days_over": 23,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24275,
-     "customer_id": 624,
-     "name": "LBJ Country Store-Worcester",
-     "capacity": 100,
-     "days_over": -132,
-     "must_get": true
-    }
-   ]
-  },
-  {
-   "route_id": 15,
-   "name": "Drop tote",
-   "assigned_capacity": 100,
-   "stops": [
     {
      "assignment_id": 24592,
      "customer_id": 335,
@@ -234,24 +28,8 @@
   {
    "route_id": 2,
    "name": "Central Vt",
-   "assigned_capacity": 880,
+   "assigned_capacity": 680,
    "stops": [
-    {
-     "assignment_id": 24820,
-     "customer_id": 1556,
-     "name": "North Star Bowling",
-     "capacity": 100,
-     "days_over": 7,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24890,
-     "customer_id": 1499,
-     "name": "Vegan AF",
-     "capacity": 100,
-     "days_over": 211,
-     "must_get": true
-    },
     {
      "assignment_id": 24801,
      "customer_id": 1393,
@@ -437,7 +215,7 @@
    "customer_id": 551,
    "name": "The Genny- Albany General Store",
    "city": "Albany",
-   "days_over": -9
+   "days_over": -60
   },
   {
    "customer_id": 1137,
@@ -599,7 +377,7 @@
    "customer_id": 107,
    "name": "Exit 7, Berlin Rest Area-Maplewoods",
    "city": "Berlin",
-   "days_over": -10
+   "days_over": -20
   },
   {
    "customer_id": 1210,
@@ -617,7 +395,7 @@
    "customer_id": 106,
    "name": "Wal-mart Berlin ,Vt",
    "city": "Berlin",
-   "days_over": -8
+   "days_over": -80
   },
   {
    "customer_id": 1093,
@@ -689,7 +467,7 @@
    "customer_id": 1499,
    "name": "Vegan AF",
    "city": "Brattleboro",
-   "days_over": 211
+   "days_over": 0
   },
   {
    "customer_id": 711,
@@ -713,7 +491,7 @@
    "customer_id": 1456,
    "name": "Green Trails/Pond Village",
    "city": "Brookfield",
-   "days_over": 47
+   "days_over": -36
   },
   {
    "customer_id": 311,
@@ -1547,19 +1325,19 @@
    "customer_id": 504,
    "name": "Cork & Fork/Scale House ~25%",
    "city": "Hardwick",
-   "days_over": -11
+   "days_over": -28
   },
   {
    "customer_id": 503,
    "name": "Hardwick House of Pizza",
    "city": "Hardwick",
-   "days_over": -11
+   "days_over": -28
   },
   {
    "customer_id": 1085,
    "name": "Hardwick kwik stop and deli",
    "city": "Hardwick",
-   "days_over": 3
+   "days_over": -45
   },
   {
    "customer_id": 505,
@@ -1571,19 +1349,19 @@
    "customer_id": 501,
    "name": "Positive Pie 3 ~25%",
    "city": "Hardwick",
-   "days_over": -11
+   "days_over": -28
   },
   {
    "customer_id": 1504,
    "name": "Two Peas in A Pod-Hardwick",
    "city": "Hardwick",
-   "days_over": -11
+   "days_over": -28
   },
   {
    "customer_id": 502,
    "name": "Village Restaurant-Hardwick~ 50%",
    "city": "Hardwick",
-   "days_over": -11
+   "days_over": -28
   },
   {
    "customer_id": 1480,
@@ -1619,13 +1397,13 @@
    "customer_id": 515,
    "name": "Two Sons Bakery/Fork and Gavel-HydePark",
    "city": "Hyde Park",
-   "days_over": -13
+   "days_over": -30
   },
   {
    "customer_id": 1554,
    "name": "VFW -Hyde Park",
    "city": "Hyde Park",
-   "days_over": -28
+   "days_over": -45
   },
   {
    "customer_id": 547,
@@ -2165,7 +1943,7 @@
    "customer_id": 1352,
    "name": "Gondola’s Downtown Morrisville",
    "city": "Morristown",
-   "days_over": 23
+   "days_over": -21
   },
   {
    "customer_id": 509,
@@ -2195,19 +1973,19 @@
    "customer_id": 1071,
    "name": "Lost Nation Brewery",
    "city": "Morrisville",
-   "days_over": -11
+   "days_over": -28
   },
   {
    "customer_id": 512,
    "name": "North Country Donuts",
    "city": "Morrisville",
-   "days_over": -13
+   "days_over": -30
   },
   {
    "customer_id": 508,
    "name": "Pizza on Main -Morrisville",
    "city": "Morrisville",
-   "days_over": -13
+   "days_over": -30
   },
   {
    "customer_id": 513,
@@ -2327,25 +2105,25 @@
    "customer_id": 1390,
    "name": "Folignos Pizza-Northfield",
    "city": "Northfield",
-   "days_over": -8
+   "days_over": -28
   },
   {
    "customer_id": 161,
    "name": "GOOD MEASURE!!!!-(1980)",
    "city": "Northfield",
-   "days_over": -2
+   "days_over": -22
   },
   {
    "customer_id": 159,
    "name": "Northfield Pizza/ Depot Square 50%",
    "city": "Northfield",
-   "days_over": -22
+   "days_over": -42
   },
   {
    "customer_id": 162,
    "name": "O'Maddis 50%",
    "city": "Northfield",
-   "days_over": -22
+   "days_over": -42
   },
   {
    "customer_id": 163,
@@ -2357,7 +2135,7 @@
    "customer_id": 158,
    "name": "South Village Mobile (Convenience Plus)",
    "city": "Northfield",
-   "days_over": -22
+   "days_over": -42
   },
   {
    "customer_id": 1419,
@@ -2381,7 +2159,7 @@
    "customer_id": 1558,
    "name": "^^^Move 150 to other side of building, near door",
    "city": "Northfield",
-   "days_over": 0
+   "days_over": -1
   },
   {
    "customer_id": 126,
@@ -2429,7 +2207,7 @@
    "customer_id": 1447,
    "name": "BBB- add METAL barrel",
    "city": "Plainfield",
-   "days_over": -21
+   "days_over": -28
   },
   {
    "customer_id": 1544,
@@ -2549,7 +2327,7 @@
    "customer_id": 600,
    "name": "Positive Pie-Plainfield",
    "city": "Plainfield",
-   "days_over": 0
+   "days_over": -45
   },
   {
    "customer_id": 1360,
@@ -3725,7 +3503,7 @@
    "customer_id": 1556,
    "name": "North Star Bowling",
    "city": "Wilmington",
-   "days_over": 7
+   "days_over": 0
   },
   {
    "customer_id": 1532,
@@ -3929,7 +3707,7 @@
    "customer_id": 624,
    "name": "LBJ Country Store-Worcester",
    "city": "Worcester",
-   "days_over": -132
+   "days_over": -180
   }
  ]
 }
