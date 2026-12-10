@@ -1024,7 +1024,10 @@ body.ops-s-open { overflow: hidden; }
 /* My Route's Call ▾ (green, phone icon), as wide as + and › together. */
 .ops-s-call { width: 94px; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   padding: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.ops-s-call-list { right: 0; min-width: 210px; }
+.ops-s-person { flex-wrap: wrap; }
+/* Its number + Call: a line of the row, not a floating menu (the results clip one). */
+.ops-s-call-list { position: static; flex: 1 0 100%; flex-direction: row; align-items: center;
+  justify-content: flex-end; gap: 10px; padding: 4px 0 2px; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .ops-s-call-num { font-size: 15px; color: #495057; padding: 0 4px; white-space: nowrap; }
 
 /* My Route's how-to arrow beside the heading (collapsed by default, per device). */

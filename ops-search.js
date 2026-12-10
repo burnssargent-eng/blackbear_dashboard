@@ -340,7 +340,13 @@ function opsPhoneText(phone) {
 const OPS_PHONE_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"></path></svg>`;
 
-/** A person: name, role below; Call ▾ where a customer has + and › (Sarge, 2026-11-25), its menu with the number and Call. */
+/**
+ * A person: name, role below; Call ▾ where a customer has + and › (Sarge, 2026-11-25), opening the
+ * number and Call. That line sits IN the row, under the name, never floating: the results scroll
+ * and clip, so a floating menu under the last row was cut off and the tap fell through to the
+ * page behind it (Sarge, 2026-12-10). The link targets the top window: in the dashboard's search
+ * frame a tel: link must not be left to the frame.
+ */
 function opsSearchPersonHtml(p, k, query) {
   const open = opsSearch.callOpen === k;
   const digits = String(p.phone || "").replace(/[^\d+]/g, "");
@@ -350,11 +356,11 @@ function opsSearchPersonHtml(p, k, query) {
     <span class="ops-s-callwrap">
       <button type="button" class="btn ops-call-btn ops-s-call" data-s-call="${k}" aria-expanded="${open}"
         aria-label="Call ${escapeHtml(p.name)}">${OPS_PHONE_ICON}Call ▾</button>
-      ${open ? `<div class="ops-call-list ops-s-call-list">
-        <div class="ops-s-call-num">${escapeHtml(opsPhoneText(p.phone))}</div>
-        <a class="btn ops-call-btn text-nowrap" href="tel:${escapeHtml(digits)}">${OPS_PHONE_ICON}Call ${escapeHtml(p.name)}</a>
-      </div>` : ""}
     </span>
+    ${open ? `<div class="ops-call-list ops-s-call-list">
+      <span class="ops-s-call-num">${escapeHtml(opsPhoneText(p.phone))}</span>
+      <a class="btn ops-call-btn text-nowrap" href="tel:${escapeHtml(digits)}" target="_top">${OPS_PHONE_ICON}Call ${escapeHtml(p.name)}</a>
+    </div>` : ""}
   </div>`;
 }
 
@@ -795,6 +801,9 @@ function opsSearchWire(el) {
       const k = Number(call.dataset.sCall);
       opsSearch.callOpen = opsSearch.callOpen === k ? null : k;
       opsSearchDraw();
+      // The last row's Call line may open below the visible results: bring it into view.
+      const line = el.querySelector(".ops-s-call-list");
+      if (line && line.scrollIntoView) line.scrollIntoView({ block: "nearest" });
       return;
     }
     if (opsSearch.callOpen !== null && !e.target.closest(".ops-call-list")) { opsSearch.callOpen = null; opsSearchDraw(); }
