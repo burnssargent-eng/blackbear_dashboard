@@ -94,7 +94,7 @@ async function loadCustomerHistory(data) {
 
 const END_REASON_LABELS = {
   lost: "Lost", dropped: "Dropped", idle: "Idle", closed: "Closed", changed_hands: "Changed hands", moved: "Moved",
-  continued: "Continued", non_recurring: "One-off", unknown: "Unclassified", current: "Current"
+  continued: "Continued", non_recurring: "One-off", other: "Other", unknown: "Unclassified", current: "Current"
 };
 
 /** Plain words for each ending, for a footnote or a tooltip. */
@@ -106,7 +106,8 @@ const END_REASON_HELP = {
   changed_hands: "a successor took the site and is our customer",
   moved: "moved somewhere we do not collect",
   unknown: "ended (inactive or dormant) and not yet classified",
-  non_recurring: "an event or one-off, left out of every count"
+  non_recurring: "an event or one-off, left out of every count",
+  other: "something else (see the note); counted as unclassified"
 };
 
 function endReasonBadge(reason) {

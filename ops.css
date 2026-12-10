@@ -1045,3 +1045,9 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 /* Two buttons on an inactive band: they drop under the words rather than squeeze them. */
 .ops-cp-band:has(.btn + .btn) { flex-wrap: wrap; }
 .ops-cp-band:has(.btn + .btn) span { flex: 1 1 100%; }
+/* The Why? picker's account search: the site search's rows, in a box under the field. */
+.ops-end-hits { margin-top: 4px; border: 1px solid #dee2e6; border-radius: 6px; overflow: hidden; background: #fff; }
+.ops-end-hits:empty { display: none; }
+.ops-end-hit { width: 100%; min-height: 52px; background: #fff; border: 0; border-bottom: 1px solid #e9ecef; text-align: left; }
+.ops-end-hit:last-child { border-bottom: 0; }
+.ops-end-hit:hover { background: #f8f9fa; }

@@ -9,25 +9,29 @@
  * customer_eras.csv gives no reason. The note is private: it never leaves the
  * database. A real pickup after end_set_on voids the ending.
  *
- * Needs ops-common.js (todayIso) and ops-db.js (opsDb, opsDirectWrite).
- * One picker is open at a time; its state is a plain object the page keeps.
+ * Needs ops-common.js (todayIso), ops-db.js (opsDb, opsDirectWrite) and
+ * ops-search.js (opsMatchTier, opsSearchMark: the account search matches and
+ * looks like the site's search). One picker is open at a time; its state is a
+ * plain object the page keeps. Only a reason is required (Sarge, 2026-12-10).
  */
 
 const OPS_ENDINGS = [
   { key: "closed", label: "Closed", help: "Shut, or stopped frying" },
   { key: "lost", label: "Lost", help: "Still open, uses someone else", detail: "competitor" },
   { key: "dropped", label: "Dropped", help: "We ended it", detail: "why" },
-  { key: "changed_hands", label: "Changed hands", help: "New owner at the site", next: "required" },
-  { key: "moved", label: "Moved", help: "The business moved", next: "optional" },
+  { key: "changed_hands", label: "Changed hands", help: "New owner at the site", next: true },
+  { key: "moved", label: "Moved", help: "The business moved", next: true },
   { key: "idle", label: "Idle", help: "Still ours, too little oil" },
-  { key: "continued", label: "Same as another account", help: "Duplicate or shared barrel", next: "required" },
+  { key: "continued", label: "Same as another account", help: "Duplicate or shared barrel", next: true },
   { key: "non_recurring", label: "One-off", help: "An event or a single pickup" },
-  { key: "", label: "Don't know", help: "Stays on Needs a reason" },
+  { key: "other", label: "Other", help: "Say what happened in the note" },
 ];
 const OPS_ENDING_BY_KEY = Object.fromEntries(OPS_ENDINGS.map(e => [e.key, e]));
 const OPS_COMPETITORS = ["Baker", "Buffalo Biodiesel", "LifeCycle", "Amenico", "Renewable Technologies",
   "Western Mass Rendering", "Other"];
-const OPS_DROP_REASONS = ["Theft", "Too little oil", "Slow pay", "Access", "Owner trouble", "Animals", "Other"];
+const OPS_DROP_REASONS = ["Theft", "Too little oil", "Access", "Owner trouble", "Animals", "Other"];
+// The pickable accounts, set by the page: () => [{ id, name, town, active, last }] (opsSearchCustomers' shape).
+let opsEndingCandidates = () => [];
 
 // customer id -> {end_reason, end_detail, end_next, end_note, end_set_on}; null until loaded,
 // and stays null before db/schema.sql adds the columns (the pickers then stay hidden).
@@ -70,39 +74,52 @@ function opsEndingText(e, nameOf) {
 /** A fresh picker state, from a saved ending if there is one. */
 function opsEndingState(saved, nameOf) {
   return {
-    reason: saved ? saved.end_reason : null,     // null = nothing picked yet; "" = Don't know
+    reason: saved ? saved.end_reason : null,     // null = nothing picked yet
     detail: (saved && saved.end_detail) || "",
     next: (saved && saved.end_next) || null,
-    nextText: saved && saved.end_next && nameOf ? opsEndingChoiceText(saved.end_next, nameOf(saved.end_next)) : "",
+    nextName: saved && saved.end_next && nameOf ? nameOf(saved.end_next) : "",
+    nextText: "",
     note: (saved && saved.end_note) || "",
   };
 }
 
-function opsEndingChoiceText(id, name) {
-  return `${name} #${id}`;
-}
-
-/** Every database customer as [id, name] for the successor search, the given id left out. */
-function opsEndingAccounts(exceptId) {
-  const rows = (typeof opsDb !== "undefined" && opsDb && opsDb.rows && opsDb.rows.customers) || [];
-  return rows.filter(r => r.id !== exceptId).map(r => [r.id, r.site_name || r.name || `#${r.id}`])
-    .sort((a, b) => a[1].localeCompare(b[1]));
-}
-
-/** What still has to be picked before Save, or "". */
+/** What still has to be picked before Save, or "": only a reason. */
 function opsEndingProblem(st) {
-  if (st.reason === null) return "Pick why it is inactive.";
-  const def = OPS_ENDING_BY_KEY[st.reason];
-  if (def && def.next === "required" && !st.next) {
-    return st.reason === "changed_hands" ? "Pick the new owner's account." : "Pick the other account.";
-  }
-  return "";
+  return st.reason === null ? "Pick why it is inactive." : "";
+}
+
+/**
+ * Up to 6 accounts matching the search box, ranked as the site's search ranks
+ * customers (opsMatchTier: name, then town; one typo only when nothing matches),
+ * the account itself left out.
+ */
+function opsEndingHits(text, exceptId) {
+  const q = String(text || "").trim();
+  if (!q) return [];
+  const all = opsEndingCandidates().filter(c => c.id !== exceptId);
+  const run = typos => all.map(c => ({ c, t: opsMatchTier(q, [c.name], [c.town], { typos }) }))
+    .filter(x => x.t !== null)
+    .sort((a, b) => a.t - b.t || (b.c.active - a.c.active) || a.c.name.localeCompare(b.c.name))
+    .slice(0, 6).map(x => x.c);
+  const exact = run(false);
+  return exact.length || opsNorm(q).length < 4 ? exact : run(true);
+}
+
+/** The matches, drawn like the site's search rows. */
+function opsEndingHitsHtml(st, exceptId) {
+  if (!st.nextText.trim()) return "";
+  const hits = opsEndingHits(st.nextText, exceptId);
+  if (!hits.length) return `<div class="ops-s-note">No match.</div>`;
+  return hits.map(c => `<button type="button" class="ops-s-row ops-end-hit${c.active ? "" : " ops-s-off"}" data-end-hit="${c.id}">
+    <span class="ops-s-text"><span class="ops-s-name">${opsSearchMark(c.name, st.nextText)}</span>
+      <span class="ops-s-sub">${c.active ? "" : `<span class="ops-s-chip">Inactive</span> `}${c.town ? escapeHtml(c.town) : ""}${
+        c.last ? `${c.town ? " · " : ""}last pickup ${escapeHtml(opsShortDate(c.last))}` : ""}</span></span></button>`).join("");
 }
 
 /** The picker: the reasons, then what the picked one asks for, then a private note. */
 function opsEndingPickerHtml(st, customerId) {
+  st.forId = customerId;
   const def = OPS_ENDING_BY_KEY[st.reason];
-  const accounts = def && def.next ? opsEndingAccounts(customerId) : [];
   const ask = !def ? "" : def.detail === "competitor"
     ? `<label class="ops-cp-field" for="end-detail">Lost to
         <select class="form-select" id="end-detail" data-end-detail>
@@ -114,13 +131,18 @@ function opsEndingPickerHtml(st, customerId) {
           <div class="ops-end-chips">${OPS_DROP_REASONS.map(r => `<button type="button" class="btn ops-end-chip${r === st.detail ? " ops-cp-picked" : ""}"
             data-end-chip="${escapeHtml(r)}" aria-pressed="${r === st.detail}">${escapeHtml(r)}</button>`).join("")}</div></div>`
       : def.next
-        ? `<label class="ops-cp-field" for="end-next">${st.reason === "changed_hands" ? "New owner's account" : st.reason === "moved" ? "New location's account (if ours)" : "The other account"}
-            <input class="form-control" id="end-next" data-end-next list="end-accounts" autocomplete="off"
-              placeholder="Search name or #" value="${escapeHtml(st.nextText)}">
-            <datalist id="end-accounts">${accounts.map(([id, name]) =>
-              `<option value="${escapeHtml(opsEndingChoiceText(id, name))}"></option>`).join("")}</datalist></label>
-          ${st.reason === "changed_hands" ? `<div class="ops-muted small">New owner not here yet? Add them first
-            (Add customer, then "Taking over from"): that records the change by itself.</div>` : ""}`
+        ? (() => {
+            const label = st.reason === "changed_hands" ? "New owner's account" : st.reason === "moved" ? "New location's account" : "The other account";
+            return st.next
+              ? `<div class="ops-cp-field">${label}<div class="ops-shared-pick"><strong>${escapeHtml(st.nextName || "")}</strong>
+                  <button type="button" class="btn ops-plain-btn ops-card-x" data-end-unpick aria-label="Pick another account">✕</button></div></div>`
+              : `<div class="ops-cp-field"><label for="end-next">${label} <span class="ops-muted">(optional)</span></label>
+                  <input type="search" class="form-control" id="end-next" data-end-next autocomplete="off" autocorrect="off"
+                    placeholder="Search customers" value="${escapeHtml(st.nextText)}">
+                  <div class="ops-end-hits" id="end-hits">${opsEndingHitsHtml(st, customerId)}</div></div>
+                ${st.reason === "changed_hands" ? `<div class="ops-muted small">New owner not a customer yet? Add them with
+                  Add customer's "Taking over from": that records the change by itself.</div>` : ""}`;
+          })()
         : "";
   return `<div class="ops-end-pick" data-end-pick>
     <div class="ops-end-q">Why is it inactive?</div>
@@ -128,8 +150,9 @@ function opsEndingPickerHtml(st, customerId) {
       class="btn ops-cp-choice ops-end-choice${st.reason === e.key ? " ops-cp-picked" : ""}" data-end-reason="${e.key}"
       aria-pressed="${st.reason === e.key}">${escapeHtml(e.label)}<span class="ops-end-help">${escapeHtml(e.help)}</span></button>`).join("")}</div>
     ${ask}
-    ${st.reason === null ? "" : `<label class="ops-cp-field" for="end-note">Note <span class="ops-muted">(only the team sees it)</span>
-      <input class="form-control" id="end-note" data-end-note autocomplete="off" value="${escapeHtml(st.note)}"></label>`}
+    ${st.reason === null ? "" : `<label class="ops-cp-field" for="end-note">Note
+      <input class="form-control" id="end-note" data-end-note autocomplete="off"
+        placeholder="${st.reason === "other" ? "What happened?" : "Optional"}" value="${escapeHtml(st.note)}"></label>`}
   </div>`;
 }
 
@@ -143,9 +166,16 @@ function opsEndingClick(st, target) {
     const key = r.dataset.endReason;
     const was = st.reason;
     st.reason = was === key ? null : key;
-    if (st.reason !== was) { st.detail = ""; st.next = null; st.nextText = ""; }
+    if (st.reason !== was) { st.detail = ""; st.next = null; st.nextName = ""; st.nextText = ""; }
     return true;
   }
+  const hit = target.closest("[data-end-hit]");
+  if (hit) {
+    const c = opsEndingCandidates().find(x => x.id === Number(hit.dataset.endHit));
+    st.next = Number(hit.dataset.endHit); st.nextName = c ? c.name : `#${st.next}`; st.nextText = "";
+    return true;
+  }
+  if (target.closest("[data-end-unpick]")) { st.next = null; st.nextName = ""; return true; }
   const chip = target.closest("[data-end-chip]");
   if (chip) { st.detail = st.detail === chip.dataset.endChip ? "" : chip.dataset.endChip; return true; }
   return false;
@@ -157,9 +187,10 @@ function opsEndingInput(st, target) {
   if (target.dataset.endDetail !== undefined) { st.detail = target.value; return true; }
   if (target.dataset.endNote !== undefined) { st.note = target.value; return true; }
   if (target.dataset.endNext !== undefined) {
+    // Only the matches redraw: the box keeps its keyboard.
     st.nextText = target.value;
-    const m = /#\s*(\d+)\s*$/.exec(target.value) || /^\s*(\d+)\s*$/.exec(target.value);
-    st.next = m ? Number(m[1]) : null;
+    const box = typeof document !== "undefined" && document.getElementById("end-hits");
+    if (box) box.innerHTML = opsEndingHitsHtml(st, st.forId);
     return true;
   }
   return false;
