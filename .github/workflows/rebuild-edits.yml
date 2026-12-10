@@ -1,0 +1,97 @@
+name: Rebuild After Customer Edits
+
+# A customer page edit (status, capacity, town, name, region, themes, projection type)
+# reaches Projections within minutes instead of the next nightly (Sarge, 2026-12-10: Jim
+# marks a customer Inactive and expects it off the list). Started by the shared database
+# on each such save (db/schema.sql, customers_edit_rebuild), or by hand (Actions tab >
+# Rebuild After Customer Edits > Run workflow).
+#
+# No scrape: the same pickups as the last nightly, with the fresh edits. Never runs the live
+# test (it scores new pickups; there are none here) and never touches the files only the
+# nightly writes (live test log, Oil Left, thefts, routes, outgoing).
+#
+# Its own concurrency group, NOT data-commits: a pending run in a group is replaced by the
+# next one queued, which here is what we want (a burst of saves makes one rebuild), but in
+# data-commits it could cancel a waiting nightly. Instead it waits out a running nightly,
+# and does not push while one is running (that nightly exported the edits at its start).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: edit-rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+
+    steps:
+      # A nightly in progress commits the same files: let it finish first (up to an hour).
+      - name: Wait for a running nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 120); do
+            busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-update.yml --limit 5 \
+              --json status -q '[.[] | select(.status != "completed")] | length')
+            [ "$busy" = "0" ] && exit 0
+            echo "Nightly running; waiting ($i)"
+            sleep 30
+          done
+          echo "::warning::A nightly ran over an hour; rebuilding anyway"
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # Fails the run (GitHub emails) if the export fails: then there is nothing to rebuild from.
+      - name: Export customer page edits
+        id: export
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          python supabase_sync.py --export-site-edits
+          if git diff --quiet -- customer_edits.csv; then
+            echo "No change in customer_edits.csv: nothing to rebuild"
+            echo "changed=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The scraper without --rescrape reads the committed CSV (no network) and applies the
+      # edits (towns, regions, names); the builder then applies capacities and statuses.
+      - name: Rebuild data and projections
+        if: steps.export.outputs.changed == 'yes'
+        run: |
+          python oil_scraper.py
+          python analysis/build_projection_table.py --today
+
+      - name: Commit
+        if: steps.export.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add customer_edits.csv oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_collection_report.xlsx oil_projections.json
+          git commit -m "Rebuild after customer edits" || { echo "No changes to commit"; exit 0; }
+          # A nightly that started meanwhile exported these edits itself and will commit the
+          # same files: leave them to it rather than make its push conflict.
+          busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-update.yml --limit 5 \
+            --json status -q '[.[] | select(.status != "completed")] | length')
+          if [ "$busy" != "0" ]; then echo "A nightly started meanwhile; it will publish these edits"; exit 0; fi
+          git checkout -- .
+          git pull --rebase origin main && git push
