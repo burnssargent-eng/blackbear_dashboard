@@ -81,8 +81,31 @@ jobs:
       - name: Rebuild data and projections
         if: steps.export.outputs.changed == 'yes'
         run: |
+          python validate_data.py > "$RUNNER_TEMP/before.txt" 2>&1 || true
           python oil_scraper.py
           python analysis/build_projection_table.py --today
+
+      # The safety check (Sarge, 2026-12-10, after a rebuild published 0 businesses): nothing is
+      # published if validate_data.py has a FAIL the data before this rebuild did not have, or
+      # stops running. A FAIL already there (say, a route snapshot's) does not block it.
+      # The run fails, so GitHub emails; the site keeps its last good data.
+      - name: Check the rebuilt data
+        if: steps.export.outputs.changed == 'yes'
+        run: |
+          python validate_data.py > "$RUNNER_TEMP/after.txt" 2>&1 || true
+          if ! grep -q "RESULT:" "$RUNNER_TEMP/after.txt"; then
+            tail -20 "$RUNNER_TEMP/after.txt"
+            echo "::error::validate_data.py did not finish on the rebuilt data; nothing published"
+            exit 1
+          fi
+          grep -E '^ *FAIL ' "$RUNNER_TEMP/before.txt" > "$RUNNER_TEMP/before-fails.txt" || true
+          new=$(grep -E '^ *FAIL ' "$RUNNER_TEMP/after.txt" | grep -vxF -f "$RUNNER_TEMP/before-fails.txt" || true)
+          if [ -n "$new" ]; then
+            while IFS= read -r line; do echo "::error::New after the rebuild: $line"; done <<< "$new"
+            echo "::error::Nothing published; the site keeps its last good data"
+            exit 1
+          fi
+          echo "No new FAIL in validate_data.py"
 
       - name: Commit
         if: steps.export.outputs.changed == 'yes'
