@@ -93,7 +93,7 @@ async function loadCustomerHistory(data) {
 }
 
 const END_REASON_LABELS = {
-  lost: "Lost", dropped: "We ended it", idle: "Idle", closed: "Closed", changed_hands: "Changed hands", moved: "Moved",
+  lost: "Lost", dropped: "Dropped", idle: "Idle", closed: "Closed", changed_hands: "Changed hands", moved: "Moved",
   continued: "Continued", non_recurring: "One-off", unknown: "Unclassified", current: "Current"
 };
 

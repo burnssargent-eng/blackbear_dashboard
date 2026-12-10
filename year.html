@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Year Detail — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=140d404d">
+  <link rel="stylesheet" href="dashboard.css?v=2c0bc86a">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
@@ -38,7 +38,7 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=918bcf1d"></script>
+<script src="dashboard-utils.js?v=29b91258"></script>
 <script>
 // How many towns the bar chart shows before it becomes unreadable.
 const TOWN_CHART_LIMIT = 20;
@@ -113,7 +113,7 @@ const bizLink = b => `<a href="former.html?b=${encodeURIComponent(b.id)}">${esca
 function retentionTableHtml(rowsByYear, year) {
   return `<div class="table-wrap"><table class="data-table">
     <thead><tr><th>Year</th><th class="num">Active 1 Jan</th><th class="num">New sites</th><th class="num">Successors</th>
-      <th class="num">Lost</th><th class="num">We ended</th><th class="num">Idle</th><th class="num">Closed</th><th class="num">Changed hands</th><th class="num">Moved away</th>
+      <th class="num">Lost</th><th class="num">Dropped</th><th class="num">Idle</th><th class="num">Closed</th><th class="num">Changed hands</th><th class="num">Moved away</th>
       <th class="num">Unclassified</th><th class="num">True churn</th></tr></thead>
     <tbody>${rowsByYear.map(r => `
       <tr${r.year === year ? ' class="fmr-picked"' : ""}>
