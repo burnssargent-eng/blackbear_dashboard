@@ -27,7 +27,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
-<script src="dashboard-utils.js?v=eab0865a"></script>
+<script src="dashboard-utils.js?v=29b91258"></script>
 <script src="route-utils.js?v=a5286f95"></script>
 <script src="ops-common.js?v=dbb416aa"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
@@ -411,12 +411,12 @@ function renderList() {
  * others' lines hide (never redrawn: a phone sends the drag only to the line first
  * touched, so that line must stay in the page), the held one shows "+N" with two cards
  * behind it, and the group lands, in its order, where it is let go (Sarge, 2026-12-07). */
-const HOLD_MS = 200, SLOP = 10, EDGE = 70;
+const HOLD_MS = 200, SLOP = 10, EDGE = 70, SLOW_TAP_MS = 600;
 let press = null;
 
 function startPress(row, x, y) {
   press = { row, route: Number(row.dataset.route), i: Number(row.dataset.drag),
-    x0: x, y0: y, x, y, active: false, gliding: Date.now() - lastScroll < 120 };
+    x0: x, y0: y, x, y, far: 0, t0: Date.now(), active: false, gliding: Date.now() - lastScroll < 120 };
   press.fill = document.createElement("div");
   // The fill sweeping across tells the finger to stay put.
   const b = row.getBoundingClientRect();
@@ -519,6 +519,14 @@ function dropStop() {
     }
     return;
   }
+  if (p.far <= SLOP) {
+    // Lifted but never carried: no move (holding a ticked stop must not gather the ticked ones
+    // where it is). A slow tap, under SLOW_TAP_MS, still ticks; a longer hold does nothing.
+    tickQuiet = Date.now() + 400;
+    if (!p.gliding && Date.now() - p.t0 < SLOW_TAP_MS) toggleTick(p.route, Number(p.row.dataset.cid));
+    render();
+    return;
+  }
   tickQuiet = Date.now() + 400;   // the click after a drag's lift is not a tap
   if (p.group) {
     // The group, in its order, goes where the held stop was let go among the others; ticks clear.
@@ -595,13 +603,20 @@ let lastTouch = 0;
 function wireDrag(page) {
   page.addEventListener("touchstart", e => {
     lastTouch = Date.now();
-    if (e.touches.length !== 1) { cancelPress(); return; }
+    if (e.touches.length !== 1) {
+      // A second finger: the drag is abandoned, nothing moves, and a lifted stack is put back.
+      const carried = press && press.active && !press.swipe;
+      cancelPress();
+      if (carried) render();
+      return;
+    }
     const row = dragRow(e);
     if (row) startPress(row, e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
   document.addEventListener("touchmove", e => {
     if (!press) return;
     press.x = e.touches[0].clientX; press.y = e.touches[0].clientY;
+    press.far = Math.max(press.far, Math.hypot(press.x - press.x0, press.y - press.y0));
     if (press.swipe) { e.preventDefault(); swipeTo(); return; }
     if (!press.active) {
       if (Math.hypot(press.x - press.x0, press.y - press.y0) > SLOP && !startSwipe()) cancelPress();   // a scroll
@@ -610,8 +625,10 @@ function wireDrag(page) {
     e.preventDefault();
     dragTo();
   }, { passive: false });
-  document.addEventListener("touchend", dropStop);
-  document.addEventListener("touchcancel", () => { if (press && press.active) dropStop(); else cancelPress(); });
+  // The copies follow the LIFT, so the quiet second counts from there (a hold of a second or more
+  // otherwise outlasted it, and the copied mousedown/mouseup ticked the stop).
+  document.addEventListener("touchend", e => { lastTouch = Date.now(); dropStop(); });
+  document.addEventListener("touchcancel", () => { lastTouch = Date.now(); if (press && press.active) dropStop(); else cancelPress(); });
   page.addEventListener("contextmenu", e => { if (e.target.closest("[data-drag]")) e.preventDefault(); });
   page.addEventListener("mousedown", e => {
     if (e.button !== 0 || Date.now() - lastTouch < 1000) return;
@@ -621,6 +638,7 @@ function wireDrag(page) {
   document.addEventListener("mousemove", e => {
     if (!press) return;
     press.x = e.clientX; press.y = e.clientY;
+    press.far = Math.max(press.far, Math.hypot(press.x - press.x0, press.y - press.y0));
     if (press.swipe) { swipeTo(); return; }
     if (!press.active) {
       if (Math.hypot(press.x - press.x0, press.y - press.y0) > SLOP && !startSwipe()) cancelPress();
