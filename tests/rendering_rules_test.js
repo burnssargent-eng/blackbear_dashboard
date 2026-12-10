@@ -67,6 +67,13 @@ pages.forEach(f => {
   ok(/toggleTick\(/.test(body(mr, "dropStop")) && /showTicks\(\)/.test(body(mr, "dropStop")) && !/render\(\)/.test(body(mr, "showTicks")),
     "My Route ticks a stop on the finger's lift, without redrawing the page");
   ok(/Date\.now\(\) - lastTouch < 1000/.test(mr), "My Route ignores the mouse copies of a tap (or the tick is undone at once)");
+  ok(/"touchend", e => \{ lastTouch = Date\.now\(\)/.test(mr),
+    "My Route counts the mouse-copy quiet time from the lift (a long hold outlasted it and ticked)");
+  const drop = mr.slice(mr.indexOf("function dropStop"), mr.indexOf("function startSwipe"));
+  ok(/p\.far <= SLOP/.test(drop) && drop.indexOf("p.far <= SLOP") < drop.indexOf("if (p.group)"),
+    "My Route: a stop lifted but never carried moves nothing (a slow tap on a ticked stop gathered the group)");
+  ok(/const carried = press && press\.active[^\n]*\n\s*cancelPress\(\);\n\s*if \(carried\) render\(\);/.test(mr),
+    "My Route: a second finger mid-drag puts a lifted stack back");
 }
 
 // 5. Nothing moves when data arrives or a status changes.
