@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=71314566">
+  <link rel="stylesheet" href="ops.css?v=2c5744a6">
 </head>
 
 <body>
@@ -311,20 +311,13 @@ function routeHtml(route) {
         ${stops.length ? `
         <div class="ops-cards">${stopCardsHtml(id, lines)}</div>` : `<div class="ops-muted mb-2">No stops.</div>`}
         ${stops.length ? routeTotalHtml(live, id) : ""}
-        <!-- Adding to the route, together at its foot (Sarge, 2026-12-01): the stop search, + Task at its right. -->
-        <div class="ops-route-add">
-          <input type="search" class="form-control form-control-sm" data-add-search="${id}"
-            placeholder="Add a stop: search name or town" value="${escapeHtml(addSearch[id] || "")}" autocomplete="off">
-          ${tasksReady ? `<button type="button" class="btn btn-outline-primary btn-sm" data-act="taskadd-open" data-route="${id}">+ Task</button>` : ""}
-        </div>
-        <div data-add-results="${id}">${addMatchesHtml(id)}</div>
-        ${taskAdd && taskAdd.routeId === id ? `<div class="mt-2">${taskAddHtml()}</div>` : ""}
+        ${addSearchHtml(id)}
       </div>
     ${isNaming ? "</div>" : "</details>"}`;
 }
 
 /**
- * The ⋯ menu after Set My Route (Sarge, 2026-12-01, option C; + Task moved to the stop search): Clear route (often:
+ * The ⋯ menu after Set My Route (Sarge, 2026-12-01, option C): Clear route (often:
  * Jim starts again once a route is done), Rename, and Remove route for a route made on the site
  * only (a source-site route comes back each morning). Tucked away from the stops and their search.
  */
@@ -658,6 +651,7 @@ let theftOpen = null;     // customer id whose theft form is open
 let leftOpen = null;      // customer id whose Oil Left form is open
 let noteEdit = null;      // { id, text, today, busy, msg }: the notes being edited (Notes and Today's note)
 let photoAdd = null;      // { id, msg }: a photo uploading from My Route
+let stopAdd = false;      // the driver view's Add stop box, open
 // A browser can pair this page with an older ops-common.js for a few minutes
 // after a deploy: Oil Left then stays hidden instead of breaking the route.
 const oilLeftReady = typeof recordOilLeft === "function";
@@ -672,8 +666,6 @@ let officePhones = [];    // [{ name, phone }]: the office numbers for Call ▾ 
 let callOpen = false;     // Call ▾'s menu is showing
 let taskOpen = null;      // client_id of the task showing its Note and Remove
 let taskNote = null;      // { id, text }: a task's note being edited
-let taskAdd = null;       // { kind, text, note, customerId, search, msg }: the Add task form, open
-let stopAdd = false;      // Add stop's search box open under the stops
 // The bar at the foot of the driver view, one at a time (the newest wins):
 //   { kind: "taskrm", task, timer }      a task just removed: Undo
 //   { kind: "two", customerId }          a typed 2 saved as a sign-up call: "Make it Empty"
@@ -712,8 +704,6 @@ function renderDriver() {
   const truck = [truckByName(store.trucks[route.route_id])].find(t => t && t.capacity) || null;
   const done = lines.map(l => todaysCollection(store, l.stop.customer_id));
   const live = liveRouteTotals(lines, store);
-  const thefts = done.filter(c => c && c.theft).length;
-  const drops = tasksReady ? lines.filter(l => todaysDrop(store, l.stop.customer_id)).length : 0;
 
   // Uncollected stops in route order, then collected ones in the order entered.
   const entered = new Map(store.collections.filter(c => c.date === todayIso()).map((c, k) => [c.customer_id, k]));
@@ -735,12 +725,12 @@ function renderDriver() {
     ${driveHeadHtml(route)}
     ${tasksBlockHtml(route.route_id)}
     ${order.map(k => stopHtml(lines[k], k, done[k], !compact || lines[k].stop.customer_id === current)).join("")}
-    ${addFootHtml(route.route_id)}
+    ${addStopFootHtml(route.route_id)}
     <div class="mt-2">
-      <div class="ops-route-sum"><strong>Total: ${formatNumber(live.collected)}</strong> of
-        ${formatWhole(live.projected)} projected gal · ${live.done} of ${lines.length} stops${thefts
-        ? ` · ${thefts} theft${thefts === 1 ? "" : "s"}` : ""}${drops
-        ? ` · ${drops} barrel${drops === 1 ? "" : "s"} dropped` : ""}</div>
+      <div class="ops-route-sum ops-drive-sum">${[
+        `<strong>Total: ${formatNumber(live.collected)}</strong> of ${formatWhole(live.projected)} projected gal`,
+        `${live.done} of ${lines.length} stops`]   // gallons and stops only (Sarge, 2026-12-10)
+        .map(t => `<span class="ops-sum-part">${t}</span>`).join(" · ")}</div>
       ${truck ? `<div class="d-flex align-items-center gap-2 mt-1">
         <div class="progress flex-grow-1">
           <div class="progress-bar ${over ? "bg-danger" : "bg-success"}" style="width:${solid}%"></div>
@@ -1086,65 +1076,33 @@ function tasksBlockHtml(routeId) {
     <div class="ops-task-cap mt-2">Stops</div>`;
 }
 
-/** Up to 6 customers matching the Add task form's customer box. */
-function taskMatchesHtml() {
-  const q = ((taskAdd && taskAdd.search) || "").trim().toLowerCase();
-  if (!q) return "";
-  const pool = [...data.snap.assign_list,
-    ...store.added.map(c => ({ customer_id: c.customer_id, name: c.name, city: c.city }))];
-  const hits = pool.filter(c => !isReplaced(store, c.customer_id) && matchesNameSearch(q, [c.name, c.city])).slice(0, 6);
-  if (!hits.length) return `<div class="ops-muted mt-1">No match.</div>`;
-  return `<div class="list-group mt-1">${hits.map(c => {
-    const row = data.index.get(c.customer_id);
-    return `<button type="button" class="list-group-item list-group-item-action" data-act="taskadd-pick" data-id="${c.customer_id}">
-      ${escapeHtml(c.name || `#${c.customer_id}`)} <span class="ops-muted">${escapeHtml(townLabel((row && row.town) || c.city || ""))}</span></button>`;
-  }).join("")}</div>`;
+/**
+ * Adding a stop: the route's search box at its foot, the stop going at the end of the route, in
+ * the route list and the driver view alike. Tasks are added only from Assign Routes (Jim,
+ * 2026-12-10: not by drivers), so neither has + Task.
+ */
+function addSearchHtml(routeId) {
+  return `<input type="search" class="form-control form-control-sm ops-stop-search" data-add-search="${routeId}"
+      placeholder="Add a stop: search name or town" value="${escapeHtml(addSearch[routeId] || "")}" autocomplete="off">
+    <div data-add-results="${routeId}">${addMatchesHtml(routeId)}</div>`;
 }
 
 /**
- * At the foot of the stops, one dashed bar split in two, + Stop | + Task (Sarge, 2026-11-15: 5A,
- * stop first), so a stop or a task joins the route while it is being driven, in one tap. Add stop
- * is the route list's search box; the stop goes at the end of the route.
+ * The route being driven: a blue "+ Add stop" link, not a bar, so nothing at the foot looks like a
+ * stop (Sarge, 2026-12-10, option A). A tap opens a small search box with Cancel; picking a
+ * customer adds it at the end of the route and closes the box.
  */
-function addFootHtml(routeId) {
-  if (stopAdd) return `<div class="ops-task-form">
-      <label for="stop-add" class="ops-note-label">Add stop</label>
-      <input type="search" class="form-control" id="stop-add" data-add-search="${routeId}"
-        placeholder="Search name or town" value="${escapeHtml(addSearch[routeId] || "")}" autocomplete="off">
-      <div data-add-results="${routeId}">${addMatchesHtml(routeId)}</div>
-      <div><button type="button" class="btn ops-plain-btn" data-act="add-cancel">Cancel</button></div>
-    </div>`;
-  if (taskAdd) return taskAddHtml();
-  return `<div class="ops-add-split">
-      <button type="button" data-act="stopadd-open">+ Stop</button>
-      ${tasksReady ? `<button type="button" data-act="taskadd-open">+ Task</button>` : ""}
-    </div>`;
-}
-
-/** The Add task form: Task | Barrel drop, words, customer, note. */
-function taskAddHtml() {
-  if (!tasksReady || !taskAdd) return "";
-  const a = taskAdd, drop = a.kind === "barrel_drop";
-  return `<div class="ops-task-form">
-    <div class="btn-group ops-task-kind" role="group" aria-label="Kind">
-      <button type="button" class="btn ${drop ? "btn-outline-primary" : "btn-primary"}" data-act="taskadd-kind" data-kind="task">Task</button>
-      <button type="button" class="btn ${drop ? "btn-primary" : "btn-outline-primary"}" data-act="taskadd-kind" data-kind="barrel_drop">Barrel drop</button>
+function addStopFootHtml(routeId) {
+  if (!stopAdd) return `<button type="button" class="ops-add-stop-link" data-act="stopadd-open">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round"><path d="M8 2v12M2 8h12"/></svg>Add stop</button>`;
+  return `<div class="ops-add-stop-open">
+      <input type="search" class="form-control ops-add-stop-box" id="stop-add" data-add-search="${routeId}"
+        placeholder="Search name or town" aria-label="Add a stop: search name or town"
+        value="${escapeHtml(addSearch[routeId] || "")}" autocomplete="off">
+      <button type="button" class="btn ops-plain-btn ops-add-stop-cancel" data-act="add-cancel">Cancel</button>
     </div>
-    ${drop ? "" : `<label for="task-text" class="ops-note-label">New task</label>
-      <input class="form-control" id="task-text" maxlength="200" data-taskadd="text" value="${escapeHtml(a.text)}">`}
-    <label for="task-cust" class="ops-note-label">Customer${drop ? "" : ` <span class="text-muted fw-normal">(optional)</span>`}</label>
-    ${a.customerId !== null ? `<div><span class="ops-task-chip">${escapeHtml(customerName(a.customerId))}
-        <button type="button" class="btn ops-task-chip-x" data-act="taskadd-clear" aria-label="Clear customer">✕</button></span></div>`
-      : `<input type="search" class="form-control" id="task-cust" data-taskadd="search" value="${escapeHtml(a.search)}" autocomplete="off">
-        <div data-task-results>${taskMatchesHtml()}</div>`}
-    <label for="task-note" class="ops-note-label">Note <span class="text-muted fw-normal">(optional)</span></label>
-    <input class="form-control" id="task-note" maxlength="500" data-taskadd="note" value="${escapeHtml(a.note)}">
-    ${a.msg ? `<div class="text-danger small">${escapeHtml(a.msg)}</div>` : ""}
-    <div class="d-flex gap-2">
-      <button type="button" class="btn btn-primary" data-act="taskadd-save">Add</button>
-      <button type="button" class="btn ops-plain-btn" data-act="taskadd-cancel">Cancel</button>
-    </div>
-  </div>`;
+    <div data-add-results="${routeId}">${addMatchesHtml(routeId)}</div>`;
 }
 
 /** Every member of a customer's shared barrel (each lists the whole barrel's capacity), else just it. */
@@ -1292,6 +1250,18 @@ function onAct(b) {
       stopAdd = false;
       break;
     }
+    case "stopadd-open":
+      stopAdd = true;
+      render();
+      // Focused here, inside the tap: an iPhone opens the keyboard (and shows the cursor) only for
+      // a focus made during the tap itself, not one a timer makes after it.
+      opsFocus(document.getElementById("stop-add"));
+      return;
+    case "add-cancel":
+      stopAdd = false;
+      if (store.my) addSearch[store.my.routeId] = "";
+      render();
+      return;
     case "route-menu": routeMenu = routeMenu === routeId ? null : routeId; render(); return;
     case "route-clear": {   // every stop off at once; Undo puts them back
       routeMenu = null;
@@ -1334,7 +1304,7 @@ function onAct(b) {
       naming = null;
       break;
     }
-    case "set": store.my = { routeId }; taskAdd = null; activeId = null; openDetails = null; theftOpen = null; leftOpen = null; window.scrollTo(0, 0); break;
+    case "set": store.my = { routeId }; stopAdd = false; activeId = null; openDetails = null; theftOpen = null; leftOpen = null; window.scrollTo(0, 0); break;
     case "save": {
       const stop = storeStops(store, store.my.routeId)[i];
       const typed = parseInt(document.getElementById(`gal-${i}`).value, 10);
@@ -1425,34 +1395,6 @@ function onAct(b) {
       if (!setTaskRemoved(store, back.client_id, false)) (store.tasks = store.tasks || []).push(back);
       break;
     }
-    case "add-cancel": stopAdd = false; taskAdd = null; if (store.my) addSearch[store.my.routeId] = ""; render(); return;
-    case "stopadd-open":
-      stopAdd = true; taskOpen = null; taskNote = null;
-      render();
-      setTimeout(() => { opsFocus(document.getElementById("stop-add")); }, 0);
-      return;
-    case "taskadd-open":
-      stopAdd = false;
-      taskOpen = null;
-      taskAdd = { routeId: d.route !== undefined ? Number(d.route) : Number(store.my.routeId),
-        kind: "task", text: "", note: "", customerId: null, search: "", msg: "" };
-      render();
-      setTimeout(() => { opsFocus(document.getElementById("task-text")); }, 0);
-      return;
-    case "taskadd-cancel": taskAdd = null; render(); return;
-    case "taskadd-kind": taskAdd.kind = d.kind; taskAdd.msg = ""; render(); return;
-    case "taskadd-pick": taskAdd.customerId = Number(d.id); taskAdd.search = ""; taskAdd.msg = ""; render(); return;
-    case "taskadd-clear": taskAdd.customerId = null; render(); return;
-    case "taskadd-save": {
-      const a = taskAdd;
-      ["text", "note"].forEach(k => { const el = document.querySelector(`[data-taskadd="${k}"]`); if (el) a[k] = el.value; });
-      if (a.kind === "task" && !a.text.trim()) { a.msg = "Type the task."; render(); return; }
-      if (a.kind === "barrel_drop" && a.customerId === null) { a.msg = "Pick the customer getting the barrel."; render(); return; }
-      if (store.my === null) openRoutes.add(a.routeId);
-      addTask(store, { routeId: a.routeId, kind: a.kind, text: a.text, customerId: a.customerId, note: a.note });
-      taskAdd = null;
-      break;
-    }
     case "theft":   // open the theft form (Edit on a saved theft reopens it filled in)
       theftOpen = activeId = Number(d.id);
       openDetails = null;
@@ -1512,7 +1454,7 @@ function onAct(b) {
     case "call-menu": callOpen = !callOpen; render(); return;
     case "change":
       store.my = null; activeId = null; openDetails = null; theftOpen = null; leftOpen = null;
-      taskAdd = null; taskOpen = null; taskNote = null; stopAdd = false;
+      taskOpen = null; taskNote = null; stopAdd = false;
       break;
     default: return;
   }
@@ -1569,7 +1511,6 @@ function wire() {
     if (tk && !e.target.closest("a, input, textarea, label, button")) {
       taskOpen = taskOpen === tk.dataset.task ? null : tk.dataset.task;
       taskNote = null;
-      if (taskOpen) { taskAdd = null; stopAdd = false; }
       render();
       return;
     }
@@ -1610,11 +1551,6 @@ function wire() {
     render();
   });
   page.addEventListener("keydown", e => {
-    if (e.key === "Enter" && taskAdd && e.target.dataset && (e.target.dataset.taskadd === "text" || e.target.dataset.taskadd === "note")) {
-      e.preventDefault();
-      onAct({ dataset: { act: "taskadd-save" } });
-      return;
-    }
     // A computer: Delete (or Backspace) on a stop's ✕ removes it, as a click does.
     if ((e.key === "Delete" || e.key === "Backspace") && e.target.classList && e.target.classList.contains("ops-stop-x")) {
       e.preventDefault();
@@ -1631,13 +1567,6 @@ function wire() {
     if (noteEdit && e.target.dataset && e.target.dataset.noteDraft !== undefined) { noteEdit.text = e.target.value; return; }
     if (noteEdit && e.target.dataset && e.target.dataset.todayDraft !== undefined) { noteEdit.today = e.target.value; return; }
     if (taskNote && e.target.dataset && e.target.dataset.taskNoteDraft !== undefined) { taskNote.text = e.target.value; return; }
-    const ta = e.target.dataset && e.target.dataset.taskadd;
-    if (taskAdd && ta) {
-      taskAdd[ta] = e.target.value;
-      // Only the matches redraw, so typing keeps focus.
-      if (ta === "search") page.querySelector("[data-task-results]").innerHTML = taskMatchesHtml();
-      return;
-    }
     const id = e.target.dataset && e.target.dataset.addSearch;
     if (id === undefined) return;
     addSearch[id] = e.target.value;

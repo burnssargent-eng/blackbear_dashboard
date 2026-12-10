@@ -216,6 +216,11 @@ details.ops-route > summary::-webkit-details-marker { display: none; }
 .ops-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ops-route-name { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ops-route-sum { font-size: 12px; color: #6c757d; white-space: nowrap; }
+/* The route being driven: its total at 14px, beside the 15px "+ Add stop" (Sarge, 2026-12-10). */
+/* Gallons and stops only. It wraps only between the two, never inside one:
+   "Total: 1,350 of 1,350 projected gal · 17 of 17 stops" is 325px, too wide for a 320px phone. */
+.ops-route-sum.ops-drive-sum { font-size: 14px; white-space: normal; }
+.ops-drive-sum .ops-sum-part { white-space: nowrap; }
 .ops-row-chev { flex: 0 0 auto; color: #adb5bd; font-size: 22px; line-height: 1; transition: transform 150ms ease; }
 details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .ops-route-body { padding: 0 10px 12px; }
@@ -806,20 +811,7 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-task-ctl .btn { height: 33px; padding: 0 12px; font-size: 14px; display: inline-flex; align-items: center; }
 .ops-task-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; cursor: default; }
 .ops-task-edit textarea { font-size: 16px; }
-/* + Stop | + Task: one dashed bar split in two halves, at the foot of the route being driven; 36px
-   with its border, the height of a closed stop line (Sarge, 2026-11-15). */
-.ops-add-split { display: flex; margin-top: 4px; border: 1px dashed #adb5bd; border-radius: 6px; overflow: hidden; background: #fff; }
-.ops-add-split button { flex: 1 1 0; height: 34px; border: 0; background: #fff; color: #495057; font-size: 15px; }
-.ops-add-split button + button { border-left: 1px dashed #adb5bd; }
-.ops-add-split button:active { background: #e9ecef; }
-.ops-task-form { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 8px 10px 10px;
-  border: 1px solid #0d6efd; box-shadow: 0 0 0 1px #0d6efd; border-radius: 6px; }
-.ops-task-form .form-control { height: 40px; font-size: 16px; }
-.ops-task-form .btn { min-height: 40px; }
 .ops-task-kind { align-self: flex-start; }
-.ops-task-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #ced4da; border-radius: 16px;
-  padding: 2px 2px 2px 12px; font-size: 14px; background: #f8f9fa; }
-.ops-task-chip-x { width: 32px; height: 32px; padding: 0; color: #6c757d; }
 /* Foot bars that need two lines: the typed-2 check and Update capacity after a Barrel drop. */
 .ops-undo-wrap .ops-undo-text { white-space: normal; }
 .ops-cap-bar { flex-direction: column; align-items: stretch; gap: 0; }
@@ -830,10 +822,19 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-cap-msg { color: #ffb3b3; font-size: 13px; margin-top: 4px; }
 .ops-list-task { cursor: default; }
 .ops-list-task .ops-card-main { min-width: 0; }
-/* The foot of an open route: the stop search, + Task at its right, one row, the same height. */
-.ops-route-add { display: flex; align-items: center; gap: 8px; }
-.ops-route-add .form-control { flex: 1 1 auto; min-width: 0; }
-.ops-route-add .btn { flex: 0 0 auto; height: 31px; white-space: nowrap; }
+/* The foot of a route, in the list and the driver view: the stop search, the full width (no + Task:
+   tasks are added from Assign Routes only; Jim, 2026-12-10). */
+/* The stop search, as it was (form-control-sm), the full width; 16px type, as an iPhone zooms on smaller. */
+.ops-stop-search { width: 100%; margin-top: 4px; font-size: 16px; }
+/* The route being driven: "+ Add stop", a blue link and not a bar, so it never looks like a stop
+   (Sarge, 2026-12-10, option A); a tap opens a 32px box with Cancel. 44px tall to tap; 16px type. */
+.ops-add-stop-link { display: inline-flex; align-items: center; gap: 6px; height: 44px; margin: -4px 0 -4px;
+  padding: 0 8px 0 2px; border: 0; background: none; color: #0d6efd; font-size: 15px; font-weight: 500;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ops-add-stop-link:active { color: #0a58ca; }
+.ops-add-stop-open { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.form-control.ops-add-stop-box { flex: 1 1 auto; min-width: 0; height: 32px; min-height: 0; padding: 0 10px; font-size: 16px; }
+.ops-add-stop-cancel { flex: 0 0 auto; height: 32px; padding: 0 10px; font-size: 15px; display: inline-flex; align-items: center; }
 
 /* ── Header (Sarge, 2026-11-20: header C) ─────────────────────────────
    Under 1200px: logo, Assign Routes and My Route, then search and the menu, all 44px
