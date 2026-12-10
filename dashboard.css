@@ -1041,6 +1041,8 @@ select:disabled {
 .site-tl-closed,
 .site-tl-continued     { background: #6e7681; }
 .site-tl-changed_hands { background: #79c0ff; }
+.site-tl-dropped       { background: #c9b28a; }
+.site-tl-idle          { background: #8fb8a8; }
 .site-tl-moved         { background: #d2a8ff; }
 .site-tl-unknown       { background: #d3a04a; }
 .site-tl-non_recurring { background: #484f58; }
@@ -1067,10 +1069,27 @@ select:disabled {
   padding: 12px 14px;
   margin-bottom: 12px;
 }
-.fmr-card h3 { font-size: 14px; margin-bottom: 6px; }
-.fmr-era-note { color: #a3adb8; font-size: 12px; margin-top: 2px; }
-.fmr-era-note a { color: #79c0ff; }
+.fmr-card-title { font-size: 14px; font-weight: bold; margin-bottom: 4px; }
+.fmr-card-title a { color: #e6edf3; }
+.fmr-card-title a:hover { color: #3fb950; }
 .fmr-links a { color: #3fb950; }
+/* One business's page (former.html): a meta line, the customer-page button, one stat size. */
+.fmr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.fmr-head-text { min-width: 0; }
+.fmr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #a3adb8; }
+.fmr-meta + .fmr-meta { margin-top: 6px; }
+.fmr-meta.fmr-links { display: block; }
+.fmr-open {
+  flex: none; padding: 7px 14px; border: 1px solid #2d6e2d; border-radius: 6px;
+  color: #3fb950; font-size: 14px; text-decoration: none; white-space: nowrap;
+}
+.fmr-open:hover { background: rgba(63, 185, 80, 0.12); }
+.fmr-stats .stat-val { font-size: 22px; }
+.fmr-eras td a { color: #e6edf3; }
+.fmr-eras td a:hover { color: #3fb950; }
+.fmr-eras td.fmr-note { color: #a3adb8; min-width: 180px; }
+.fmr-eras td.fmr-note a { color: #79c0ff; }
+@media (max-width: 520px) { .fmr-stats .stat-val { font-size: 18px; } }
 .data-table tr.fmr-picked td { background: #1c2a1f; }
 .fmr-chips button.active .fmr-n { color: #0d1117; opacity: 0.75; }
 /* Year page gained/ended lists: let each column shrink so its table scrolls inside it. */

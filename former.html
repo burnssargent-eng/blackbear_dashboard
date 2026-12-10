@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Former Customers — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=140d404d">
+  <link rel="stylesheet" href="dashboard.css?v=2c0bc86a">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
@@ -38,8 +38,8 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=918bcf1d"></script>
-<script src="former-list.js?v=aba42d61"></script>
+<script src="dashboard-utils.js?v=29b91258"></script>
+<script src="former-list.js?v=f0c89655"></script>
 <script>
 /*
  * One former business: its eras, its sites' timelines, its months
@@ -82,38 +82,58 @@ function renderDetail(page, data, hist, idx, records, id) {
   const accounts = Array.from(new Set(eras.map(e => e.customer_id)));
   const current = b.status === "current";
 
+  // The account the business was last on: its customer page (history, photos, notes).
+  const lastAccount = eras.length ? eras[eras.length - 1].customer_id : null;
+  const accountName = cid => (idx.byAccount.get(cid) || [])[0]?.account_name || `#${cid}`;
+  const sourceHtml = e => /^https?:\/\//.test(e.source || "")
+    ? `<a href="${escapeHtml(e.source)}" target="_blank" rel="noopener">Source</a>`
+    : escapeHtml(e.source || "");
+  const handovers = [
+    b.preceded_by.length ? `Took the site over from ${b.preceded_by.map(x => idx.businesses.get(x)).filter(Boolean).map(link).join(", ")}.` : "",
+    b.followed_by.length ? `The site went to ${b.followed_by.map(x => idx.businesses.get(x)).filter(Boolean).map(link).join(", ")}.` : "",
+  ].filter(Boolean);
+
   page.innerHTML = `
     <a class="back-link" href="customers.html#former">← All former customers</a>
-    <div class="page-subtitle">${endReasonBadge(b.end_reason)} ${escapeHtml(b.town || "")}
-      · ${escapeHtml(eraYears(b.first_pickup, b.last_pickup, current))}</div>
-    <div class="stats-bar">
+    <div class="fmr-head">
+      <div class="fmr-head-text">
+        <div class="fmr-meta">${endReasonBadge(b.end_reason)}
+          <span>${escapeHtml(b.town || "")} · ${escapeHtml(eraYears(b.first_pickup, b.last_pickup, current))}</span></div>
+        ${handovers.map(h => `<div class="fmr-meta fmr-links">${h}</div>`).join("")}
+      </div>
+      ${lastAccount !== null ? `<a class="fmr-open" href="ops-customer.html?id=${encodeURIComponent(lastAccount)}">Customer page ›</a>` : ""}
+    </div>
+    <div class="stats-bar fmr-stats">
       <div class="stat"><div class="stat-val">${formatNumber(b.gallons)}</div><div class="stat-label">Gallons</div></div>
       <div class="stat"><div class="stat-val">${formatNumber(b.pickups)}</div><div class="stat-label">Pickups</div></div>
-      <div class="stat"><div class="stat-val small">${formatDate(b.first_pickup)}</div><div class="stat-label">First Qualifying Pickup</div></div>
-      <div class="stat"><div class="stat-val small">${formatDate(b.last_pickup)}</div><div class="stat-label">Last Qualifying Pickup</div></div>
+      <div class="stat"><div class="stat-val">${formatDate(b.first_pickup)}</div><div class="stat-label">First pickup</div></div>
+      <div class="stat"><div class="stat-val">${formatDate(b.last_pickup)}</div><div class="stat-label">Last pickup</div></div>
     </div>
-    ${b.preceded_by.length || b.followed_by.length ? `<div class="section fmr-links">
-      ${b.preceded_by.length ? `<div>Took the site over from ${b.preceded_by.map(x => idx.businesses.get(x)).filter(Boolean).map(link).join(", ")}.</div>` : ""}
-      ${b.followed_by.length ? `<div>The site went to ${b.followed_by.map(x => idx.businesses.get(x)).filter(Boolean).map(link).join(", ")}.</div>` : ""}
-    </div>` : ""}
     <div class="section">
-      <div class="chart-title">Monthly Gallons — ${escapeHtml(b.name)}</div>
+      <div class="section-title">Monthly gallons</div>
       <div class="chart-container"><canvas id="chart-monthly"></canvas></div>
     </div>
     <div class="section">
-      <div class="section-title">${eras.length > 1 ? "Its eras" : "Its era"}</div>
-      ${eras.map(e => `<div class="fmr-card">
-        <h3>${escapeHtml(e.business)} ${endReasonBadge(e.ended ? e.end_reason : null)}</h3>
-        <div>Account #${e.customer_id} (${escapeHtml(e.account_name)}) · ${escapeHtml(e.town || "")}</div>
-        <div>${escapeHtml(eraYears(e.first_pickup, e.last_pickup, !e.ended))} · ${formatNumber(e.pickups)} pickups · ${formatNumber(e.gallons)} gal</div>
-        ${e.note ? `<div class="fmr-era-note">${escapeHtml(e.note)}</div>` : ""}
-        ${/^https?:\/\//.test(e.source || "") ? `<div class="fmr-era-note"><a href="${escapeHtml(e.source)}" target="_blank" rel="noopener">Source</a></div>`
-          : e.source ? `<div class="fmr-era-note">${escapeHtml(e.source)}</div>` : ""}
-      </div>`).join("")}
+      <div class="section-title">${eras.length > 1 ? "Eras" : "Era"}</div>
+      <div class="table-wrap"><table class="data-table fmr-eras">
+        <thead><tr><th>Business</th><th>Account</th><th>Years</th><th class="num">Pickups</th>
+          <th class="num">Gallons</th><th>Ended as</th><th>Note</th></tr></thead>
+        <tbody>${eras.map(e => `
+          <tr>
+            <td>${escapeHtml(e.business)}</td>
+            <td>${customerLink(e.customer_id, `#${e.customer_id} ${e.account_name}`)}</td>
+            <td class="yr-year">${escapeHtml(eraYears(e.first_pickup, e.last_pickup, !e.ended))}</td>
+            <td class="num">${formatNumber(e.pickups)}</td>
+            <td class="num">${formatNumber(e.gallons)}</td>
+            <td>${endReasonBadge(e.ended ? e.end_reason : null)}</td>
+            <td class="fmr-note">${[escapeHtml(e.note || ""), sourceHtml(e)].filter(Boolean).join(" · ") || "—"}</td>
+          </tr>`).join("")}
+        </tbody></table></div>
     </div>
     <div class="section">
-      <div class="section-title">${accounts.length > 1 ? "The sites' timelines" : "The site's timeline"}</div>
-      ${accounts.map(cid => `<div class="fmr-card"><h3>Account #${cid}</h3>
+      <div class="section-title">${accounts.length > 1 ? "Site timelines" : "Site timeline"}</div>
+      ${accounts.map(cid => `<div class="fmr-card">
+        <div class="fmr-card-title">${customerLink(cid, `#${cid} ${accountName(cid)}`)}</div>
         ${siteTimelineHtml(idx.byAccount.get(cid) || [], eraLink)}</div>`).join("")}
     </div>`;
 

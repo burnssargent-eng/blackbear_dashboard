@@ -81,7 +81,7 @@ function formerHeadlineHtml(s) {
       <div class="stat-sub">${yrs}: ${(s.avg_gained_new || 0).toFixed(1)} new sites, ${(s.avg_gained_successor || 0).toFixed(1)} successors</div></div>
     <div class="stat"><div class="stat-val">${formatNumber(s.lost_total)}</div>
       <div class="stat-label">Lost (all years)</div>
-      <div class="stat-sub">of ${formatNumber(s.ended_total)} businesses that ended; ${formatNumber(s.dropped_total || 0)} more we ended ourselves, ${formatNumber(s.idle_total || 0)} idle</div></div>
+      <div class="stat-sub">of ${formatNumber(s.ended_total)} businesses that ended; ${formatNumber(s.dropped_total || 0)} dropped, ${formatNumber(s.idle_total || 0)} idle</div></div>
     <div class="stat"><div class="stat-val">${formatNumber(s.unknown_total)}</div>
       <div class="stat-label">Not yet classified</div>
       <div class="stat-sub">counted as neither lost nor closed</div></div>
