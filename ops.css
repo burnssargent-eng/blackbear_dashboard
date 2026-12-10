@@ -175,6 +175,15 @@ html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom
 .ops-assign-task .form-select, .ops-assign-task .form-control { height: 40px; font-size: 16px; max-width: 420px; }
 .ops-assign-task .ops-task-kind { margin-bottom: 2px; }
 .ops-assign-task .ops-task-kind .btn { height: 36px; }
+/* Narrow phones (Sarge, 2026-12-10): the form stood 430px tall at 320px. The labels give way to
+   the words inside each box (the route box's first line, "Task", "Note (optional)"), and the
+   "+ Task… | Add task" row keeps one line: "+ Task…" is short. */
+@media (max-width: 399.98px) {
+  .ops-assign-task .ops-note-label { display: none; }
+  .ops-assign-row.ops-assign-taskrow { flex-wrap: nowrap; }
+  .ops-assign-row.ops-assign-taskrow .form-select { flex: 1 1 auto; }
+  .ops-assign-row.ops-assign-taskrow .btn { margin-left: 0; }
+}
 .ops-assign-must { display: flex; align-items: center; gap: 6px; height: 40px; font-size: 15px; white-space: nowrap; }
 .ops-assign-must .form-check-input { width: 22px; height: 22px; margin: 0; }
 .ops-assign-route { font-size: 14px; color: #495057; }
