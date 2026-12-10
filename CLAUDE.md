@@ -106,6 +106,14 @@ site-gate.js         the sign-in card in front of EVERY page (email + password, 
                      sign-in per device until Sign out). Analytics pages load it with data-protect and stay
                      hidden until a member signs in. A screen, not a lock: the JSON files are still public.
                      Accounts: Supabase > Authentication > Users > Add user (Auto Confirm), then the `people` insert.
+back-link.js         "← <page>" under a page's header, ONLY after one of the clicks in its BACK_LINKS (Sarge's
+                     picklist, 2026-12-10): customer names, towns, years, former businesses, About's links,
+                     a search result's ›. Never onto a former business page (it keeps "← All former customers"), never from a menu, never between My Route/Assign/Calendar. Goes
+                     back by history (the page returns as left); green on the dashboard, blue on Ops. A
+                     sessionStorage note left by the click; a scripted jump arms it with bbBackArm(url). The
+                     customer page's Save no longer jumps to My Route; its back link does. The old "← My Route"/
+                     "← Assign Routes" and green "← Back to the dashboard" links went with it. A new page loads
+                     it and joins PAGE_NAMES (tests/back_link_test.js).
 ops-db.js            the shadow pages' database link. Signed in, a page's store comes from the database;
                      saveStore diffs it against the last copy sent and queues the writes (kept in localStorage
                      until sent, so offline saves wait). Signed out, the page shows site-gate.js's card; only if

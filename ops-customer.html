@@ -15,12 +15,13 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=7aec7a5d">
+  <link rel="stylesheet" href="ops.css?v=a424d9b0">
 </head>
 
 <body>
 <div id="nav"></div>
 <div id="banner"></div>
+<script src="back-link.js?v=ba4f8225"></script>
 <div class="container py-3" id="page">Loading…</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
@@ -932,16 +933,14 @@ function takeoverHtml(id) {
 
 function render() {
   const id = customer.customer_id;
+  window.bbBackLabel = customer.name || "";   // what back-link.js names this page on the next one
   const row = data.index.get(id) || null;
   const today = todaysCollection(store, id);
   const db = id > 0 && typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
   const capacity = (db && db.site_capacity != null ? db.site_capacity : null) ?? ((row && row.capacity) || (siteFigures && siteFigures.capacity));
-  const from = param("from");
   const tabLink = (key, label) => `<li class="nav-item"><button type="button" class="nav-link${tab === key ? " active" : ""}"
     data-tab="${key}">${label}</button></li>`;
   document.getElementById("page").innerHTML = `
-    ${from === "myroute" ? `<a href="ops-myroute.html" class="d-inline-block mb-2">← My Route</a>`
-      : from === "assign" ? `<a href="ops-assign.html" class="d-inline-block mb-2">← Assign Routes</a>` : ""}
     <h2>${escapeHtml(customer.name || `#${id}`)}</h2>
     ${statusBandHtml()}
     ${takeoverHtml(id)}
@@ -1196,7 +1195,6 @@ async function init() {
       run: () => { recordCollection(store, customer, 1); saveStore(store); } };
     if (typed === CLOSING_QTY) undo = { text: CLOSING_BAR, wrap: true,
       run: () => { clearTodaysEntry(store, customer.customer_id); saveStore(store); } };
-    if (param("from") === "myroute") { window.location.href = "ops-myroute.html"; return; }
     render();
   });
   page.addEventListener("click", e => {

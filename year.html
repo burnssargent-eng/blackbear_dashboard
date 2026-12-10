@@ -31,6 +31,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
+<script src="back-link.js?v=ba4f8225"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -157,7 +158,6 @@ function render(page, rows, year, availableYears, hist, retention) {
   const outOfState = rows.filter(r => !(r.geo_town || "").trim()).length;
 
   page.innerHTML = `
-    <a class="back-link" href="index.html">← Back to the dashboard</a>
     <div class="page-subtitle">
       ${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])}
     </div>
