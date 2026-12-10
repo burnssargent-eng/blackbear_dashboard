@@ -93,7 +93,7 @@ async function loadCustomerHistory(data) {
 }
 
 const END_REASON_LABELS = {
-  lost: "Lost", dropped: "We ended it", closed: "Closed", changed_hands: "Changed hands", moved: "Moved",
+  lost: "Lost", dropped: "We ended it", idle: "Idle", closed: "Closed", changed_hands: "Changed hands", moved: "Moved",
   continued: "Continued", non_recurring: "One-off", unknown: "Unclassified", current: "Current"
 };
 
@@ -101,6 +101,7 @@ const END_REASON_LABELS = {
 const END_REASON_HELP = {
   lost: "still in business and stopped using us",
   dropped: "we closed the account; not their choice, so not churn",
+  idle: "still ours, barrel out, but too little oil to collect; not churn",
   closed: "closed, and no customer of ours has the site",
   changed_hands: "a successor took the site and is our customer",
   moved: "moved somewhere we do not collect",

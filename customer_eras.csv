@@ -52,7 +52,7 @@ customer_id,era,business,end,end_reason,next,note,source
 1280,1,Headwaters,2024-02-29,changed_hands,,Sep 2023 to Jan 2024,https://www.sevendaysvt.com/food-drink/headwaters-restaurant-and-pub-in-cabot-ends-short-run-39981289/
 1280,2,Jet's American Scratch Kitchen,,,,Grand opening 6 Mar 2026,
 1419,1,The Stic Kitchen & Bar,,,,Opened 11 Jun 2025 in the old Rustic (#166),https://www.compassvermont.com/p/northfield-native-brings-the-iconic
-1331,1,Café Mamajuana (Colchester),,,,Moved here from Burlington (#351),
+1331,1,Café Mamajuana (Colchester),,continued,1375/1,"Same café, entered again as a new account",Jim 2026-12-10
 1315,1,The Filibuster,2025-08-31,changed_hands,,Closed 17 Aug 2025,https://www.sevendaysvt.com/food-drink/filibuster-restaurant-and-bar-closes-in-montpelier-44271231/
 1315,2,Chico's,,,,Opened here 29 Sep 2025,
 1387,1,Foxy's,2026-04-30,changed_hands,,Dec 2024 to Sep 2025,https://vtdigger.org/2024/12/19/foxys-opens-amid-resurgence-of-barres-downtown/
@@ -155,7 +155,7 @@ customer_id,era,business,end,end_reason,next,note,source
 414,1,Wendy's,,lost,,Now with Baker,Jim 2026-12-07
 419,1,Traveling Canteen,,closed,,,Jim 2026-12-07
 426,1,Fry Daze (previously Bri's Fries),,closed,,,Jim 2026-12-07
-427,1,Bri's Fries,,closed,,,Jim 2026-12-07
+427,1,Bri's Fries,,changed_hands,426/1,The food truck was succeeded by Fry Daze,Jim 2026-12-10
 430,1,Our House 50pct,,closed,,,Jim 2026-12-07
 435,1,Mandarin-Winooski,,closed,,,https://www.mychamplainvalley.com/news/local-news/vermont/the-mandarin-closing-permanently-at-the-end-of-october/amp
 438,1,Shaffer (Happy Belly),,closed,,,Jim 2026-12-07
@@ -176,7 +176,7 @@ customer_id,era,business,end,end_reason,next,note,source
 601,1,Maple Valley,,closed,,,https://www.yelp.com/biz/maple-valley-cafe-and-gift-shop-marshfield-2
 602,1,Barre Country Club,,continued,1498/1,"Barre Country Club, new account (Jim)",Jim 2026-12-07; roster
 604,1,Ariels,,closed,,,Jim 2026-12-07
-606,1,Cabot Village Store,,closed,,,Jim 2026-12-07
+606,1,Cabot Village Store,,idle,,"Still open, barrel still out",Jim 2026-12-10
 607,1,Mo's BBQ,,closed,,,Jim 2026-12-07
 609,1,The Danville Inn,,closed,,,Jim 2026-12-07; https://commercial.century21.com/listing/86-route-2-danville-vt-05828-REN036014343
 612,1,The Wine Gate,,closed,,,Jim 2026-12-07
@@ -304,3 +304,41 @@ customer_id,era,business,end,end_reason,next,note,source
 1427,1,Heidi’s Food Truck,,closed,,,Jim 2026-12-07
 1453,1,Jeffrey Burger - Lyndonville,,non_recurring,,,web check 2026-11
 1467,1,Lyndonville Station Irving,,continued,1465/1,Duplicate account at the same station (Jim),Jim 2026-12-07; roster
+800,1,Drive In Theater,,closed,,No longer fries,Jim 2026-12-10
+1185,1,Tavern-580 Canal st.,,lost,,Now with Amenico,Jim 2026-12-10
+312,1,Red Panda (Thia Dishes),,continued,308/1,Shares RJs' barrel; its small share is logged under RJs,Jim 2026-12-10
+371,1,Union Jacks,,lost,,Merged with another restaurant; stopped calling us,Jim 2026-12-10
+359,1,UVM -Given,,continued,358/1,UVM's oil now goes to the Davis Center barrel,Jim 2026-12-10
+357,1,UVM-Waterman,,continued,358/1,UVM's oil now goes to the Davis Center barrel,Jim 2026-12-10
+932,1,Walmart,,lost,,"Served through Maine Standard, which lost the contract",Jim 2026-12-10
+1329,1,Mimmo’s,,non_recurring,,One pickup,Jim 2026-12-10
+816,1,Killington Distillery,,lost,,Now with Buffalo Biodiesel,Jim 2026-12-10
+713,1,Mr. Up's,,lost,,Now with Buffalo Biodiesel,Jim 2026-12-10
+1201,1,Shaws-Middlebury,,non_recurring,,,Jim 2026-12-10
+727,1,Hop n Moose,,lost,,Closed for a while; did not call us when it reopened,Jim 2026-12-10
+1148,1,South side steak house,,dropped,,Oil kept being stolen; we removed the container,Jim 2026-12-10
+1258,1,Dennys - Rutland,,continued,1190/1,Jim: never a Rutland Denny's; a South Burlington Denny's pickup on a second account,Jim 2026-12-10
+616,1,Salt,,dropped,,Barrels always empty; we removed them,Jim 2026-12-10
+373,1,M-Saigon,,dropped,,We ended it (owner),Jim 2026-12-10
+360,1,The Guild,,lost,,Now with Renewable Technologies,Jim 2026-12-10
+257,1,American Flatbread,,closed,,No longer fries,Jim 2026-12-10
+266,1,Ten Acres Bistro,,closed,,Jim: closed; its website is out of date,Jim 2026-12-10
+1101,1,Kitchen-ette,,idle,,Very little oil; will call,Jim 2026-12-10
+1225,1,Old Stage Coach Inn,,idle,,Very little oil; will call,Jim 2026-12-10
+809,1,Weathersfield Inn,,idle,,Very little oil; will call,Jim 2026-12-10
+1060,1,Alpenglow Bistro,,dropped,,We ended it (owner),Jim 2026-12-10
+1184,1,Mutuo Club,,idle,,Brings its oil to our Plainfield shop,Jim 2026-12-10
+1186,1,East Burke School,,idle,,Very little oil,Jim 2026-12-10
+305,1,Blue (split with Hotel VT),,continued,304/1,Still uses the Hotel Vermont / Hen of the Wood barrel,Jim 2026-12-10
+1291,1,Hilton Garden,,lost,,Now with Western Mass Rendering,Jim 2026-12-10
+428,1,Mamma Jamma,,moved,351/1,Café Mamajuana's first spot,Jim 2026-12-10
+1245,1,Shaws-Fair Haven,,non_recurring,,,Jim 2026-12-10
+810,1,Choices Restaurant,,dropped,,"We ended it (owner, after the 2020 sale)",Jim 2026-12-10
+148,1,American Legion,,idle,,Brings its oil to our Plainfield shop,Jim 2026-12-10
+167,1,Sambel's,,idle,,Brings its oil to our Plainfield shop,Jim 2026-12-10
+1083,1,Als Pizza - Randolph,,closed,,,Jim 2026-12-10
+1446,1,155 Market St,,non_recurring,,A home kitchen,Jim 2026-12-10
+243,1,Stowe Hockey Arena,,idle,,Still ours; nothing to collect,Jim 2026-12-10
+1262,1,Stowe Resort-Workers Dorm,,dropped,,Bears kept getting into the barrel,Jim 2026-12-10
+205,1,Big Picture Theater,,idle,,"Closed Nov 2024, reopened 2025; still ours, nothing collected since",Jim 2026-12-10
+1027,1,Lincoln Inn & Covered Bridge,,idle,,Very small producer,Jim 2026-12-10

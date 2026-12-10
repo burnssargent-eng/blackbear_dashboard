@@ -1000,6 +1000,7 @@ select:disabled {
 .end-current       { color: #3fb950; border-color: #2d6e2d; background: rgba(63, 185, 80, 0.12); }
 .end-lost          { color: #ff7b72; border-color: #8e3b36; background: rgba(255, 123, 114, 0.12); }
 .end-dropped       { color: #c9b28a; border-color: #5a4a2e; background: rgba(201, 178, 138, 0.10); }
+.end-idle          { color: #8fb8a8; border-color: #34574a; background: rgba(143, 184, 168, 0.10); }
 .end-closed        { color: #a3adb8; border-color: #30363d; background: #21262d; }
 .end-changed_hands { color: #79c0ff; border-color: #2f5b86; background: rgba(121, 192, 255, 0.12); }
 .end-moved         { color: #d2a8ff; border-color: #5f4b8b; background: rgba(210, 168, 255, 0.12); }
