@@ -54,6 +54,8 @@ from datetime import date, timedelta
 from statistics import median
 
 ERAS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "customer_eras.csv")
+# How an inactive business ended, picked on the site (supabase_sync.py --export-site-edits).
+ENDINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "customer_endings.csv")
 
 END_REASONS = ("lost", "dropped", "idle", "closed", "changed_hands", "moved", "continued", "non_recurring")
 # Linked to the next era of the same business (not a business ending).
@@ -342,9 +344,72 @@ def retention_summary(rows, businesses):
     }
 
 
-def compute_history(customers, records, current_year, path=ERAS_FILE):
+def load_site_endings(path=ENDINGS_FILE):
+    """customer_id -> {end_reason, detail, next, set_on} from customer_endings.csv; {} without it."""
+    out = {}
+    try:
+        fh = open(path, newline="", encoding="utf-8")
+    except FileNotFoundError:
+        return out
+    with fh:
+        for r in csv.DictReader(fh):
+            try:
+                cid = int(r["customer_id"])
+                nxt = int(r["next"]) if (r.get("next") or "").strip() else None
+            except (KeyError, ValueError):
+                continue
+            reason = (r.get("end_reason") or "").strip()
+            if reason in END_REASONS:
+                out[cid] = {"end_reason": reason, "detail": (r.get("detail") or "").strip(), "next": nxt,
+                            "set_on": (r.get("set_on") or "").strip()}
+    return out
+
+
+def apply_site_endings(registry, endings, customers, records):
+    """
+    Fold endings picked on the site into the registry, in place. customer_eras.csv
+    wins: an account whose last era already has a reason keeps it. An ending is
+    used only while the account is inactive or dormant, and not after a real
+    pickup later than the day it was picked. A successor (changed_hands, moved,
+    continued) must be an account with a pickup, or the ending waits for one.
+    """
+    roster = {int(c["customer_id"]): c for c in customers}
+    last = {}
+    for cid, day, _ in records:
+        d = str(day)[:10]
+        if d > last.get(int(cid), ""):
+            last[int(cid)] = d
+    for cid, e in endings.items():
+        c = roster.get(cid)
+        if not c or c.get("lost_reason") is None:
+            continue
+        if e["set_on"] and last.get(cid, "") > e["set_on"]:
+            continue
+        rows = registry.get(cid)
+        if rows and rows[-1]["end_reason"]:
+            continue
+        reason, nxt = e["end_reason"], None
+        if reason in ("changed_hands", "moved", "continued") and e["next"]:
+            if e["next"] in roster and e["next"] != cid:
+                nxt = (e["next"], 1)
+            elif reason == "changed_hands":
+                continue
+        if reason == "changed_hands" and not nxt:
+            continue
+        note = f"Now with {e['detail']}" if reason == "lost" and e["detail"] else e["detail"]
+        fields = {"end_reason": reason, "next": nxt, "note": note,
+                  "source": f"Site {e['set_on']}" if e["set_on"] else "Site"}
+        if rows:
+            rows[-1].update({k: v for k, v in fields.items() if k != "note" or v})
+        else:
+            registry[cid] = [{"customer_id": cid, "era": 1, "business": "", "end": None,
+                              "_where": f"site ending #{cid}", **fields}]
+
+
+def compute_history(customers, records, current_year, path=ERAS_FILE, endings_path=ENDINGS_FILE):
     """Everything the pages need: eras, businesses, the yearly table and its summary."""
     registry, problems = load_registry(path)
+    apply_site_endings(registry, load_site_endings(endings_path), customers, records)
     eras = build_eras(customers, records, registry, problems)
     businesses = build_businesses(eras)
     first_year = min((int(e["first_pickup"][:4]) for e in eras if e["first_pickup"]), default=current_year)
