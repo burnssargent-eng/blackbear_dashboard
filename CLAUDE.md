@@ -229,6 +229,9 @@ ops-endings.js       why an inactive business ended (Sarge, 2026-12-10): the pic
                      but the PRIVATE note to customer_endings.csv (a takeover's replaced_by too, as changed_hands),
                      and customer_eras.py uses it where customer_eras.csv gives no reason, only while the account
                      is inactive or dormant and not past a later pickup. Reopening clears it.
+                     A typed 7 (closing) offers "Mark inactive…" on its bar (My Route, search's quick entry,
+                     the customer page): ops-customer.html?inactive=<day> (closingHref) opens Edit info at
+                     Mark inactive, Since that day, the Why? boxes showing.
 route tasks          checklist rows on a route that are not pickups (route_tasks, db/schema.sql; the 7am reset and
                      the nightly never touch it; Sarge, 2026-11-14): a Tasks block at the top of My Route, "+ Add
                      task" at its foot, "+ Task…" in Assign Routes' route list. Never in a route total. An unticked
