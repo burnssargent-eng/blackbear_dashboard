@@ -152,6 +152,24 @@ html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom
   .ops-assign-new .form-select, .ops-assign-new .ops-assign-name { flex: 1 1 100%; max-width: none; }
   .ops-assign-new .btn { margin-left: auto; }
 }
+/* Narrow phones (Sarge, 2026-12-10): the dropdown showed "Assign t…" at 320px, 56px of text room
+   for route names up to 125px ("Stowe/Waterbury"). Under 400px the bar's spacing tightens, which
+   fits every route name from 360px; under 360px the dropdown takes a line of its own, with
+   Must get and Assign under it (as "+ New Route…" does). Measured at 320-430px. */
+@media (max-width: 399.98px) {
+  .ops-assign-bar { padding-left: 8px; padding-right: 8px; }
+  .ops-assign-row { gap: 6px; }
+  .ops-assign-row .form-select { padding-left: 8px; padding-right: 26px; background-position: right 8px center; }
+  .ops-assign-row .btn { padding: 0 12px; }
+  .ops-assign-capword { display: none; }   /* "~108 gal / 165", as on each line: the total stays one line */
+}
+@media (max-width: 359.98px) {
+  .ops-assign-row { flex-wrap: wrap; }
+  .ops-assign-row .form-select { flex: 1 1 100%; max-width: none; }
+  .ops-assign-row .btn { margin-left: auto; }
+}
+/* The selection total never wraps (Rendering rules: status text is one line). */
+.ops-assign-sum { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* "+ Task…": the task form stacks above the dropdown row. */
 .ops-assign-task { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .ops-assign-task .form-select, .ops-assign-task .form-control { height: 40px; font-size: 16px; max-width: 420px; }
