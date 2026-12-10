@@ -22,9 +22,10 @@
   // "from>to" by page, from Sarge's picklist; "search>" is a result in the header's search.
   // Never ">former": a business page keeps its own "← All former customers" (Sarge, 2026-12-10).
   const BACK_LINKS = new Set([
-    "projections>ops-customer", "projections>about",
-    "customers>ops-customer", "customers>town", "customers>year",
+    "projections>ops-customer", "projections>about", "projections>town",
+    "customers>ops-customer", "customers>town", "customers>year", "customers>region",
     "town>ops-customer",
+    "former>ops-customer", "former>town",
     "region>ops-customer", "region>town", "region>year",
     "year>ops-customer", "year>town", "year>customers",
     "index>town", "index>year", "index>region",

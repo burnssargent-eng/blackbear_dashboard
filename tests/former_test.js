@@ -95,7 +95,8 @@ const yb = year.yearBusinesses(hist, 2025);
 ok(yb.gained.length === row.gained && yb.ended.length === row.ended, `2025: ${yb.gained.length} gained, ${yb.ended.length} ended, as the table`);
 const rt = year.retentionTableHtml(data.retention_by_year, 2025);
 ok((rt.match(/fmr-picked/g) || []).length === 1, "the shown year is highlighted once");
-ok(rt.includes(" to date") && rt.includes(" *"), "this year is marked to date, the first year starred");
+// The first year's "*" went with the note that explained it (Sarge, 2026-12-10); its Active 1 Jan is a dash.
+ok(rt.includes(" to date") && !rt.includes(" *"), "this year is marked to date, no orphaned star");
 
 console.log("\n7. Former lives on the Customers page");
 const custHtml = fs.readFileSync("customers.html", "utf8");

@@ -7,7 +7,7 @@
 /* ── Nav: Historical ▸ opens Regions, Years and Customers below it ── */
 .nav-group { position: relative; display: inline-flex; }
 header .main-nav .nav-group-btn { font: inherit; font-size: 15px; color: #a3adb8; background: none; border: 0;
-  border-bottom: 2px solid transparent; padding: 3px 0; cursor: pointer; white-space: nowrap; }
+  border-bottom: 2px solid transparent; border-radius: 0; padding: 3px 0; cursor: pointer; white-space: nowrap; }
 header .main-nav .nav-group-btn:hover { color: #e6edf3; }
 header .main-nav .nav-group-btn.active { color: #3fb950; border-bottom-color: #3fb950; }
 .nav-arrow { font-size: 0.75em; margin-left: 4px; }

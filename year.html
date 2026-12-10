@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Year Detail — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=2c0bc86a">
+  <link rel="stylesheet" href="dashboard.css?v=61649c72">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=953c2323" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=4da0db3d">
+  <link rel="stylesheet" href="dash-search.css?v=3d94fbbf">
   <script src="dash-search.js?v=09128f9f" defer></script>
 </head>
 
@@ -31,7 +31,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
-<script src="back-link.js?v=ba4f8225"></script>
+<script src="back-link.js?v=6ba7b8fb"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -39,7 +39,7 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=29b91258"></script>
+<script src="dashboard-utils.js?v=873fccd7"></script>
 <script>
 // How many towns the bar chart shows before it becomes unreadable.
 const TOWN_CHART_LIMIT = 20;
@@ -86,7 +86,7 @@ async function init() {
     return;
   }
 
-  render(page, rows, year, availableYears, hist, data.retention_by_year || []);
+  render(page, rows, year, availableYears, hist, data.retention_by_year || [], data);
 }
 
 const pct = v => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`);
@@ -118,7 +118,7 @@ function retentionTableHtml(rowsByYear, year) {
       <th class="num">Unclassified</th><th class="num">True churn</th></tr></thead>
     <tbody>${rowsByYear.map(r => `
       <tr${r.year === year ? ' class="fmr-picked"' : ""}>
-        <td class="yr-year"><a href="year.html?year=${r.year}">${r.year}</a>${r.history_start ? " *" : r.partial ? " to date" : ""}</td>
+        <td class="yr-year"><a href="year.html?year=${r.year}">${r.year}</a>${r.partial ? " to date" : ""}</td>
         <td class="num">${r.history_start ? "—" : formatNumber(r.active_jan1)}</td>
         <td class="num">${formatNumber(r.gained_new)}</td>
         <td class="num">${formatNumber(r.gained_successor)}</td>
@@ -135,7 +135,7 @@ function retentionTableHtml(rowsByYear, year) {
     </tbody></table></div>`;
 }
 
-function render(page, rows, year, availableYears, hist, retention) {
+function render(page, rows, year, availableYears, hist, retention, data) {
   renderPageName(`${year} Oil Collection`);
 
   const { gained: gainedCustomers, ended: lostCustomers, byId } = yearBusinesses(hist, year);
@@ -151,11 +151,6 @@ function render(page, rows, year, availableYears, hist, retention) {
   const idx = availableYears.indexOf(year);
   const prev = idx > 0 ? availableYears[idx - 1] : null;
   const next = idx < availableYears.length - 1 ? availableYears[idx + 1] : null;
-
-  // Records with a blank geo_town are out-of-state pickups. They count toward
-  // gallons but are not a Vermont town, so they are excluded from the town
-  // count and called out separately.
-  const outOfState = rows.filter(r => !(r.geo_town || "").trim()).length;
 
   page.innerHTML = `
     <div class="page-subtitle">
@@ -199,13 +194,6 @@ function render(page, rows, year, availableYears, hist, retention) {
       </div>
     </div>
 
-    <div class="note">
-      <strong>Customers Served</strong> counts customers with at least one pickup
-      in ${year}. That is different from the source-site Active/Inactive status
-      shown in the table below, which reflects whether the customer is currently
-      on the active list.
-      ${outOfState ? `<br>${formatNumber(outOfState)} pickup(s) this year were outside Vermont and are included in gallons but not in the town counts.` : ""}
-    </div>
 
     <div class="section chart-grid">
       <div>
@@ -287,7 +275,7 @@ function render(page, rows, year, availableYears, hist, retention) {
               ${gainedCustomers.map(b => `
                 <tr>
                   <td>${bizLink(b)}</td>
-                  <td>${escapeHtml(b.town || "—")}</td>
+                  <td>${townLinkHtml(b.town, data)}</td>
                   <td>${formatDate(b.first_pickup)}</td>
                   <td>${b.gain_type === "successor"
                     ? `Took over from ${b.preceded_by.map(x => byId.get(x)).filter(Boolean).map(bizLink).join(", ")}`
@@ -312,7 +300,7 @@ function render(page, rows, year, availableYears, hist, retention) {
               ${lostCustomers.map(b => `
                 <tr>
                   <td>${bizLink(b)}</td>
-                  <td>${escapeHtml(b.town || "—")}</td>
+                  <td>${townLinkHtml(b.town, data)}</td>
                   <td>${formatDate(b.last_pickup)}</td>
                   <td>${endReasonBadge(b.end_reason)}</td>
                   <td>${b.followed_by.map(x => byId.get(x)).filter(Boolean).map(bizLink).join(", ") || "—"}</td>
@@ -323,18 +311,6 @@ function render(page, rows, year, availableYears, hist, retention) {
       </div>
     </div>
 
-    <div class="section">
-      <div class="note">
-        <strong>Active 1 Jan</strong> counts businesses served before the year began and not yet ended.
-        <strong>True churn</strong> is Lost divided by Active 1 Jan; the "to" figure beside it counts every
-        Unclassified ending and every move away as a loss too, so the worst case is in view.
-        ${["lost", "dropped", "idle", "closed", "changed_hands", "moved", "unknown"].map(r =>
-          `${endReasonBadge(r)} ${escapeHtml(END_REASON_HELP[r])}.`).join(" ")}
-        <br>A customer's ending year is the year of their last qualifying pickup, which can be well before
-        they were marked inactive. A business that moved and kept using us is not an ending.
-        * Pickup history starts in January 2015, so that year's gains include every existing customer.
-      </div>
-    </div>
   `;
 
   // Sorted by gallons descending, then capped at 50 with an expand control.
