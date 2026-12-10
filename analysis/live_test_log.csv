@@ -765,3 +765,30 @@ pickup_date,customer_id,member_ids,customer,town,stage,status,section,previous_p
 2026-12-04,1489,1489,Barr Hill -OIL collection,Montpelier,new,50/50 default,ranked,2026-11-20,2026-12-03,2026-12-03,2026-12-02,27.1,19.0,36.6,22.8,20,,7.1,35.5,2.8
 2026-12-04,1500,1500,802 Deli and Market,Troy,new,50/50 default,ranked,2026-10-20,2026-12-04,2026-12-04,2026-12-02,55.0,40.4,55.0,51.9,30,,25.0,83.3,21.9
 2026-12-04,1535,1535,The Belfry-Montgomery,Montgomery,limited data,limited data,limited data,2026-10-23,2026-12-04,2026-12-04,2026-12-02,36.5,21.6,83.0,0.0,15,,21.5,143.3,-15.0
+2026-12-08,733,733,Copper Grouse,Manchester,established,50/50 default,ranked,2026-11-11,2026-12-07,2026-12-07,2026-12-05,76.1,46.6,105.7,74.0,30,,46.1,153.7,44.0
+2026-12-08,734,734,Manchester Hockeypas-0150,Manchester,return,50/50 default,ranked,2026-11-11,2026-12-07,2026-12-07,2026-12-05,26.9,17.3,53.6,24.1,20,,6.9,34.5,4.1
+2026-12-08,928,928,Burger King-West Lebanon,West Lebanon,established,50/50 default,ranked,2026-11-30,2026-12-07,2026-12-07,2026-12-05,35.8,29.4,42.2,29.3,35,,0.8,2.3,-5.7
+2026-12-08,931,931,Burger King-Claremont,Claremont,limited data,limited data,limited data,2026-09-23,2026-12-07,2026-12-07,2026-12-05,48.4,29.0,76.8,42.8,40,,8.4,21.0,2.8
+2026-12-08,1119,1119,Hannaford-West Lebanon,West Lebanon,established,50/50 default,ranked,2026-11-30,2026-12-07,2026-12-07,2026-12-05,41.1,29.4,52.9,34.6,52,,-10.9,-21.0,-17.4
+2026-12-08,1192,1192,Hannaford-Claremont,Claremont,limited data,limited data,limited data,2026-09-23,2026-12-07,2026-12-07,2026-12-05,40.1,24.1,63.7,34.1,23,,17.1,74.3,11.1
+2026-12-08,1234,1234,Road Runner,Manchester,established,50/50 default,ranked,2026-11-11,2026-12-07,2026-12-07,2026-12-05,77.8,58.3,112.8,75.9,25,,52.8,211.2,50.9
+2026-12-08,1275,1275,Uncle Sam’s-Rutland,Rutland City,new,stale - projection not meaningful,stale,2025-09-10,2026-12-08,2026-12-08,2026-12-05,,,,,50,,,,
+2026-12-08,1369,1369,The Karribean-West Lebanon,West Lebanon,established,50/50 default,ranked,2026-10-26,2026-12-07,2026-12-07,2026-12-05,22.6,16.9,32.8,18.4,15,,7.6,50.7,3.4
+2026-12-08,1443,1443,Lola Woodfired /Austin Poulin/ Sam's Wood Fired Pi,Manchester,new,50/50 default,ranked,2026-11-11,2026-12-07,2026-12-07,2026-12-05,30.7,21.6,41.5,29.1,40,,-9.3,-23.3,-10.9
+2026-12-08,1462,1462,Lost Marble-Manchester,Manchester,new,50/50 default,ranked,2026-11-11,2026-12-07,2026-12-07,2026-12-05,69.5,48.6,93.8,69.7,70,,-0.5,-0.7,-0.3
+2026-12-09,401,401,Grazers pc 1425- Williston Garage,Williston,established,50/50 default,ranked,2026-11-18,2026-12-08,2026-12-08,2026-12-05,108.0,60.8,155.0,116.5,100,,8.0,8.0,16.5
+2026-12-09,403,403,Bliss Bee -Williston-(300),Williston,established,50/50 default,ranked,2026-11-03,2026-12-08,2026-12-08,2026-12-05,203.0,158.6,247.2,234.8,190,,13.0,6.8,44.8
+2026-12-09,411,411,Vespa Pizza,Essex Junction,established,50/50 default,ranked,2026-10-29,2026-12-08,2026-12-08,2026-12-05,47.1,37.0,57.3,54.6,75,,-27.9,-37.2,-20.4
+2026-12-09,447,447,McGillicuddy's Five Corners,Essex Junction,established,50/50 default,ranked,2026-11-10,2026-12-08,2026-12-08,2026-12-05,133.5,99.1,168.1,157.9,165,,-31.5,-19.1,-7.1
+2026-12-09,610,610,GoodFellas / Nacho Mama,Danville,established,50/50 default,ranked,2026-10-30,2026-12-08,2026-12-08,2026-12-05,66.5,38.3,94.8,69.1,75,,-8.5,-11.3,-5.9
+2026-12-09,617,617,Moose Look Diner,Concord,established,50/50 default,ranked,2026-10-30,2026-12-08,2026-12-08,2026-12-05,79.2,59.4,98.9,83.7,90,,-10.8,-12.0,-6.3
+2026-12-09,1032,1032,McGillicuddy's Alehouse-Williston,Williston,established,50/50 default,ranked,2026-11-18,2026-12-08,2026-12-08,2026-12-05,65.4,49.5,81.5,71.1,90,,-24.6,-27.3,-18.9
+2026-12-09,1053,1053;1402,Namaste Garden + Pick Thai,Essex Junction,established,50/50 default,ranked,2026-11-10,2026-12-08,2026-12-08,2026-12-05,27.8,20.9,40.3,26.0,40,,-12.2,-30.5,-14.0
+2026-12-09,1248,1248,Sparky’s BBQ and Grill- 1977,Essex Junction,established,stale - projection not meaningful,stale,2026-04-21,2026-12-08,2026-12-08,2026-12-05,,,,,90,,,,
+2026-12-09,1249,1249,98 Mill St -St Johnsbury,Saint Johnsbury,established,50/50 default,ranked,2026-10-30,2026-12-08,2026-12-08,2026-12-05,86.3,64.8,125.1,99.8,125,,-38.7,-31.0,-25.2
+2026-12-09,1349,1349,"Concord, Vt Gas Station",Concord,established,50/50 default,ranked,2026-10-30,2026-12-08,2026-12-08,2026-12-05,62.6,46.9,90.7,71.8,65,,-2.4,-3.7,6.8
+2026-12-09,1389,1389,CK Dumplings House - North St.,Burlington,,limited data,limited data,2026-04-24,2026-12-08,2026-12-08,2026-12-05,,,,,45,,,,
+2026-12-09,1394,1394,The Wise Fool,Burlington,established,50/50 default,ranked,2026-11-04,2026-12-08,2026-12-08,2026-12-05,163.1,122.3,200,184.2,190,,-26.9,-14.2,-5.8
+2026-12-09,1495,1495,Folinos-Williston,Williston,new,50/50 default,ranked,2026-11-18,2026-12-08,2026-12-08,2026-12-05,62.6,43.9,84.6,63.9,50,,12.6,25.2,13.9
+2026-12-09,1498,1498,Barre Country Club-Plainfield,Plainfield,,true closer,limited data,2026-07-29,2026-12-08,2026-12-08,2026-12-05,,,,,110,,,,
+2026-12-09,1539,1539,Lunenburg Station,Lunenburg,limited data,limited data,limited data,2026-10-30,2026-12-08,2026-12-08,2026-12-05,56.5,33.3,110,0.0,25,,31.5,126.0,-25.0

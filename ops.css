@@ -69,23 +69,31 @@ html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom
 /* One line per customer, 40px tall: tick | name (cut short when long) | figures | ›.
    Projected figures are never cut; a status instead ("stale - projection not
    meaningful") is, so the name keeps at least 90px. */
-.ops-pick-line { display: flex; align-items: center; gap: 8px; height: 40px; padding: 3px 6px; margin-bottom: 4px;
+/* 36px with 2px gaps, like My Route's stops; a 20px box (the whole line ticks, so the box only
+   shows the state; Sarge, 2026-12-08). */
+.ops-pick-line { display: flex; align-items: center; gap: 8px; height: 36px; padding: 3px 6px; margin-bottom: 2px;
   border: 1px solid #dee2e6; border-radius: 6px; background: #fff; cursor: pointer;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.ops-pick-line.ops-picked { border-color: #0d6efd; box-shadow: 0 0 0 1px #0d6efd; background: #eef4ff; }
+/* A blue border and fill, no outer ring: with a 2px gap the ring ran into the next picked line. */
+.ops-pick-line.ops-picked { border-color: #0d6efd; background: #eef4ff; }
 /* Shown the moment a finger lands; the tick itself waits for the lift, so a
-   scroll that starts on a line never ticks it. */
-.ops-pick-line:active { background: #dbe7fb; }
-.ops-town-tick:active { background: #cfe2ff; }
-.ops-card-check { flex: 0 0 auto; width: 24px; height: 24px; margin: 0; accent-color: #0d6efd; touch-action: manipulation; }
+   scroll that starts on a line never ticks it. A class set by ops-assign.html (pointerdown) and
+   cleared in the same moment as the tick (pointerup), never :active: iPhone holds :active until
+   its late click, so the pressed shade sat over the new picked fill, which showed a beat late and
+   flickered (Sarge, 2026-12-08). Bootstrap's own .btn:active look is cancelled for Select all. */
+.ops-pick-line.ops-pressing { background: #dbe7fb; }
+.btn.ops-town-tick:active { background: #fff; border-color: #9ec5fe; color: #0d6efd; }
+.btn.ops-town-tick.ops-all:active { background: #e7f1ff; border-color: #0d6efd; }
+.btn.ops-town-tick.ops-pressing { background: #cfe2ff; }
+.ops-card-check { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #0d6efd; touch-action: manipulation; }
 .ops-pick-name { flex: 1 1 auto; min-width: 90px; font-size: 16px; font-weight: 500; color: #212529;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-pick-figs { flex: 0 0 auto; font-size: 13px; white-space: nowrap; }
 /* Collected with another town's run, in Town view: "New Haven · w/ Middlebury" on a second line
-   the row's full width, lined up under the name (24px tick + 8px gap). */
-.ops-pick-line.ops-pick-two { height: auto; min-height: 40px; flex-wrap: wrap; row-gap: 0; padding-bottom: 5px; }
+   the row's full width, lined up under the name (20px tick + 8px gap). */
+.ops-pick-line.ops-pick-two { height: auto; min-height: 36px; flex-wrap: wrap; row-gap: 0; padding-bottom: 5px; }
 .ops-pick-two .ops-pick-name { flex: 1 1 0; }   /* the name shrinks; only the sub line wraps */
-.ops-pick-sub { flex: 0 0 100%; padding-left: 32px; margin-top: -4px; font-size: 13px; color: #6c757d;
+.ops-pick-sub { flex: 0 0 100%; padding-left: 28px; margin-top: -4px; font-size: 13px; color: #6c757d;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-pick-figs.ops-pick-status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ops-pick-figs .ops-proj, .ops-pick-figs .ops-days, .ops-pick-figs .graytext, .ops-pick-figs .ops-muted { font-size: 13px; }
@@ -207,16 +215,25 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
 .ops-card-x { width: 30px; height: 30px; padding: 0; font-size: 13px; color: #6c757d; }
 .ops-card-page { min-width: 44px; padding: 0 8px; }
 /* My Route's route list: one line per stop in Assign Routes' format (.ops-pick-*):
-   number box | name | figures | ›, 40px tall (Jim, 2026-11-19). The number box
-   fits two digits, in 16px text so iPhone does not zoom when it is tapped.
+   name | figures | › (Jim, 2026-11-19); a tap ticks a stop (no tick box, Sarge, 2026-12-08). 36px cards 2px apart, Assign Routes' look
+   with less air (Sarge, 2026-12-07: 28-30px rows were too small to hit and too cramped to read,
+   so the text keeps its size and the room comes from the line and its gap: 38px a stop, 44 before;
+   1px of gap read as one thick border, so the cards looked stuck together).
    Swiping a stop right uncovers .ops-swipe-bg, red once far enough to remove. */
-.ops-swipe { position: relative; margin-bottom: 4px; }
+.ops-swipe { position: relative; margin-bottom: 2px; }
 .ops-swipe-bg { display: none; position: absolute; inset: 0; border-radius: 6px; background: #f1aeb5;
   color: #fff; font-weight: 600; font-size: 15px; align-items: center; padding-left: 14px; }
 .ops-swiping > .ops-swipe-bg { display: flex; }
 .ops-swipe-armed > .ops-swipe-bg { background: #dc3545; }
-.ops-card.ops-stopA { position: relative; height: 40px; gap: 8px; padding: 3px 6px; margin-bottom: 0;
+.ops-card.ops-stopA { position: relative; height: 36px; gap: 8px; padding: 0 6px 0 10px; margin-bottom: 0;
   touch-action: pan-y; }
+/* A ticked stop (Sarge, 2026-12-08): light blue fill, its grey border kept (a blue outline blurred
+   into the next card 2px away), a blue "✓ " before the name. */
+.ops-card.ops-stopA.ops-ticked { background: #e7f1ff; }
+.ops-stopA.ops-ticked .ops-pick-name::before { content: "✓ "; color: #0d6efd; font-weight: 700; }
+/* The ›: 28px to see in a 36px line; its tap area reaches the line's edges. */
+.ops-stopA .ops-pick-page { position: relative; height: 28px; }
+.ops-stopA .ops-pick-page::after { content: ""; position: absolute; inset: -4px -6px; }
 /* Squeezed for room (Sarge, 2026-11-19): the name keeps at least 7 characters and an ellipsis
    (8ch here; fitStopNames in ops-myroute.html sets each name's exact width); the projection "(~87 gal / 300) [28]" is never cut; the rest of the figures
    (.ops-fig-more: "(shared w/ …)", "limited data", a stale status) is cut first, with "…". */
@@ -236,7 +253,7 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
    the rule above may be cut, so the spacing and type tighten instead. Checked at 320-1920px. */
 @media (max-width: 399.98px) {
   .ops-route-body { padding-left: 6px; padding-right: 6px; }
-  .ops-card.ops-stopA { gap: 5px; padding: 3px 4px; }
+  .ops-card.ops-stopA { gap: 5px; padding: 0 4px 0 8px; }
   .ops-route-ctl .ops-route-more { margin-right: 5px; }
   .ops-stopA .ops-pick-name { font-size: 15px; }
   .ops-stopA .ops-pick-figs > *, .ops-stopA .ops-pick-figs .ops-proj, .ops-stopA .ops-pick-figs .ops-days,
@@ -248,7 +265,7 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
 @media (max-width: 349.98px) {
   .container { padding-left: 8px; padding-right: 8px; }
   .ops-route-body { padding-left: 4px; padding-right: 4px; }
-  .ops-card.ops-stopA { gap: 4px; padding: 3px 3px; }
+  .ops-card.ops-stopA { gap: 4px; padding: 0 3px 0 6px; }
   .ops-stopA .ops-pick-name { font-size: 14px; }
   .ops-stopA .ops-pick-figs > *, .ops-stopA .ops-pick-figs .ops-proj, .ops-stopA .ops-pick-figs .ops-days,
   .ops-stopA .ops-pick-figs .graytext, .ops-stopA .ops-pick-figs .ops-muted { font-size: 11px; }
@@ -260,16 +277,12 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
 @media (max-width: 299.98px) {
   .container { padding-left: 6px; padding-right: 6px; }
   .ops-route-body { padding-left: 2px; padding-right: 2px; }
-  .ops-card.ops-stopA { gap: 3px; padding: 3px 2px; }
+  .ops-card.ops-stopA { gap: 3px; padding: 0 2px 0 4px; }
   .ops-stopA .ops-pick-figs > .ops-days, .ops-stopA .ops-pick-figs > .ops-fig-more { margin-left: -1px; }
   .ops-stopA .ops-pick-page, .ops-route-ctl .ops-route-more-btn { width: 24px; }
   .ops-route-ctl .ops-route-more { margin-right: 3px; }
 }
 .ops-stopA .ops-pick-name.hotlist { color: #d00; }
-.ops-card-num { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; text-align: center;
-  font-size: 16px; line-height: 1; color: #495057; border: 1px solid #ced4da; border-radius: 4px;
-  background: #fff; -webkit-user-select: text; user-select: text; cursor: text; }
-.ops-card-num:focus { outline: none; border-color: #0d6efd; box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.25); }
 /* The running total between the last stop and Add a stop. */
 .ops-route-total { font-size: 14px; color: #495057; padding: 4px 2px 10px; }
 .ops-route-total .progress { height: 10px; margin-top: 4px; }
@@ -284,6 +297,11 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
 .ops-card.ops-lifted { position: relative; z-index: 10; cursor: grabbing; border-color: #0d6efd;
   box-shadow: 0 0 0 1px #0d6efd, 0 8px 20px rgba(0, 0, 0, 0.25); animation: ops-ready 450ms ease-out; }
 @keyframes ops-ready { from { background-color: rgba(13, 110, 253, 0.3); } to { background-color: #fff; } }
+/* Ticked stops folded into the held one: "+N" and two cards peeking out below it. */
+.ops-card.ops-stopA.ops-stacked { box-shadow: 0 0 0 1px #0d6efd, 0 5px 0 -3px #fff, 0 5px 0 -2px #0d6efd,
+  0 10px 0 -6px #fff, 0 10px 0 -5px rgba(13, 110, 253, 0.55), 0 14px 20px rgba(0, 0, 0, 0.25); }
+.ops-stack-n { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: #fff; background: #0d6efd;
+  border-radius: 10px; padding: 1px 7px; }
 .ops-card.ops-sliding { transition: transform 150ms ease; }
 .ops-card.ops-flash { animation: ops-flash 900ms ease; }
 @keyframes ops-flash { from { background-color: #fff3bf; } }
@@ -292,6 +310,7 @@ details.ops-route:not([open]) .ops-route-more { display: none; }
 .ops-undo { position: fixed; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 1100; max-width: 520px; margin: 0 auto;
   display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 8px;
   background: #212529; color: #fff; font-size: 15px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+body.ops-dragging .ops-undo { display: none; }
 .ops-undo-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-undo-btn { color: #6ea8fe; font-weight: 600; font-size: 15px; min-height: 40px; }
 .ops-undo-btn:hover, .ops-undo-btn:focus { color: #9ec5fe; }

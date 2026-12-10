@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=3528eced">
+  <link rel="stylesheet" href="ops.css?v=7aec7a5d">
 </head>
 
 <body>
@@ -28,7 +28,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=918bcf1d"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=84010391"></script>
+<script src="ops-common.js?v=dbb416aa"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=953c2323"></script>
 <script src="ops-db.js?v=bba9e741"></script>
@@ -299,7 +299,7 @@ function addFormHtml() {
     </div>
     <label class="d-block mt-2" data-add-note hidden>Note <span class="text-muted">(optional)</span>
       <textarea class="form-control" name="note" rows="2" placeholder="What happened?"></textarea></label>
-    <div class="ops-muted mt-1" data-add-help>A pickup's gallons collected; 0 or 1 saves as Empty.</div>
+    <div class="ops-muted mt-1" data-add-help>A pickup's gallons collected; 0 or 1 saves as Empty (nothing left). Oil left behind? Add it as Oil Left instead.</div>
     <div class="d-flex gap-2 align-items-center mt-2">
       <button class="btn btn-primary">Add</button>
       <button type="button" class="btn ops-plain-btn" data-add-cancel>Cancel</button>
@@ -308,7 +308,7 @@ function addFormHtml() {
 }
 
 const ADD_HELP = {
-  pickup: "A pickup's gallons collected; 0 or 1 saves as Empty.",
+  pickup: "A pickup's gallons collected; 0 or 1 saves as Empty (nothing left). Oil left behind? Add it as Oil Left instead.",
   left: "Gallons seen left in the barrel and not collected. One per day: it replaces that day's.",
   theft: "Gallons collected at the theft; 0 or 1 if nothing was left.",
 };
@@ -367,7 +367,7 @@ function collectionsHtml() {
     : `<button type="button" class="btn btn-outline-primary btn-sm mb-3" data-add-open>+ Add entry</button>`;
   if (!lines.length) return `${add}<div class="text-muted">No collections on record.</div>`;
   const total = picks.filter(h => !h.code).reduce((sum, h) => sum + h.gallons, 0);
-  const figure = h => (h.code ? codeText(h.gallons) : formatNumber(h.gallons));
+  const figure = h => (h.code ? (h.site ? codeText : sourceCodeText)(h.gallons) : formatNumber(h.gallons));
   return `${add}<ul class="list-unstyled ops-history mb-1">${lines.map(h => h.left
     ? `<li>${usDate(h.date)} : <button type="button" class="ops-pick-link" data-edit="left:${h.date}"
         aria-expanded="${editing === `left:${h.date}`}">Left: ${formatNumber(h.gallons)}</button>

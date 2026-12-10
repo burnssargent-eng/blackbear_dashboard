@@ -263,7 +263,7 @@ ok(customers.filter(c => !c.last_empty_check).every(c => c.days_accumulating ===
   (c.oil_left_date && c.oil_left_date > c.last_pickup ? dayGap(c.last_pickup, c.oil_left_date) : 0)),
   "every other customer counts from its last pickup, or a later Oil Left check");
 const rankedChecked = checked.find(c => c.section === "ranked");
-ok(rankedChecked && /Checked empty/.test(api.rankedRowsHtml([rankedChecked])),
+ok(rankedChecked && /DNC .* \(not collected\), counting from then/.test(api.rankedRowsHtml([rankedChecked])),
   "a ranked row with an empty check renders the note");
 ok(byId[510] && byId[510].last_empty_check && byId[510].pct_full < 75,
   `10 Railroad Street (510) counts from its last empty check (${byId[510] && byId[510].pct_full}% full)`);
