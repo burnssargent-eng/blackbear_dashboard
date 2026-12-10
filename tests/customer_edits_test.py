@@ -43,6 +43,14 @@ ok(sync.edit_lines(rows) == [[1, "Mad Moose", "", "", "", "", "", "", "", ""],
                              [8, "", "", "", "", "", "", "", "will_call", ""]],
    "export: edited source-site customers only, by id, trimmed; a 0 capacity is kept; an empty theme list is 'none'; "
    "a projection type and its season")
+ok(sync.ending_lines([
+    {"id": 7, "end_reason": "lost", "end_detail": "Baker", "end_next": 9, "end_set_on": "2026-12-10", "end_note": "private"},
+    {"id": 8, "end_reason": "changed_hands", "end_detail": None, "end_next": 12, "end_set_on": "2026-12-10"},
+    {"id": 9, "end_reason": None, "replaced_by": 14},
+    {"id": 10, "end_reason": None, "replaced_by": None},
+    {"id": -3, "end_reason": "closed"},
+]) == [[7, "lost", "Baker", "", "2026-12-10"], [8, "changed_hands", "", 12, "2026-12-10"], [9, "changed_hands", "", 14, ""]],
+   "endings: reason, detail, successor only where it links, a takeover as changed_hands; never the note")
 ok(sync.lapsed_statuses([{"id": 1, "site_status": "inactive", "site_status_since": "2026-10-01"},
                          {"id": 2, "site_status": "closed_season", "site_status_since": "2026-10-01"},
                          {"id": 3, "site_status": "open", "site_status_since": "2026-10-05"}],

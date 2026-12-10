@@ -221,7 +221,14 @@ route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is
                      still sorts by most stops.
 ops-inactive.html    Inactive Accounts (nav: "Inactive"): every account off the source site's Assign list,
                      from customer_history.json (name, town, last pickup, gallons, how it ended), plus Assign-list
-                     customers marked Inactive on the customer page.
+                     customers marked Inactive on the customer page. "Needs a reason": a Why? button per
+                     unclassified account (ops-endings.js).
+ops-endings.js       why an inactive business ended (Sarge, 2026-12-10): the picker asked by Edit info's Mark
+                     inactive, the customer page's inactive band (Why? / Change why) and the Inactive page.
+                     Saved on customers.end_reason/_detail/_next/_note/_set_on; --export-site-edits writes all
+                     but the PRIVATE note to customer_endings.csv (a takeover's replaced_by too, as changed_hands),
+                     and customer_eras.py uses it where customer_eras.csv gives no reason, only while the account
+                     is inactive or dormant and not past a later pickup. Reopening clears it.
 route tasks          checklist rows on a route that are not pickups (route_tasks, db/schema.sql; the 7am reset and
                      the nightly never touch it; Sarge, 2026-11-14): a Tasks block at the top of My Route, "+ Add
                      task" at its foot, "+ Task…" in Assign Routes' route list. Never in a route total. An unticked

@@ -13,7 +13,7 @@
   <title>Inactive Accounts (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=e12e432a">
+  <link rel="stylesheet" href="ops.css?v=a7ed2b16">
 </head>
 
 <body>
@@ -30,6 +30,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=953c2323"></script>
 <script src="ops-db.js?v=bba9e741"></script>
+<script src="ops-endings.js?v=36d1db69"></script>
 <script src="ops-search.js?v=62872c1c"></script>
 <script>
 /*
@@ -39,10 +40,17 @@
  * customers still on the Assign list but marked Inactive on the customer page.
  * Each opens its customer page (view-only for a source-site inactive account).
  * In the nav as "Inactive".
+ *
+ * Needs a reason (Sarge, 2026-12-10): an account whose ending nobody has given
+ * (Unclassified, or marked inactive here without one) has a Why? button that
+ * opens ops-endings.js's picker under its row. A reason picked here shows at
+ * once; the dashboard counts it from the next nightly.
  */
 
 let data = null, store = null, hist = null;
 let view = { q: "", sort: "last", ended: "" };
+let why = null;   // { id, ...ops-endings.js picker state, busy, msg }: the open Why? picker
+const NEEDS = "needs";
 
 const MARKED = "marked";
 const INACTIVE_LABELS = { ...END_REASON_LABELS, [MARKED]: "Marked inactive here" };
@@ -58,12 +66,24 @@ function inactiveRows() {
       town: townLabel((row && row.town) || a.city || ""), last: (row && row.last_pickup) || "",
       gallons: null, kind: MARKED });
   });
-  return rows;
+  // A reason picked on the site shows before the nightly folds it into customer_history.json.
+  return rows.map(r => {
+    const site = (r.kind === "unknown" || r.kind === MARKED) && typeof opsEndingOf === "function"
+      ? opsEndingOf(r.id, r.last) : null;
+    const kind = site ? site.end_reason : r.kind;
+    return { ...r, kind, needs: kind === "unknown" || kind === MARKED };
+  });
+}
+
+/** A successor's name, for an ending's text. */
+function accountName(id) {
+  const r = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
+  return r ? r.site_name || r.name || `#${id}` : `#${id}`;
 }
 
 function visible(rows) {
   const q = view.q;
-  const out = rows.filter(r => (!view.ended || r.kind === view.ended) &&
+  const out = rows.filter(r => (!view.ended || (view.ended === NEEDS ? r.needs : r.kind === view.ended)) &&
     (!opsNorm(q) || String(r.id) === q.replace("#", "").trim() || opsMatchTier(q, [r.name], [r.town]) !== null));
   const by = {
     last: (a, b) => (b.last || "").localeCompare(a.last || "") || a.name.localeCompare(b.name),
@@ -75,15 +95,27 @@ function visible(rows) {
 }
 
 function rowHtml(r) {
-  const chip = `<span class="ops-chip ops-chip-end-${r.kind === MARKED ? "marked" : r.kind}">${escapeHtml(INACTIVE_LABELS[r.kind] || r.kind)}</span>`;
+  const canAsk = r.needs && opsEndings !== null && r.id > 0;
+  const chip = canAsk ? "" : `<span class="ops-chip ops-chip-end-${r.kind === MARKED ? "marked" : r.kind}">${escapeHtml(INACTIVE_LABELS[r.kind] || r.kind)}</span>`;
   const last = r.last ? opsShortDate(r.last) : "no pickups";
-  return `<a class="ops-ina-row" href="ops-customer.html?id=${r.id}">
+  const row = `<a class="ops-ina-row" href="ops-customer.html?id=${r.id}">
     <span class="ops-ina-name">${escapeHtml(r.name)}</span>
     <span class="ops-ina-sub"><span class="ops-ina-town">${escapeHtml(r.town || "")}</span><span class="ops-ina-id">#${r.id}</span><span
       class="ops-ina-last"><span class="ops-ina-lbl">last </span>${escapeHtml(last)}</span><span
       class="ops-ina-gal">${r.gallons === null ? "" : `${formatNumber(r.gallons)}<span class="ops-ina-lbl"> gal</span>`}</span></span>
     <span class="ops-ina-end">${chip}</span>
   </a>`;
+  if (!canAsk) return row;
+  const open = why && why.id === r.id;
+  return `<div class="ops-ina-item" data-pick="${r.id}">${row}
+    ${open ? "" : `<button type="button" class="btn ops-ina-why" data-why="${r.id}">Why?</button>`}
+    ${open ? `<div class="ops-ina-whycard">${opsEndingPickerHtml(why, r.id)}
+      ${why.msg ? `<div class="text-danger small">${escapeHtml(why.msg)}</div>` : ""}
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-primary" data-why-save${why.busy ? " disabled" : ""}>${why.busy ? "Saving…" : "Save"}</button>
+        <button type="button" class="btn ops-plain-btn" data-why-cancel>Cancel</button>
+      </div></div>` : ""}
+  </div>`;
 }
 
 function render() {
@@ -118,14 +150,36 @@ function render() {
         <span>Last pickup</span><span class="ops-ina-gal">All-time gal</span><span>How it ended</span></div>
       <div id="ina-list"></div>`;
     const page = document.getElementById("page");
-    page.addEventListener("input", e => { if (e.target.id === "ina-q") { view.q = e.target.value; render(); } });
+    page.addEventListener("input", e => {
+      if (why && opsEndingInput(why, e.target)) return;
+      if (e.target.id === "ina-q") { view.q = e.target.value; render(); }
+    });
+    page.addEventListener("click", e => {
+      const open = e.target.closest("[data-why]");
+      if (open) { why = { id: Number(open.dataset.why), ...opsEndingState(null), busy: false, msg: "" }; render(); return; }
+      if (!why) return;
+      if (e.target.closest("[data-end-pick]") && opsEndingClick(why, e.target)) { why.msg = ""; render(); return; }
+      if (e.target.closest("[data-why-cancel]")) { why = null; render(); return; }
+      if (e.target.closest("[data-why-save]") && !why.busy) {
+        const problem = opsEndingProblem(why);
+        if (problem) { why.msg = problem; render(); return; }
+        why.busy = true; render();
+        const w = why;
+        opsSaveEnding(w.id, w).then(() => { if (why === w) why = null; render(); })
+          .catch(err => { w.busy = false; w.msg = `Not saved (${err.message}).`; render(); });
+      }
+    });
     page.addEventListener("change", e => {
+      if (why && opsEndingInput(why, e.target)) return;
       if (e.target.id === "ina-sort") { view.sort = e.target.value; render(); }
       if (e.target.id === "ina-ended") { view.ended = e.target.value; render(); }
       fitControls();
     });
   }
-  document.getElementById("ina-ended").innerHTML = `<option value="">All types</option>` + kinds.map(k =>
+  const needs = all.filter(r => r.needs).length;
+  document.getElementById("ina-ended").innerHTML = `<option value="">All types</option>` +
+    (opsEndings !== null && needs ? `<option value="${NEEDS}"${view.ended === NEEDS ? " selected" : ""}>Needs a reason (${needs})</option>` : "") +
+    kinds.map(k =>
     `<option value="${k}"${k === view.ended ? " selected" : ""}>${escapeHtml(INACTIVE_LABELS[k] || k)}</option>`).join("");
   document.getElementById("ina-count").textContent = rows.length === all.length ? `${all.length}` : `${rows.length} of ${all.length}`;
   document.getElementById("ina-list").innerHTML = rows.length ? body : `<div class="text-muted py-3">No accounts match.</div>`;
@@ -163,7 +217,7 @@ async function init() {
       loadOpsData({ instant: true }).then(d => { data = d; }),
       opsLoadFiles(["customer_history.json"], ([text]) => { hist = JSON.parse(text); }, { instant: true }),
     ]);
-    store = await opsOpenStore(data.snap, { index: data.index, instant: true, onRemote: s => { store = s; render(); } });
+    store = await opsOpenStore(data.snap, { index: data.index, instant: true, onRemote: s => { store = s; opsRedraw(render); } });
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
@@ -172,6 +226,7 @@ async function init() {
   banner.innerHTML = shadowBannerHtml(store, data.snap);
   wireShadowReset(banner, data.snap, fresh => { store = fresh; banner.innerHTML = shadowBannerHtml(store, data.snap); render(); });
   render();
+  opsLoadEndings().then(m => { if (m) opsRedraw(render); });
 }
 
 init();

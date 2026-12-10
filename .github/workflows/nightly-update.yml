@@ -148,7 +148,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_collections_raw.csv oil_collection_report.xlsx capacity_cache.csv oil_non_pickups.csv oil_projections.json analysis/live_test_log.csv oil_live_test.json analysis/live_vs_line.md jamaal_routes.json outgoing.json oil_left.csv customer_edits.csv thefts.csv
+          git add oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_collections_raw.csv oil_collection_report.xlsx capacity_cache.csv oil_non_pickups.csv oil_projections.json analysis/live_test_log.csv oil_live_test.json analysis/live_vs_line.md jamaal_routes.json outgoing.json oil_left.csv customer_edits.csv customer_endings.csv thefts.csv
           git commit -m "Nightly oil data update" || echo "No changes to commit"
           # A PR merged while this ran moves main, and a plain push is then refused
           # (2026-11-17: the nightly started 9 hours late and lost its commit).

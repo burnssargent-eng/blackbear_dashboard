@@ -64,8 +64,8 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           python supabase_sync.py --export-site-edits
-          if git diff --quiet -- customer_edits.csv; then
-            echo "No change in customer_edits.csv: nothing to rebuild"
+          if git diff --quiet -- customer_edits.csv customer_endings.csv; then
+            echo "No change in customer_edits.csv or customer_endings.csv: nothing to rebuild"
             echo "changed=no" >> "$GITHUB_OUTPUT"
           else
             echo "changed=yes" >> "$GITHUB_OUTPUT"
@@ -86,7 +86,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add customer_edits.csv oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_collection_report.xlsx oil_projections.json
+          git add customer_edits.csv customer_endings.csv oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_collection_report.xlsx oil_projections.json
           git commit -m "Rebuild after customer edits" || { echo "No changes to commit"; exit 0; }
           # A nightly that started meanwhile exported these edits itself and will commit the
           # same files: leave them to it rather than make its push conflict.

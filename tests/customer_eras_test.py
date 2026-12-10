@@ -130,5 +130,27 @@ reg3, p3 = registry("4,1,Short,2020-01-01,closed,,,\n")
 ce.build_eras(customers, records, reg3, p3)
 ok(any("after its last era's end" in p for p in p3), "pickups after an account's last era's end are a problem")
 
+# Endings picked on the site (customer_endings.csv): only on an ended account, not after a
+# later pickup, never over a registry reason, and a successor must be an account with pickups.
+def site(endings, text=""):
+    reg_s, p_s = registry(text)
+    ce.apply_site_endings(reg_s, endings, customers, records)
+    eras_s = ce.build_eras(customers, records, reg_s, p_s)
+    return {e["key"]: e for e in eras_s}, p_s
+E = lambda r, d="", n=None, on="2020-01-05": {"end_reason": r, "detail": d, "next": n, "set_on": on}
+e6, p6 = site({6: E("lost", "Baker")})
+ok(not p6 and e6["6/1"]["end_reason"] == "lost" and e6["6/1"]["note"] == "Now with Baker"
+   and e6["6/1"]["source"] == "Site 2020-01-05", "a site ending classifies an unregistered inactive account")
+e6, _ = site({4: E("closed")})
+ok(e6["4/1"]["end_reason"] is None, "a site ending on an active account is ignored")
+e6, _ = site({6: E("closed", on="2019-06-01")})
+ok(e6["6/1"]["end_reason"] == "unknown", "a pickup after the day it was picked voids it")
+e6, _ = site({3: E("closed")}, "3,1,Kept,,lost,,,\n")
+ok(e6["3/1"]["end_reason"] == "lost", "customer_eras.csv wins over the site")
+e6, p6 = site({6: E("changed_hands", n=5)})
+ok(not p6 and e6["6/1"]["end_reason"] == "changed_hands" and e6["6/1"]["next"] == "5/1", "a successor links to its first era")
+e6, p6 = site({6: E("changed_hands", n=999)})
+ok(not p6 and e6["6/1"]["end_reason"] == "unknown", "a successor with no pickups yet: the ending waits")
+
 print(f"\n{'FAILED' if fails else 'All passed'} ({fails} failure(s))")
 sys.exit(1 if fails else 0)

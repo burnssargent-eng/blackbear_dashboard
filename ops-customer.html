@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=e12e432a">
+  <link rel="stylesheet" href="ops.css?v=a7ed2b16">
 </head>
 
 <body>
@@ -33,6 +33,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=953c2323"></script>
 <script src="ops-db.js?v=bba9e741"></script>
+<script src="ops-endings.js?v=36d1db69"></script>
 <script src="ops-search.js?v=62872c1c"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
@@ -73,6 +74,7 @@ const todayNote = id => (typeof opsTodayNote === "function" ? opsTodayNote(id) :
 let notesEdit = null;     // { notes, today, busy, msg }: Notes and Today's note being edited
 let statsOpen = false;    // Info's "Stats ▸": closed each time the page opens (Sarge, 2026-12-07)
 let infoEdit = null;      // { now, opened, phones, phonesWas, busy, msg, townMsg, townErr }: Info being edited
+let endEdit = null;       // the inactive band's "Why?" picker (ops-endings.js state + busy, msg)
 let contacts = [];        // this customer's other phones (customer_contacts), signed in
 let theftOpen = false;    // Report Theft's form is showing
 let leftOpen = false;     // Oil Left's form is showing
@@ -578,8 +580,37 @@ function endedAs(id) {
   const last = eras[eras.length - 1];
   if (!last) return "unknown";
   const biz = siteHistory.businessOfEra.get(last.key);
-  if (biz && biz.status === "ended") return biz.end_reason || "unknown";
-  return (last.ended && last.end_reason) || "unknown";
+  const was = biz && biz.status === "ended" ? biz.end_reason || "unknown" : (last.ended && last.end_reason) || "unknown";
+  const site = was === "unknown" && typeof opsEndingOf === "function" ? opsEndingOf(id, lastPickupIso()) : null;
+  return site ? site.end_reason : was;
+}
+
+/** A customer's name for an ending's successor. */
+function endingName(id) {
+  const r = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
+  return r ? r.site_name || r.name || `#${id}` : `#${id}`;
+}
+
+/** The inactive band's reason and its Why? / Change button (not while the registry already says). */
+function endingBandHtml() {
+  const id = customer.customer_id;
+  if (typeof opsEndings === "undefined" || opsEndings === null || id <= 0) return { text: "", button: "" };
+  const e = opsEndingOf(id, lastPickupIso());
+  const ruled = customer.viewOnly && !e && endedAs(id) !== "unknown";
+  return { text: e ? ` · ${escapeHtml(opsEndingText(e, endingName))}` : "",
+    button: ruled || endEdit ? "" : `<button type="button" class="btn" data-end-open>${e ? "Change why" : "Why?"}</button>` };
+}
+
+/** The band's picker, as a card under it. */
+function endingCardHtml() {
+  if (!endEdit) return "";
+  return `<div class="ops-cp-card ops-cp-form ops-end-card">
+    ${opsEndingPickerHtml(endEdit, customer.customer_id)}
+    ${endEdit.msg ? `<div class="text-danger small">${escapeHtml(endEdit.msg)}</div>` : ""}
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-primary" data-end-save${endEdit.busy ? " disabled" : ""}>${endEdit.busy ? "Saving…" : "Save"}</button>
+      <button type="button" class="btn ops-plain-btn" data-end-cancel>Cancel</button>
+    </div></div>`;
 }
 
 /** A phone as the form shows it: (802) 555-0123, or as typed. */
@@ -669,6 +700,8 @@ async function saveInfo() {
   v.town = t.town;
   const status = n.status && n.status.choice !== null ? n.status : null;
   if (status && !(status.since <= todayIso())) { n.msg = "The status date cannot be in the future."; render(); return; }
+  const askWhy = status && status.choice === "inactive" && typeof opsEndings !== "undefined" && opsEndings !== null;
+  if (askWhy && opsEndingProblem(n.ending)) { n.msg = opsEndingProblem(n.ending); render(); return; }
   const cap = String(v.capacity ?? "").trim();
   v.capacity = cap === "" ? null : Math.round(Number(cap));
   if (v.capacity !== null && !(v.capacity >= 0)) { n.msg = "Capacity is a number of gallons."; render(); return; }
@@ -697,6 +730,7 @@ async function saveInfo() {
     applyCustomer();
     contacts = n.phonesWas ? await opsContactsLoad(id) : contacts;
     if (status) await setStatus(status.choice, status.since || todayIso());
+    if (askWhy) await opsSaveEnding(id, n.ending);
     infoEdit = null;
   } catch (err) {
     n.busy = false; n.msg = `Not saved (${err.message}).`;
@@ -792,13 +826,14 @@ function siteStatus() {
 
 /** The band under the name for a closed or inactive customer, with the one button that reverses it. */
 function statusBandHtml() {
-  if (customer.viewOnly) return `<div class="ops-cp-band ops-cp-band-inactive"><span>Inactive on Jamaal · view only${entriesReady() ? " · Collections takes entries" : ""}</span></div>`;
+  const why = endingBandHtml();
+  if (customer.viewOnly) return `<div class="ops-cp-band ops-cp-band-inactive"><span>Inactive on Jamaal · view only${why.text}${entriesReady() ? " · Collections takes entries" : ""}</span>${why.button}</div>${endingCardHtml()}`;
   const st = siteStatus();
   if (!st || st.status === "open") return "";
   const since = escapeHtml(formatDate(st.since));
   return st.status === "inactive"
-    ? `<div class="ops-cp-band ops-cp-band-inactive"><span>Inactive since ${since} · kept with its history</span>
-        <button type="button" class="btn" data-status-quick="">Mark reopened</button></div>`
+    ? `<div class="ops-cp-band ops-cp-band-inactive"><span>Inactive since ${since}${why.text}</span>
+        ${why.button}<button type="button" class="btn" data-status-quick="">Mark reopened</button></div>${endingCardHtml()}`
     : `<div class="ops-cp-band ops-cp-band-closed"><span>Closed for the season since ${since}</span>
         <button type="button" class="btn" data-status-quick="open">Mark open</button></div>`;
 }
@@ -813,6 +848,8 @@ function statusFieldHtml() {
     <div class="ops-cp-choices">${STATUS_MOVES[key].map(([value, label]) => `<button type="button"
       class="btn ops-cp-choice${n.choice === value ? " ops-cp-picked" : ""}" data-status-choice="${value}"
       aria-pressed="${n.choice === value}">Mark ${label.toLowerCase()}</button>`).join("")}</div>
+    ${n.choice === "inactive" && typeof opsEndings !== "undefined" && opsEndings !== null
+      ? opsEndingPickerHtml(infoEdit.ending, customer.customer_id) : ""}
     ${n.choice === null ? "" : `<label class="ops-cp-field" for="status-since">Since
       <input type="date" class="form-control" id="status-since" data-status-since value="${n.since}" max="${todayIso()}"></label>`}
   </div>`;
@@ -823,6 +860,8 @@ async function setStatus(value, since) {
   const id = customer.customer_id;
   const was = siteStatus();
   await opsSaveStatus(id, value || null, since);
+  // Reopened: why it was inactive no longer stands.
+  if (!value && typeof opsEndingOf === "function" && opsEndingOf(id)) await opsSaveEnding(id, { reason: null, note: "" });
   const label = value ? (value === "open" ? "Marked open for the season" : `Marked ${STATUS_TEXT[value].toLowerCase()}`)
     : "Marked reopened";
   undo = { text: label, run: () => opsSaveStatus(id, was ? was.status : null, was ? was.since : null)
@@ -1039,10 +1078,14 @@ async function init() {
   const banner = document.getElementById("banner");
   banner.innerHTML = shadowBannerHtml(store, data.snap);
   wireShadowReset(banner, data.snap, fresh => { store = fresh; banner.innerHTML = shadowBannerHtml(store, data.snap); render(); });
+  // Why each inactive business ended (ops-endings.js); the pickers show once it has loaded.
+  opsLoadEndings().then(m => { if (m) opsRedraw(render); });
 
   const page = document.getElementById("page");
   page.addEventListener("input", e => {
     if (newPhoto && e.target.matches && e.target.matches("[data-photo-caption]")) newPhoto.caption = e.target.value;
+    const endSt = endEdit || (infoEdit && infoEdit.ending);
+    if (endSt && opsEndingInput(endSt, e.target)) return;
     const ds = e.target.dataset || {};
     if (infoEdit && ds.ieField) {
       infoEdit.now[ds.ieField] = e.target.value;
@@ -1053,6 +1096,8 @@ async function init() {
     if (field) notesEdit[field] = e.target.value;
   });
   page.addEventListener("change", e => {
+    const endSt = endEdit || (infoEdit && infoEdit.ending);
+    if (endSt && opsEndingInput(endSt, e.target)) return;
     // Theft's note shows only while Theft is ticked or picked; the help line follows the entry kind.
     if (e.target.matches && e.target.matches("[data-edit-theft]")) {
       e.target.form.querySelector("[data-edit-note]").hidden = !e.target.checked;
@@ -1207,6 +1252,24 @@ async function init() {
       return;
     }
     if (e.target.closest("[data-notes-cancel]")) { notesEdit = null; render(); return; }
+    if (e.target.closest("[data-end-pick]")) {
+      const st = endEdit || (infoEdit && infoEdit.ending);
+      if (st && opsEndingClick(st, e.target)) { if (infoEdit) infoEdit.msg = ""; if (endEdit) endEdit.msg = ""; render(); return; }
+    }
+    if (e.target.closest("[data-end-open]")) {
+      endEdit = { ...opsEndingState(opsEndingOf(customer.customer_id, lastPickupIso()), endingName), busy: false, msg: "" };
+      render();
+      return;
+    }
+    if (e.target.closest("[data-end-cancel]")) { endEdit = null; render(); return; }
+    if (e.target.closest("[data-end-save]") && endEdit && !endEdit.busy) {
+      const problem = opsEndingProblem(endEdit);
+      if (problem) { endEdit.msg = problem; render(); return; }
+      endEdit.busy = true; render();
+      opsSaveEnding(customer.customer_id, endEdit).then(() => { endEdit = null; render(); })
+        .catch(err => { endEdit.busy = false; endEdit.msg = `Not saved (${err.message}).`; render(); });
+      return;
+    }
     const ch = e.target.closest("[data-status-choice]");
     if (ch && infoEdit) {   // a second tap on the picked move un-picks it
       const v = ch.dataset.statusChoice;
@@ -1240,7 +1303,8 @@ async function init() {
       const opened = infoValues();
       infoEdit = { now: { ...opened }, opened, phones: contacts.map(p => ({ ...p, value: phoneShown(p.value) })),
         phonesWas: customer.customer_id > 0 && typeof opsContactsSave === "function" ? contacts : null,
-        status: { choice: null, since: todayIso() }, busy: false, msg: "", townMsg: "", townErr: false };
+        status: { choice: null, since: todayIso() }, busy: false, msg: "", townMsg: "", townErr: false,
+        ending: opsEndingState(typeof opsEndingOf === "function" ? opsEndingOf(customer.customer_id, lastPickupIso()) : null, endingName) };
       render();
       return;
     }

@@ -140,6 +140,26 @@ alter table public.customers add constraint customers_site_model_check
          or (site_model in ('will_call', 'event') and site_season is null)
          or (site_model = 'seasonal' and site_season ~
            '^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$'));
+-- How an inactive customer's business ended (Sarge, 2026-12-10), picked when it is
+-- marked inactive (customer page) or on the Inactive page:
+--   end_reason  closed, lost, dropped, changed_hands, moved, idle, continued
+--               (same business as another account), non_recurring (one-off).
+--               Null = not given ("Don't know"): listed under Needs a reason.
+--   end_detail  a canned word: the competitor for lost, why for dropped.
+--   end_next    the successor (changed_hands) or where it went (moved, continued).
+--   end_note    free text. PRIVATE: never exported, never in the repo.
+--   end_set_on  the day it was picked; a real pickup after it voids it.
+-- Exported (all but end_note) to customer_endings.csv with the site edits;
+-- customer_eras.py applies it where customer_eras.csv gives no reason.
+alter table public.customers add column if not exists end_reason text;
+alter table public.customers add column if not exists end_detail text;
+alter table public.customers add column if not exists end_next   integer
+  references public.customers (id) on delete set null;
+alter table public.customers add column if not exists end_note   text;
+alter table public.customers add column if not exists end_set_on date;
+alter table public.customers drop constraint if exists customers_end_reason_check;
+alter table public.customers add constraint customers_end_reason_check
+  check (end_reason in ('closed', 'lost', 'dropped', 'changed_hands', 'moved', 'idle', 'continued', 'non_recurring'));
 
 -- Routes: Jamaal's route ids. Jamaal shows some routes under different names on
 -- different pages, kept in `other_names`.
@@ -652,7 +672,7 @@ $cron$);
 
 -- Edits reach Projections in minutes (Sarge, 2026-12-10): a customer page save
 -- that changes what customer_edits.csv exports (name, town, capacity, region,
--- themes, status, projection type) starts rebuild-edits.yml, which exports the
+-- themes, status, projection type, why it went inactive) starts rebuild-edits.yml, which exports the
 -- edits and rebuilds the data and projections without a scrape. Same token as
 -- the morning routes. Only a signed-in person's save starts it (auth.uid()):
 -- the nightly's own writes (secret key) never do. A burst of saves makes one
@@ -684,14 +704,17 @@ revoke all on function public.dispatch_edit_rebuild() from public, anon, authent
 drop trigger if exists customers_edit_rebuild on public.customers;
 create trigger customers_edit_rebuild
   after update of site_name, site_town, site_capacity, site_region, site_themes,
-                  site_status, site_status_since, site_model, site_season
+                  site_status, site_status_since, site_model, site_season,
+                  end_reason, end_detail, end_next, end_set_on
   on public.customers
   for each row
   when ((old.site_name, old.site_town, old.site_capacity, old.site_region, old.site_themes,
-         old.site_status, old.site_status_since, old.site_model, old.site_season)
+         old.site_status, old.site_status_since, old.site_model, old.site_season,
+         old.end_reason, old.end_detail, old.end_next, old.end_set_on)
         is distinct from
         (new.site_name, new.site_town, new.site_capacity, new.site_region, new.site_themes,
-         new.site_status, new.site_status_since, new.site_model, new.site_season))
+         new.site_status, new.site_status_since, new.site_model, new.site_season,
+         new.end_reason, new.end_detail, new.end_next, new.end_set_on))
   execute function public.dispatch_edit_rebuild();
 
 -- A customer's other numbers and emails (a manager's cell, the kitchen line),
