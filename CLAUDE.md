@@ -209,8 +209,10 @@ route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is
                      so no gallons, %, fill bar or Outgoing button. The driver view: "← All routes" link above the
                      route name; the stop's call button is "Call Stop". Customer page: the oil figures + "Region:"
                      sit behind "Stats ▸" under the phones, closed on every open; no routes line.
-                     + Task sits at the foot, right of the stop search
-                     (.ops-route-add), its form opening there. The ⋯ opens Clear route, Rename, and Remove
+                     No + Task on My Route (Jim, 2026-12-10: tasks are added from Assign Routes' route dropdown,
+                     not by drivers; search's + bar, a copy of Assign's, keeps + Task). A listed route's foot is
+                     the stop search; the driver view's is a blue "+ Add stop" link opening a small search box
+                     (Sarge, 2026-12-10), then the total: gallons and stops only, 14px. The ⋯ opens Clear route, Rename, and Remove
                      route for a site-made route only; each with Undo.
                      Rename of a source-site route is routes.site_name (beats OPS_ROUTE_NAMES; the sync
                      never writes it); Remove sets routes.removed_at (hidden, never deleted). Clear route
@@ -235,8 +237,8 @@ ops-endings.js       why an inactive business ended (Sarge, 2026-12-10): the pic
                      the customer page): ops-customer.html?inactive=<day> (closingHref) opens Edit info at
                      Mark inactive, Since that day, the Why? boxes showing.
 route tasks          checklist rows on a route that are not pickups (route_tasks, db/schema.sql; the 7am reset and
-                     the nightly never touch it; Sarge, 2026-11-14): a Tasks block at the top of My Route, "+ Add
-                     task" at its foot, "+ Task…" in Assign Routes' route list. Never in a route total. An unticked
+                     the nightly never touch it; Sarge, 2026-11-14): a Tasks block at the top of My Route (ticked
+                     there, never added there), "+ Task…" in Assign Routes' route list. Never in a route total. An unticked
                      task carries over ("from Wed") until ticked or removed (Remove only sets removed_at); a ticked
                      one shows to the end of that day. A "Barrel drop" task records a barrel delivery when ticked.
 ops-photos.js        customer photos (barrel, spot, lock): private bucket `photos` + table, members only. The phone
