@@ -82,7 +82,7 @@ customer_eras.csv ──(oil_scraper.py, customer_eras.py)──> customer_histo
                      its sync_reports row: a possible new owner, to check against the registry.
 rebuild-edits.yml    a customer page save that changes an exported edit (customers_edit_rebuild trigger,
                      db/schema.sql; signed-in saves only) starts it: --export-site-edits, then oil_scraper.py
-                     (no scrape) and the builder --today, committed in ~3-5 min (Sarge, 2026-12-10: Jim marks
+                     (no scrape) and the builder --today, committed in ~5-7 min (2 min settle first, so a burst is one commit; no Excel, and no file whose only change is last_updated) (Sarge, 2026-12-10: Jim marks
                      Inactive and expects it off Projections). Own concurrency group (a burst = one rebuild;
                      in data-commits it could cancel a waiting nightly); waits out a running nightly and skips
                      its push if one started meanwhile. Never the live test, Oil Left or thefts.
