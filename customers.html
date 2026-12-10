@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Top Customers — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=2c0bc86a">
+  <link rel="stylesheet" href="dashboard.css?v=61649c72">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=953c2323" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=4da0db3d">
+  <link rel="stylesheet" href="dash-search.css?v=3d94fbbf">
   <script src="dash-search.js?v=09128f9f" defer></script>
 </head>
 
@@ -30,7 +30,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
-<script src="back-link.js?v=ba4f8225"></script>
+<script src="back-link.js?v=6ba7b8fb"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -38,15 +38,15 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=29b91258"></script>
-<script src="former-list.js?v=f0c89655"></script>
+<script src="dashboard-utils.js?v=873fccd7"></script>
+<script src="former-list.js?v=e2714533"></script>
 <script>
 let allRecords = [];
 let allMonths = [];
 let firstPickupByCustomer = {};   // customer_id -> earliest date anywhere in the data
 let allYears = [];                // calendar years present, ascending
 let lifecycleRows = [];           // per-year serviced / gained / lost / net
-let dormantCutoff = "";
+let oilDataForLinks = null;     // oil_data.json, for the Region column's links
 let regionByCustomer = {};        // customer_id -> its geographic region ("Other" included)
 
 async function init() {
@@ -84,7 +84,7 @@ async function init() {
   });
 
   lifecycleRows = data.lifecycle_by_year || [];
-  dormantCutoff = data.dormant_cutoff || "";
+  oilDataForLinks = data;
   regionByCustomer = customerRegions(data);
 
   buildShell(page);
@@ -133,7 +133,6 @@ function renderLifecycle() {
     lost: acc.lost + (Number(r.lost) || 0),
   }), { gained: 0, lost: 0 });
 
-  const firstYear = lifecycleRows[0].year;
 
   el.innerHTML = `
     <div class="section-title" id="lifecycle">Customer Lifecycle by Year</div>
@@ -145,16 +144,6 @@ function renderLifecycle() {
       <strong>Lost</strong> = customers whose last qualifying pickup was in that
       year and who are inactive or dormant.
     </div>
-    ${lifecycleFootnoteHtml(`
-      <br><strong>Places Serviced</strong> counts unique customers with at least
-      one qualifying pickup that year.
-      <strong>Gained</strong> is the year of a customer's first qualifying pickup.
-      <strong>Lost</strong> is the year of their last qualifying pickup, counted
-      only for customers who are source-site inactive or still active but with no
-      qualifying pickup since ${escapeHtml(dormantCutoff || "the dormant cutoff")}.
-      <strong>Net</strong> is Gained minus Lost.
-      <br>${firstYear} shows every pre-existing customer as gained, because it is
-      the first year of recorded data rather than the year they actually started.`)}
     <div class="table-wrap">
       <table class="data-table">
         <thead>
@@ -256,8 +245,6 @@ function buildShell(page) {
     </div>
 
     <div class="stats-bar stats-pairs" id="summary"></div>
-
-    <div class="note" id="notes"></div>
 
     <div class="section">
       <div class="section-title" id="table-title">Customers</div>
@@ -369,11 +356,9 @@ function update() {
 
   const summary = document.getElementById("summary");
   const tableArea = document.getElementById("table-area");
-  const notes = document.getElementById("notes");
 
   if (!rows.length) {
     summary.innerHTML = "";
-    notes.innerHTML = "";
     renderState(tableArea, "empty", "No collections in the selected period.",
       "Try a different month or a wider period.");
     return;
@@ -416,19 +401,6 @@ function update() {
       <div class="stat-val">${gained === null ? "—" : formatNumber(gained)}</div>
       <div class="stat-label">Gained Customers</div>
     </div>
-  `;
-
-  notes.innerHTML = `
-    <strong>Status</strong> comes from the source site's active and inactive
-    customer lists, never from how recently a customer had a pickup.
-    <br><strong>Gained customers</strong> are those whose first-ever pickup in the
-    whole dataset falls inside this period. It shows a dash for periods that
-    reach back to the start of the data, where every customer would count as
-    gained.
-    <br><strong>Lost customers is not shown.</strong> There are several defensible
-    definitions (dropped off the source-site active list, versus stopped having
-    pickups) and they give different numbers, so this metric needs your sign-off
-    on a definition before it goes on the page.
   `;
 
   currentCustomers = customers;
@@ -493,7 +465,7 @@ function customerRowsHtml(sorted, ranks) {
         <td class="rank">${(ranks && ranks.get(c.customer_id)) || i + 1}</td>
         <td>${customerLink(c.customer_id, c.name)}</td>
         <td>${townCell}</td>
-        <td>${escapeHtml(regionByCustomer[c.customer_id] || "—")}</td>
+        <td>${regionByCustomer[c.customer_id] ? regionLinkHtml(regionByCustomer[c.customer_id], oilDataForLinks) : "—"}</td>
         <td class="gal">${formatNumber(c.gallons)}</td>
         <td class="num">${formatNumber(c.pickups)}</td>
         <td>${formatDate(c.first)}</td>

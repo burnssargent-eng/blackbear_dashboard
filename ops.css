@@ -833,6 +833,7 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-hdr-bar { display: flex; align-items: center; gap: 0; min-height: 56px; padding: 0 8px 0 10px; }
 /* A fixed box for the logo (logo-hdr.png, 210x150), so nothing shifts while it loads
    (Sarge, 2026-11-25: the tabs jumped left and back on every page). */
+.ops-hdr-home { display: flex; flex: 0 0 auto; }
 .ops-hdr-logo { height: 34px; width: 48px; object-fit: contain; margin-right: 4px; flex: 0 0 auto; }
 .ops-hdr-tab, .ops-hdr-link { display: inline-flex; align-items: center; height: 44px; padding: 0 10px;
   color: #495057; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }

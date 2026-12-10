@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Town Detail — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=2c0bc86a">
+  <link rel="stylesheet" href="dashboard.css?v=61649c72">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=953c2323" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=4da0db3d">
+  <link rel="stylesheet" href="dash-search.css?v=3d94fbbf">
   <script src="dash-search.js?v=09128f9f" defer></script>
 </head>
 
@@ -31,7 +31,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
-<script src="back-link.js?v=ba4f8225"></script>
+<script src="back-link.js?v=6ba7b8fb"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -39,7 +39,7 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=29b91258"></script>
+<script src="dashboard-utils.js?v=873fccd7"></script>
 <script>
 const townParam = getUrlParam("town");
 
@@ -149,12 +149,6 @@ function render(page, rows, data) {
     <div class="section">
       <div class="section-title">
         Customers in ${escapeHtml(townName)} (${formatNumber(customers.length)})
-      </div>
-      <div class="note">
-        Status comes from the source site's active and inactive customer lists.
-        It is not derived from how recently a customer had a pickup.
-        Customers are grouped Active, then Unknown, then Inactive, and sorted by
-        total gallons within each group.
       </div>
       <div id="town-customer-list"></div>
     </div>

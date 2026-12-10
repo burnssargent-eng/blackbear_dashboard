@@ -15,6 +15,7 @@
 
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* as dashboard.css: no iPhone text inflation */
 
     body {
       font-family: Arial, sans-serif;
@@ -415,6 +416,8 @@
     }
 
     .data-table a:hover { color: #3fb950; text-decoration: underline; }
+    .town-row a { color: inherit; text-decoration: none; }
+    .town-row a:hover { color: #3fb950; text-decoration: underline; }
 
     /* Responsive pass. The map + 420px sidebar split cannot work on a phone,
        so below 860px they stack and the map gets a fixed height. */
@@ -485,7 +488,7 @@
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=953c2323" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=4da0db3d">
+  <link rel="stylesheet" href="dash-search.css?v=3d94fbbf">
   <script src="dash-search.js?v=09128f9f" defer></script>
 </head>
 
@@ -517,7 +520,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated">Loading...</div>
 </header>
-<script src="back-link.js?v=ba4f8225"></script>
+<script src="back-link.js?v=6ba7b8fb"></script>
 
 <div class="stats-bar">
   <div class="stat">
@@ -1345,8 +1348,10 @@ function updateSidePanels(idx, townGallons, periodMonths) {
   const sorted = obj => Object.entries(obj).sort(([, a], [, b]) => b - a);
 
   // All three lists describe the same slice of time as the map.
-  renderRankedList("town-list", mergeTownEntries(Object.entries(townGallons)));
-  renderRankedList("region-list", sorted(sumRegionMonths(periodMonths)));
+  renderRankedList("town-list", mergeTownEntries(Object.entries(townGallons)),
+    t => `town.html?town=${encodeURIComponent(t)}`);
+  renderRankedList("region-list", sorted(sumRegionMonths(periodMonths)),
+    r => `region.html?region=${encodeURIComponent(r)}`);
   renderRankedList("county-list",
     sorted(sumCountyMonths(periodMonths)).filter(([c]) => c !== "Unknown"));
 }
@@ -1355,7 +1360,7 @@ function updateSidePanels(idx, townGallons, periodMonths) {
  * Renders one of the Towns-tab lists: name, gallons and a proportional bar.
  * Shared so Top Towns, Top Regions and Top Counties read identically.
  */
-function renderRankedList(id, entries) {
+function renderRankedList(id, entries, hrefOf) {
   const el = document.getElementById(id);
   if (!el) return;
 
@@ -1365,7 +1370,7 @@ function renderRankedList(id, entries) {
   el.innerHTML = top.map(([name, gal]) => `
     <li class="town-item">
       <div class="town-row">
-        <span>${escapeHtml(name)}</span>
+        <span>${hrefOf ? `<a href="${hrefOf(name)}">${escapeHtml(name)}</a>` : escapeHtml(name)}</span>
         <span class="town-gal">${formatNumber(gal)}</span>
       </div>
       <div class="town-bar" style="width:${(gal / max * 100).toFixed(1)}%"></div>

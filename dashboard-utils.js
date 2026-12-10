@@ -287,6 +287,37 @@ function customerLink(id, name) {
   return `<a href="ops-customer.html?id=${encodeURIComponent(id)}">${text}</a>`;
 }
 
+/** The town labels that have a town page (any pickup on record), from oil_data.json. */
+const knownTownsCache = new WeakMap();
+function knownTowns(data) {
+  if (!data || typeof data !== "object") return new Set();
+  if (!knownTownsCache.has(data)) {
+    knownTownsCache.set(data, new Set((data.monthly_by_town || [])
+      .map(r => townLabel(r.geo_town).toLowerCase()).filter(Boolean)));
+  }
+  return knownTownsCache.get(data);
+}
+
+/**
+ * A town as a link to its town page, like the town columns of the customer tables
+ * (Sarge, 2026-12-10). Plain text when the town has no page: an out-of-state place,
+ * a raw city, a blank. `data` is oil_data.json.
+ */
+function townLinkHtml(town, data, blank = "—") {
+  const label = townLabel(town);
+  if (!label) return escapeHtml(blank);
+  if (!knownTowns(data).has(label.toLowerCase())) return escapeHtml(label);
+  return `<a href="town.html?town=${encodeURIComponent(label)}">${escapeHtml(label)}</a>`;
+}
+
+/** A region as a link to its region page; plain text for a name region.html does not know. */
+function regionLinkHtml(region, data) {
+  const known = (data && data.region_names) || [];
+  const catchAll = data && data.other_region;
+  if (!region || !(known.includes(region) || region === catchAll)) return escapeHtml(region || "");
+  return `<a href="region.html?region=${encodeURIComponent(region)}">${escapeHtml(region)}</a>`;
+}
+
 /* ─────────────────────────────────────────────
  * URL parameters
  * ───────────────────────────────────────────── */
@@ -667,18 +698,6 @@ function renderPageName(text) {
 /* ─────────────────────────────────────────────
  * Shared footnote wording
  * ───────────────────────────────────────────── */
-
-/** Shown anywhere lifecycle figures appear. */
-const LIFECYCLE_FOOTNOTE =
-  "Lifecycle metrics are based on qualifying oil pickups of 4+ gallons. " +
-  "Lost customers are assigned to the year of their last qualifying pickup, " +
-  "based on current source-site status and the dormant cutoff as of the " +
-  "latest scrape.";
-
-/** The footnote as a styled note block, for dropping straight into a page. */
-function lifecycleFootnoteHtml(extra) {
-  return `<div class="note">${escapeHtml(LIFECYCLE_FOOTNOTE)}${extra || ""}</div>`;
-}
 
 /**
  * Renders the shared top-producing-customers table.

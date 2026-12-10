@@ -44,7 +44,7 @@ const FORMER_COLUMNS = [
   { key: "next", label: "Site went to", cls: "", value: b => b.followed_by.length },
 ];
 
-function formerTableHtml(rows, sort, byId, limit) {
+function formerTableHtml(rows, sort, byId, limit, data) {
   const shown = rows.slice(0, limit);
   return `<div class="table-wrap"><table class="data-table">
     <thead><tr>${sortableHeadHtml(FORMER_COLUMNS, sort)}</tr></thead>
@@ -52,7 +52,7 @@ function formerTableHtml(rows, sort, byId, limit) {
       <tr>
         <td class="rank">${i + 1}</td>
         <td><a href="${businessHref(b.id)}">${escapeHtml(b.name)}</a></td>
-        <td>${escapeHtml(b.town || "—")}</td>
+        <td>${townLinkHtml(b.town, data)}</td>
         <td>${escapeHtml(eraYears(b.first_pickup, b.last_pickup, false))}</td>
         <td class="num">${formatNumber(b.pickups)}</td>
         <td class="gal">${formatNumber(b.gallons)}</td>
@@ -125,7 +125,7 @@ function renderFormerSection(el, data, hist) {
   const draw = () => {
     const rows = sortRowsBy(filterBusinesses(all, state), FORMER_COLUMNS, state.sort);
     document.getElementById("fmr-table").innerHTML = rows.length
-      ? formerTableHtml(rows, state.sort, byId, state.limit)
+      ? formerTableHtml(rows, state.sort, byId, state.limit, data)
       : `<div class="note">No former customers match.</div>`;
   };
   draw();

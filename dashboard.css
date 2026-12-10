@@ -13,6 +13,9 @@
  */
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
+/* An iPhone enlarges text in wide tables on its own (the town table's ACTIVE/INACTIVE headings came
+   out oversized; Sarge, 2026-12-10): text keeps the size the CSS gives it. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 body {
   font-family: Arial, sans-serif;
@@ -31,6 +34,9 @@ header {
   background: #161b22;
   border-bottom: 1px solid #30363d;
   position: relative;
+  /* Above the page's sticky bars (Projections' region + search is z-index 20), so the
+     Historical menu opens over them, not under (Sarge, 2026-12-10). */
+  z-index: 30;
 }
 
 /* Page name + nav, centred on the viewport rather than in the leftover flex
@@ -536,6 +542,19 @@ select:disabled {
   text-decoration: underline;
 }
 
+/* Town links outside a table (region Includes, a former business's header): quiet until hovered. */
+.region-includes-list a,
+.fmr-meta > span a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.region-includes-list a:hover,
+.fmr-meta > span a:hover {
+  color: #3fb950;
+  text-decoration: underline;
+}
+
 .group-row td {
   background: #0d1117;
   color: #a3adb8;
@@ -748,6 +767,12 @@ select:disabled {
 @media (max-width: 520px) { .controls.cust-controls { padding: 10px 12px; } }
 .cust-controls select, .cust-controls .table-search { font-size: 16px; }
 .cust-controls .table-search { width: 100%; }
+/* On a computer the boxes take the buttons' 13px ("Top producers"; Sarge, 2026-12-10). A phone
+   keeps 16px: an iPhone zooms in on a smaller box when it is tapped. */
+@media (min-width: 860px) {
+  .proj-controls select, .proj-controls .table-search,
+  .cust-controls select, .cust-controls .table-search { font-size: 13px; }
+}
 
 /* Years: the year itself is the larger control, the arrows beside it smaller (Sarge, 2026-11-30). */
 .yr-controls #year-select { height: 36px; font-size: 16px; font-weight: 600; padding: 0 10px; }
