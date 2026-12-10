@@ -66,9 +66,8 @@ html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom
 .ops-town-tick:hover, .ops-town-tick:focus { color: #0d6efd; }
 .ops-town-tick.ops-all { background: #e7f1ff; border-color: #0d6efd; }
 .ops-town-tick::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
-/* One line per customer, 40px tall: tick | name (cut short when long) | figures | ›.
-   Projected figures are never cut; a status instead ("stale - projection not
-   meaningful") is, so the name keeps at least 90px. */
+/* One line per customer: tick | name (cut short when long) | figures | ›. Projected figures are
+   never cut; a status ("stale - projection not meaningful") is (fitting rules below). */
 /* 36px with 2px gaps, like My Route's stops; a 20px box (the whole line ticks, so the box only
    shows the state; Sarge, 2026-12-08). */
 .ops-pick-line { display: flex; align-items: center; gap: 8px; height: 36px; padding: 3px 6px; margin-bottom: 2px;
@@ -99,6 +98,35 @@ html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom
 .ops-pick-figs .ops-proj, .ops-pick-figs .ops-days, .ops-pick-figs .graytext, .ops-pick-figs .ops-muted { font-size: 13px; }
 .ops-pick-page { flex: 0 0 auto; width: 36px; height: 32px; padding: 0; font-size: 16px;
   display: inline-flex; align-items: center; justify-content: center; }
+/* Fitting (Sarge, 2026-12-10; My Route's rule): the › was pushed out of a long line on a phone
+   (96 lines at 320px). The name keeps 7 characters and "…" (8ch, not 90px); the projection is
+   never cut; the extras (.ops-fig-more: "limited data", a status) give way first, with "…".
+   One-line rows only: a two-line row wraps, and loose figure parts would wrap with it. */
+.ops-pick-line .ops-pick-name { min-width: 8ch; }
+.ops-pick-line:not(.ops-pick-two) .ops-pick-figs { display: contents; }
+.ops-pick-line:not(.ops-pick-two) .ops-pick-figs > * { flex: 0 0 auto; white-space: nowrap; }
+.ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-days { margin-left: -4px; }
+.ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-fig-more { flex: 0 10000 auto; min-width: 0; margin-left: -4px;
+  overflow: hidden; text-overflow: ellipsis; }
+/* Narrow phones: tighter spacing and type, as on My Route. */
+@media (max-width: 399.98px) {
+  .ops-pick-line { gap: 5px; padding-left: 5px; padding-right: 4px; }
+  .ops-pick-line .ops-pick-name { font-size: 15px; }
+  .ops-pick-line .ops-pick-figs > *, .ops-pick-line .ops-pick-figs .ops-proj, .ops-pick-line .ops-pick-figs .ops-days,
+  .ops-pick-line .ops-pick-figs .graytext, .ops-pick-line .ops-pick-figs .ops-muted { font-size: 12px; }
+  .ops-pick-line .ops-pick-page { width: 30px; }
+  .ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-days, .ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-fig-more { margin-left: -2px; }
+  .ops-pick-sub { padding-left: 25px; }
+}
+@media (max-width: 349.98px) {
+  .ops-pick-line { gap: 4px; padding-left: 4px; padding-right: 3px; }
+  .ops-pick-line .ops-pick-name { font-size: 14px; }
+  .ops-pick-line .ops-pick-figs > *, .ops-pick-line .ops-pick-figs .ops-proj, .ops-pick-line .ops-pick-figs .ops-days,
+  .ops-pick-line .ops-pick-figs .graytext, .ops-pick-line .ops-pick-figs .ops-muted { font-size: 11px; }
+  .ops-pick-line .ops-pick-page { width: 26px; }
+  .ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-days, .ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-fig-more { margin-left: -1px; }
+  .ops-pick-sub { padding-left: 24px; }
+}
 .ops-on-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #212529;
   margin-left: 5px; vertical-align: middle; }
 
