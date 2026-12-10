@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Region Detail — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=2c0bc86a">
+  <link rel="stylesheet" href="dashboard.css?v=61649c72">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=953c2323" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=4da0db3d">
+  <link rel="stylesheet" href="dash-search.css?v=3d94fbbf">
   <script src="dash-search.js?v=09128f9f" defer></script>
 </head>
 
@@ -31,7 +31,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
-<script src="back-link.js?v=ba4f8225"></script>
+<script src="back-link.js?v=6ba7b8fb"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -39,7 +39,7 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=c2e0cc1f"></script>
+<script src="dashboard-utils.js?v=977b1393"></script>
 <script>
 /*
  * This page reads oil_data.json for the region aggregates, and the records in
@@ -69,6 +69,7 @@ let regionYears = [];        // ascending calendar years, from regionMonths
 let regionMonthTotals = {};  // month -> gallons, for the period denominator
 let regionMemberCount = 0;   // how many customers the region has in total
 let customerSortMode = "gallons";
+let oilDataForLinks = null;  // oil_data.json, for the Includes list's town links
 
 async function init() {
   const page = document.getElementById("page");
@@ -139,9 +140,26 @@ async function init() {
   // that decides membership, so the label cannot drift from the matchers.
   const regionDescription = (data.region_descriptions || {})[region] || "";
 
+  oilDataForLinks = data;
   render(page, region, options, monthly, yearly, named,
          (data.region_stats || {})[region], regionDescription,
          (data.projection || {}).latest_data_date);
+}
+
+/**
+ * The Includes list with each town that has a town page as a link (Sarge, 2026-12-10).
+ * "Berlin, NH" holds a comma of its own: a two-letter state joins the name before it.
+ */
+function includesHtml(description, data) {
+  const parts = [];
+  String(description).split(/,\s*/).forEach(p => {
+    if (/^[A-Z]{2}$/.test(p) && parts.length) parts[parts.length - 1] += `, ${p}`;
+    else if (p) parts.push(p);
+  });
+  // The official name shows ("Barre City"); the link opens the town's merged page ("Barre").
+  return parts.map(p => knownTowns(data).has(townLabel(p).toLowerCase())
+    ? `<a href="town.html?town=${encodeURIComponent(townLabel(p))}">${escapeHtml(p)}</a>`
+    : escapeHtml(p)).join(", ");
 }
 
 function render(page, region, options, monthly, yearly, named, regionStats,
@@ -228,7 +246,7 @@ function render(page, region, options, monthly, yearly, named, regionStats,
       ${regionDescription ? `
       <div class="region-includes">
         <span class="region-includes-label">Includes</span>
-        <span class="region-includes-list">${escapeHtml(regionDescription)}</span>
+        <span class="region-includes-list">${includesHtml(regionDescription, oilDataForLinks)}</span>
       </div>` : ""}
     </div>
 
@@ -276,17 +294,6 @@ function render(page, region, options, monthly, yearly, named, regionStats,
       </div>
     </div>
 
-    <div class="note">
-      <strong>Regions are not mutually exclusive.</strong> A customer matching two
-      region rules is counted in both, so region totals are not additive and will
-      not sum to the all-time company total. This mirrors the region logic used by
-      the Excel report and is intentional.
-      ${isOther ? "<br><strong>" + escapeHtml(region) + "</strong> is the catch-all bucket for records that match no named region." : ""}
-      ${regionStats && Number.isFinite(Number(regionStats.customers))
-        ? `<br><strong>Active Customers</strong> counts source-site active customers
-           out of ${formatNumber(regionStats.customers)} total in this region.
-           It is not derived from how recently a customer had a pickup.` : ""}
-    </div>
 
     <div class="section chart-grid">
       <div>
@@ -385,7 +392,7 @@ function render(page, region, options, monthly, yearly, named, regionStats,
           <button id="cust-sort-gallons" class="active">Top producers</button>
           <button id="cust-sort-status">Active first</button>
         </div>
-        <div class="note" id="region-customer-note"></div>
+        <div class="note" id="region-customer-note" hidden></div>
         <div id="region-customer-list"></div>
       ` : `<div class="note">No customer-level detail is available for this region.</div>`}
     </div>
@@ -769,6 +776,7 @@ function updateRegionCustomers() {
   list.dataset.expanded = "false";
 
   if (!customers.length) {
+    note.hidden = false;
     note.innerHTML =
       `No customer in this region had a qualifying pickup in ` +
       `<strong>${escapeHtml(label)}</strong>.`;
@@ -776,15 +784,8 @@ function updateRegionCustomers() {
     return;
   }
 
-  const allTimeGallons = Object.values(regionMonthTotals)
-    .reduce((a, b) => a + b, 0);
-
-  note.innerHTML =
-    `Ranked by qualifying gallons in <strong>${escapeHtml(label)}</strong>, ` +
-    `totalling ${formatNumber(sumGallons(rows))} of the region's ` +
-    `${formatNumber(allTimeGallons)} all-time. Status comes from the source ` +
-    `site's active and inactive lists, not from how recently a customer had ` +
-    `a pickup.`;
+  note.hidden = true;
+  note.innerHTML = "";
 
   renderExpandableCustomerList(
     list,

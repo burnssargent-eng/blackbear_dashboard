@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Former Customers — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=2c0bc86a">
+  <link rel="stylesheet" href="dashboard.css?v=61649c72">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=953c2323" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=4da0db3d">
+  <link rel="stylesheet" href="dash-search.css?v=3d94fbbf">
   <script src="dash-search.js?v=09128f9f" defer></script>
 </head>
 
@@ -31,7 +31,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
-<script src="back-link.js?v=ba4f8225"></script>
+<script src="back-link.js?v=6ba7b8fb"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -39,8 +39,8 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=c2e0cc1f"></script>
-<script src="former-list.js?v=f0c89655"></script>
+<script src="dashboard-utils.js?v=977b1393"></script>
+<script src="former-list.js?v=e2714533"></script>
 <script>
 /*
  * One former business: its eras, its sites' timelines, its months
@@ -71,6 +71,7 @@ function renderDetail(page, data, hist, idx, records, id) {
     return;
   }
   renderPageName(b.name);
+  window.bbBackLabel = b.name;   // what back-link.js names this page on the customer page it opens
   document.title = `${b.name} — Former Customers`;
   const eras = b.eras.map(k => idx.eras.get(k)).filter(Boolean);
   const rows = eras.flatMap(e => eraRecords(e, records));
@@ -99,7 +100,7 @@ function renderDetail(page, data, hist, idx, records, id) {
     <div class="fmr-head">
       <div class="fmr-head-text">
         <div class="fmr-meta">${endReasonBadge(b.end_reason)}
-          <span>${escapeHtml(b.town || "")} · ${escapeHtml(eraYears(b.first_pickup, b.last_pickup, current))}</span></div>
+          <span>${b.town ? `${townLinkHtml(b.town, data)} · ` : ""}${escapeHtml(eraYears(b.first_pickup, b.last_pickup, current))}</span></div>
         ${handovers.map(h => `<div class="fmr-meta fmr-links">${h}</div>`).join("")}
       </div>
       ${lastAccount !== null ? `<a class="fmr-open" href="ops-customer.html?id=${encodeURIComponent(lastAccount)}">Customer page ›</a>` : ""}

@@ -113,8 +113,8 @@ function opsNavHtml(current, role = opsDeviceRole()) {
   return `
   <nav class="ops-hdr${driver ? " ops-hdr-driver" : ""}" aria-label="Main">
     <div class="ops-hdr-bar">
-      <img class="ops-hdr-logo" src="logo-hdr.png" width="210" height="150" alt="Black Bear Biodiesel"
-        onerror="this.style.visibility='hidden'">
+      <a class="ops-hdr-home" href="ops-myroute.html?all" aria-label="My Route, all routes"><img class="ops-hdr-logo"
+        src="logo-hdr.png" width="210" height="150" alt="Black Bear Biodiesel" onerror="this.style.visibility='hidden'"></a>
       ${tabs}
       ${driver ? "" : `<span class="ops-hdr-wide">${wide}</span>`}
       <span class="ops-hdr-gap"></span>
