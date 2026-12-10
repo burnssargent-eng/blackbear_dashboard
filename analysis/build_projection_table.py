@@ -219,6 +219,12 @@ WILL_CALL_WINDOW_DAYS = 3 * 365
 WILL_CALL_MEDIAN_GAP = 120      # days
 WILL_CALL_GAP_CV = 0.8          # sd / mean of the gaps that are not closures
 WILL_CALL_CLOSURE_MULTIPLE = 3  # a gap over 3x the median is a closure
+# A will-call stays will-call, with its estimate, until WILL_CALL_STALE_MULTIPLE x
+# its usual gap, capped at WILL_CALL_STALE_CAP days (never under STALE_DAYS): 20 of
+# 34 will-calls usually go over 180 days between pickups, so the plain stale cut
+# dropped them just as their barrels neared a pickup (Sarge, 2026-12-10).
+WILL_CALL_STALE_MULTIPLE = 1.5
+WILL_CALL_STALE_CAP = 365
 
 # Likely range for rows WITHOUT a backtested WAPE of their own: projection x
 # the 20th and 80th percentiles of actual / projected in the replay's choose
@@ -290,8 +296,8 @@ MONTH_FACTORS = {11: 0.95, 12: 0.92, 1: 0.93, 3: 1.05, 4: 1.05}
 # ("Current model" row; Sarge, 2026-12-01). Bump the date and the note in the
 # same PR as any change to what a projection is (a model change), never for a
 # data or display change.
-MODEL_VERSION = "2026-12-05"
-MODEL_NOTE = ("Town season removed; the shop's own pump-out (1078) is on-demand, not projected; closers between "
+MODEL_VERSION = "2026-12-10"
+MODEL_NOTE = ("Barre Country Club no longer a true closer; will-calls stay projected to 1.5x their usual gap (180-365 days); town season removed; the shop's own pump-out (1078) is on-demand, not projected; closers between "
               "seasons get a figure; month factor (Nov x0.95, Dec x0.92, Jan x0.93, "
               "Mar-Apr x1.05); estimates that never reach 75% or full sort by how full they are")
 
@@ -485,10 +491,11 @@ MODEL_OVERRIDES = {
                   "October pickup (2024)."),
     # Golf courses under the detector's 300 gal/yr floor (Sarge, 2026-10-18):
     # without these the return stage or the 50/50 kept them filling all winter.
-    1498: Override(STATUS_TRUE_CLOSER, "Barre Country Club-Plainfield", "May-Oct",
-                   "Golf course (Sarge, 2026-11-02). One pickup on this account; the old "
-                   "one (602, Barre Country Club) ran Apr 30-Nov 2, 2015-19. Without it, "
-                   "its 1-pickup estimate read 150/150 full in November."),
+    # Barre Country Club-Plainfield (1498) was a May-Oct true closer from 2026-11-02 to
+    # 2026-12-10, on "golf course" and an older, smaller account's seasons. It had no
+    # winter on record yet, and the clubhouse kitchen ran on: 110 gal on 2026-12-09
+    # while it showed no projection. A true closer needs closed seasons on the account
+    # itself, documented (Sarge, 2026-12-10).
     1059: Override(STATUS_TRUE_CLOSER, "Sugarbush Resort Golf Course", "Jun-Oct",
                    "Golf course: pickups only Jun-Oct since 2022 (its one November "
                    "pickup, 2021-11-29, was its first). ~150 gal/yr."),
@@ -1220,6 +1227,14 @@ def rate_open_season(pickups, spec):
     return gallons / days if used >= CLOSER_MIN_OPEN_GAPS and days else None
 
 
+def will_call_stale_days(pickups):
+    """Days without a pickup before a will-call row is stale (WILL_CALL_STALE_MULTIPLE)."""
+    gap = usual_gap(pickups)
+    if not gap:
+        return STALE_DAYS
+    return max(STALE_DAYS, min(WILL_CALL_STALE_CAP, WILL_CALL_STALE_MULTIPLE * gap))
+
+
 def will_call_signal(pickups, asof):
     """
     The routing reason when the gaps over the last WILL_CALL_WINDOW_DAYS say
@@ -1710,8 +1725,8 @@ def route(override, has_rate, days_since, last_date, pickups, asof, will_call=No
     (model_status, table_section, routing_reason) for one row.
 
     Precedence: no-rate overrides -> will-call (detected, never for an
-    override, and not once stale: a long-silent account is reported as
-    stale, which says more) -> insufficient data -> seasonal holdouts ->
+    override, and not once stale: past will_call_stale_days, 1.5x its usual
+    gap since 2026-12-10, a long-silent account is reported as stale) -> insufficient data -> seasonal holdouts ->
     stale -> ranked.
     The seasonal rules run before the stale rule, so a closer that has been
     shut since spring is reported as off-season, not as lost.
@@ -1721,12 +1736,12 @@ def route(override, has_rate, days_since, last_date, pickups, asof, will_call=No
     if status in NO_RATE_SECTIONS:
         return status, NO_RATE_SECTIONS[status], "not a daily-rate account"
 
-    if will_call and not override and days_since <= STALE_DAYS:
+    if will_call and not override and days_since <= will_call_stale_days(pickups):
         return STATUS_WILL_CALL, SECTION_WILL_CALL, will_call
 
     # Marked will-call on the site: listed as will-call, however few its
     # pickups, until stale (which says more, as for a detected one).
-    if status == STATUS_SITE_WILL_CALL and days_since <= STALE_DAYS:
+    if status == STATUS_SITE_WILL_CALL and days_since <= will_call_stale_days(pickups):
         return status, SECTION_WILL_CALL, override.reason
 
     if not has_rate:
@@ -2080,7 +2095,8 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
 
     # No estimate for a seasonal closer while it is closed: a 1-2 pickup row
     # routes as limited data before the season is looked at (Barre Country
-    # Club read 150/150 full in November, 2026-11-02).
+    # Club read 150/150 full in November, 2026-11-02; it was no closer: 110 gal on
+    # 2026-12-09, and its override went on 2026-12-10).
     closed_now = (override and override.status in SEASONAL_STATUSES
                   and season_opened(override.season, asof) is None)
     est = (held_estimate(pickups, asof, section, level, rate, exposure_days, capacity)
@@ -2215,7 +2231,8 @@ def held_estimate(pickups, asof, section, level, rate, days, capacity):
     stay listed in their own section too. The days to 75% and to full follow
     the same curve.
     """
-    if days is None or not 0 <= days <= ESTIMATE_MAX_DAYS:
+    limit = will_call_stale_days(pickups) if section == SECTION_WILL_CALL else ESTIMATE_MAX_DAYS
+    if days is None or not 0 <= days <= limit:
         return None
     seen = pickups
     back = comeback_hold(pickups)
