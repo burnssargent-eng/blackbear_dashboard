@@ -31,6 +31,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
+<script src="back-link.js?v=ba4f8225"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -211,7 +212,6 @@ function render(page, region, options, monthly, yearly, named, regionStats,
     : formatNumber(activeCount);
 
   page.innerHTML = `
-    <a class="back-link" href="index.html">← Back to the dashboard</a>
     <div class="page-subtitle">
       ${escapeHtml(formatMonth(months[0]))} – ${escapeHtml(formatMonth(latestMonth))}
       ${isOther ? " · unassigned bucket" : ""}

@@ -30,6 +30,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
+<script src="back-link.js?v=ba4f8225"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -213,7 +214,6 @@ function buildShell(page) {
   const latestYear = allYears[allYears.length - 1];
 
   page.innerHTML = `
-    <a class="back-link" href="index.html">← Back to the dashboard</a>
     <div class="page-subtitle" id="period-label">—</div>
 
     <!-- Two rows for All Time (period + sort buttons, then search), three for the periods with a

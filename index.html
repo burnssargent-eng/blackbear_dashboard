@@ -517,6 +517,7 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated">Loading...</div>
 </header>
+<script src="back-link.js?v=ba4f8225"></script>
 
 <div class="stats-bar">
   <div class="stat">
@@ -1299,6 +1300,7 @@ function renderMap(idx) {
 
       // town.html is built in the next phase; the link pattern is ready now.
       layer.on("click", () => {
+        if (window.bbBackArm) window.bbBackArm("town.html?town=" + encodeURIComponent(name));   // a back link on the page it opens
         window.location.href = "town.html?town=" + encodeURIComponent(name);
       });
     }
@@ -1432,6 +1434,7 @@ function buildCharts() {
       // above are untouched.
       onClick: (evt, elements) => {
         if (elements.length) {
+          if (window.bbBackArm) window.bbBackArm("year.html?year=" + years[elements[0].index]);   // a back link on the page it opens
           window.location.href = "year.html?year=" + years[elements[0].index];
         }
       },

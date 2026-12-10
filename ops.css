@@ -537,7 +537,7 @@ body.ops-dragging .ops-undo { display: none; }
   display: inline-flex; align-items: center; gap: 8px; }
 .ops-drive-title { font-size: 20px; font-weight: 600; line-height: 1.2; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* All routes on an open route (Sarge, 2026-12-07): the customer page's "← My Route" link. */
+/* All routes on an open route (Sarge, 2026-12-07): the look back-link.js copies on every page. */
 .ops-all-routes { display: inline-block; white-space: nowrap; }
 .ops-shadow .btn { font-size: 12px; }
 
