@@ -182,6 +182,91 @@ function opsFocus(el, { select = false } = {}) {
   else if (r.bottom > h) window.scrollBy(0, r.bottom - h + 12);
 }
 
+/**
+ * A search box whose matches list below it, opened on a phone (Sarge, 2026-12-10: "+ Add stop" near the
+ * bottom of the screen had the keyboard cover the box). Why it happened: the box is focused without
+ * scrolling (opsFocus), and at that moment the keyboard is not up yet, so the box looked visible;
+ * then the keyboard rose over it, and over the matches below it. Near the end of a short page there
+ * was also nothing left to scroll by.
+ *
+ * So, each time the visible height changes while the box is focused (the keyboard rises in steps; its
+ * suggestion bar comes and goes), the page moves up JUST enough that the box and ~3 matches sit above
+ * the keys: never more, never down, and a box already high enough moves not at all (Sarge: putting it
+ * at the very top was too much of a lurch). Where the page ends too soon to move that far, only the
+ * missing pixels are added under it (body padding), and they go when the box closes. The matches
+ * run on down the page as before, never in a box of their own. A person's own scrolling is left
+ * alone. `getBox` finds the box afresh, since a redraw replaces it. The added room goes when the box
+ * is gone, or once focus has left it (keyboard's Done) for 600 ms with no finger down: never at once,
+ * or a tap on a match (which takes the focus first on Android) could see the page shift before its click.
+ */
+const OPS_KB_MATCHES = 170;   // ~3 matches under the box (one can take two lines)
+let opsKbBox = null, opsKbPad = 0;
+function opsKeyboardLift(getBox) {
+  if (typeof window === "undefined" || !document.documentElement) return;
+  const vv = window.visualViewport;
+  const fit = (need = OPS_KB_MATCHES) => {
+    const box = opsKbBox && opsKbBox();
+    if (!box || !box.isConnected) { opsKeyboardDone(); return; }
+    if (document.activeElement !== box) return;
+    const over = () => {
+      const top = vv ? vv.offsetTop : 0, h = vv ? vv.height : window.innerHeight;
+      const r = box.getBoundingClientRect();
+      // Up by what the box + 3 matches overhang the keyboard, but the box never past the top.
+      return Math.min(r.bottom + need - (top + h), r.top - (top + 10));
+    };
+    let dy = over();
+    if (dy <= 2) return;
+    window.scrollBy(0, dy);
+    dy = over();
+    if (dy > 2) {   // the page ended: add only what is missing
+      opsKbPad += Math.ceil(dy);
+      document.body.style.paddingBottom = `${opsKbPad}px`;
+      window.scrollBy(0, dy);
+    }
+  };
+  const first = !opsKbBox;
+  opsKbBox = getBox;
+  if (!opsKeyboardLift.watching) {
+    opsKeyboardLift.watching = true;
+    let down = false, timer = null;
+    document.addEventListener("pointerdown", () => { down = true; }, true);
+    document.addEventListener("pointerup", () => { down = false; }, true);
+    document.addEventListener("pointercancel", () => { down = false; }, true);
+    const check = () => {
+      timer = null;
+      const box = opsKbBox && opsKbBox();
+      if (!box) return;
+      if (down) { timer = setTimeout(check, 300); return; }
+      if (document.activeElement !== box) opsKeyboardDone();
+    };
+    document.addEventListener("focusout", () => {
+      if (!opsKbBox) return;
+      clearTimeout(timer);
+      timer = setTimeout(check, 600);
+    }, true);
+  }
+  // Now, only enough to show the box itself: the rest waits for the keyboard, so the page moves once.
+  fit(vv && vv.height < window.innerHeight - 100 ? OPS_KB_MATCHES : 10);
+  if (first && vv) {
+    let lastH = vv.height;
+    opsKeyboardLift.onResize = () => {
+      if (Math.abs(vv.height - lastH) <= 1) return;   // a pan, not the keyboard: leave it
+      lastH = vv.height;
+      fit();
+    };
+    vv.addEventListener("resize", opsKeyboardLift.onResize);
+  }
+}
+/** The box is closed: the added room goes. */
+function opsKeyboardDone() {
+  if (typeof document === "undefined" || !document.documentElement) return;
+  opsKbBox = null;
+  if (opsKbPad && document.body) document.body.style.paddingBottom = "";
+  opsKbPad = 0;
+  if (opsKeyboardLift.onResize && window.visualViewport) window.visualViewport.removeEventListener("resize", opsKeyboardLift.onResize);
+  opsKeyboardLift.onResize = null;
+}
+
 /** True while someone is typing in a box or (a page's opsGestureBusy) holding, dragging or swiping. */
 function opsPageBusy() {
   const el = typeof document !== "undefined" && document.activeElement;

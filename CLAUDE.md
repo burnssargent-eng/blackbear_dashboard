@@ -356,6 +356,12 @@ fake database in `tests/ops_db_test.js`. The tests cannot see a page move: check
 - **A tap acts on the lift, once:** ticks on `pointerup` (a scroll cancels the pointer); a press
   that logs something ignores a repeat within 1.5 s.
 - **Boxes on a phone are 16px or more** (an iPhone zooms in on smaller ones).
+- **A search box with matches below it stays above the keyboard:** `opsKeyboardLift` (ops-common.js;
+  My Route's "+ Add stop" and its list's stop search, 2026-12-10). The keyboard is not up yet when a box
+  is focused, so a box near the bottom looked visible and was then covered. As the keyboard rises the
+  page moves up JUST enough for the box + ~3 matches (Sarge: the box at the very top was too much of a
+  lurch); a short page gets only the missing pixels below it; the matches run down the page, never in
+  a scroll box of their own. A new search box like it calls it too, and `opsKeyboardDone()` when it closes.
 - **A new bottom-fixed bar uses the safe-area inset** (see `.ops-assign-bar`).
 
 ## Rules that are easy to break

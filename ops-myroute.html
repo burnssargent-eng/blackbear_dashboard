@@ -29,7 +29,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=977b1393"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=897fb0f2"></script>
+<script src="ops-common.js?v=0391785e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=953c2323"></script>
 <script src="ops-db.js?v=bba9e741"></script>
@@ -1249,6 +1249,7 @@ function onAct(b) {
         capacity: row && row.capacity != null ? row.capacity : (src.capacity ?? null) }], false);
       addSearch[routeId] = "";
       stopAdd = false;
+      opsKeyboardDone();
       break;
     }
     case "stopadd-open":
@@ -1257,10 +1258,13 @@ function onAct(b) {
       // Focused here, inside the tap: an iPhone opens the keyboard (and shows the cursor) only for
       // a focus made during the tap itself, not one a timer makes after it.
       opsFocus(document.getElementById("stop-add"));
+      // Then, as the keyboard rises, up just enough to show the box and ~3 matches above it (opsKeyboardLift).
+      opsKeyboardLift(() => document.getElementById("stop-add"));
       return;
     case "add-cancel":
       stopAdd = false;
       if (store.my) addSearch[store.my.routeId] = "";
+      opsKeyboardDone();
       render();
       return;
     case "route-menu": routeMenu = routeMenu === routeId ? null : routeId; render(); return;
@@ -1562,6 +1566,19 @@ function wire() {
       e.preventDefault();
       onAct({ dataset: { act: "name-done" } });
     }
+  });
+  // A listed route's stop search, tapped: the same lift as "+ Add stop" (opsKeyboardLift), so its
+  // matches show above the keyboard. Only for a tap: a redraw putting the focus back moves nothing.
+  let tappedSearch = null;
+  page.addEventListener("pointerdown", e => {
+    tappedSearch = e.target.closest && e.target.closest(".ops-stop-search");
+  }, true);
+  page.addEventListener("focusin", e => {
+    const el = e.target;
+    if (el !== tappedSearch || !el.classList.contains("ops-stop-search")) return;
+    tappedSearch = null;
+    const id = el.dataset.addSearch;
+    opsKeyboardLift(() => page.querySelector(`.ops-stop-search[data-add-search="${id}"]`));
   });
   page.addEventListener("input", e => {
     if (naming && e.target.dataset && e.target.dataset.name !== undefined) { naming.text = e.target.value; return; }
