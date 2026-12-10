@@ -13,7 +13,7 @@
   <title>Assign Routes (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=e12e432a">
+  <link rel="stylesheet" href="ops.css?v=db012428">
 </head>
 
 <body>
@@ -308,7 +308,7 @@ function taskBarHtml(stops, sel) {
   return `
     ${flash ? `<div class="text-success">${flash}</div>` : ""}
     ${stops.length ? `<div class="ops-assign-sel">
-      <div class="flex-grow-1"><strong>${stops.length} selected</strong> · ~${formatWhole(sel.projected)} gal / ${formatWhole(sel.capacity)} capacity</div>
+      <div class="flex-grow-1 ops-assign-sum"><strong>${stops.length} selected</strong> · ~${formatWhole(sel.projected)} gal / ${formatWhole(sel.capacity)}<span class="ops-assign-capword"> capacity</span></div>
       <button type="button" class="btn ops-plain-btn ops-assign-clear" data-clear>Clear</button>
     </div>` : ""}
     <div class="ops-assign-task">
@@ -353,7 +353,7 @@ function renderBar() {
   opsPatch(bar, `
     ${flash ? `<div class="text-success">${flash}</div>` : ""}
     ${stops.length ? `<div class="ops-assign-sel">
-      <div class="flex-grow-1"><strong>${stops.length} selected</strong> · ~${formatWhole(sel.projected)} gal / ${formatWhole(sel.capacity)} capacity</div>
+      <div class="flex-grow-1 ops-assign-sum"><strong>${stops.length} selected</strong> · ~${formatWhole(sel.projected)} gal / ${formatWhole(sel.capacity)}<span class="ops-assign-capword"> capacity</span></div>
       <button type="button" class="btn ops-plain-btn ops-assign-clear" data-clear>Clear</button>
     </div>` : ""}
     ${view.route ? routeLineHtml(stops) : ""}
