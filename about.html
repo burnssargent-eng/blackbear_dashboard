@@ -159,8 +159,9 @@ from it), rebuilds every data file and publishes them. A second job at 7 am Verm
   <div class="ab-node"><h4>Pages</h4><ul><li>Dashboard, Projections</li><li>Historical, Schmutz</li><li>Ops (routes, customers)</li></ul></div>
 </div>
 <div class="ab-back">↺ <strong>Back into the model:</strong> what the team enters on the Ops pages goes to the database at once.
-The next nightly exports the parts the model uses: customer edits (town, capacity, region, status, projection type),
-Oil Left readings and thefts. Each one beats Jamaal's value for that customer from the next morning.</div>
+Customer edits (town, capacity, region, status, projection type) rebuild the data and projections within minutes
+of the save, from the same pickups as the last nightly. Oil Left readings and thefts wait for the next nightly.
+Each one beats Jamaal's value for that customer.</div>
 
 <p>The nightly runs its steps in a fixed order, because some depend on others:</p>
 <ol>
@@ -250,7 +251,7 @@ projection and are ranked together; the rest are listed without one.</p>
 <ul>
   <li><strong>A human decision beats the automatic tests.</strong> Customers can be routed by id in the code's override
     list, or given a projection type on their customer page (will-call, seasonal with its months, event-driven). The
-    page's type replaces both the automatic choice and the code's list, from the next nightly.</li>
+    page's type replaces both the automatic choice and the code's list, within minutes of the save.</li>
   <li>A status set on the customer page lasts until the next pickup after its date. <em>Closed for the season</em>
     holds the customer until its usual season start, then starts the clock there; <em>open for the season</em> starts
     the clock on the day it is set.</li>

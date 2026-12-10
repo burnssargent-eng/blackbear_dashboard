@@ -670,6 +670,53 @@ select cron.schedule('morning-routes', '0 11,12 * * *', $cron$
   where extract(hour from now() at time zone 'America/New_York') = 7
 $cron$);
 
+-- Edits reach Projections in minutes (Sarge, 2026-12-10): a customer page save
+-- that changes what customer_edits.csv exports (name, town, capacity, region,
+-- themes, status, projection type, why it went inactive) starts rebuild-edits.yml, which exports the
+-- edits and rebuilds the data and projections without a scrape. Same token as
+-- the morning routes. Only a signed-in person's save starts it (auth.uid()):
+-- the nightly's own writes (secret key) never do. A burst of saves makes one
+-- rebuild: GitHub keeps one waiting run and replaces it with the newest.
+-- A failed call never blocks the save (pg_net sends after the commit).
+-- To see the replies: select status_code, left(content, 200) from net._http_response order by created desc limit 5;
+create or replace function public.dispatch_edit_rebuild()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then return null; end if;
+  perform net.http_post(
+    url := 'https://api.github.com/repos/burnssargent-eng/blackbear_dashboard/actions/workflows/rebuild-edits.yml/dispatches',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                      where name = 'github_dispatch_token'),
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'blackbear-edit-rebuild'),
+    body := '{"ref": "main"}'::jsonb);
+  return null;
+end;
+$$;
+revoke all on function public.dispatch_edit_rebuild() from public, anon, authenticated;
+
+drop trigger if exists customers_edit_rebuild on public.customers;
+create trigger customers_edit_rebuild
+  after update of site_name, site_town, site_capacity, site_region, site_themes,
+                  site_status, site_status_since, site_model, site_season,
+                  end_reason, end_detail, end_next, end_set_on
+  on public.customers
+  for each row
+  when ((old.site_name, old.site_town, old.site_capacity, old.site_region, old.site_themes,
+         old.site_status, old.site_status_since, old.site_model, old.site_season,
+         old.end_reason, old.end_detail, old.end_next, old.end_set_on)
+        is distinct from
+        (new.site_name, new.site_town, new.site_capacity, new.site_region, new.site_themes,
+         new.site_status, new.site_status_since, new.site_model, new.site_season,
+         new.end_reason, new.end_detail, new.end_next, new.end_set_on))
+  execute function public.dispatch_edit_rebuild();
+
 -- A customer's other numbers and emails (a manager's cell, the kitchen line),
 -- beside the main `customers.phone`. Empty until Jim's contacts are checked
 -- against the web lookup's secondary numbers. Members only, like customers.
