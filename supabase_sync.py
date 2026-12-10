@@ -134,6 +134,7 @@ CODES_FILE = "oil_non_pickups.csv"
 RAW_FILE = "oil_collections_raw.csv"
 OUTGOING_FILE = "outgoing.json"
 EDITS_FILE = "customer_edits.csv"   # names, towns, capacities edited on the site
+ENDINGS_FILE = "customer_endings.csv"   # how an inactive business ended, picked on the site (no notes)
 PIN_LIMIT = 60                     # geocoder calls a night for --place-pins
 OIL_LEFT_FILE = "oil_left.csv"
 THEFTS_FILE = "thefts.csv"
@@ -850,6 +851,50 @@ def clear_lapsed_statuses(db):
     return gone
 
 
+ENDING_COLUMNS = ["customer_id", "end_reason", "detail", "next", "set_on"]
+ENDING_REASONS = ("closed", "lost", "dropped", "changed_hands", "moved", "idle", "continued", "non_recurring")
+
+
+def ending_lines(rows):
+    """
+    customer_endings.csv rows from customers' end_reason, end_detail, end_next,
+    end_set_on and replaced_by: a reason picked on the site, else a takeover
+    (Add customer's "Taking over from") as changed_hands to the new account.
+    end_note is private and is never read here.
+    """
+    out = []
+    for r in sorted(rows, key=lambda r: r["id"]):
+        if r["id"] <= 0:
+            continue
+        reason = r.get("end_reason")
+        if reason in ENDING_REASONS:
+            nxt = r.get("end_next") if reason in ("changed_hands", "moved", "continued") else None
+            out.append([int(r["id"]), reason, (r.get("end_detail") or "").strip(),
+                        "" if nxt is None else int(nxt), r.get("end_set_on") or ""])
+        elif r.get("replaced_by"):
+            out.append([int(r["id"]), "changed_hands", "", int(r["replaced_by"]), ""])
+    return out
+
+
+def export_endings(db, out=ENDINGS_FILE):
+    """With --export-site-edits: write customer_endings.csv. Before db/schema.sql adds the columns, nothing."""
+    try:
+        rows = ending_lines(db.select(
+            "customers", "select=id,end_reason,end_detail,end_next,end_set_on,replaced_by"
+                         "&or=(end_reason.not.is.null,replaced_by.not.is.null)"))
+    except SyncError as exc:
+        print(f"Endings not exported: {exc}")
+        return None
+    tmp = out + ".tmp"
+    with open(tmp, "w", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(ENDING_COLUMNS)
+        w.writerows(rows)
+    os.replace(tmp, out)
+    print(f"Exported {len(rows)} ending(s) to {out}")
+    return rows
+
+
 def export_site_edits(db, out=EDITS_FILE):
     """--export-site-edits: write customer_edits.csv (nothing private) for the scraper and the builder."""
     try:
@@ -1237,6 +1282,7 @@ def main():
             export_thefts(db)
         elif args.export_site_edits:
             export_site_edits(db)
+            export_endings(db)
         elif args.export_collections:
             export_collections(db, args.since)
         elif args.place_pins:
