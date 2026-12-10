@@ -96,6 +96,32 @@ ok(b2["5/1"]["gain_type"] == "successor" and b2["6/1"]["followed_by"] == ["5/1"]
 rows2 = ce.retention_by_year(list(b2.values()), eras2, 2016, 2023)
 ok(sum(r["gained"] for r in rows2) == len(b2) - 1, "non_recurring is left out of the counts")
 
+# An account we closed ourselves: its own ending, never churn.
+reg4, p4 = registry("6,1,Dropped,,dropped,,,\n")
+eras4 = ce.build_eras(customers, records, reg4, p4)
+b4 = {b["id"]: b for b in ce.build_businesses(eras4)}
+rows4 = {r["year"]: r for r in ce.retention_by_year(list(b4.values()), eras4, 2016, 2023)}
+ok(not p4 and b4["6/1"]["end_reason"] == "dropped", "dropped is a valid ending")
+r19 = rows4[2019]
+ok(r19["dropped"] == 1 and r19["lost"] == 0 and r19["churn"] == 0
+   and r19["churn_high"] == round((r19["unknown"] + r19["moved"]) / r19["active_jan1"], 4),
+   "dropped counts on its own line, not in churn or its high end")
+ok(ce.retention_summary(list(rows4.values()), list(b4.values()))["dropped_total"] == 1, "summary counts dropped")
+
+# Idle: still ours, nothing to collect. Its own ending while the account is inactive or
+# dormant; on an account that is picking up again it is ignored and the business is current.
+reg5, p5 = registry("6,1,Idle,,idle,,,\n4,1,Back,,idle,,,\n")
+eras5 = ce.build_eras(customers, records, reg5, p5)
+b5 = {b["id"]: b for b in ce.build_businesses(eras5)}
+rows5 = {r["year"]: r for r in ce.retention_by_year(list(b5.values()), eras5, 2016, 2023)}
+ok(not p5 and b5["6/1"]["end_reason"] == "idle", "idle is a valid ending")
+ok(b5["4/1"]["status"] == "current", "an idle account picking up again is current")
+r19 = rows5[2019]
+ok(r19["idle"] == 1 and r19["churn"] == 0
+   and r19["churn_high"] == round((r19["unknown"] + r19["moved"]) / r19["active_jan1"], 4),
+   "idle counts on its own line, not in churn or its high end")
+ok(ce.retention_summary(list(rows5.values()), list(b5.values()))["idle_total"] == 1, "summary counts idle")
+
 # Bad rows: listed, skipped, never raised.
 _, bad = registry("7,1,A,,,,,\n7,3,B,,,,,\n8,1,C,,,,,\n8,2,D,,,,,\n9,1,E,2020-01-01,,,,\n10,1,F,,gone,,,\n")
 ok(len(bad) == 4, f"four bad rows are reported, not raised ({len(bad)})")

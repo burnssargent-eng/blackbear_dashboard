@@ -1,4 +1,5 @@
 customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
+1498,Barre Country Club-Plainfield,Burlington,Washington,2026-12-09,2026,2026-12,110,True,Plainfield
 1498,Barre Country Club-Plainfield,Burlington,Washington,2026-07-29,2026,2026-07,150,True,Plainfield
 551,The Genny- Albany General Store,Albany,Orleans,2026-10-20,2026,2026-10,150,True,Albany
 551,The Genny- Albany General Store,Albany,Orleans,2026-08-31,2026,2026-08,145,True,Albany
@@ -2754,6 +2755,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 345,City Market,Burlington,Chittenden,2021-01-17,2021,2021-01,55,True,Burlington
 345,City Market,Burlington,Chittenden,2020-05-27,2020,2020-05,55,True,Burlington
 345,City Market,Burlington,Chittenden,2020-01-30,2020,2020-01,30,True,Burlington
+1389,CK Dumplings House - North St.,Burlington,Chittenden,2026-12-09,2026,2026-12,45,True,Burlington
 1389,CK Dumplings House - North St.,Burlington,Chittenden,2026-04-24,2026,2026-04,30,True,Burlington
 1389,CK Dumplings House - North St.,Burlington,Chittenden,2025-05-06,2025,2025-05,50,True,Burlington
 1306,Crispy Burger- Jason (Volcano),Burlington,Chittenden,2026-12-01,2026,2026-12,50,True,Burlington
@@ -5613,6 +5615,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1286,The PizzeriaVeritas50%,Burlington,Chittenden,2024-04-25,2024,2024-04,30,True,Burlington
 1286,The PizzeriaVeritas50%,Burlington,Chittenden,2024-04-03,2024,2024-04,10,True,Burlington
 1286,The PizzeriaVeritas50%,Burlington,Chittenden,2024-03-05,2024,2024-03,20,True,Burlington
+1394,The Wise Fool,Burlington,Chittenden,2026-12-09,2026,2026-12,190,True,Burlington
 1394,The Wise Fool,Burlington,Chittenden,2026-11-04,2026,2026-11,170,True,Burlington
 1394,The Wise Fool,Burlington,Chittenden,2026-10-07,2026,2026-10,160,True,Burlington
 1394,The Wise Fool,Burlington,Chittenden,2026-09-03,2026,2026-09,150,True,Burlington
@@ -6732,6 +6735,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1433,Three Brothers Pizza-Colchester,Colchester,Chittenden,2025-09-16,2025,2025-09,50,True,Colchester
 1433,Three Brothers Pizza-Colchester,Colchester,Chittenden,2025-07-03,2025,2025-07,20,True,Colchester
 1433,Three Brothers Pizza-Colchester,Colchester,Chittenden,2025-05-30,2025,2025-05,85,True,Colchester
+1349,"Concord, Vt Gas Station",Concord,Caledonia,2026-12-09,2026,2026-12,65,True,Concord
 1349,"Concord, Vt Gas Station",Concord,Caledonia,2026-10-30,2026,2026-10,60,True,Concord
 1349,"Concord, Vt Gas Station",Concord,Caledonia,2026-10-06,2026,2026-10,75,True,Concord
 1349,"Concord, Vt Gas Station",Concord,Caledonia,2026-09-02,2026,2026-09,30,True,Concord
@@ -6751,6 +6755,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1349,"Concord, Vt Gas Station",Concord,Caledonia,2024-12-14,2024,2024-12,30,True,Concord
 1349,"Concord, Vt Gas Station",Concord,Caledonia,2024-11-07,2024,2024-11,85,True,Concord
 1349,"Concord, Vt Gas Station",Concord,Caledonia,2024-08-21,2024,2024-08,50,True,Concord
+617,Moose Look Diner,Concord,Caledonia,2026-12-09,2026,2026-12,90,True,Concord
 617,Moose Look Diner,Concord,Caledonia,2026-10-30,2026,2026-10,70,True,Concord
 617,Moose Look Diner,Concord,Caledonia,2026-09-28,2026,2026-09,60,True,Concord
 617,Moose Look Diner,Concord,Caledonia,2026-09-02,2026,2026-09,100,True,Concord
@@ -6862,6 +6867,8 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 520,Sterling College - Craftsbury,Craftsbury Common,Caledonia,2020-12-14,2020,2020-12,50,True,Craftsbury
 520,Sterling College - Craftsbury,Craftsbury Common,Caledonia,2019-06-29,2019,2019-06,60,True,Craftsbury
 520,Sterling College - Craftsbury,Craftsbury Common,Caledonia,2018-08-24,2018,2018-08,100,True,Craftsbury
+1490,Under Canvas Camping,Dalton,Out-of-State (NH),2026-12-09,2026,2026-12,110,True,
+610,GoodFellas / Nacho Mama,Danville,Caledonia,2026-12-09,2026,2026-12,75,True,Danville
 610,GoodFellas / Nacho Mama,Danville,Caledonia,2026-10-30,2026,2026-10,60,True,Danville
 610,GoodFellas / Nacho Mama,Danville,Caledonia,2026-09-28,2026,2026-09,70,True,Danville
 610,GoodFellas / Nacho Mama,Danville,Caledonia,2026-08-18,2026,2026-08,40,True,Danville
@@ -7399,6 +7406,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 409,Mad Taco-Essex Jct,Essex Junction,Chittenden,2020-01-09,2020,2020-01,40,True,Essex Junction
 409,Mad Taco-Essex Jct,Essex Junction,Chittenden,2019-07-09,2019,2019-07,25,True,Essex Junction
 409,Mad Taco-Essex Jct,Essex Junction,Chittenden,2019-02-11,2019,2019-02,55,True,Essex Junction
+447,McGillicuddy's Five Corners,Essex Junction,Chittenden,2026-12-09,2026,2026-12,165,True,Essex Junction
 447,McGillicuddy's Five Corners,Essex Junction,Chittenden,2026-11-10,2026,2026-11,75,True,Essex Junction
 447,McGillicuddy's Five Corners,Essex Junction,Chittenden,2026-10-29,2026,2026-10,180,True,Essex Junction
 447,McGillicuddy's Five Corners,Essex Junction,Chittenden,2026-10-05,2026,2026-10,125,True,Essex Junction
@@ -7493,6 +7501,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 447,McGillicuddy's Five Corners,Essex Junction,Chittenden,2021-07-16,2021,2021-07,100,True,Essex Junction
 447,McGillicuddy's Five Corners,Essex Junction,Chittenden,2021-07-12,2021,2021-07,65,True,Essex Junction
 447,McGillicuddy's Five Corners,Essex Junction,Chittenden,2021-07-01,2021,2021-07,355,True,Essex Junction
+1053,Namaste Garden 50%-Essex Jct,Essex Junction,Chittenden,2026-12-09,2026,2026-12,20,True,Essex Junction
 1053,Namaste Garden 50%-Essex Jct,Essex Junction,Chittenden,2026-11-10,2026,2026-11,20,True,Essex Junction
 1053,Namaste Garden 50%-Essex Jct,Essex Junction,Chittenden,2026-09-17,2026,2026-09,25,True,Essex Junction
 1053,Namaste Garden 50%-Essex Jct,Essex Junction,Chittenden,2026-07-24,2026,2026-07,20,True,Essex Junction
@@ -7549,6 +7558,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1053,Namaste Garden 50%-Essex Jct,Essex Junction,Chittenden,2021-12-29,2021,2021-12,75,True,Essex Junction
 1053,Namaste Garden 50%-Essex Jct,Essex Junction,Chittenden,2021-12-01,2021,2021-12,55,True,Essex Junction
 1053,Namaste Garden 50%-Essex Jct,Essex Junction,Chittenden,2021-10-22,2021,2021-10,100,True,Essex Junction
+1402,Pick Thai -50% EssexJCT,Essex Junction,Chittenden,2026-12-09,2026,2026-12,20,True,Essex Junction
 1402,Pick Thai -50% EssexJCT,Essex Junction,Chittenden,2026-11-10,2026,2026-11,25,True,Essex Junction
 1402,Pick Thai -50% EssexJCT,Essex Junction,Chittenden,2026-09-17,2026,2026-09,25,True,Essex Junction
 1402,Pick Thai -50% EssexJCT,Essex Junction,Chittenden,2026-07-24,2026,2026-07,15,True,Essex Junction
@@ -7566,6 +7576,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1402,Pick Thai -50% EssexJCT,Essex Junction,Chittenden,2025-06-02,2025,2025-06,20,True,Essex Junction
 1402,Pick Thai -50% EssexJCT,Essex Junction,Chittenden,2025-05-13,2025,2025-05,15,True,Essex Junction
 1402,Pick Thai -50% EssexJCT,Essex Junction,Chittenden,2025-03-17,2025,2025-03,25,True,Essex Junction
+1248,Sparky’s BBQ and Grill- 1977,Essex Junction,Chittenden,2026-12-09,2026,2026-12,90,True,Essex Junction
 1248,Sparky’s BBQ and Grill- 1977,Essex Junction,Chittenden,2026-04-21,2026,2026-04,50,True,Essex Junction
 1248,Sparky’s BBQ and Grill- 1977,Essex Junction,Chittenden,2026-03-19,2026,2026-03,55,True,Essex Junction
 1248,Sparky’s BBQ and Grill- 1977,Essex Junction,Chittenden,2026-02-20,2026,2026-02,15,True,Essex Junction
@@ -7583,6 +7594,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1248,Sparky’s BBQ and Grill- 1977,Essex Junction,Chittenden,2025-01-16,2025,2025-01,55,True,Essex Junction
 1248,Sparky’s BBQ and Grill- 1977,Essex Junction,Chittenden,2023-10-20,2023,2023-10,55,True,Essex Junction
 1248,Sparky’s BBQ and Grill- 1977,Essex Junction,Chittenden,2023-07-21,2023,2023-07,90,True,Essex Junction
+411,Vespa Pizza,Essex Junction,Chittenden,2026-12-09,2026,2026-12,75,True,Essex Junction
 411,Vespa Pizza,Essex Junction,Chittenden,2026-10-29,2026,2026-10,40,True,Essex Junction
 411,Vespa Pizza,Essex Junction,Chittenden,2026-09-17,2026,2026-09,60,True,Essex Junction
 411,Vespa Pizza,Essex Junction,Chittenden,2026-08-11,2026,2026-08,40,True,Essex Junction
@@ -9238,6 +9250,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 910,The Hatchery,Ludlow,Windsor,2020-10-21,2020,2020-10,315,True,Ludlow
 910,The Hatchery,Ludlow,Windsor,2020-09-29,2020,2020-09,220,True,Ludlow
 910,The Hatchery,Ludlow,Windsor,2017-01-31,2017,2017-01,35,True,Ludlow
+1539,Lunenburg Station,Burlington,Essex,2026-12-09,2026,2026-12,25,True,Lunenburg
 1539,Lunenburg Station,Burlington,Essex,2026-10-30,2026,2026-10,65,True,Lunenburg
 1465,Lyndonville Station Irving,Lyndonville,Caledonia,2026-10-30,2026,2026-10,20,True,Lyndon
 1465,Lyndonville Station Irving,Lyndonville,Caledonia,2026-10-06,2026,2026-10,50,True,Lyndon
@@ -14376,6 +14389,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1325,Mad Rose-Rutland,Rutland,Rutland,2024-07-30,2024,2024-07,65,True,Rutland City
 1325,Mad Rose-Rutland,Rutland,Rutland,2024-06-03,2024,2024-06,35,True,Rutland City
 1325,Mad Rose-Rutland,Rutland,Rutland,2024-03-25,2024,2024-03,50,True,Rutland City
+1275,Uncle Sam’s-Rutland,Rutland,Rutland,2026-12-08,2026,2026-12,50,True,Rutland City
 1275,Uncle Sam’s-Rutland,Rutland,Rutland,2025-09-10,2025,2025-09,10,True,Rutland City
 1275,Uncle Sam’s-Rutland,Rutland,Rutland,2025-05-23,2025,2025-05,10,True,Rutland City
 1275,Uncle Sam’s-Rutland,Rutland,Rutland,2025-03-05,2025,2025-03,20,True,Rutland City
@@ -15339,6 +15353,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 418,Nelly's,St. Albans City,Franklin,2019-01-22,2019,2019-01,50,True,Saint Albans City
 1429,Rail City Grill,St. Albans City,Franklin,2025-08-01,2025,2025-08,65,True,Saint Albans City
 1429,Rail City Grill,St. Albans City,Franklin,2025-07-11,2025,2025-07,85,True,Saint Albans City
+1249,98 Mill St -St Johnsbury,St. Johnsbury,Caledonia,2026-12-09,2026,2026-12,125,True,Saint Johnsbury
 1249,98 Mill St -St Johnsbury,St. Johnsbury,Caledonia,2026-10-30,2026,2026-10,110,True,Saint Johnsbury
 1249,98 Mill St -St Johnsbury,St. Johnsbury,Caledonia,2026-09-28,2026,2026-09,70,True,Saint Johnsbury
 1249,98 Mill St -St Johnsbury,St. Johnsbury,Caledonia,2026-09-02,2026,2026-09,40,True,Saint Johnsbury
@@ -21738,6 +21753,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 406,Auryvedic spa,Williston,Chittenden,2022-08-17,2022,2022-08,50,True,Williston
 406,Auryvedic spa,Williston,Chittenden,2022-02-17,2022,2022-02,40,True,Williston
 406,Auryvedic spa,Williston,Chittenden,2020-09-29,2020,2020-09,55,True,Williston
+403,Bliss Bee -Williston-(300),Williston,Chittenden,2026-12-09,2026,2026-12,190,True,Williston
 403,Bliss Bee -Williston-(300),Williston,Chittenden,2026-11-03,2026,2026-11,225,True,Williston
 403,Bliss Bee -Williston-(300),Williston,Chittenden,2026-10-01,2026,2026-10,300,True,Williston
 403,Bliss Bee -Williston-(300),Williston,Chittenden,2026-08-21,2026,2026-08,90,True,Williston
@@ -21850,6 +21866,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1299,Cannoli,Williston,Chittenden,2024-04-25,2024,2024-04,55,True,Williston
 1299,Cannoli,Williston,Chittenden,2024-03-26,2024,2024-03,55,True,Williston
 1299,Cannoli,Williston,Chittenden,2024-02-26,2024,2024-02,35,True,Williston
+1495,Folinos-Williston,Williston,Chittenden,2026-12-09,2026,2026-12,50,True,Williston
 1495,Folinos-Williston,Williston,Chittenden,2026-11-18,2026,2026-11,80,True,Williston
 1495,Folinos-Williston,Williston,Chittenden,2026-10-22,2026,2026-10,75,True,Williston
 1495,Folinos-Williston,Williston,Chittenden,2026-10-01,2026,2026-10,60,True,Williston
@@ -21861,6 +21878,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1495,Folinos-Williston,Williston,Chittenden,2026-06-04,2026,2026-06,100,True,Williston
 1495,Folinos-Williston,Williston,Chittenden,2026-05-14,2026,2026-05,50,True,Williston
 1495,Folinos-Williston,Williston,Chittenden,2026-05-01,2026,2026-05,40,True,Williston
+401,Grazers pc 1425- Williston Garage,Williston,Chittenden,2026-12-09,2026,2026-12,100,True,Williston
 401,Grazers pc 1425- Williston Garage,Williston,Chittenden,2026-11-18,2026,2026-11,80,True,Williston
 401,Grazers pc 1425- Williston Garage,Williston,Chittenden,2026-11-03,2026,2026-11,130,True,Williston
 401,Grazers pc 1425- Williston Garage,Williston,Chittenden,2026-10-16,2026,2026-10,80,True,Williston
@@ -22066,6 +22084,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1459,Jersey Mike's - Williston,Williston,Chittenden,2026-05-01,2026,2026-05,125,True,Williston
 1459,Jersey Mike's - Williston,Williston,Chittenden,2026-04-24,2026,2026-04,55,True,Williston
 1459,Jersey Mike's - Williston,Williston,Chittenden,2026-03-31,2026,2026-03,15,True,Williston
+1032,McGillicuddy's Alehouse-Williston,Williston,Chittenden,2026-12-09,2026,2026-12,90,True,Williston
 1032,McGillicuddy's Alehouse-Williston,Williston,Chittenden,2026-11-18,2026,2026-11,70,True,Williston
 1032,McGillicuddy's Alehouse-Williston,Williston,Chittenden,2026-11-03,2026,2026-11,70,True,Williston
 1032,McGillicuddy's Alehouse-Williston,Williston,Chittenden,2026-10-22,2026,2026-10,50,True,Williston

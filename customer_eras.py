@@ -17,6 +17,13 @@ The registry, one row per era:
   end_reason         why the era ended:
       lost           the business still runs and stopped using us (true churn)
       closed         the business closed and no customer of ours took the site
+                     (also: stopped frying, so no oil; not churn. Sarge 2026-12-07)
+      dropped        we closed the account (Jim's call: slow payment, too little
+                     oil, access...). Not their choice, so not churn; its own line.
+      idle           still ours with a barrel out (or bringing oil to the shop),
+                     but too little to collect. Not churn; its own line. Only
+                     while the account is inactive or dormant: a pickup since
+                     the dormant cutoff makes it current again. Sarge 2026-12-10.
       changed_hands  a successor took the site and became our customer
       moved          the business moved; `next` is its new era (blank = we
                      did not follow it)
@@ -48,11 +55,11 @@ from statistics import median
 
 ERAS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "customer_eras.csv")
 
-END_REASONS = ("lost", "closed", "changed_hands", "moved", "continued", "non_recurring")
+END_REASONS = ("lost", "dropped", "idle", "closed", "changed_hands", "moved", "continued", "non_recurring")
 # Linked to the next era of the same business (not a business ending).
 BUSINESS_LINKS = ("moved", "continued")
 # What a business's ending counts as, in the retention table.
-ENDINGS = ("lost", "closed", "changed_hands", "moved", "unknown")
+ENDINGS = ("lost", "dropped", "idle", "closed", "changed_hands", "moved", "unknown")
 
 
 def _day(text):
@@ -157,6 +164,8 @@ def build_eras(customers, records, registry, problems=None):
                     problems.append(f"#{cid}: {len(after)} pickup(s) after its last era's end {end} "
                                     f"(first {after[0]})")
             reason = row["end_reason"]
+            if reason == "idle" and last_era and not account_ended:
+                reason = None   # idle, then picked up again: current
             ended = not last_era or bool(reason) or account_ended
             eras.append({
                 "key": f"{cid}/{row['era']}",
@@ -318,6 +327,8 @@ def retention_summary(rows, businesses):
         "avg_churn": mean([r["churn"] for r in full]),
         "avg_churn_high": mean([r["churn_high"] for r in full]),
         "lost_total": sum(1 for b in ended if b["end_reason"] == "lost"),
+        "dropped_total": sum(1 for b in ended if b["end_reason"] == "dropped"),
+        "idle_total": sum(1 for b in ended if b["end_reason"] == "idle"),
         "unknown_total": sum(1 for b in ended if b["end_reason"] == "unknown"),
         "ended_total": len(ended),
         "site_retention": round(handed / closures, 4) if closures else None,

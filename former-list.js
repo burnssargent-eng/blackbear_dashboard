@@ -9,7 +9,7 @@
  */
 
 const FORMER_LIST_LIMIT = 100;
-const FORMER_FILTERS = ["all", "lost", "closed", "changed_hands", "moved", "unknown"];
+const FORMER_FILTERS = ["all", "lost", "dropped", "idle", "closed", "changed_hands", "moved", "unknown"];
 const FORMER_FILTER_LABELS = { all: "All ended", ...END_REASON_LABELS };
 
 const formerPct = v => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(v < 0.01 ? 2 : 1)}%`);
@@ -81,7 +81,7 @@ function formerHeadlineHtml(s) {
       <div class="stat-sub">${yrs}: ${(s.avg_gained_new || 0).toFixed(1)} new sites, ${(s.avg_gained_successor || 0).toFixed(1)} successors</div></div>
     <div class="stat"><div class="stat-val">${formatNumber(s.lost_total)}</div>
       <div class="stat-label">Lost (all years)</div>
-      <div class="stat-sub">of ${formatNumber(s.ended_total)} businesses that ended</div></div>
+      <div class="stat-sub">of ${formatNumber(s.ended_total)} businesses that ended; ${formatNumber(s.dropped_total || 0)} more we ended ourselves, ${formatNumber(s.idle_total || 0)} idle</div></div>
     <div class="stat"><div class="stat-val">${formatNumber(s.unknown_total)}</div>
       <div class="stat-label">Not yet classified</div>
       <div class="stat-sub">counted as neither lost nor closed</div></div>
@@ -114,7 +114,7 @@ function renderFormerSection(el, data, hist) {
     <div id="fmr-table"></div>
     <div class="note">
       <strong>How a business ended.</strong>
-      ${["lost", "closed", "changed_hands", "moved", "unknown"].map(r =>
+      ${["lost", "dropped", "idle", "closed", "changed_hands", "moved", "unknown"].map(r =>
         `${endReasonBadge(r)} ${escapeHtml(END_REASON_HELP[r])}.`).join(" ")}
       <br>A business that moved and kept using us is still a customer, so it is not listed here.
       An ending's year is the year of its last qualifying pickup. Classifications live in
