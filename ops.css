@@ -225,12 +225,18 @@ details.ops-route > summary::-webkit-details-marker { display: none; }
 details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .ops-route-body { padding: 0 10px 12px; }
 /* An open route's top line (Sarge, 2026-12-07): Driver… · Truck… · Set as My Route · ⋯ on ONE line.
-   The dropdowns give way first; the button reads "Set my route" on a phone. */
+   The driver dropdown gives way first; the button reads "Set route" under 400px. */
 /* The ⋯ is the stops' › size (.ops-pick-page) and right edge: inset by the card's border + padding. */
 .ops-route-ctl { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; }
 .ops-route-pick { flex: 1 1 0; width: 0; min-width: 0; padding-left: 6px; padding-right: 17px;
   background-position: right 4px center; background-size: 12px 9px; }
+/* The truck box is as wide as its longest name ("Mamma Bear") plus a little air before the arrow;
+   the driver box takes what is left (Sarge, 2026-12-10). */
+.ops-route-pick[data-truck] { flex: 0 0 auto; width: auto; padding-right: 22px; }
 .ops-set-btn { flex: 0 0 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+/* "Set route" under 400px, so "Patrick" fits beside "Mamma Bear" at 360px (Sarge, 2026-12-10). */
+.ops-set-short { display: none; }
+@media (max-width: 399.98px) { .ops-set-long { display: none; } .ops-set-short { display: inline; } }
 .ops-route-ctl .ops-route-more { margin-right: 7px; }
 .ops-route-ctl .ops-route-more-btn { width: 36px; height: 32px; }
 .ops-crew { flex: 0 0 auto; font-weight: 500; }
