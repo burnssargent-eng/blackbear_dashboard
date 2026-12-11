@@ -6,6 +6,7 @@ customer_id,name,town,capacity,region,themes,status,status_since,model,season
 510,,,,,,inactive,2026-12-09,,
 733,,,150,,,,,,
 1029,,,,,,closed_season,2026-12-09,,
+1076,,,,,,closed_season,2026-12-11,,
 1137,,,,,,closed_season,2026-11-12,seasonal,May-Oct
 1165,,,,,,closed_season,2026-12-10,,
 1426,,,,,,closed_season,2026-10-31,,
