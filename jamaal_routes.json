@@ -1,5 +1,5 @@
 {
- "scraped_at": "2026-12-11T12:00:14+00:00",
+ "scraped_at": "2026-12-12T06:56:46+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
@@ -105,8 +105,16 @@
   {
    "route_id": 9,
    "name": "Pickup tote",
-   "assigned_capacity": 250,
+   "assigned_capacity": 400,
    "stops": [
+    {
+     "assignment_id": 24929,
+     "customer_id": 1074,
+     "name": "JumbleBite/Hilmers on Main",
+     "capacity": 150,
+     "days_over": -41,
+     "must_get": true
+    },
     {
      "assignment_id": 24790,
      "customer_id": 135,
