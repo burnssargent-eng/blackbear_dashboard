@@ -7,6 +7,20 @@ on:
   schedule:
     - cron: "0 7 * * *"
   workflow_dispatch:
+    inputs:
+      # Set by the database's retries at 4:30 and 6:15am Vermont time (db/schema.sql,
+      # public.dispatch_nightly_retry): a retry runs only if no run today has succeeded
+      # or is still running.
+      retry:
+        description: "Retry (skips itself if a run today already succeeded)"
+        type: boolean
+        default: false
+      # The scraper refuses a scrape much smaller than the last good one (oil_scraper.py,
+      # check_customer_lists). Tick this by hand only when Jamaal really removed customers.
+      allow_shrink:
+        description: "Allow a smaller scrape (Jamaal really removed customers)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,22 +38,24 @@ jobs:
     outputs:
       run: ${{ steps.check.outputs.run }}
     steps:
-      - name: Skip a late schedule after the database's 2am run
+      - name: Skip a late schedule or a retry after a good run today
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          RETRY: ${{ inputs.retry }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$RETRY" != "true" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
           since=$(date -u -d "$(TZ=America/New_York date -d 'today 00:00' --iso-8601=seconds)" +%Y-%m-%dT%H:%M:%SZ)
+          # Started runs today other than this one (a retry is itself a started run).
           n=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-update.yml --event workflow_dispatch \
-            --limit 10 --json createdAt,status,conclusion \
-            -q "[.[] | select(.createdAt >= \"$since\" and (.status != \"completed\" or .conclusion == \"success\"))] | length")
+            --limit 10 --json databaseId,createdAt,status,conclusion \
+            -q "[.[] | select(.databaseId != $GITHUB_RUN_ID and .createdAt >= \"$since\" and (.status != \"completed\" or .conclusion == \"success\"))] | length")
           # A run that failed (Jamaal down at 1:50am, 2026-12-10) does not count: this schedule then tries again.
           if [ "${n:-0}" != "0" ]; then
-            echo "The database's run already succeeded or is running today (Vermont): this late schedule is skipped"
+            echo "A run already succeeded or is running today (Vermont): this one is skipped"
             echo "run=no" >> "$GITHUB_OUTPUT"
           else
-            echo "No run yet today: this schedule is the fallback"
+            echo "No good run yet today: this one is the fallback"
             echo "run=yes" >> "$GITHUB_OUTPUT"
           fi
 
@@ -71,7 +87,11 @@ jobs:
         run: |
           python supabase_sync.py --export-site-edits || { echo "::warning::Customer edits export failed; customer_edits.csv left as-is"; echo "Export customer page edits: Customer edits export failed; customer_edits.csv left as-is" >> "$RUNNER_TEMP/nightly-failures.txt"; }
 
+      # Refuses, failing the run before anything is written or synced, a scrape much
+      # smaller than the last good one (Sarge, 2026-12-13; oil_scraper.py, check_customer_lists).
       - name: Run scraper
+        env:
+          ALLOW_SHRINK: ${{ inputs.allow_shrink }}
         run: |
           python oil_scraper.py --rescrape
 

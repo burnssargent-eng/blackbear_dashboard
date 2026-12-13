@@ -1,5 +1,9 @@
-pandas
-requests
-beautifulsoup4
-openpyxl
-pillow
+# Pinned (Sarge, 2026-12-13): every run installs these fresh, so an unpinned package
+# could break the nightly and the rebuild on the day a new version comes out. These are
+# the versions the runs used on 2026-12-13. Raise them on purpose, in a pull request.
+pandas==3.1.2
+numpy==2.4.6
+requests==2.34.2
+beautifulsoup4==4.15.0
+openpyxl==3.1.5
+pillow==13.0.0
