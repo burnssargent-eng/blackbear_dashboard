@@ -3,10 +3,12 @@ customer_id,name,town,capacity,region,themes,status,status_since,model,season
 229,,,150,,,,,,
 232,,,100,,,,,,
 246,,,300,,,,,,
+361,,,,,,closed_season,2026-12-12,,
 510,,,,,,inactive,2026-12-09,,
 733,,,150,,,,,,
 1029,,,,,,closed_season,2026-12-09,,
 1076,,,,,,closed_season,2026-12-11,,
+1129,,,,,,closed_season,2026-12-12,,
 1137,,,,,,closed_season,2026-11-12,seasonal,May-Oct
 1165,,,,,,closed_season,2026-12-10,,
 1426,,,,,,closed_season,2026-10-31,,
