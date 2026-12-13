@@ -700,6 +700,40 @@ select cron.schedule('nightly-update', '50 5,6 * * *', $cron$
   where extract(hour from now() at time zone 'America/New_York') = 1
 $cron$);
 
+-- Retries of the nightly at 4:30 and 6:15am Vermont time (Sarge, 2026-12-13): after
+-- a failed 1:50 run (Jamaal's site down, 2026-12-10 and 2026-12-13) the next try was
+-- GitHub's own schedule, 2 to 21 hours late. Each retry passes retry=true, and the
+-- nightly's "due" job skips it when a run today already succeeded or is still running,
+-- so on a good night they start and stop in seconds. 6:15 leaves the run time to finish
+-- before the 7am routes (both commit, so GitHub runs them one after the other).
+-- Same token and daylight-saving trick as above. To test: select public.dispatch_nightly_retry();
+create or replace function public.dispatch_nightly_retry()
+returns bigint
+language sql
+security definer
+set search_path = ''
+as $$
+  select net.http_post(
+    url := 'https://api.github.com/repos/burnssargent-eng/blackbear_dashboard/actions/workflows/nightly-update.yml/dispatches',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                      where name = 'github_dispatch_token'),
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'blackbear-nightly-retry'),
+    body := '{"ref": "main", "inputs": {"retry": "true"}}'::jsonb);
+$$;
+revoke all on function public.dispatch_nightly_retry() from public, anon, authenticated;
+
+select cron.schedule('nightly-retry-430', '30 8,9 * * *', $cron$
+  select public.dispatch_nightly_retry()
+  where extract(hour from now() at time zone 'America/New_York') = 4
+$cron$);
+select cron.schedule('nightly-retry-615', '15 10,11 * * *', $cron$
+  select public.dispatch_nightly_retry()
+  where extract(hour from now() at time zone 'America/New_York') = 6
+$cron$);
+
 -- Edits reach Projections in minutes (Sarge, 2026-12-10): a customer page save
 -- that changes what customer_edits.csv exports (name, town, capacity, region,
 -- themes, status, projection type, why it went inactive) starts rebuild-edits.yml, which exports the

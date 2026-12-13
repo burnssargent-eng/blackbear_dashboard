@@ -1265,6 +1265,7 @@ def scrape_all():
     print(f"   {len(inactive_only)} inactive-only customers to add.")
 
     customers = active + inactive_only
+    check_customer_lists(active, customers)
 
     # Stamp the source-site status onto each customer so it reaches the records
     # (and therefore the CSV and the JSON), instead of only the progress log.
@@ -1319,6 +1320,71 @@ def scrape_all():
     write_non_pickups(non_pickups)
 
     return keep_failed_pickups(pd.DataFrame(all_records), failed)
+
+
+# A scrape that comes back much smaller than the last good one is refused, not
+# published (Sarge, 2026-12-13). Jamaal's site can answer with a page that loads but
+# lists only some customers; publishing that would drop them from the dashboard, and
+# the database sync would mark them inactive and delete their last 90 days of pickups.
+# A refused scrape fails the run before anything is written or synced, so GitHub
+# emails and the site keeps its last good data. When a drop is real (Jamaal removed
+# customers), run the nightly by hand with "Allow a smaller scrape" ticked.
+MIN_ACTIVE_SHARE = 0.85    # tonight's active list against the active customers last committed
+MAX_MISSING_CUSTOMERS = 10 # customers with history last night but on neither list tonight
+MIN_WINDOW_SHARE = 0.90    # pickups in the last committed 90 days, tonight against then
+
+
+class ScrapeRefused(SystemExit):
+    pass
+
+
+def _shrink_allowed():
+    return os.environ.get("ALLOW_SHRINK", "").lower() == "true"
+
+
+def _refuse(problems):
+    print("\nREFUSED: tonight's scrape is much smaller than the last good one:")
+    for p in problems:
+        print(f"  - {p}")
+    print("Nothing was written. If Jamaal really removed these, run the nightly by hand "
+          "with \"Allow a smaller scrape\" ticked.")
+    raise ScrapeRefused(1)
+
+
+def check_customer_lists(active, customers, path="oil_collections_raw.csv"):
+    """Refuse lists that lost many customers since the committed CSV (see above)."""
+    if _shrink_allowed() or not os.path.exists(path):
+        return
+    old = pd.read_csv(path, usecols=["customer_id", "is_active"])
+    old_active = set(old.loc[old["is_active"].astype(str).str.lower() == "true", "customer_id"])
+    tonight = {c["customer_id"] for c in customers}
+    missing = sorted(set(old["customer_id"]) - tonight)
+    problems = []
+    if old_active and len(active) < MIN_ACTIVE_SHARE * len(old_active):
+        problems.append(f"the active list has {len(active)} customers; the last good one had "
+                        f"{len(old_active)} with pickups")
+    if len(missing) > MAX_MISSING_CUSTOMERS:
+        problems.append(f"{len(missing)} customers with pickups are on neither list, "
+                        f"e.g. {missing[:10]}")
+    if problems:
+        _refuse(problems)
+
+
+def check_pickup_window(df, path="oil_collections_raw.csv"):
+    """Refuse a scrape holding far fewer pickups in the last committed 90 days."""
+    if _shrink_allowed() or not os.path.exists(path):
+        return
+    old = pd.read_csv(path, usecols=["customer_id", "date"], parse_dates=["date"])
+    if old.empty:
+        return
+    end = old["date"].max()
+    start = end - pd.Timedelta(days=90)
+    before = int(((old["date"] > start) & (old["date"] <= end)).sum())
+    dates = pd.to_datetime(df["date"], errors="coerce")
+    now = int(((dates > start) & (dates <= end)).sum())
+    if before and now < MIN_WINDOW_SHARE * before:
+        _refuse([f"{now} pickups between {start:%Y-%m-%d} and {end:%Y-%m-%d}; "
+                 f"the last good scrape had {before}"])
 
 
 def keep_failed_pickups(df, failed, path="oil_collections_raw.csv"):
@@ -1418,6 +1484,9 @@ def make_subregion_tables(sub_df):
         .reset_index().rename(columns={"year": "Year", "gallons": "Gallons"})
         .sort_values("Year").reset_index(drop=True)
     )
+    # Year is a whole number until the TOTAL row: make it a mixed column first, or
+    # pandas 4 refuses to put a word in a number column (a warning in pandas 3).
+    yearly["Year"] = yearly["Year"].astype(object)
     yearly.loc[len(yearly)] = ["TOTAL", yearly["Gallons"].sum()]
 
     return monthly, yearly
@@ -1992,6 +2061,7 @@ if __name__ == "__main__":
     print("Oil Collection Scraper")
     print("=" * 55)
 
+    scraped = False
     if os.path.exists("oil_collections_raw.csv") and not args.rescrape:
         print("Loading existing oil_collections_raw.csv.")
         print("Use --rescrape to fetch fresh website data.\n")
@@ -1999,11 +2069,14 @@ if __name__ == "__main__":
     else:
         print("Fresh scrape requested.\n")
         df = scrape_all()
+        scraped = True
 
     # Normalize town names and drop empty-quantity rows before anything is
     # written out, so the CSV, the Excel report and the JSON all agree.
     before = len(df)
     df = prepare_dataframe(df)
+    if scraped:
+        check_pickup_window(df)   # before anything is written
     print(f"\nPrepared {len(df):,} records ({before - len(df):,} empty-quantity rows dropped).")
 
     build_reports(df)

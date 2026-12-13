@@ -1,0 +1,41 @@
+name: Run Watchdog
+
+# Emails when the daily runs stop (Sarge, 2026-12-13). A failed run already emails, but
+# a run that never starts does not: the database starts the nightly, the morning routes
+# and every rebuild with one GitHub token (db/schema.sql, github_dispatch_token), and if
+# that token expires they all stop with no message. This runs on GitHub's own schedule,
+# which needs no token (late by hours some days, which is fine for a check like this), and
+# fails, so GitHub emails, when either daily run has gone 26 hours without a success.
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the nightly and the morning routes ran
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cutoff=$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          bad=0
+          for wf in "nightly-update.yml|Nightly Oil Data Update" "refresh-routes.yml|Refresh Assigned Routes"; do
+            file=${wf%%|*}; name=${wf#*|}
+            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$file" --status success \
+              --limit 1 --json createdAt -q '.[0].createdAt // ""')
+            if [ -z "$last" ] || [[ "$last" < "$cutoff" ]]; then
+              echo "::error::$name has not succeeded in 26 hours (last success: ${last:-none})"
+              bad=1
+            else
+              echo "$name: last success $last"
+            fi
+          done
+          if [ "$bad" = 1 ]; then
+            echo "::error::If both stopped, the database's GitHub token (github_dispatch_token) has probably expired: see db/schema.sql for how to replace it"
+            exit 1
+          fi
