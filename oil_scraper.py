@@ -987,10 +987,26 @@ def region_display_order(df_region, current_year=None):
 # SCRAPING HELPERS
 # ─────────────────────────────────────────────
 
-def get_soup(url, session):
-    resp = session.get(url, timeout=15)
+def get_soup(url, session, waits=()):
+    """Fetch a page. With waits (seconds), a connection that times out or is refused is
+    tried again after each wait; an HTTP error is not retried."""
+    for wait in list(waits) + [None]:
+        try:
+            resp = session.get(url, timeout=15)
+            break
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            if wait is None:
+                raise
+            print(f"   Could not reach {url} ({type(e).__name__}); trying again in {wait}s")
+            time.sleep(wait)
     resp.raise_for_status()
     return BeautifulSoup(resp.text, "html.parser")
+
+
+# Jamaal's site has twice timed out at the start of the 2am run (2026-12-10, 2026-12-13)
+# and answered again a few hours later. The two list pages wait it out for about 11
+# minutes before the run fails; the evening schedule stays the fallback after that.
+LIST_PAGE_WAITS = (60, 180, 420)
 
 
 def parse_customers(soup):
@@ -1235,12 +1251,12 @@ def scrape_all():
     session.headers.update({"User-Agent": "OilCollectionScraper/1.0"})
 
     print("Fetching active customer list...")
-    soup = get_soup(LIST_URL, session)
+    soup = get_soup(LIST_URL, session, LIST_PAGE_WAITS)
     active = parse_customers(soup)
     print(f"   Found {len(active)} active customers.")
 
     print("Fetching inactive customer list...")
-    isoup = get_soup(INACTIVE_URL, session)
+    isoup = get_soup(INACTIVE_URL, session, LIST_PAGE_WAITS)
     inactive = parse_customers(isoup)
     print(f"   Found {len(inactive)} inactive customers.")
 
