@@ -49,8 +49,13 @@ jobs:
           done
           echo "::warning::A nightly ran over an hour; rebuilding anyway"
 
+      # The newest main, not the commit this run was started on: a run that queued behind
+      # another rebuild otherwise rebuilds from the older commit and its push conflicts with
+      # the first run's (2026-12-13, two saves 40 seconds apart).
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
