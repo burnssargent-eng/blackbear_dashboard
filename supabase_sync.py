@@ -34,8 +34,13 @@ a person edited on the site since the last morning run (Sarge, 2026-11-19:
 Jim builds routes on the site): any change to its stops in activity_log
 (add, remove, reorder, Must Get, a stop moved in or out) keeps the whole
 route as the site has it, listed in the report as kept. The run's own writes
-are not logged there (no person), so a route left untouched for a day follows
-the source site again the next morning. Routes made on the site
+are not logged there (no person). A kept route stays kept on later mornings,
+edited again or not (Sarge, 2026-12-14: Jim's Saturday routes were otherwise
+reset on Monday), until the source site changes that route: each morning's
+report records the source site's stops for every kept route, and the next run
+compares. The source site changing it, or a person naming it in --release
+(refresh-routes.yml's "release" box), puts it back on the source site's stops,
+listed in the report as released. Routes made on the site
 (negative ids) are left alone. A stop whose customer the database does not
 have yet is skipped and listed: the nightly adds the customer, and the next
 morning's run the stop. What the site had that differed is kept in the
@@ -1174,7 +1179,75 @@ def site_edited_routes(db, now):
     return ids
 
 
-def mirror_routes(db, now=None):
+def jamaal_route_stops(snap):
+    """Per source-site route id, its stops as [customer id, Must Get] pairs in its order."""
+    return {r["route_id"]: [[s["customer_id"], bool(s.get("must_get"))] for s in r["stops"]
+                            if s.get("customer_id") is not None]
+            for r in snap.get("routes", [])}
+
+
+def previous_holds(db):
+    """
+    Routes the last morning run kept, each with the source site's stops it saw then
+    (None from a report written before 2026-12-14, which did not record them).
+    """
+    runs = [r for r in db.select("sync_reports", "select=ran_at,report&kind=eq.routes&order=ran_at.desc")
+            if r.get("ran_at")]
+    if not runs:
+        return {}
+    last = max(runs, key=lambda r: datetime.fromisoformat(r["ran_at"]))
+    return {int(k["route_id"]): k.get("jamaal_stops") for k in (last.get("report") or {}).get("kept_site_edits", [])}
+
+
+def release_ids(release, routes):
+    """--release: route ids, names (any of a route's names, any case) or 'all', comma separated."""
+    names = {}
+    for r in routes:
+        for n in [r["name"]] + list(r.get("other_names") or []):
+            names[n.strip().lower()] = r["id"]
+    out, unknown = set(), []
+    for part in (release or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if part.lower() == "all":
+            out |= {r["id"] for r in routes}
+        elif part.lstrip("-").isdigit():
+            out.add(int(part))
+        elif part.lower() in names:
+            out.add(names[part.lower()])
+        else:
+            unknown.append(part)
+    if unknown:
+        raise SyncError(f"--release names no route called {', '.join(unknown)}; routes left as they are")
+    return out
+
+
+def route_holds(edited, before, theirs, released=()):
+    """
+    Which routes stay as the site has them. edited: routes a person changed since the
+    last run; before: previous_holds(); theirs: jamaal_route_stops() now. Returns
+    ({route id: source-site stops it is held against}, {route id: why it was let go}).
+    A route edited since the last run is kept, held against today's source-site stops.
+    One kept earlier stays kept while the source site still has the stops it had then
+    (from an old report that recorded none: today's). Released by hand beats both.
+    """
+    held, gone = {}, {}
+    for rid in sorted(set(edited) | set(before)):
+        now_stops = theirs.get(rid, [])
+        was = before.get(rid)
+        if rid in released:
+            gone[rid] = "released by hand"
+        elif rid in edited or was is None:
+            held[rid] = now_stops
+        elif was == now_stops:
+            held[rid] = was
+        else:
+            gone[rid] = "the source site changed it"
+    return held, gone
+
+
+def mirror_routes(db, now=None, release=None):
     """
     --routes: the site's routes set to the source site's (module docstring).
     Writes the wanted stops first, then removes the rest, so a failure part
@@ -1189,8 +1262,11 @@ def mirror_routes(db, now=None):
     wanted = stop_rows(snap)
     if not wanted:
         raise SyncError(f"{ROUTES_FILE} has no assigned stops at all: likely a bad read; routes left as they are")
-    # Routes a person edited on the site since the last morning run stay as the site has them.
-    kept = site_edited_routes(db, now)
+    # Routes a person edited on the site stay as the site has them until the source site
+    # changes that route or a person releases it (route_holds).
+    held, released = route_holds(site_edited_routes(db, now), previous_holds(db), jamaal_route_stops(snap),
+                                 release_ids(release, route_rows(snap)))
+    kept = set(held)
     # A customer taken over on the site: its new account takes the stop.
     replaced = replaced_map(db)
     wanted = take_over_stops(wanted, replaced)
@@ -1225,11 +1301,17 @@ def mirror_routes(db, now=None):
     if waiting:
         summary += f"; {len(waiting)} stop(s) wait for the nightly to add their customer"
     route_names = {r["id"]: r["name"] for r in routes}
-    kept_list = [{"route_id": rid, "route": route_names.get(rid, f"#{rid}")} for rid in sorted(kept)]
+    kept_list = [{"route_id": rid, "route": route_names.get(rid, f"#{rid}"), "jamaal_stops": held[rid]}
+                 for rid in sorted(kept)]
     if kept_list:
         summary += f"; {len(kept_list)} route(s) edited on the site kept: " + ", ".join(k["route"] for k in kept_list)
+    released_list = [{"route_id": rid, "route": route_names.get(rid, f"#{rid}"), "why": why}
+                     for rid, why in sorted(released.items())]
+    if released_list:
+        summary += (f"; {len(released_list)} route(s) edited on the site set to the source site's again: "
+                    + ", ".join(f"{k['route']} ({k['why']})" for k in released_list))
     report = {"routes_read_at": snap.get("scraped_at"), "stops": len(wanted), "removed": len(stale),
-              "kept_site_edits": kept_list,
+              "kept_site_edits": kept_list, "released_site_edits": released_list,
               "differed_before": differed,
               "waiting": [{"id": s["customer_id"], "name": names.get(s["customer_id"], f"#{s['customer_id']}"),
                            "route_id": s["route_id"]} for s in waiting]}
@@ -1250,6 +1332,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="read the database, write nothing")
     ap.add_argument("--routes", action="store_true",
                     help="set the site's routes to the source site's Today's Routes, and nothing else")
+    ap.add_argument("--release", default="",
+                    help="--routes: routes kept as edited on the site to set to the source site's anyway "
+                         "(ids or names, comma separated, or 'all')")
     ap.add_argument("--history", action="store_true", help="re-copy the source site's whole history, not just the last 90 days")
     ap.add_argument("--export-details", action="store_true",
                     help=f"write {DETAILS_FILE} and {LOCAL_NOTES} from the database, and nothing else")
@@ -1288,7 +1373,7 @@ def main():
         elif args.place_pins:
             place_pins(db)
         elif args.routes:
-            mirror_routes(db)
+            mirror_routes(db, release=args.release)
         elif args.sweep:
             sweep_details(db)
         else:

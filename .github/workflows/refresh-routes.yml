@@ -4,7 +4,10 @@ name: Refresh Assigned Routes
 # it), commits the snapshot, and sets the shared database's routes to match
 # (supabase_sync.py --routes: Sarge, 2026-10-26, so the site and the source
 # site start each day the same during the trial). A route a person edited on the
-# site since the last run is left as the site has it (Sarge, 2026-11-19).
+# site since the last run is left as the site has it (Sarge, 2026-11-19), and
+# stays that way on later mornings until the source site changes that route
+# (Sarge, 2026-12-14). To put such a route back on the source site's stops
+# sooner, run this by hand with its name (or "all") in the "release" box.
 #
 # Started at 7am Vermont time by the shared database itself
 # (db/schema.sql, public.dispatch_morning_routes), not by a schedule here:
@@ -13,6 +16,11 @@ name: Refresh Assigned Routes
 # to set the routes again later in the day.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Routes kept as edited on the site to set to the source site's anyway (names or ids, comma separated, or all)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -50,8 +58,9 @@ jobs:
       - name: Set the site's routes to the source site's
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          RELEASE: ${{ inputs.release }}
         run: |
-          python supabase_sync.py --routes
+          python supabase_sync.py --routes --release "$RELEASE"
 
       # Commit the snapshot even when setting the routes failed (the step above
       # shows red), so the planner still gets the fresh read.
