@@ -8,7 +8,7 @@
  * their role and a Call menu), routes, places (towns, regions), pages (names
  * plus a few aliases) and actions. One typo is forgiven from
  * the 4th letter, only when nothing matches as typed. An empty box shows the
- * last 5 customers opened or added from here, on this device.
+ * last 5 customers opened or added from here in the past day, on this device.
  *
  * Each customer has + (add it to a route, with Assign Routes' own bar: the
  * route set as My Route first, Must get, + New Route..., + Task...) and ›
@@ -156,7 +156,11 @@ function opsSearchLoad() {
     }
     opsSearchPeopleFetch().then(list => { opsSearch.people = list; opsSearchDraw(); }, () => {});
     const urgency = new Map((projections.customers || []).filter(c => c.section === "ranked").map((c, i) => [c.id, i]));
-    opsSearch.data = { snap, index, hist, urgency, get people() { return opsSearch.people; } };
+    // The page's lists when it has them, read live: fresher files after the first draw
+    // (opsDbFilesChanged) replace opsDb.snap and .index, and search must follow.
+    opsSearch.data = { hist, urgency, get people() { return opsSearch.people; },
+      get snap() { const d = opsSearchDb(); return (d && d.snap) || snap; },
+      get index() { const d = opsSearchDb(); return (d && d.index) || index; } };
     return opsSearch.data;
   }).catch(err => { opsSearch.loading = null; opsSearch.error = err.message; throw err; });
   return opsSearch.loading;
@@ -366,13 +370,24 @@ function opsSearchPersonHtml(p, k, query) {
 
 /* ── Recent ─────────────────────────────────────────────── */
 
+// A recent customer drops off a day after it was last used (Sarge, 2026-12-14): the list is today's work,
+// not one from weeks ago. Kept as [{ id, t }]; the old plain-id lists carry no time and are dropped.
+const OPS_RECENT_MS = 24 * 60 * 60 * 1000;
+
+function opsRecentEntries() {
+  let list;
+  try { list = JSON.parse(window.localStorage.getItem(OPS_RECENT_KEY) || "[]"); } catch (err) { return []; }
+  const since = Date.now() - OPS_RECENT_MS;
+  return (Array.isArray(list) ? list : []).filter(e => e && Number.isFinite(e.id) && Number.isFinite(e.t) && e.t > since);
+}
+
 function opsRecentIds() {
-  try { return JSON.parse(window.localStorage.getItem(OPS_RECENT_KEY) || "[]").filter(Number.isFinite); } catch (err) { return []; }
+  return opsRecentEntries().map(e => e.id);
 }
 
 function opsRecentAdd(id) {
-  const ids = [id, ...opsRecentIds().filter(x => x !== id)].slice(0, 5);
-  try { window.localStorage.setItem(OPS_RECENT_KEY, JSON.stringify(ids)); } catch (err) { /* storage blocked */ }
+  const list = [{ id, t: Date.now() }, ...opsRecentEntries().filter(e => e.id !== id)].slice(0, 5);
+  try { window.localStorage.setItem(OPS_RECENT_KEY, JSON.stringify(list)); } catch (err) { /* storage blocked */ }
 }
 
 /* ── Drawing ────────────────────────────────────────────── */
@@ -640,7 +655,7 @@ function opsSearchLog(kind) {
   opsSearch.flashWarn = typed === 2 && kind === "pickup" || typed === CLOSING_QTY && kind === "pickup";
   opsSearch.flash = `<span class="ops-s-logged">${escapeHtml(text)}</span>
     ${typed === CLOSING_QTY && kind === "pickup" ? `<button type="button" class="btn btn-link p-0 ms-2 ops-s-undo"
-      data-s-close="${c.id}">Mark inactive…</button>` : ""}
+      data-s-inactive="${c.id}">Mark inactive…</button>` : ""}
     <button type="button" class="btn btn-link p-0 ms-2 ops-s-undo" data-s-undo>${label}</button>`;
   opsSearch.picked = null;
   opsSearch.entry = null;
@@ -828,8 +843,9 @@ function opsSearchWire(el) {
       }
       return;
     }
-    const close = e.target.closest("[data-s-close]");
-    if (close) { opsSearchGo(closingHref(Number(close.dataset.sClose))); return; }
+    // Its own attribute: on data-s-close it was caught above and only closed search.
+    const inactive = e.target.closest("[data-s-inactive]");
+    if (inactive) { opsSearchGo(closingHref(Number(inactive.dataset.sInactive))); return; }
     if (e.target.closest("[data-s-undo]")) {
       const run = opsSearch.undo;
       opsSearch.undo = null;

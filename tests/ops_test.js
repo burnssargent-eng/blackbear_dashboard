@@ -322,6 +322,14 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   ok(after.length === before + 1 && after[after.length - 1].customer_id === loose.customer_id && after[after.length - 1].must_get,
     "Assign adds the customer at the end of the chosen route, with Must get");
   ok(/Added .* \(stop \d+\)/.test(st.flash) && s.opsRecentIds()[0] === loose.customer_id, "it says so, and the customer is recent");
+  {
+    const key = "bbb-ops-search-recent";
+    const kept = memory[key];
+    const day = 24 * 60 * 60 * 1000;
+    memory[key] = JSON.stringify([{ id: 7, t: Date.now() - day + 60000 }, { id: 8, t: Date.now() - day - 60000 }, 9]);
+    ok(s.opsRecentIds().join() === "7", "a recent customer drops off a day after it was last used; an old plain id is dropped");
+    memory[key] = kept;
+  }
   s.opsSearchPick(loose.customer_id);
   s.opsSearchAssign();
   ok(s.storeStops(s.loadStore(snap), target.route_id).length === before + 1 && /already on/.test(st.flash),

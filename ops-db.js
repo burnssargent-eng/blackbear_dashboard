@@ -685,8 +685,9 @@ function opsHoldTaps() {
     const t = e.target;
     if (!t || !t.closest) return;
     // Search (on body, outside #page) stays usable for finding and opening; only its saves
-    // wait: Add / Add task, and + New Route.
-    const searchSave = t.closest("#ops-search [data-s-assign], #ops-search [data-s-act='newroute']");
+    // wait: Add / Add task, + New Route, the gallons / Oil Left / Theft row and its Undo.
+    const searchSave = t.closest("#ops-search [data-s-assign], #ops-search [data-s-act='newroute'], " +
+      "#ops-search .ops-s-entry, #ops-search [data-s-undo]");
     if (!searchSave && !t.closest("#page, #banner")) return;
     const control = t.closest("button, input, select, textarea, label, [data-act], [role=button]");
     if (!control && (t.closest("summary") || t.closest("a[href]:not([href^='#'])"))) return;
