@@ -157,7 +157,9 @@ html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom
    fits every route name from 360px; under 360px the dropdown takes a line of its own, with
    Must get and Assign under it (as "+ New Route…" does). Measured at 320-430px. */
 @media (max-width: 399.98px) {
-  .ops-assign-bar { padding-left: 8px; padding-right: 8px; }
+  /* One 8px unit all round on a phone: top and bottom match the sides and the gap between the
+     bar's rows, so more customer lines show above it (Sarge, 2026-12-14). */
+  .ops-assign-bar { padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .ops-assign-row { gap: 6px; }
   .ops-assign-row .form-select { padding-left: 8px; padding-right: 26px; background-position: right 8px center; }
   .ops-assign-row .btn { padding: 0 12px; }
