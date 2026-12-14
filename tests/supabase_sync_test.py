@@ -319,11 +319,73 @@ ok(next(x for x in mdb.t["route_stops"] if x["route_id"] == r2 and x["customer_i
 ok([x["route_id"] for x in k["kept_site_edits"]] == [r1] and r1 not in {x["route_id"] for x in k["differed_before"]},
    "the kept route is listed in the report as kept, not as overwritten")
 ok("kept" in mdb.t["sync_reports"][-1]["summary"], "the morning summary names the kept route")
-# The next morning, with no edits since this run, r1 follows the source site again.
-mdb.t["sync_reports"][-1]["ran_at"] = run_at.isoformat()
-k2 = ss.mirror_routes(mdb, now=run_at)   # same read time (the snapshot must be under an hour old)
-ok(by_route(mdb, r1) == want[r1] and k2["kept_site_edits"] == [], "a day later with no new edits, it follows the source site again")
+ok(k["kept_site_edits"][0]["jamaal_stops"] == ss.jamaal_route_stops(snap)[r1],
+   "the report records the source site's stops the kept route is held against")
+# The next morning, with no edits since and the source site's route unchanged, r1 stays as
+# Jim left it (Sarge, 2026-12-14), and the summary still names it.
+def next_morning():
+    for r in mdb.t["sync_reports"]:
+        r["ran_at"] = (run_at - timedelta(days=1)).isoformat()
+    mdb.t["sync_reports"][-1]["ran_at"] = (run_at - timedelta(hours=20)).isoformat()
 mdb.t["activity_log"] = []
+next_morning()
+k2 = ss.mirror_routes(mdb, now=run_at)   # same read time (the snapshot must be under an hour old)
+ok(by_route(mdb, r1) == jim_r1 and [x["route_id"] for x in k2["kept_site_edits"]] == [r1],
+   "a day later with no new edits, a kept route stays as the site has it")
+ok("kept" in mdb.t["sync_reports"][-1]["summary"] and k2["released_site_edits"] == [],
+   "the summary still names it as kept")
+# A report from before 2026-12-14 recorded no source-site stops (Jim's routes on Monday the 14th):
+# the route is still kept, held against today's.
+mdb.t["sync_reports"][-1]["report"]["kept_site_edits"][0].pop("jamaal_stops")
+next_morning()
+k3 = ss.mirror_routes(mdb, now=run_at)
+ok(by_route(mdb, r1) == jim_r1 and k3["kept_site_edits"][0]["jamaal_stops"] == ss.jamaal_route_stops(snap)[r1],
+   "a route an older report kept is still kept, and today's source-site stops recorded")
+# A route kept since earlier and edited again is still kept.
+mdb.t["activity_log"] = [{"table_name": "route_stops", "op": "update", "old_row": {"route_id": r1},
+                          "new_row": {"route_id": r1}, "changed_at": z(run_at - timedelta(hours=1))}]
+next_morning()
+ok(by_route(mdb, r1) == jim_r1 and [x["route_id"] for x in ss.mirror_routes(mdb, now=run_at)["kept_site_edits"]] == [r1],
+   "a kept route edited again stays kept")
+mdb.t["activity_log"] = []
+# Releasing it by hand by a name it does not have changes nothing; by its name, it follows the source site.
+next_morning()
+before_bad = [dict(x) for x in mdb.t["route_stops"]]
+try:
+    ss.mirror_routes(mdb, now=run_at, release="No Such Route")
+    ok(False, "releasing a route that does not exist is refused")
+except ss.SyncError:
+    ok(mdb.t["route_stops"] == before_bad, "releasing a route that does not exist is refused, routes left as they are")
+r1_name = next(r["name"] for r in ss.route_rows(snap) if r["id"] == r1)
+k4 = ss.mirror_routes(mdb, now=run_at, release=r1_name.upper())
+ok(by_route(mdb, r1) == want[r1] and k4["kept_site_edits"] == []
+   and k4["released_site_edits"] == [{"route_id": r1, "route": r1_name, "why": "released by hand"}],
+   "a route released by hand (by name, any case) follows the source site, listed as released")
+ok("set to the source site's again" in mdb.t["sync_reports"][-1]["summary"], "the summary names the released route")
+ok(ss.release_ids(f"all, {r2}", ss.route_rows(snap)) == {r["id"] for r in ss.route_rows(snap)}
+   and ss.release_ids("", ss.route_rows(snap)) == set(), "'all' releases every route; nothing named releases none")
+# Kept again, then the source site changes that route: it follows the source site again.
+mdb.t["route_stops"] = [x for x in mdb.t["route_stops"] if not (x["route_id"] == r1 and x["customer_id"] == want[r1][0])]
+mdb.t["activity_log"] = [{"table_name": "route_stops", "op": "delete", "old_row": {"route_id": r1},
+                          "new_row": None, "changed_at": z(run_at - timedelta(hours=1))}]
+next_morning()
+ss.mirror_routes(mdb, now=run_at)
+mdb.t["activity_log"] = []
+changed = {**snap, "routes": [{**r, "stops": r["stops"][1:]} if r["route_id"] == r1 else r for r in snap["routes"]]}
+saved_file = ss.ROUTES_FILE
+ss.ROUTES_FILE = os.path.join(_tmp, "changed_routes.json")
+json.dump(changed, open(ss.ROUTES_FILE, "w"))
+next_morning()
+k5 = ss.mirror_routes(mdb, now=run_at)
+ss.ROUTES_FILE = saved_file
+ok(by_route(mdb, r1) == list(dict.fromkeys(c for c, _ in ss.jamaal_route_stops(changed)[r1])),
+   "once the source site changes a kept route, the route follows the source site again")
+ok(k5["released_site_edits"] == [{"route_id": r1, "route": r1_name, "why": "the source site changed it"}],
+   "listed as released because the source site changed it")
+ok(ss.route_holds(set(), {7: [[1, False]]}, {}) == ({}, {7: "the source site changed it"}),
+   "a kept route the source site has emptied follows it")
+next_morning()
+ss.mirror_routes(mdb, now=run_at)    # back on the unchanged snapshot for the tests below
 
 # A stop whose customer is new to the source site waits for the nightly.
 newcomer = want[r1][0]
