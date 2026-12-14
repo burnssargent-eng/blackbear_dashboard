@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # start the live site check after the push
 
 concurrency:
   group: data-commits
@@ -56,6 +57,8 @@ jobs:
       # shows red), so the planner still gets the fresh read.
       - name: Commit the snapshot
         if: ${{ !cancelled() && steps.read.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
@@ -68,3 +71,6 @@ jobs:
           # Rebase onto it first: PRs change code, this commits data, so it applies
           # cleanly; if both touched one file the push still fails and GitHub emails.
           git pull --rebase origin main && git push
+          # Check the live site once this commit is published (site-check.yml).
+          gh workflow run site-check.yml --repo "$GITHUB_REPOSITORY" -f sha="$(git rev-parse HEAD)" \
+            || echo "Could not start the live site check; the hourly one still runs"
