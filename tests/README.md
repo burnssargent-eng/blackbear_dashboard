@@ -93,6 +93,11 @@ day-off entries each land in their own list, the source site's own 0s are never
 a difference, today is "not yet in Jamaal", a day with nothing on the site is
 called out, and matching builds read MATCH.
 
+`site_check_test.py` is Python too: `python3 tests/site_check_test.py`. It runs
+`site_check.py` against a stand-in site (no network): which files count as served,
+that an empty, missing, unparseable or mismatched file is broken, that only broken
+files are fetched again between tries, and that a file fixed by a later try passes.
+
 `supabase_sync_test.py` is Python, so `run_all.js` does not run it: run it with
 `python3 tests/supabase_sync_test.py`. It runs `supabase_sync.py` against the
 committed data files and a stand-in database (no network, no key): the seed

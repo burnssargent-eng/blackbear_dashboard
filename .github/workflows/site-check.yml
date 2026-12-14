@@ -1,0 +1,131 @@
+name: Live Site Check
+
+# Checks the live site after every deploy, and every hour as a backstop (Sarge, 2026-12-14).
+# On Dec 14 a GitHub Pages deploy reported success but served several files empty
+# (the dashboard, Projections, Customers, ops-db.js and both data files) for half an hour,
+# and nothing noticed until Jim saw a blank page. This fetches every file the site serves
+# and compares it with the repo (site_check.py --live). When files are broken it asks
+# GitHub to publish the site again, checks once more, and fails the run either way, so
+# GitHub emails the owner. It republishes at most twice in three hours, so a fault that a
+# republish cannot fix ends in an email, not a loop.
+#
+# The repo's Actions logs are public: site_check.py prints file names and counts only.
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # re-run a Pages deploy (the fallback way to republish)
+  pages: write     # request a Pages build (the first way to republish)
+
+concurrency:
+  group: site-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # The live files may match the commit the last finished deploy published, or main
+      # (a newer deploy can finish while this runs). The deployed commit gives the file list.
+      - name: Find the published commit
+        id: refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deployed="${{ github.event.workflow_run.head_sha }}"
+          if [ -z "$deployed" ]; then
+            deployed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=success&per_page=50" \
+              -q '[.workflow_runs[] | select(.name == "pages build and deployment")][0].head_sha // ""')
+          fi
+          main=$(git rev-parse origin/main)
+          echo "SITE_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
+          echo "deployed=${deployed:-$main}" >> "$GITHUB_OUTPUT"
+          echo "main=$main" >> "$GITHUB_OUTPUT"
+          echo "Published commit: ${deployed:-$main}; main: $main"
+
+      - name: Check the live files
+        id: live
+        continue-on-error: true
+        run: |
+          python site_check.py --live "$SITE_URL" --ref "${{ steps.refs.outputs.deployed }}" \
+            --ref "${{ steps.refs.outputs.main }}" --attempts 4 --wait 60
+
+      - name: Publish the site again
+        id: republish
+        if: steps.live.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '3 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          tries=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/site-check.yml/runs?created=>=$since&per_page=50" \
+            -q "[.workflow_runs[] | select(.conclusion == \"failure\" and .id != $GITHUB_RUN_ID)] | length")
+          if [ "${tries:-0}" -ge 2 ]; then
+            echo "::error::Already republished twice in three hours; leaving it for a person"
+            echo "done=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          if gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" > /dev/null; then
+            echo "Asked GitHub for a new Pages build"
+          else
+            # Re-running the last deploy republishes the same commit: only when that is main.
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=50" \
+              -q '[.workflow_runs[] | select(.name == "pages build and deployment")][0] | "\(.id) \(.head_sha)"')
+            id=${last%% *}; sha=${last#* }
+            if [ "$sha" != "${{ steps.refs.outputs.main }}" ]; then
+              echo "::error::Could not request a Pages build, and the last deploy is not main's commit"
+              echo "done=no" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/rerun" > /dev/null
+            echo "Re-ran the last Pages deploy"
+          fi
+          # Wait for the new deploy (a re-run keeps its id, so look at when it was updated).
+          for i in $(seq 1 40); do
+            sleep 15
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=20" \
+              -q "[.workflow_runs[] | select(.name == \"pages build and deployment\" and .updated_at >= \"$start\")][0] | \"\(.status) \(.conclusion)\"")
+            case "$state" in
+              "completed success") echo "New deploy finished"; echo "done=yes" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              "completed "*) echo "::error::The new deploy ended: $state"; echo "done=no" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            esac
+          done
+          echo "::error::The new deploy did not finish in 10 minutes"
+          echo "done=no" >> "$GITHUB_OUTPUT"
+
+      - name: Check the live files again
+        if: steps.republish.outputs.done == 'yes'
+        continue-on-error: true
+        id: recheck
+        run: |
+          python site_check.py --live "$SITE_URL" --ref "$(git rev-parse origin/main)" \
+            --ref "${{ steps.refs.outputs.deployed }}" --attempts 4 --wait 60
+
+      # Fails the run whenever the live site was broken, even if the republish fixed it,
+      # so GitHub emails and someone knows it happened.
+      - name: Report
+        if: always()
+        run: |
+          if [ "${{ steps.live.outcome }}" != "failure" ]; then echo "Live site whole"; exit 0; fi
+          if [ "${{ steps.recheck.outcome }}" = "success" ]; then
+            echo "::error::The live site had broken files; republished, and it is whole again"
+            echo "The live site had broken files; it was republished and is whole again." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The live site has broken files and republishing did not fix them: publish it again by hand (re-run the last pages build and deployment)"
+          fi
+          exit 1

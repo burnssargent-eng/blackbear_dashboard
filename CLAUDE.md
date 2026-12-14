@@ -580,6 +580,7 @@ early rather than trusting a green suite.
 
 - The nightly's retries at 4:30 and 6:15am Vermont live in Supabase, not in any workflow file: pg_cron jobs `nightly-retry-430` and `nightly-retry-615` calling `public.dispatch_nightly_retry()` (source in db/schema.sql; see them with `select * from cron.job`). A retry skips itself when a run that day already succeeded.
 - A nightly that fails at "Run scraper" with REFUSED did so on purpose: the scrape was much smaller than the last good one (`check_customer_lists` / `check_pickup_window` in oil_scraper.py). If Jamaal really removed customers, run the nightly by hand with "Allow a smaller scrape" ticked.
+- The live site is checked after every Pages deploy and every hour (site-check.yml, Sarge 2026-12-14): `site_check.py --live` fetches every top-level page, script, style and data file and compares it byte for byte with the repo. Broken files get one republish (at most twice in three hours) and the run fails, so GitHub emails. Every workflow that commits runs `site_check.py --local` first, so an empty or unparseable site file is never committed. Why: on Dec 14 a deploy that reported success served six files empty for half an hour. The app's service worker (sw.js) also never keeps or serves an empty file.
 - requirements.txt is pinned on purpose; raise versions in a PR. watchdog.yml fails (and emails) when the nightly or morning routes go 26 hours without a success, usually an expired `github_dispatch_token`.
 
 ## Working here

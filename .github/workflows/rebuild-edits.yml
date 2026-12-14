@@ -119,6 +119,8 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
+          # Nothing is published with a site file empty or unparseable (site_check.py, 2026-12-14).
+          python site_check.py --local
           # Keep the repo small (Sarge, 2026-12-10): the Excel report waits for the nightly (no
           # page reads it), and a file whose only change is its last_updated time stays as it was.
           # oil_data.json always goes: oil_projections.json's data_last_updated must match it.

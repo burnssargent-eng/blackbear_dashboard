@@ -59,6 +59,8 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
+          # Nothing is published with a site file empty or unparseable (site_check.py, 2026-12-14).
+          python site_check.py --local
           git add jamaal_routes.json
           git commit -m "Refresh assigned routes" || echo "No changes to commit"
           # A PR merged while this ran moves main, and a plain push is then refused
