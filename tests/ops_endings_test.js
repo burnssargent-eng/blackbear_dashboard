@@ -90,7 +90,9 @@ const href = new Function("todayIso", common.slice(common.indexOf("function clos
 ok(href(42, "2026-12-09") === "ops-customer.html?id=42&inactive=2026-12-09" && href(42) === "ops-customer.html?id=42&inactive=2026-12-10",
   "closingHref: the customer page at Mark inactive, since the 7's day (today by default)");
 ok(/href="\$\{closingHref\(b\.customerId\)\}">Mark inactive…/.test(fs.readFileSync("ops-myroute.html", "utf8")), "My Route's closing bar links to it");
-ok(/data-s-close=/.test(search) && /opsSearchGo\(closingHref\(/.test(search), "the search bar's quick entry offers it");
+ok(/data-s-inactive=/.test(search) && /opsSearchGo\(closingHref\(/.test(search), "the search bar's quick entry offers it");
+// On data-s-close (the back button's attribute) the close handler caught it first and only closed search.
+ok(!/data-s-close="\$\{/.test(search), "its Mark inactive is not caught by search's close handler");
 const cust = fs.readFileSync("ops-customer.html", "utf8");
 ok(/closeDay: date/.test(cust) && /closeDay: todayIso\(\)/.test(cust) && /data-close-inactive/.test(cust),
   "the customer page's own 7s (today's entry and Add entry) offer it, dated to the entry");
