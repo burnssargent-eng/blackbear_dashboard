@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # start the live site check after the push
 
 # Shared with refresh-routes.yml: both commit to main, so they never run at once.
 concurrency:
@@ -196,6 +197,8 @@ jobs:
           python jamaal_photos.py --nightly || echo "::warning::Photo copy had failures; the next night retries them"
 
       - name: Commit updated data files
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
@@ -213,6 +216,9 @@ jobs:
           # drop them first (2026-11-18/19: every run failed here).
           git checkout -- .
           git pull --rebase origin main && git push
+          # Check the live site once this commit is published (site-check.yml).
+          gh workflow run site-check.yml --repo "$GITHUB_REPOSITORY" -f sha="$(git rev-parse HEAD)" \
+            || echo "Could not start the live site check; the hourly one still runs"
 
       # Failure alerts (Sarge, 2026-11-15). The steps above carry on when they
       # fail, so one bad step never blocks the rest or the commit, and until

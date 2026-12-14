@@ -19,7 +19,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write   # read runs, and start the live site check after the push
 
 concurrency:
   group: edit-rebuild
@@ -140,3 +140,6 @@ jobs:
           if [ "$busy" != "0" ]; then echo "A nightly started meanwhile; it will publish these edits"; exit 0; fi
           git checkout -- .
           git pull --rebase origin main && git push
+          # Check the live site once this commit is published (site-check.yml).
+          gh workflow run site-check.yml --repo "$GITHUB_REPOSITORY" -f sha="$(git rev-parse HEAD)" \
+            || echo "Could not start the live site check; the hourly one still runs"

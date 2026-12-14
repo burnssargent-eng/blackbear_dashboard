@@ -1,6 +1,9 @@
 name: Live Site Check
 
 # Checks the live site after every deploy, and every hour as a backstop (Sarge, 2026-12-14).
+# A deploy is caught three ways, since no one of them covers all: a push to main (a merged PR),
+# a dispatch from each workflow that commits data (their pushes, made with the workflow token,
+# start no push run), and the end of a Pages deploy, where GitHub sends that event.
 # On Dec 14 a GitHub Pages deploy reported success but served several files empty
 # (the dashboard, Projections, Customers, ops-db.js and both data files) for half an hour,
 # and nothing noticed until Jim saw a blank page. This fetches every file the site serves
@@ -11,12 +14,19 @@ name: Live Site Check
 #
 # The repo's Actions logs are public: site_check.py prints file names and counts only.
 on:
+  push:
+    branches: [main]
   workflow_run:
     workflows: ["pages build and deployment"]
     types: [completed]
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:
+    inputs:
+      sha:
+        description: "A commit whose deploy to wait for before checking (blank: check now)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -50,6 +60,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           deployed="${{ github.event.workflow_run.head_sha }}"
+          # After a push or a dispatch naming a commit: wait for that commit's deploy to end.
+          wait_for="${{ github.event_name == 'push' && github.sha || inputs.sha }}"
+          if [ -n "$wait_for" ]; then
+            for i in $(seq 1 60); do
+              state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$wait_for&per_page=20" \
+                -q '[.workflow_runs[] | select(.name == "pages build and deployment")][0] | "\(.status) \(.conclusion)"')
+              case "$state" in
+                "completed success") deployed=$wait_for; echo "Deploy of $wait_for finished"; break ;;
+                "completed "*) echo "::warning::The deploy of $wait_for ended: $state; checking what is live"; break ;;
+              esac
+              sleep 15
+            done
+          fi
           if [ -z "$deployed" ]; then
             deployed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?status=success&per_page=50" \
               -q '[.workflow_runs[] | select(.name == "pages build and deployment")][0].head_sha // ""')
