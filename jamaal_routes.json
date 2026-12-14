@@ -1,11 +1,11 @@
 {
- "scraped_at": "2026-12-13T22:34:56+00:00",
+ "scraped_at": "2026-12-14T06:57:20+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
    "route_id": 10,
    "name": "Route 7",
-   "assigned_capacity": 2208,
+   "assigned_capacity": 2781,
    "stops": [
     {
      "assignment_id": 24938,
@@ -24,43 +24,11 @@
      "must_get": false
     },
     {
-     "assignment_id": 24946,
-     "customer_id": 705,
-     "name": "Three Squares",
-     "capacity": 205,
-     "days_over": -23,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24945,
-     "customer_id": 1164,
-     "name": "Rockers Pizzeria-1028",
-     "capacity": 150,
-     "days_over": -15,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24944,
-     "customer_id": 706,
-     "name": "Park Squeeze",
-     "capacity": 65,
-     "days_over": -23,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24943,
-     "customer_id": 1441,
-     "name": "Olsens Ice Cream",
-     "capacity": 55,
-     "days_over": 10,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24939,
-     "customer_id": 1377,
-     "name": "Chef Leu -Shelburne",
-     "capacity": 110,
-     "days_over": -10,
+     "assignment_id": 24948,
+     "customer_id": 1480,
+     "name": "Papa Nicks-Hinesburg",
+     "capacity": 200,
+     "days_over": -28,
      "must_get": false
     },
     {
@@ -72,27 +40,19 @@
      "must_get": false
     },
     {
+     "assignment_id": 24931,
+     "customer_id": 1382,
+     "name": "South Mountain Tavern",
+     "capacity": 100,
+     "days_over": 12,
+     "must_get": false
+    },
+    {
      "assignment_id": 24936,
      "customer_id": 714,
      "name": "Two Brothers Tavern- Call Holmes ahead of time",
      "capacity": 200,
      "days_over": -18,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24935,
-     "customer_id": 720,
-     "name": "Otter Creek/Residence Inn",
-     "capacity": 150,
-     "days_over": 3,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24934,
-     "customer_id": 724,
-     "name": "Mad Taco-Middlebury",
-     "capacity": 100,
-     "days_over": 3,
      "must_get": false
     },
     {
@@ -112,11 +72,35 @@
      "must_get": false
     },
     {
-     "assignment_id": 24931,
-     "customer_id": 1382,
-     "name": "South Mountain Tavern",
-     "capacity": 100,
-     "days_over": 12,
+     "assignment_id": 24949,
+     "customer_id": 1496,
+     "name": "Tourterelle -just north of MIDDLEBURY",
+     "capacity": 55,
+     "days_over": -12,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24946,
+     "customer_id": 705,
+     "name": "Three Squares",
+     "capacity": 205,
+     "days_over": -23,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24944,
+     "customer_id": 706,
+     "name": "Park Squeeze",
+     "capacity": 65,
+     "days_over": -23,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24945,
+     "customer_id": 1164,
+     "name": "Rockers Pizzeria-1028",
+     "capacity": 150,
+     "days_over": -15,
      "must_get": false
     },
     {
@@ -124,8 +108,24 @@
      "customer_id": 1393,
      "name": "Northlands Job Corp",
      "capacity": 110,
-     "days_over": 306,
+     "days_over": 1,
      "must_get": true
+    },
+    {
+     "assignment_id": 24947,
+     "customer_id": 1077,
+     "name": "Backyard bistro",
+     "capacity": 208,
+     "days_over": 16,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24941,
+     "customer_id": 1422,
+     "name": "Folignos Pizza-Shelburne",
+     "capacity": 150,
+     "days_over": 24,
+     "must_get": false
     },
     {
      "assignment_id": 24940,
@@ -136,11 +136,43 @@
      "must_get": false
     },
     {
-     "assignment_id": 24941,
-     "customer_id": 1422,
-     "name": "Folignos Pizza-Shelburne",
+     "assignment_id": 24939,
+     "customer_id": 1377,
+     "name": "Chef Leu -Shelburne",
+     "capacity": 110,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24955,
+     "customer_id": 1505,
+     "name": "La Casa del Sabor",
+     "capacity": 110,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24950,
+     "customer_id": 1448,
+     "name": "Good Times Cafe",
+     "capacity": 100,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24952,
+     "customer_id": 1483,
+     "name": "Mountain Valley -South Burlington",
+     "capacity": 55,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 24951,
+     "customer_id": 1216,
+     "name": "Koto",
      "capacity": 150,
-     "days_over": 24,
+     "days_over": 47,
      "must_get": false
     }
    ]
@@ -1066,7 +1098,7 @@
    "customer_id": 1077,
    "name": "Backyard bistro",
    "city": "Charlotte",
-   "days_over": 29
+   "days_over": 16
   },
   {
    "customer_id": 1475,
@@ -3166,7 +3198,7 @@
    "customer_id": 1393,
    "name": "Northlands Job Corp",
    "city": "Vergennes",
-   "days_over": 306
+   "days_over": 1
   },
   {
    "customer_id": 1441,
