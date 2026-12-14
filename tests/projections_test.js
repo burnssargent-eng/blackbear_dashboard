@@ -7,6 +7,16 @@
 process.chdir(require("path").join(__dirname, ".."));
 
 const fs = require("fs");
+const { execFileSync } = require("child_process");
+
+// The builder's registries, read from the builder itself, so the checks on them follow
+// whatever customers are configured instead of naming ids (live data drifts: 2026-12-14).
+const REGISTRY = JSON.parse(execFileSync("python3", ["-c", `
+import sys, json; sys.path.insert(0, "analysis"); import build_projection_table as b
+print(json.dumps({
+  "overrides": {str(k): {"status": v.status, "season": v.season} for k, v in b.MODEL_OVERRIDES.items()},
+  "history_starts": {str(k): v.start.isoformat() for k, v in b.HISTORY_STARTS.items()},
+}))`], { encoding: "utf8" }));
 
 function mkEl(id) {
   const el = {
@@ -73,13 +83,18 @@ ok(customers.filter(c => ESTIMATED.includes(c.section)).every(c => c.projected_g
   "a will-call / limited-data row's projection is its estimate");
 
 const byId = Object.fromEntries(customers.map(c => [c.id, c]));
-ok(byId[423] && byId[423].section === "on-demand / unlimited", "Perrigo (423) is on-demand, not ranked");
-ok(byId[1388] && byId[1388].status === "true closer", "Okemo Mountain Resort (1388) is a true closer");
-ok([1059, 517].every(id => byId[id] && byId[id].status === "true closer" && byId[id].season === "Jun-Oct"),
-  "the golf courses under the detector's floor (Sugarbush Golf 1059, Enosburgh Falls CC 517) are Jun-Oct true closers");
-ok(byId[413] && byId[413].section === "event-driven", "Champlain Valley Expo (413) is event-driven");
-ok(byId[270] && byId[270].section === "ranked" && byId[270].status === "seasonal open-ish",
-  "Spruce Peak (270) stays ranked as seasonal open-ish");
+// Each MODEL_OVERRIDES status lands in its section (read from the registry, not by id: Perrigo 423,
+// Okemo 1388, the Jun-Oct golf courses 1059/517, the Expo 413 and Spruce Peak 270 were pinned here
+// until 2026-12-14). A status set on the site outranks the registry, so those rows are left out;
+// that each keeps its configured status and season is checked under "The ladder".
+const SECTION_OF = { "on-demand / unlimited": ["on-demand / unlimited"], "event-driven": ["event-driven"],
+  "seasonal open-ish": ["ranked"], "50/50 default": ["ranked"],
+  "true closer": ["ranked", "seasonal holdout"], "semi-closer / call-driven": ["ranked", "seasonal holdout"] };
+const registryRows = Object.entries(REGISTRY.overrides).map(([id, o]) => ({ o, row: byId[id] }))
+  .filter(r => r.row && !/\(marked on the site\)$/.test(r.row.status));
+ok(registryRows.length > 0 && registryRows.every(({ o, row }) => (SECTION_OF[o.status] || []).includes(row.section) &&
+  (!["true closer", "semi-closer / call-driven"].includes(o.status) || row.season)),
+  `${registryRows.length} MODEL_OVERRIDES accounts sit in their status's section; closers carry a season`);
 
 // ── The page ──
 api.set(payload, oilData);
@@ -287,11 +302,15 @@ ok(sharedRanked && /Shared barrel:/.test(api.rankedRowsHtml([sharedRanked])),
   "a ranked shared barrel renders its members");
 // Ranked once JJ's own pickups qualify, but never on the old tavern's: before 2027 any
 // previous-year rate (stage "established") could only come from the tavern's pickups.
-ok(byId[133] && byId[133].history_start === "2026-09-22" &&
-  (byId[133].section !== "ranked" || byId[133].stage !== "established" || payload.as_of >= "2027-01-01"),
-  "JJ's (133) restarts its history and is not ranked on the old tavern's");
-ok(byId[208] && byId[208].history_start === "2026-01-01",
-  "Mad Moose (208) restarts its history at the Blue Stone changeover");
+// Every HISTORY_STARTS account (JJ's 133, Mad Moose 208 today) that still has a row restarts at
+// its configured date, and is never ranked "established" on the old business's pickups: that
+// stage needs a previous year's rate, so only once the history starts before this calendar year.
+// (A row can go: an account marked Inactive on the site leaves the projections.)
+const restarts = Object.entries(REGISTRY.history_starts).map(([id, start]) => ({ start, row: byId[id] }))
+  .filter(r => r.row);
+ok(Object.keys(REGISTRY.history_starts).length > 0 && restarts.every(({ start, row }) => row.history_start === start &&
+  (row.section !== "ranked" || row.stage !== "established" || start < `${payload.as_of.slice(0, 4)}-01-01`)),
+  `${restarts.length} new-owner accounts restart at their HISTORY_STARTS date, never ranked on the old owner's year`);
 
 // ── The ladder ──
 const STAGES = ["new", "established", "seasonal", "closer in season", "closer off-season", "return"];
@@ -327,7 +346,12 @@ ok(detected.length > 0 && detected.every(c => c.season &&
   `${detected.length} detected closers, each with a season, ranked or held out`);
 // (Thunder Road (119) was pinned here as a detected closer until 2026-12-14, when the site marked it
 // closed for the season, which outranks detection. The check above covers detection by property.)
-ok(byId[225] && byId[225].status === "true closer", "the registry still wins: Mount Ellen (225) stays a true closer");
+// The registry wins over detection: every MODEL_OVERRIDES account with a row keeps its configured
+// status and season, unless the site set a status (which outranks both). Never "(detected)".
+const overridden = Object.entries(REGISTRY.overrides).map(([id, o]) => ({ o, row: byId[id] })).filter(r => r.row);
+ok(overridden.length > 0 && overridden.every(({ o, row }) => /\(marked on the site\)$/.test(row.status) ||
+  (row.status === o.status && row.season === o.season)),
+  `the registry still wins: ${overridden.length} MODEL_OVERRIDES accounts keep their status and season`);
 const inSeason = ranked.filter(c => c.stage === "closer in season");
 ok(inSeason.length > 0 && /In-season rate/.test(api.rankedRowsHtml([inSeason[0]])),
   `${inSeason.length} closers ranked on their open-season rate, note rendered`);
@@ -394,14 +418,19 @@ ok(api.currentModelNoteHtml(live.summary.filter(m => !m.model_version)) === "",
 
 // ── Dormant-gap restart ──
 const restarted = customers.filter(c => c.restart_from);
-ok(byId[282] && byId[282].restart_from === "2026-06-26" && byId[282].stage === "new" &&
-  byId[282].rate_gpd > 2, `Schaffers (282) restarts after its 450-day gap (${byId[282] && byId[282].rate_gpd} gal/day)`);
-const schaffersNote = (api.rankedRowsHtml([byId[282]]).match(/proj-notes">([^<]*)/) || [])[1] || "";
-ok(/Rate from .* on \(back after a 450-day gap\)/.test(schaffersNote), `its note says so (${schaffersNote})`);
+// Every ranked restart's note names its own gap (Schaffers 282 was pinned here until 2026-12-14).
+const rankedRestarts = restarted.filter(c => c.section === "ranked");
+const restartNote = c => (api.rankedRowsHtml([c]).match(/proj-notes">([^<]*)/) || [])[1] || "";
+// (A row with a later empty check shows that note instead; gaps print with a thousands comma.)
+const notedRestarts = rankedRestarts.filter(c => !c.last_empty_check);
+ok(notedRestarts.length > 0 && notedRestarts.every(c => restartNote(c).includes(
+  `back after a ${c.restart_gap_days.toLocaleString("en-US")}-day gap)`) && /^Rate from .* on \(/.test(restartNote(c))),
+  `${notedRestarts.length} ranked restarts, each note says "back after a N-day gap" (e.g. ${
+    notedRestarts.length ? restartNote(notedRestarts[0]) : "none"})`);
 ok(restarted.length > 0 && restarted.every(c => c.stage === "new" && c.restart_gap_days > payload.stale_days),
   `${restarted.length} restarted rows: all stage new, every gap past the stale threshold`);
 ok(restarted.every(c => c.stage !== "closer in season"), "no restart is shown where the closer rate is used");
-ok(!/New customer/.test(api.rankedRowsHtml([byId[282]])), "a restarted row is not labelled a new customer");
+ok(rankedRestarts.every(c => !/New customer/.test(api.rankedRowsHtml([c]))), "a restarted row is not labelled a new customer");
 
 // ── Return after 181-365 days ──
 const returns = customers.filter(c => c.stage === "return");
