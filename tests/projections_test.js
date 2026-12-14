@@ -265,8 +265,12 @@ ok(customers.filter(c => !c.last_empty_check).every(c => c.days_accumulating ===
 const rankedChecked = checked.find(c => c.section === "ranked");
 ok(rankedChecked && /DNC .* \(not collected\), counting from then/.test(api.rankedRowsHtml([rankedChecked])),
   "a ranked row with an empty check renders the note");
-ok(byId[510] && byId[510].last_empty_check && byId[510].pct_full < 75,
-  `10 Railroad Street (510) counts from its last empty check (${byId[510] && byId[510].pct_full}% full)`);
+// Picked by property, not by id: 10 Railroad Street (510), pinned here until 2026-12-14, left the
+// projections when it was marked Inactive on the site (2026-12-09).
+const checkedFill = checked.filter(c => c.capacity && c.projected_gal !== null);
+ok(checkedFill.length > 0 && checkedFill.every(c => typeof c.pct_full === "number" &&
+  Math.abs(c.pct_full - Math.round(c.projected_gal / c.capacity * 1000) / 10) <= 0.11),
+  `${checkedFill.length} customers counting from an empty check show their % full from that clock`);
 
 // ── Shared barrels and new owners ──
 const shared = customers.filter(c => c.members);
@@ -321,7 +325,8 @@ const detected = customers.filter(c => c.status === "closer (detected)");
 ok(detected.length > 0 && detected.every(c => c.season &&
   ["ranked", "seasonal holdout"].includes(c.section)),
   `${detected.length} detected closers, each with a season, ranked or held out`);
-ok(byId[119] && byId[119].status === "closer (detected)", "Thunder Road (119) is a detected closer");
+// (Thunder Road (119) was pinned here as a detected closer until 2026-12-14, when the site marked it
+// closed for the season, which outranks detection. The check above covers detection by property.)
 ok(byId[225] && byId[225].status === "true closer", "the registry still wins: Mount Ellen (225) stays a true closer");
 const inSeason = ranked.filter(c => c.stage === "closer in season");
 ok(inSeason.length > 0 && /In-season rate/.test(api.rankedRowsHtml([inSeason[0]])),
