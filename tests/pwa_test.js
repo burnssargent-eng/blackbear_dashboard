@@ -81,6 +81,29 @@ ok(fs.existsSync("apple-touch-icon.png"), "apple-touch-icon.png exists");
   const second = await sw.fetchPage(cache, page);
   ok(second !== null && (await (await cache.match(page)).text()).endsWith("new") && (await cache.match(asset)),
     "once its file is kept, the new page replaces the old");
+
+  // An empty file is never kept, and an empty kept copy is never served (2026-12-14: a Pages
+  // deploy served files empty, and phones kept those copies after the site was fixed).
+  const js = `${self.registration.scope}ops-db.js?v=cccccccc`;
+  let body = "";
+  const sw2 = new Function("self", "caches", "fetch", `${src}\nreturn { cacheFirst, fetchPage };`)(
+    self, { open: async () => cache }, async url => {
+      if (String(url) === js) return new Response(body, { status: 200 });
+      if (String(url) === page) return new Response(body, { status: 200 });
+      throw new Error("no signal");
+    });
+  await sw2.cacheFirst(js);
+  ok(!store.has(js), "an empty file is not kept");
+  store.set(js, new Response("", { status: 200 }));
+  body = "const opsOpenStore = 1;";
+  const served = await sw2.cacheFirst(js);
+  ok((await served.text()) === body && (await (await cache.match(js)).text()) === body,
+    "a kept empty copy is fetched again and replaced");
+  body = "";
+  const before = await (await cache.match(page)).text();
+  ok((await sw2.fetchPage(cache, page)) === null && (await (await cache.match(page)).text()) === before,
+    "an empty page does not replace the kept one");
+
   if (fails) { console.log(`${fails} FAILED`); process.exit(1); }
   console.log(`all ${checks} app checks passed`);
 })();

@@ -20,11 +20,15 @@
  *     database (Supabase: sign-in, customers, addresses, notes, photos), map tiles, any
  *     POST. Nothing behind the login is ever written to this cache.
  *
+ * An empty body is never kept, and a kept empty copy is never served (2026-12-14: a GitHub
+ * Pages deploy served several files empty for half an hour, and phones kept those copies, so
+ * the app stayed blank after the site was fixed).
+ *
  * Changing this file: bump VERSION. The new worker takes over at once and drops the old
  * caches. To retire the app, replace the body with self.registration.unregister().
  */
 
-const VERSION = "ops-pwa-3";
+const VERSION = "ops-pwa-4";
 const DATA_WAIT_MS = 1000;   // how long a data file waits for GitHub before the kept copy
 const CACHE = `bb-${VERSION}`;
 
@@ -53,6 +57,18 @@ function assetsOf(html) {
   return [...out];
 }
 
+/** Whether a response is worth keeping: ok, with a body (an empty 200 is a broken deploy). */
+async function keepable(resp) {
+  if (!resp || !resp.ok) return false;
+  try { return (await resp.clone().blob()).size > 0; } catch (e) { return false; }
+}
+
+/** A kept copy, or null when there is none or it is empty. */
+async function keptCopy(cache, key) {
+  const kept = await cache.match(key);
+  return kept && (await keepable(kept)) ? kept : null;
+}
+
 /** A response the cache and the page can both use (Safari refuses a page with redirects in its history). */
 function plain(text, resp) {
   return new Response(text, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
@@ -69,6 +85,7 @@ async function fetchPage(cache, key) {
     const resp = await fetch(key, { cache: "no-cache", credentials: "same-origin" });
     if (!resp.ok) return null;
     const text = await resp.text();
+    if (!text) return null;
     if (!(await keepAssets(cache, text))) return null;
     await cache.put(key, plain(text, resp));
     return text;
@@ -78,10 +95,10 @@ async function fetchPage(cache, key) {
 /** Every file a page links, kept if not already. True when all of them are kept. */
 async function keepAssets(cache, html) {
   const kept = await Promise.all(assetsOf(html).map(async href => {
-    if (await cache.match(href)) return true;
+    if (await keptCopy(cache, href)) return true;
     try {
       const r = await fetch(href, { mode: new URL(href).origin === self.location.origin ? "same-origin" : "cors" });
-      if (!r.ok) return false;
+      if (!(await keepable(r))) return false;
       await cache.put(href, r);
       return true;
     } catch (e) { return false; }   // fetched on first use instead
@@ -137,7 +154,7 @@ function bareKey(url) {
 /** A page: the kept copy at once, refreshed behind it; see the top of this file. */
 async function pageResponse(event, key) {
   const cache = await caches.open(CACHE);
-  const kept = await cache.match(key);
+  const kept = await keptCopy(cache, key);
   if (kept) {
     event.waitUntil((async () => {
       const before = await kept.clone().text();
@@ -150,7 +167,7 @@ async function pageResponse(event, key) {
     const resp = await fetch(key, { cache: "no-cache", credentials: "same-origin" });
     if (!resp.ok) return resp;
     const html = await resp.text();
-    event.waitUntil(cache.put(key, plain(html, resp)).then(() => keepAssets(cache, html)));
+    if (html) event.waitUntil(cache.put(key, plain(html, resp)).then(() => keepAssets(cache, html)));
     return plain(html, resp);
   } catch (e) {
     return new Response(OFFLINE_HTML, { headers: { "Content-Type": "text/html; charset=utf-8" } });
@@ -160,10 +177,11 @@ async function pageResponse(event, key) {
 /** A data file: the network if it answers within DATA_WAIT_MS, else the kept copy. */
 async function dataResponse(event, key) {
   const cache = await caches.open(CACHE);
-  const kept = await cache.match(key);
+  const kept = await keptCopy(cache, key);
   const net = fetch(key, { cache: "no-cache", credentials: "same-origin" }).then(resp => {
-    // Handed to the page as soon as it starts; stored behind it.
-    if (resp.ok) event.waitUntil(cache.put(key, resp.clone()));
+    // Handed to the page as soon as it starts; stored behind it, unless empty.
+    const copy = resp.clone();
+    event.waitUntil(keepable(copy).then(keep => (keep ? cache.put(key, copy) : null)));
     return resp;
   });
   if (!kept) return net;
@@ -174,10 +192,10 @@ async function dataResponse(event, key) {
 
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
-  const kept = await cache.match(request);
+  const kept = await keptCopy(cache, request);
   if (kept) return kept;
   const resp = await fetch(request);
-  if (resp.ok) await cache.put(request, resp.clone());
+  if (await keepable(resp)) await cache.put(request, resp.clone());
   return resp;
 }
 
