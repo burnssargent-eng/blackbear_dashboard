@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=60b85c96">
+  <link rel="stylesheet" href="ops.css?v=b2547af7">
 </head>
 
 <body>
@@ -29,11 +29,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=977b1393"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=0391785e"></script>
+<script src="ops-common.js?v=fdf92801"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=953c2323"></script>
+<script src="site-gate.js?v=415fd541"></script>
 <script src="ops-db.js?v=1acac000"></script>
-<script src="ops-search.js?v=56846dd6"></script>
+<script src="ops-search.js?v=2e5e0144"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -218,7 +218,7 @@ function addMatchesHtml(routeId) {
   if (!hits.length) return `<div class="ops-muted mt-1">No match.</div>`;
   return `<div class="list-group mt-1">${hits.map(c => {
     const row = data.index.get(c.customer_id);
-    const badge = row ? projectionBadgeText(row) : "";
+    const badge = row && opsShowProjections() ? projectionBadgeText(row) : "";
     return `<button type="button" class="list-group-item list-group-item-action"
         data-act="add" data-route="${routeId}" data-id="${c.customer_id}">
       + ${escapeHtml(c.name || `#${c.customer_id}`)} <span class="ops-muted">${escapeHtml(townLabel((row && row.town) || c.city || ""))}</span>
@@ -231,7 +231,12 @@ function addMatchesHtml(routeId) {
  * Add a stop, so it can be watched adding up:
  * "Total ~1,010 gal · 51% of Mack Daddy's 2,000 gal", with the bar beneath.
  */
-function routeTotalHtml(totals, routeId) {
+function routeTotalHtml(totals, routeId, stopCount) {
+  // A view without projections (OPS_VIEWS, 2026-12-15): the stops, no projected total or truck %.
+  if (!opsShowProjections()) {
+    return `<div class="ops-route-total"><div><strong>${stopCount} stop${stopCount === 1 ? "" : "s"}</strong>${totals.collected
+      ? ` · ${formatNumber(totals.collected)} gal collected` : ""}</div></div>`;
+  }
   // No "over the tank" / "could overflow" words (Sarge, 2026-11-19): the % and the bar say it.
   const fill = truckFill(totals, store.trucks[routeId]);
   return `<div class="ops-route-total${fill && fill.pct > 100 ? " text-danger" : ""}">
@@ -277,7 +282,8 @@ function routeHtml(route) {
   const openTasks = tasksReady ? routeTasks(store, route.route_id).filter(t => !t.done_at).length : 0;
   const sum = `${stops.length} stop${stops.length === 1 ? "" : "s"}${openTasks
     ? ` · ${openTasks} task${openTasks === 1 ? "" : "s"}` : ""}${stops.length
-    ? ` · ~${formatWhole(live.projected)} gal` : ""}`;
+    ? (opsShowProjections() ? ` · ~${formatWhole(live.projected)} gal`
+      : live.collected ? ` · ${formatNumber(live.collected)} gal collected` : "") : ""}`;
   // While its name is being typed the route is a plain box, not a <details>:
   // keys typed in a <summary> can fold it.
   const isNaming = naming && naming.route === id;
@@ -309,7 +315,7 @@ function routeHtml(route) {
         ${listTasksHtml(id)}
         ${stops.length ? `
         <div class="ops-cards">${stopCardsHtml(id, lines)}</div>` : `<div class="ops-muted mb-2">No stops.</div>`}
-        ${stops.length ? routeTotalHtml(live, id) : ""}
+        ${stops.length ? routeTotalHtml(live, id, stops.length) : ""}
         ${addSearchHtml(id)}
       </div>
     ${isNaming ? "</div>" : "</details>"}`;
@@ -371,7 +377,7 @@ function renderList() {
     <h2>My Route <button type="button" class="btn ops-help-tog" id="help-tog" aria-expanded="${helpOpen}"
       aria-controls="help-text" aria-label="How to use this page">${helpOpen ? "▾" : "▸"}</button></h2>
     <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>Open a route to see and change its stops; hold a stop to drag it (tap several to tick them, then hold one to drag them together), swipe it right to remove it; Set My Route to start entering gallons.
-      Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.</div>
+      ${opsShowProjections() ? `Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.` : ""}</div>
     <div class="ops-route-list">${withStops.map(routeHtml).join("")}</div>
     ${empty.length ? `<div class="ops-muted mt-3 mb-1">Routes with no stops</div>
       <div class="ops-route-list">${empty.map(routeHtml).join("")}</div>` : ""}
@@ -719,6 +725,7 @@ function renderDriver() {
   const solid = Math.min(100, share(live.collected));
   const light = Math.min(100 - solid, share(live.remaining));
   const over = truck && live.projected > truck.capacity;
+  const proj = opsShowProjections();   // Stacey and the drivers: gallons collected and stops only (OPS_VIEWS)
 
   document.getElementById("page").innerHTML = `
     ${driveHeadHtml(route)}
@@ -727,10 +734,11 @@ function renderDriver() {
     ${addStopFootHtml(route.route_id)}
     <div class="mt-2">
       <div class="ops-route-sum ops-drive-sum">${[
-        `<strong>Total: ${formatNumber(live.collected)}</strong> of ${formatWhole(live.projected)} projected gal`,
+        proj ? `<strong>Total: ${formatNumber(live.collected)}</strong> of ${formatWhole(live.projected)} projected gal`
+          : `<strong>Total: ${formatNumber(live.collected)} gal</strong>`,
         `${live.done} of ${lines.length} stops`]   // gallons and stops only (Sarge, 2026-12-10)
         .map(t => `<span class="ops-sum-part">${t}</span>`).join(" · ")}</div>
-      ${truck ? `<div class="d-flex align-items-center gap-2 mt-1">
+      ${truck && proj ? `<div class="d-flex align-items-center gap-2 mt-1">
         <div class="progress flex-grow-1">
           <div class="progress-bar ${over ? "bg-danger" : "bg-success"}" style="width:${solid}%"></div>
           <div class="progress-bar ${over ? "bg-danger" : "bg-success"} ops-bar-pending" style="width:${light}%"></div>
