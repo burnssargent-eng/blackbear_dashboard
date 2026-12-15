@@ -434,13 +434,20 @@ ok(rankedRestarts.every(c => !/New customer/.test(api.rankedRowsHtml([c]))), "a 
 
 // ── Return after 181-365 days ──
 const returns = customers.filter(c => c.stage === "return");
-ok(returns.length > 0 && returns.every(c => c.section === "ranked" && c.projected_gal !== null &&
-  c.return_gap_days > payload.stale_days && c.return_gap_days <= payload.comeback_hold_days &&
-  [1, 2].includes(c.return_pickups_since) && !c.restart_from),
-  `${returns.length} return rows: ranked, gap between the stale and comeback thresholds, 1-2 pickups since`);
+// A status set on the site (inactive, closed for the season) outranks the return: that row is held out
+// with no projection (Ondis 1313, marked inactive 2026-12-15, broke the old "every return is ranked").
+const siteMarked = c => /\(marked on the site\)$/.test(c.status || "");
+ok(returns.length > 0 && returns.every(c => c.return_gap_days > payload.stale_days &&
+  c.return_gap_days <= payload.comeback_hold_days && [1, 2].includes(c.return_pickups_since) && !c.restart_from) &&
+  returns.filter(c => !siteMarked(c)).every(c => c.section === "ranked" && c.projected_gal !== null),
+  `${returns.length} return rows: gap between the stale and comeback thresholds, 1-2 pickups since; ` +
+  `ranked with a projection unless the site set a status`);
+ok(returns.filter(siteMarked).every(c => c.section !== "ranked" && c.projected_gal === null),
+  `a return row with a status set on the site is held out (${returns.filter(siteMarked).length} now)`);
 ok(customers.every(c => (c.return_gap_days !== null && c.return_gap_days !== undefined) === (c.stage === "return")),
   "return_gap_days is set exactly on return rows");
-const returnHtml = returns.length ? api.rankedRowsHtml([returns[0]]) : "";
+const rankedReturn = returns.find(c => !siteMarked(c));
+const returnHtml = rankedReturn ? api.rankedRowsHtml([rankedReturn]) : "";
 ok(/Back after a [\d,]+-day gap: rate from the same time last year/.test(returnHtml),
   "a return row's note names the gap and the same-time-last-year rate");
 
