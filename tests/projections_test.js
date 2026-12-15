@@ -35,6 +35,7 @@ const document = {
   createElement: t => mkEl("_" + t),
 };
 const window = {
+  addEventListener() {},
   location: { search: "", href: "http://localhost/projections.html" },
   history: { replaceState() {} },
 };
