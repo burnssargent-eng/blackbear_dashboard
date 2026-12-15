@@ -151,8 +151,8 @@ about.html           how the site works and the whole projection model: data flo
                      <b data-const="file NAME">; tests/about_test.js fails when one drifts from the code.
                      A model change updates its section and adds a log row. Nav: last; Ops menu too.
 projections.html     pickup projections ("beta" dropped 2026-11-17). Links about.html#model as a jump link
-                     beside "View live test" (2026-11-30). Region + search pinned on one line (16px: no phone
-                     zoom); the list opens at the top 50; the live test caption is one line + "Details…". In the nav as "Projections", after Dashboard. The Total Projected Oil box's subline sums EVERY row's capacity in the region
+                     beside "View live test" (2026-11-30). Region + search on one line, NOT pinned (Sarge, 2026-12-15);
+                     boxes 13px/30px on a computer, 16px typed on a phone (no zoom); the list opens at the top 50; the live test caption is one line + "Details…". In the nav as "Projections", after Dashboard. The Total Projected Oil box's subline sums EVERY row's capacity in the region
                      (held-out and inactive included; Sarge, 2026-11-17), not just the route candidates.
 former-list.js       former customers: every ended BUSINESS (not account) with how it ended and the
                      headline retention figures, drawn at the foot of customers.html (#former, below the
