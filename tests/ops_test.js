@@ -257,7 +257,7 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   const searchCode = code + "\n" + fs.readFileSync("ops-search.js", "utf8");
   const s = new Function("window", "document", searchCode + `
     return { opsSearchResults, opsInactiveAccounts, opsMatchTier, opsNorm, opsSearchRouteOptions, opsSearchAssign,
-      opsSearchPick, opsRecentIds, state: () => opsSearch, freshStore, loadStore, saveStore, storeStops, buildIndex,
+      opsSearchPick, opsRecentIds, opsSearchListHtml, state: () => opsSearch, freshStore, loadStore, saveStore, storeStops, buildIndex,
       opsRouteList };`)(window, doc);
   const hist = JSON.parse(fs.readFileSync("customer_history.json", "utf8"));
   const proj = JSON.parse(fs.readFileSync("oil_projections.json", "utf8"));
@@ -329,6 +329,28 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
     memory[key] = JSON.stringify([{ id: 7, t: Date.now() - day + 60000 }, { id: 8, t: Date.now() - day - 60000 }, 9]);
     ok(s.opsRecentIds().join() === "7", "a recent customer drops off a day after it was last used; an old plain id is dropped");
     memory[key] = kept;
+  }
+  {
+    // The first 30 customers, then Show all (Sarge, 2026-12-14): "a" matched 706 and drew them all per keystroke.
+    st.q = "a";
+    st.showAll = false;
+    const all = s.opsSearchResults("a", d, s.loadStore(snap)).customers.length;
+    const capped = s.opsSearchListHtml();
+    ok(all > 30 && (capped.match(/data-s-row=/g) || []).length === 30 && /data-s-more>Show all [\d,]+ customers</.test(capped) &&
+      capped.includes(`Customers · ${all}`), `a query lists its first 30 customers of ${all}, then Show all; the heading keeps the count`);
+    st.showAll = true;
+    ok((s.opsSearchListHtml().match(/data-s-row=/g) || []).length === all && !s.opsSearchListHtml().includes("data-s-more"),
+      "Show all lists every one");
+    const some = s.opsSearchResults("a", d, s.loadStore(snap)).customers.find(c => c.active);
+    st.picked = some.id;
+    st.showAll = false;
+    ok((s.opsSearchListHtml().match(/data-s-row=/g) || []).length === 30, "with a + bar open the list stays unrolled behind it");
+    st.picked = null;
+    st.q = "";
+    st.showAll = false;
+    const typing = fs.readFileSync("ops-search.js", "utf8").match(/input\.addEventListener\("input", \(\) => \{[^]*?\n  \}\);/)[0];
+    ok(/opsSearch\.picked = null/.test(typing) && /showAll = false/.test(typing),
+      "typing in the box closes an open + bar, and starts a fresh 30");
   }
   s.opsSearchPick(loose.customer_id);
   s.opsSearchAssign();

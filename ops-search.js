@@ -10,6 +10,18 @@
  * the 4th letter, only when nothing matches as typed. An empty box shows the
  * last 5 customers opened or added from here in the past day, on this device.
  *
+ * A query lists its first 30 customers, then "Show all N customers" (Sarge, 2026-12-14): one letter
+ * matched 706 and drew them all on every keystroke (0.2 s at phone speed). Typing in the box closes an
+ * open + bar, gallons typed in it and all (Sarge, 2026-12-14: kept open, it sat below the rows and the
+ * keyboard, out of sight). The + bar floats in front of the list at the panel's foot, the list unrolled
+ * behind it as before and scrolling under it, its customer kept in view above it; on a phone the panel
+ * fits the screen the keyboard leaves, so the box stays at the top and the bar sits just above the
+ * keyboard (Sarge, 2026-12-14).
+ *
+ * Motion (A, 0.15 s; Sarge, 2026-12-14): the panel drops in over the dimming page, its first rows fade
+ * in one after another, the + bar rises in, a saved row flashes green, and the panel lifts away on
+ * close. None of it with the phone's Reduce Motion on.
+ *
  * Each customer has + (add it to a route, with Assign Routes' own bar: the
  * route set as My Route first, Must get, + New Route..., + Task...) and ›
  * (its page). A stop goes at the end of the route, as Assign does it. The
@@ -22,6 +34,8 @@ const OPS_PEOPLE_KEY = "bbb-ops-search-people";   // the last list read, for off
 const OPS_SEARCH_HINT = "Customer, town, person, or page";
 const OPS_SEARCH_NEW_ROUTE = "__new";
 const OPS_SEARCH_NEW_TASK = "__task";
+const OPS_SEARCH_CAP = 30;          // customers listed before "Show all"
+const OPS_SEARCH_MS = 150;          // the motion's length; the rows' and the flash's are set from it in ops.css
 
 // Pages: the nav's, with the words people might type for them.
 const OPS_SEARCH_PAGES = [
@@ -56,7 +70,17 @@ let opsSearch = {
   entry: null,             // null | "left" | "theft"
   gal: "", leftGal: "", theftGal: "", theftNote: "",
   undo: null,              // the last entry's Undo (or "Make it Empty"), run from the flash line
+  showAll: false,          // "Show all N customers" tapped for this query
+  enterAt: null,           // when this open first drew rows: they fade in from then
+  savedId: null, savedAt: 0,   // the row just saved, flashing green
+  leaving: null,           // the close's timer while the panel lifts away
 };
+
+/** The motion's length: none with Reduce Motion on. */
+function opsSearchMs() {
+  try { if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0; } catch (err) { /* */ }
+  return OPS_SEARCH_MS;
+}
 
 /* ── Matching ───────────────────────────────────────────── */
 
@@ -138,6 +162,7 @@ function opsSearchDb() {
 function opsSearchLoad() {
   if (opsSearch.data) return Promise.resolve(opsSearch.data);
   if (opsSearch.loading) return opsSearch.loading;
+  opsSearch.error = "";   // a failed earlier try (say, offline) is not shown over a new one
   const get = f => fetch(f).then(r => {
     if (!r.ok) throw new Error(`Could not load ${f} (HTTP ${r.status})`);
     return r.json();
@@ -436,7 +461,10 @@ function opsSearchCustomerHtml(c, on, query) {
   const lead = [chips, status].filter(Boolean).join(" ");
   const sub = `${lead ? `${lead} ` : ""}${c.town ? `${escapeHtml(c.town)} · ` : ""}${figs}`;
   const picked = opsSearch.picked === c.id;
-  return `<div class="ops-s-row${picked ? " ops-s-picked" : ""}${c.active ? "" : " ops-s-off"}" data-s-row="${c.id}">
+  // Redrawn mid-flash (the results are redrawn whole), it carries on from where it was, not from the start.
+  const since = opsSearch.savedId === c.id ? Date.now() - opsSearch.savedAt : Infinity;
+  const flash = since < OPS_SEARCH_MS * 4 ? ` ops-s-flash" style="animation-delay:-${since}ms` : "";
+  return `<div class="ops-s-row${picked ? " ops-s-picked" : ""}${c.active ? "" : " ops-s-off"}${flash}" data-s-row="${c.id}">
     <span class="ops-s-text"><span class="ops-s-name">${opsSearchMark(c.name, query)}</span>
       <span class="ops-s-sub">${sub}</span></span>
     ${c.active ? `<button type="button" class="ops-s-add${picked ? " ops-s-add-on" : ""}" data-s-add="${c.id}"
@@ -476,7 +504,10 @@ function opsSearchListHtml() {
   const sec =(title, list, draw) => (list.length ? `<div class="ops-s-sec">${title}</div>${list.map(draw).join("")}` : "");
   const html = [
     r.typos ? `<div class="ops-s-note">Nothing spelled “${escapeHtml(q)}”. Close matches:</div>` : "",
-    sec(`Customers · ${r.customers.length}`, r.customers, c => opsSearchCustomerHtml(c, on, q)),
+    sec(`Customers · ${r.customers.length}`, opsSearch.showAll ? r.customers : r.customers.slice(0, OPS_SEARCH_CAP),
+      c => opsSearchCustomerHtml(c, on, q)),
+    !opsSearch.showAll && r.customers.length > OPS_SEARCH_CAP
+      ? `<button type="button" class="ops-s-more" data-s-more>Show all ${formatNumber(r.customers.length)} customers</button>` : "",
     sec("People", r.people, p => opsSearchPersonHtml(p, d.people.indexOf(p), q)),
     sec("Routes", r.routes, rt => {
       const n = storeStops(store, rt.route_id).length;
@@ -551,7 +582,6 @@ function opsSearchBarHtml() {
     ${flash}
     <div class="ops-assign-sel">
       <div class="flex-grow-1"><strong>${escapeHtml(c.name)}</strong></div>
-      <button type="button" class="btn ops-plain-btn ops-assign-clear" data-s-clear>Clear</button>
     </div>
     ${opsSearchEntryHtml(c, store)}
     <div class="ops-s-divider"></div>
@@ -651,6 +681,8 @@ function opsSearchLog(kind) {
   }
   opsSearchSave(store);
   opsRecentAdd(c.id);
+  opsSearch.savedId = c.id;
+  opsSearch.savedAt = Date.now();
   opsSearch.undo = run;
   opsSearch.flashWarn = typed === 2 && kind === "pickup" || typed === CLOSING_QTY && kind === "pickup";
   opsSearch.flash = `<span class="ops-s-logged">${escapeHtml(text)}</span>
@@ -662,6 +694,7 @@ function opsSearchLog(kind) {
   opsSearch.gal = opsSearch.leftGal = opsSearch.theftGal = opsSearch.theftNote = "";
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   opsSearchDraw();
+  opsSearchShowRow(c.id);
 }
 
 function opsSearchTaskRouteOptions(routes, store) {
@@ -693,13 +726,22 @@ function opsSearchEl() {
     </div>`;
   document.body.appendChild(el);
   opsSearchWire(el);
+  if (typeof ResizeObserver === "function") new ResizeObserver(opsSearchBarRoom).observe(el.querySelector("#ops-s-bar"));
   return el;
 }
 
 function opsSearchDraw() {
   const el = document.getElementById("ops-search");
   if (!el || el.hidden) return;
-  el.querySelector("#ops-s-results").innerHTML = opsSearchListHtml();
+  const res = el.querySelector("#ops-s-results");
+  res.innerHTML = opsSearchListHtml();
+  // The first rows of an open fade in one after another. Every keystroke redraws them, so a redraw
+  // inside that time carries on (--ops-s-el: how far in), and after it nothing fades.
+  if (opsSearch.enterAt === null && res.children.length) opsSearch.enterAt = Date.now();
+  const since = opsSearch.enterAt === null ? 0 : Date.now() - opsSearch.enterAt;
+  const entering = opsSearchMs() > 0 && opsSearch.enterAt !== null && since < OPS_SEARCH_MS * 4;
+  res.classList.toggle("ops-s-enter", entering);
+  if (entering) res.style.setProperty("--ops-s-el", `${since}ms`);
   opsSearchDrawBar();
 }
 
@@ -707,16 +749,132 @@ function opsSearchDrawBar() {
   const el = document.getElementById("ops-search");
   if (!el) return;
   opsPatch(el.querySelector("#ops-s-bar"), opsSearchBarHtml());   // the dropdown just used and the name box stay put
+  opsSearchFit();        // 55% with a bar, 75% without
+  opsSearch.barMeasured = false;
+  opsSearchBarRoom();
+}
+
+/**
+ * On a phone the panel never follows the keyboard (Sarge, 2026-12-14): at most 75% of the screen (some
+ * page shows below, a tap there closes), its search box at the top; with the keyboard up and no + bar, no
+ * taller than what shows, so the list never runs under it. A + bar opens at the panel's foot, where the
+ * list is cut off, over the last rows (the rows above it grey out, still scrollable). Tapping its gallons
+ * box lets iPhone slide the view up to centre the box above the keyboard, and back down after: Sarge's
+ * call (2026-12-15) over a shorter panel that kept the box above the middle of the screen so nothing
+ * moved. Nothing here follows that slide (each correction landed a tenth of a second late and jolted the
+ * panel), and the panel's size is left alone while the keyboard moves. The share is of the tallest the
+ * screen has been while open, so Safari's toolbar shrinking never resizes it. From 1200px the panel
+ * hangs under the header; the dashboard's frame is sized by the dashboard (dash-search.js).
+ */
+const OPS_SEARCH_SHARE = 0.75;
+
+function opsSearchFit() {
+  const el = document.getElementById("ops-search");
+  if (!el || el.hidden) return;
+  const panel = el.querySelector(".ops-s-panel");
+  el.style.top = "";
+  if (window.parent !== window || window.innerWidth >= 1200) { panel.style.maxHeight = ""; return; }
+  opsSearch.tallest = Math.max(opsSearch.tallest || 0, window.innerHeight);
+  const vv = window.visualViewport;
+  let most = opsSearch.tallest * OPS_SEARCH_SHARE;
+  if (opsSearch.picked === null && vv) most = Math.min(most, vv.height);
+  panel.style.maxHeight = `${Math.round(most)}px`;
+}
+
+let opsSearchFitWait = null;
+/** The keyboard moves over a quarter second, firing many events: act once, when they stop. */
+function opsSearchFitSoon() {
+  clearTimeout(opsSearchFitWait);
+  opsSearchFitWait = setTimeout(() => {
+    if (opsSearch.picked === null) opsSearchFit();   // with a bar open, the panel stays as it was
+  }, 150);
+}
+if (typeof window !== "undefined" && window.visualViewport) {
+  window.visualViewport.addEventListener("resize", opsSearchFitSoon);
+  window.visualViewport.addEventListener("scroll", opsSearchFitSoon);
+}
+
+/**
+ * The + bar floats over the list's foot (ops.css): the list ends that far above the panel's foot, so its
+ * last row clears the bar, and a row scrolled into view lands above the bar, not under it. The bar's
+ * full height, not the height it has while it unfolds, so the list moves once, not with each frame.
+ * While a bar is open the other rows grey out (still scrollable); its own customer stays as it is.
+ */
+function opsSearchBarRoom() {
+  const el = document.getElementById("ops-search");
+  if (!el) return;
+  const inner = el.querySelector("#ops-s-bar > .ops-s-bar");
+  const res = el.querySelector("#ops-s-results");
+  res.classList.toggle("ops-s-picking", opsSearch.picked !== null);
+  const unfolding = inner && inner.getAnimations && inner.getAnimations().some(x => x.playState === "running");
+  if (unfolding && opsSearch.barMeasured) return;
+  let h = 0;
+  if (inner) {
+    inner.style.animation = "none";
+    h = inner.offsetHeight;
+    inner.style.animation = "";
+  }
+  opsSearch.barMeasured = !!inner;
+  const px = h ? `${h}px` : "";
+  if (res.style.paddingBottom !== px) { res.style.paddingBottom = px; res.style.scrollPaddingBottom = px; }
+}
+
+/**
+ * Scroll the list (only the list: scrolling the page would start iPhone's own scroll) so this customer
+ * shows above the + bar, in one step: after Save or Assign, at its flash, and on tapping its +.
+ */
+function opsSearchShowRow(id) {
+  const el = document.getElementById("ops-search");
+  const res = el && el.querySelector("#ops-s-results");
+  const row = res && res.querySelector(`[data-s-row="${id}"]`);
+  if (!row) return;
+  const room = parseFloat(res.style.paddingBottom) || 0;
+  const top = row.offsetTop - res.offsetTop, bottom = top + row.offsetHeight;
+  const seeTo = res.scrollTop + res.clientHeight - room;
+  if (top < res.scrollTop) res.scrollTop = top;
+  else if (bottom > seeTo) res.scrollTop = bottom - (res.clientHeight - room);
+}
+
+/**
+ * Hold the page still while search is open on a phone (Sarge, 2026-12-14): iPhone scrolls a long page
+ * (My Route, Assign) when a box is tapped, even one in the search panel over it, so tapping the gallons
+ * box slid the view up a row and the search box out of sight. Pinned (fixed at its scroll), the page
+ * has nothing to scroll; on close it is put back where it was.
+ */
+function opsSearchHoldPage(on) {
+  const b = document.body;
+  if (on) {
+    if (b.dataset.sHeldAt !== undefined || window.parent !== window || window.innerWidth >= 1200) return;
+    const y = window.scrollY || 0;
+    b.dataset.sHeldAt = String(y);
+    Object.assign(b.style, { position: "fixed", top: `-${y}px`, left: "0", right: "0" });
+  } else if (b.dataset.sHeldAt !== undefined) {
+    const y = Number(b.dataset.sHeldAt) || 0;
+    delete b.dataset.sHeldAt;
+    Object.assign(b.style, { position: "", top: "", left: "", right: "" });
+    window.scrollTo({ top: y, behavior: "instant" });   // Bootstrap makes scrolling smooth: no visible scroll back
+  }
+}
+
+/** Opened again while it lifts away: stay open. */
+function opsSearchStopLeaving(el) {
+  if (opsSearch.leaving) { clearTimeout(opsSearch.leaving); opsSearch.leaving = null; }
+  el.classList.remove("ops-s-leaving");
 }
 
 function opsSearchOpen() {
+  opsSearchHoldPage(true);   // first, before anything moves the page
   const el = opsSearchEl();
   if (typeof opsMenuShow === "function") opsMenuShow(false);
+  opsSearchStopLeaving(el);
+  opsSearch.enterAt = null;
+  opsSearch.tallest = 0;   // measured afresh each open (the phone may have turned)
   el.hidden = false;
   document.body.classList.add("ops-s-open");
   opsSearch.flash = "";
   const input = el.querySelector("#ops-s-q");
   input.value = opsSearch.q;
+  opsSearchFit();
   opsFocus(input, { select: true });
   opsSearchDraw();
   opsSearchLoad().then(opsSearchDraw, opsSearchDraw);
@@ -724,13 +882,22 @@ function opsSearchOpen() {
 
 function opsSearchClose() {
   const el = document.getElementById("ops-search");
-  if (!el) return;
-  el.hidden = true;
-  document.body.classList.remove("ops-s-open");
+  if (!el || el.hidden || opsSearch.leaving) return;
   opsSearch.picked = null;
   opsSearch.flash = "";
-  // In the dashboard's search frame (search-frame.html): the dashboard hides the frame.
+  // In the dashboard's search frame (search-frame.html): the dashboard fades the frame out and hides it.
   if (window.parent && window.parent !== window) window.parent.postMessage({ type: "dash-search-close" }, window.location.origin);
+  const done = () => {
+    opsSearch.leaving = null;
+    el.classList.remove("ops-s-leaving");
+    el.hidden = true;
+    document.body.classList.remove("ops-s-open");
+    opsSearchHoldPage(false);
+  };
+  const ms = opsSearchMs();
+  if (!ms) { done(); return; }
+  el.classList.add("ops-s-leaving");   // the panel lifts away, then hides
+  opsSearch.leaving = setTimeout(done, ms);
 }
 
 function opsSearchPick(id) {
@@ -748,6 +915,7 @@ function opsSearchPick(id) {
   // The keyboard would cover the bar.
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   opsSearchDraw();
+  if (opsSearch.picked !== null) opsSearchShowRow(opsSearch.picked);   // once, in one step, above the bar
 }
 
 /** Assign (or Create, or Add task) for the picked customer. */
@@ -771,6 +939,7 @@ function opsSearchAssign() {
     opsRecentAdd(c.id);
     opsSearch.picked = null;
     opsSearchDraw();
+    opsSearchShowRow(c.id);
     return;
   }
   if (route === OPS_SEARCH_NEW_TASK) {
@@ -793,13 +962,17 @@ function opsSearchAssign() {
   opsSearch.flashWarn = false;
   opsSearch.picked = null;
   opsSearchDraw();
+  opsSearchShowRow(c.id);
 }
 
 function opsSearchWire(el) {
   const input = el.querySelector("#ops-s-q");
   input.addEventListener("input", () => {
+    // The first letter turns the recent customers into results: they unroll again (Sarge, 2026-12-15).
+    if (!opsNorm(opsSearch.q) && opsNorm(input.value)) opsSearch.enterAt = null;
     opsSearch.q = input.value;
-    opsSearch.picked = null;
+    opsSearch.showAll = false;
+    opsSearch.picked = null;   // gallons typed in the + bar go with it (Sarge, 2026-12-14)
     opsSearch.flash = "";
     opsSearchDraw();
   });
@@ -810,7 +983,16 @@ function opsSearchWire(el) {
   });
   el.addEventListener("click", e => {
     if (!e.target.closest) return;
-    if (e.target === el || e.target.closest("[data-s-close]")) { opsSearchClose(); return; }
+    if (e.target === el || e.target.closest("[data-s-close]")) {
+      // ‹ starts the next search blank (Sarge, 2026-12-15); a tap outside or Escape keeps what was typed.
+      if (e.target.closest(".ops-s-back")) {
+        opsSearch.q = "";
+        opsSearch.showAll = false;
+        el.querySelector("#ops-s-q").value = "";
+      }
+      opsSearchClose();
+      return;
+    }
     const call = e.target.closest("[data-s-call]");
     if (call) {
       const k = Number(call.dataset.sCall);
@@ -822,6 +1004,7 @@ function opsSearchWire(el) {
       return;
     }
     if (opsSearch.callOpen !== null && !e.target.closest(".ops-call-list")) { opsSearch.callOpen = null; opsSearchDraw(); }
+    if (e.target.closest("[data-s-more]")) { opsSearch.showAll = true; opsSearchDraw(); return; }
     const add = e.target.closest("[data-s-add]");
     if (add) { opsSearchPick(Number(add.dataset.sAdd)); return; }
     const page = e.target.closest("[data-s-page]");
@@ -857,7 +1040,6 @@ function opsSearchWire(el) {
     if (e.target.closest("[data-s-left-open]")) { opsSearch.entry = "left"; opsSearchDrawBar(); return; }
     if (e.target.closest("[data-s-theft-open]")) { opsSearch.entry = "theft"; opsSearchDrawBar(); return; }
     if (e.target.closest("[data-s-entry-cancel]")) { opsSearch.entry = null; opsSearchDrawBar(); return; }
-    if (e.target.closest("[data-s-clear]")) { opsSearch.picked = null; opsSearch.flash = ""; opsSearchDraw(); return; }
     const kind = e.target.closest("[data-s-kind]");
     if (kind) { opsSearch.task.kind = kind.dataset.sKind; opsSearch.task.msg = ""; opsSearchDrawBar(); return; }
     if (e.target.closest("[data-s-assign]")) opsSearchAssign();
@@ -898,4 +1080,20 @@ if (typeof document !== "undefined" && document.addEventListener) {
     if (!document.body.contains(e.target)) return;   // a row redrawn under the click
     opsSearchClose();
   });
+}
+
+/*
+ * Search's lists, read in the background once the page has drawn (Sarge, 2026-12-15): read only on the
+ * first open, they arrived after the panel had dropped in, so the recent customers popped in late and the
+ * panel jumped taller under them. Read 1.5 s after the page's own load, when the phone is idle, they are
+ * there at the first open: the recent rows unroll with the panel. The dashboard's frame does the same
+ * (search-frame.html).
+ */
+if (typeof window !== "undefined" && typeof document !== "undefined" && window.parent === window && window.addEventListener) {
+  const opsSearchPreload = () => setTimeout(() => {
+    const idle = window.requestIdleCallback || (f => f());
+    idle(() => { if (!opsSearch.data) opsSearchLoad().catch(() => {}); });
+  }, 1500);
+  if (document.readyState === "complete") opsSearchPreload();
+  else window.addEventListener("load", opsSearchPreload, { once: true });
 }

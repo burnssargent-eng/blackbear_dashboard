@@ -95,6 +95,24 @@ header .main-nav .nav-group-menu a.active { color: #3fb950; }
 .dash-search-frame { position: fixed; top: 0; left: 0; width: 100%; height: 120px; border: 0; z-index: 3000;
   background: #0d1117; border-bottom: 1px solid #30363d; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); }
 .dash-search-frame[hidden] { display: none; }
+/* Motion (Sarge, 2026-12-14; ops.css has the Ops pages' own): the frame drops in over the dimming page and
+   lifts away on close (dash-search.js waits 0.15 s before hiding it). */
+.dash-search-dim:not([hidden]) { animation: dash-s-dim-in 0.15s ease-out both; }
+/* The frame drops in once it knows its height (dash-search.js): opened before that, its first frame was
+   a strip 8px tall, then jumped (Sarge, 2026-12-15). Until then it is see-through, never hidden, so its
+   box can still take the tap's cursor and keyboard. */
+.dash-search-frame:not([hidden]):not(.dash-s-shown) { opacity: 0; }
+.dash-search-frame.dash-s-shown { animation: dash-s-in 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.dash-search-dim.dash-s-leaving { animation: dash-s-dim-out 0.15s ease-in both; }
+.dash-search-frame.dash-s-leaving { animation: dash-s-out 0.15s ease-in both; }
+@keyframes dash-s-dim-in { from { opacity: 0; } }
+@keyframes dash-s-dim-out { to { opacity: 0; } }
+@keyframes dash-s-in { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes dash-s-out { to { opacity: 0; transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) {
+  .dash-search-dim:not([hidden]), .dash-search-frame.dash-s-shown, .dash-search-dim.dash-s-leaving,
+  .dash-search-frame.dash-s-leaving { animation: none; }
+}
 body.dash-s-open { overflow: hidden; }
 @media (min-width: 861px) {
   .dash-search-frame { top: 8px; left: auto; right: 24px; width: 460px; max-height: min(680px, calc(100vh - 16px));
@@ -132,6 +150,10 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
 /* + in the dashboard's green (Sarge, 2026-11-25), › dark. */
 .dash-frame .ops-s-add { background: transparent; border-color: #3fb950; color: #3fb950; }
 .dash-frame .ops-s-add.ops-s-add-on { background: #3fb950; color: #0d1117; }
+/* In the frame the dashboard moves the frame itself; the panel inside stays still. */
+.dash-frame .ops-search, .dash-frame .ops-s-panel { animation: none !important; }
+.dash-frame .ops-s-row { --ops-s-flash-bg: #12261a; }
+.dash-frame .ops-s-more { color: #3fb950; background: transparent; border-bottom-color: #21262d; }
 .dash-frame .ops-s-row.ops-s-picked { background: #12261a; box-shadow: inset 0 0 0 2px #3fb950; }
 .dash-frame .ops-plain-btn { background: #21262d; border-color: #30363d; color: #e6edf3; }
 /* Assign Routes' bar, dark. */
