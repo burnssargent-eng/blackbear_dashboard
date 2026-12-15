@@ -13,6 +13,9 @@ customer_id,name,town,capacity,region,themes,status,status_since,model,season
 1129,,,,,,closed_season,2026-12-12,,
 1137,,,,,,closed_season,2026-11-12,seasonal,May-Oct
 1165,,,,,,closed_season,2026-12-10,,
+1289,,,,,,inactive,2026-12-14,,
+1313,,,,,,inactive,2026-12-14,,
 1426,,,,,,closed_season,2026-10-31,,
 1461,,,,,,inactive,2026-11-06,,
 1503,,Hyde Park,,,,,,will_call,
+1549,,,,,,closed_season,2026-12-14,,
