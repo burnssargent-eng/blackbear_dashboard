@@ -293,8 +293,9 @@ function opsSearchResults(query, d, store) {
       people: pick(d.people || [], p => [p.name]),   // names only (Sarge, 2026-11-25)
       routes: pick(routes, r => [r.name, ...(r.aliases || [])]),
       places: pick(opsSearchPlaces(customers, d.index), p => [p.label]),
-      pages: pick(OPS_SEARCH_PAGES, p => [p.label, ...p.aliases], true),
-      actions: pick(OPS_SEARCH_ACTIONS, a => [a.label, ...a.aliases], true),
+      // A driver finds only the pages it may open (OPS_VIEWS, ops-common.js; Sarge, 2026-12-15).
+      pages: pick(OPS_SEARCH_PAGES.filter(p => opsPageAllowed(p.href)), p => [p.label, ...p.aliases], true),
+      actions: pick(OPS_SEARCH_ACTIONS.filter(a => !a.href || opsPageAllowed(a.href)), a => [a.label, ...a.aliases], true),
     };
   };
   const exact = run(false);
@@ -516,15 +517,17 @@ function opsSearchBarHtml() {
   const route = opsSearch.route;
   let line = "";
   if (route === OPS_SEARCH_NEW_ROUTE) {
-    line = `<div class="ops-assign-route">New route: 1 stop · ~${formatWhole(sel.projected)} gal</div>`;
+    line = `<div class="ops-assign-route">New route: 1 stop${opsShowProjections() ? ` · ~${formatWhole(sel.projected)} gal` : ""}</div>`;
   } else if (route && route !== OPS_SEARCH_NEW_TASK) {
     const current = storeStops(store, route);
     const merged = current.some(s => s.customer_id === c.id) ? current : [...current, stop];
     const after = routeSummary(merged, d.index).totals;
-    const fill = truckFill(after, store.trucks && store.trucks[route]);
+    // No projected gallons, and so no truck %, where the view hides projections (OPS_VIEWS).
+    const fill = opsShowProjections() ? truckFill(after, store.trucks && store.trucks[route]) : null;
     const count = merged.length === current.length ? `${current.length}` : `${current.length} → ${merged.length}`;
     line = `<div class="ops-assign-route${fill && fill.pct > 100 ? " text-danger" : ""}">${count} stop${merged.length === 1 ? "" : "s"}` +
-      ` · ~${formatWhole(after.projected)} gal${fill ? ` · ${Math.round(fill.pct)}% ${escapeHtml(fill.truck.abbr)}` : ""}` +
+      (opsShowProjections() ? ` · ~${formatWhole(after.projected)} gal` : "") +
+      `${fill ? ` · ${Math.round(fill.pct)}% ${escapeHtml(fill.truck.abbr)}` : ""}` +
       `${merged.length === current.length ? " · already on it" : ""}
       ${fill ? `<div class="progress"><div class="progress-bar ${fill.level === "full" ? "bg-danger" : fill.level === "due" ? "bg-warning" : "bg-success"}"
         style="width:${Math.min(100, fill.pct)}%"></div></div>` : ""}</div>`;

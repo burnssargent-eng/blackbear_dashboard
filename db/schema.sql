@@ -16,9 +16,15 @@
 create table if not exists public.people (
   user_id uuid primary key references auth.users (id) on delete cascade,
   name    text not null,
-  role    text not null default 'office' check (role in ('office', 'driver')),
+  role    text not null default 'office' check (role in ('admin', 'office', 'manager', 'driver')),
   added_at timestamptz not null default now()
 );
+
+-- Roles (Sarge and Jim, 2026-12-15): admin (Sarge), office (Jim, Erin), manager (Stacey), driver
+-- (Patrick, Greg). What each sees is OPS_VIEWS in ops-common.js. The check above only applies to a
+-- new table; this swaps it on the existing one.
+alter table public.people drop constraint if exists people_role_check;
+alter table public.people add constraint people_role_check check (role in ('admin', 'office', 'manager', 'driver'));
 
 -- True when the signed-in user is listed in `people`. SECURITY DEFINER so the
 -- policies below can check `people` without tripping over its own policy.

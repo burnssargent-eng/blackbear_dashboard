@@ -879,6 +879,15 @@ body.ops-viewer-open { overflow: hidden; }
   font-family: inherit; line-height: inherit; }
 .ops-menu-arrow { font-size: 12px; color: #6c757d; margin-left: 8px; }
 .ops-menu-sub { min-height: 42px; padding-left: 32px; font-size: 15px; }
+/* "View as" (Sarge, 2026-12-15): the two menu entries, and while previewing a one-line strip under
+   the bar, drawn with the header so nothing moves; Exit ends the preview. */
+.ops-menu-viewas { color: #0d6efd; }
+.ops-preview { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px;
+  padding: 0 8px 0 12px; background: #fff3cd; border-top: 1px solid #ffe69c; font-size: 14px; color: #664d03;
+  white-space: nowrap; overflow: hidden; }
+.ops-preview-text { overflow: hidden; text-overflow: ellipsis; }
+.ops-preview-exit { flex: none; height: 30px; padding: 0 12px; border: 1px solid #c9a227; border-radius: 6px;
+  background: #fff; color: #664d03; font: inherit; font-weight: 600; }
 /* Under 1200px (Sarge, 2026-11-25): logo, the three tabs and the search + menu pair spread
    with four equal gaps; the buttons stay 44px. */
 @media (max-width: 1199.98px) {

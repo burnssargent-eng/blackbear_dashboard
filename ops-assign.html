@@ -13,7 +13,7 @@
   <title>Assign Routes (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=60b85c96">
+  <link rel="stylesheet" href="ops.css?v=b2547af7">
 </head>
 
 <body>
@@ -27,11 +27,11 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=977b1393"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=0391785e"></script>
+<script src="ops-common.js?v=fdf92801"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=953c2323"></script>
+<script src="site-gate.js?v=415fd541"></script>
 <script src="ops-db.js?v=1acac000"></script>
-<script src="ops-search.js?v=56846dd6"></script>
+<script src="ops-search.js?v=2e5e0144"></script>
 <script>
 /*
  * Assign Routes (shadow). The source site's list of active customers, one
@@ -283,16 +283,18 @@ function pickedStops() {
 function routeLineHtml(stops) {
   if (view.route === NEW_ROUTE) {
     const t = routeSummary(stops, data.index).totals;
-    return `<div class="ops-assign-route">New route: ${stops.length} stop${stops.length === 1 ? "" : "s"}${stops.length
+    return `<div class="ops-assign-route">New route: ${stops.length} stop${stops.length === 1 ? "" : "s"}${stops.length && opsShowProjections()
       ? ` · ~${formatWhole(t.projected)} gal` : ""}</div>`;
   }
   const current = storeStops(store, view.route);
   const merged = [...current, ...stops.filter(s => !current.some(c => c.customer_id === s.customer_id))];
   const after = routeSummary(merged, data.index).totals;
-  const fill = truckFill(after, store.trucks[view.route]);
+  // No projected gallons, and so no truck %, where the view hides projections (OPS_VIEWS, 2026-12-15).
+  const fill = opsShowProjections() ? truckFill(after, store.trucks[view.route]) : null;
   const count = merged.length === current.length ? `${current.length}` : `${current.length} → ${merged.length}`;
   return `<div class="ops-assign-route${fill && fill.pct > 100 ? " text-danger" : ""}">${count} stop${merged.length === 1 ? "" : "s"}` +
-    ` · ~${formatWhole(after.projected)} gal${fill ? ` · ${Math.round(fill.pct)}% ${escapeHtml(fill.truck.abbr)}` : ""}
+    (opsShowProjections() ? ` · ~${formatWhole(after.projected)} gal` : "") +
+    `${fill ? ` · ${Math.round(fill.pct)}% ${escapeHtml(fill.truck.abbr)}` : ""}
     ${fill ? `<div class="progress"><div class="progress-bar ${
       fill.level === "full" ? "bg-danger" : fill.level === "due" ? "bg-warning" : "bg-success"}"
       style="width:${Math.min(100, fill.pct)}%"></div></div>` : ""}</div>`;
@@ -308,7 +310,7 @@ function taskBarHtml(stops, sel) {
   return `
     ${flash ? `<div class="text-success">${flash}</div>` : ""}
     ${stops.length ? `<div class="ops-assign-sel">
-      <div class="flex-grow-1 ops-assign-sum"><strong>${stops.length} selected</strong> · ~${formatWhole(sel.projected)} gal / ${formatWhole(sel.capacity)}<span class="ops-assign-capword"> capacity</span></div>
+      <div class="flex-grow-1 ops-assign-sum"><strong>${stops.length} selected</strong> · ${opsShowProjections() ? `~${formatWhole(sel.projected)} gal / ` : ""}${formatWhole(sel.capacity)}<span class="ops-assign-capword"> capacity</span></div>
       <button type="button" class="btn ops-plain-btn ops-assign-clear" data-clear>Clear</button>
     </div>` : ""}
     <div class="ops-assign-task">
@@ -353,7 +355,7 @@ function renderBar() {
   opsPatch(bar, `
     ${flash ? `<div class="text-success">${flash}</div>` : ""}
     ${stops.length ? `<div class="ops-assign-sel">
-      <div class="flex-grow-1 ops-assign-sum"><strong>${stops.length} selected</strong> · ~${formatWhole(sel.projected)} gal / ${formatWhole(sel.capacity)}<span class="ops-assign-capword"> capacity</span></div>
+      <div class="flex-grow-1 ops-assign-sum"><strong>${stops.length} selected</strong> · ${opsShowProjections() ? `~${formatWhole(sel.projected)} gal / ` : ""}${formatWhole(sel.capacity)}<span class="ops-assign-capword"> capacity</span></div>
       <button type="button" class="btn ops-plain-btn ops-assign-clear" data-clear>Clear</button>
     </div>` : ""}
     ${view.route ? routeLineHtml(stops) : ""}

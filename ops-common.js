@@ -54,9 +54,10 @@ const OPS_MENU_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="non
   stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>`;
 
 /**
- * The signed-in person's role on this device: 'driver' or 'office'. site-gate.js and ops-db.js
- * keep it (bbb-gate-role); before either has, the device's copy of the shared rows says it;
- * unknown is 'office'. Read when the header draws, so a driver never sees the full menu flash.
+ * The signed-in person's role on this device: 'admin', 'office', 'manager' or 'driver'.
+ * site-gate.js and ops-db.js keep it (bbb-gate-role); before either has, the device's copy of
+ * the shared rows says it; unknown is 'office'. Read when the header draws, so nobody sees the
+ * full menu flash.
  */
 function opsDeviceRole() {
   try {
@@ -67,31 +68,109 @@ function opsDeviceRole() {
   } catch (err) { return "office"; }
 }
 
+/**
+ * What each role sees (Sarge and Jim, 2026-12-15): a gradual rollout, so the drivers and Stacey
+ * start with the pages they use every day and no projected gallons. A later rollout (projections
+ * on the stop lines, Historicals, ...) is a change to this list, not to the pages.
+ *   tabs         the header's links, in order
+ *   menu         the ☰ menu (and, from 1200px, the rest of the links in the row)
+ *   search       "all": every page; "ops": PAGES only (customers, routes and people for both)
+ *   projections  projected gallons anywhere (stop lines, route totals, truck %, Stats)
+ *   pages        the only pages this role may open (null: all); any other sends it to My Route.
+ *                site-gate.js keeps the same list (GATE_DRIVER_PAGES), checked by tests/ops_test.js.
+ * admin and office are today's view; Jim's own header comes later (Sarge, 2026-12-15).
+ */
+const OPS_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-calendar.html", "ops-customer.html", "search-frame.html"];
+const OPS_VIEWS = {
+  admin:   { tabs: ["myroute", "assign", "calendar"], menu: true, search: "all", projections: true, pages: null },
+  office:  { tabs: ["myroute", "assign", "calendar"], menu: true, search: "all", projections: true, pages: null },
+  manager: { tabs: ["myroute", "outgoing", "calendar"], menu: false, search: "all", projections: false, pages: null },
+  driver:  { tabs: ["myroute", "outgoing", "calendar"], menu: false, search: "ops", projections: false, pages: OPS_DRIVER_PAGES },
+};
+
+/**
+ * "View as" (Sarge, 2026-12-15): Sarge and Jim see Stacey's or Patrick's view on their own login,
+ * to try it before anyone else does. Kept on the device (bbb-view-as) until Exit; honoured only
+ * for an admin or office login. Saves made meanwhile are real saves.
+ */
+const OPS_VIEW_AS_KEY = "bbb-view-as";
+const OPS_PREVIEWS = { manager: "Stacey", driver: "Patrick" };
+function opsPreviewRole(real = opsDeviceRole()) {
+  if (real !== "admin" && real !== "office") return null;
+  try {
+    const as = window.localStorage.getItem(OPS_VIEW_AS_KEY);
+    return as && OPS_PREVIEWS[as] ? as : null;
+  } catch (err) { return null; }
+}
+
+/** The role whose view this device shows: a preview, else the person's own. */
+function opsViewRole() {
+  const real = opsDeviceRole();
+  return opsPreviewRole(real) || real;
+}
+
+/** That role's view; an unknown role gets the office's. */
+function opsView(role = opsViewRole()) {
+  return OPS_VIEWS[role] || OPS_VIEWS.office;
+}
+
+/** Whether projected gallons show in this view. */
+function opsShowProjections() {
+  return opsView().projections;
+}
+
+/** Whether this view may open a page (a file name like "ops-assign.html", or a link to one). */
+function opsPageAllowed(href, role = opsViewRole()) {
+  const pages = opsView(role).pages;
+  if (!pages) return true;
+  const file = String(href || "").split(/[?#]/)[0].split("/").pop() || "index.html";
+  return pages.includes(file);
+}
+
+/** Start or end a preview, then reload so every figure on the page follows it. */
+function opsSetPreview(role) {
+  try {
+    if (role && OPS_PREVIEWS[role]) window.localStorage.setItem(OPS_VIEW_AS_KEY, role);
+    else window.localStorage.removeItem(OPS_VIEW_AS_KEY);
+  } catch (err) { return; }
+  window.location.href = opsPageAllowed(window.location.pathname, role ? role : opsDeviceRole())
+    ? window.location.href.split("#")[0] : "ops-myroute.html";
+}
+
 let opsNavDrawn = null;   // { current, role } of the header on this page
 
 /** The role checked online differs from the one the header was drawn for: draw it again. */
 function opsNavSyncRole(role) {
-  if (!opsNavDrawn || !role || role === opsNavDrawn.role || typeof document === "undefined") return;
+  if (!opsNavDrawn || !role || typeof document === "undefined") return;
+  const view = opsPreviewRole(role) || role;
+  if (view === opsNavDrawn.role) return;
   const el = document.getElementById("nav");
-  if (el && el.querySelector(".ops-hdr")) el.innerHTML = opsNavHtml(opsNavDrawn.current, role);
+  if (el && el.querySelector(".ops-hdr")) el.innerHTML = opsNavHtml(opsNavDrawn.current, view);
 }
 
 /**
- * The header. A driver (Sarge, 2026-12-07: Stacey, Patrick, Greg) gets My Route, Assign and
- * Calendar and search, no menu and no other links, so the site does not overwhelm them; search
- * still finds every page, and any page still opens for them. The office gets everything.
+ * The header, by role (OPS_VIEWS): the role's tabs and search; the office and admin also get the
+ * menu with every other link, and "View as" (Sarge, 2026-12-15). Stacey (manager) and the drivers
+ * get no menu, so the site does not overwhelm them. While previewing, a one-line strip under the
+ * bar says whose view it is, with Exit.
  */
-function opsNavHtml(current, role = opsDeviceRole()) {
+function opsNavHtml(current, role = opsViewRole()) {
   opsNavDrawn = { current, role };
-  const driver = role === "driver";
+  const view = opsView(role);
+  const real = opsDeviceRole();
+  const preview = opsPreviewRole(real) === role ? role : null;
+  const canPreview = !preview && (real === "admin" || real === "office") && view.menu;
   const on = key => (key === current ? ' aria-current="page"' : "");
   const cls = (base, key) => `${base}${key === current ? " active" : ""}`;
-  const tabs = OPS_NAV.filter(i => i.always).map(i =>
+  const byKey = new Map(OPS_NAV.map(i => [i.key, i]));
+  const tabs = view.tabs.map(k => byKey.get(k)).filter(Boolean).map(i =>
     `<a href="${i.href}" class="${cls("ops-hdr-tab", i.key)}"${on(i.key)}>${i.short
       ? `<span class="ops-hdr-long">${escapeHtml(i.label)}</span><span class="ops-hdr-short">${escapeHtml(i.short)}</span>`
       : escapeHtml(i.label)}</a>`).join("");
-  // The rest, inline from 1200px: Ops links, a hairline, then the analytics.
-  const wide = OPS_NAV.filter(i => !i.always).map((i, k, all) => {
+  const rest = OPS_NAV.filter(i => !view.tabs.includes(i.key));
+  const viewAs = Object.entries(OPS_PREVIEWS);
+  // The rest, inline from 1200px: Ops links, a hairline, then the analytics, then View as.
+  const wide = rest.map((i, k, all) => {
     const sep = k > 0 && all[k - 1].group !== i.group ? `<span class="ops-hdr-sep" aria-hidden="true"></span>` : "";
     if (i.children) {
       return `${sep}<span class="dropdown"><a class="ops-hdr-link dropdown-toggle" href="#" role="button"
@@ -100,32 +179,39 @@ function opsNavHtml(current, role = opsDeviceRole()) {
           `<li><a class="dropdown-item" href="${c.href}">${escapeHtml(c.label)}</a></li>`).join("")}</ul></span>`;
     }
     return `${sep}<a href="${i.href}" class="${cls("ops-hdr-link", i.key)}"${on(i.key)}>${escapeHtml(i.label)}</a>`;
-  }).join("");
+  }).join("") + (canPreview ? `<span class="ops-hdr-sep" aria-hidden="true"></span><span class="dropdown"><a
+      class="ops-hdr-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">View as</a>
+      <ul class="dropdown-menu dropdown-menu-end">${viewAs.map(([r, name]) =>
+        `<li><button type="button" class="dropdown-item" data-ops-view-as="${r}">${escapeHtml(name)}</button></li>`).join("")}</ul></span>` : "");
   // The menu under 1200px (Sarge, 2026-11-25): the rest of the links, one plain list, no
-  // labels or lines; Historical Totals (arrow beside it) opens its three pages.
-  const menu = OPS_NAV.filter(i => !i.always).map(i => {
+  // labels or lines; Historical Totals (arrow beside it) opens its three pages. View as last.
+  const menu = rest.map(i => {
     if (!i.children) return `<a class="${cls("ops-menu-item", i.key)}" href="${i.href}"${on(i.key)}>${escapeHtml(i.label)}</a>`;
     return `<button type="button" class="ops-menu-item ops-menu-head" data-ops-menu-group="${i.key}" aria-expanded="false"
         aria-controls="ops-menu-${i.key}">${escapeHtml(i.label)}<span class="ops-menu-arrow" aria-hidden="true">▸</span></button>
       <div id="ops-menu-${i.key}" class="ops-menu-group" hidden>${i.children.map(c =>
         `<a class="ops-menu-item ops-menu-sub" href="${c.href}">${escapeHtml(c.label)}</a>`).join("")}</div>`;
-  }).join("");
+  }).join("") + (canPreview ? viewAs.map(([r, name]) =>
+    `<button type="button" class="ops-menu-item ops-menu-head ops-menu-viewas" data-ops-view-as="${r}">View as ${escapeHtml(name)}</button>`).join("") : "");
   return `
-  <nav class="ops-hdr${driver ? " ops-hdr-driver" : ""}" aria-label="Main">
+  <nav class="ops-hdr${view.menu ? "" : " ops-hdr-driver"}" aria-label="Main">
     <div class="ops-hdr-bar">
       <a class="ops-hdr-home" href="ops-myroute.html?all" aria-label="My Route, all routes"><img class="ops-hdr-logo"
         src="logo-hdr.png" width="210" height="150" alt="Black Bear Biodiesel" onerror="this.style.visibility='hidden'"></a>
       ${tabs}
-      ${driver ? "" : `<span class="ops-hdr-wide">${wide}</span>`}
+      ${view.menu ? `<span class="ops-hdr-wide">${wide}</span>` : ""}
       <span class="ops-hdr-gap"></span>
       <span class="ops-hdr-btns">
         <button type="button" class="ops-hdr-btn ops-hdr-search" data-ops-search-open aria-label="Search">
           ${OPS_SEARCH_ICON}<span class="ops-hdr-search-text">Search</span></button>
-        ${driver ? "" : `<button type="button" class="ops-hdr-btn ops-hdr-menu" data-ops-menu aria-expanded="false" aria-controls="ops-menu"
-          aria-label="Menu">${OPS_MENU_ICON}</button>`}
+        ${view.menu ? `<button type="button" class="ops-hdr-btn ops-hdr-menu" data-ops-menu aria-expanded="false" aria-controls="ops-menu"
+          aria-label="Menu">${OPS_MENU_ICON}</button>` : ""}
       </span>
     </div>
-    ${driver ? "" : `<div class="ops-menu" id="ops-menu" hidden>${menu}</div>`}
+    ${view.menu ? `<div class="ops-menu" id="ops-menu" hidden>${menu}</div>` : ""}
+    ${preview ? `<div class="ops-preview" role="status"><span class="ops-preview-text">Viewing as
+      <b>${escapeHtml(OPS_PREVIEWS[preview])}</b> · saves are real</span>
+      <button type="button" class="ops-preview-exit" data-ops-view-as="">Exit</button></div>` : ""}
   </nav>`;
 }
 
@@ -146,6 +232,8 @@ if (typeof document !== "undefined" && document.addEventListener) {
       opsMenuShow(document.getElementById("ops-menu").hidden);
       return;
     }
+    const as = e.target.closest("[data-ops-view-as]");
+    if (as) { opsSetPreview(as.getAttribute("data-ops-view-as")); return; }
     const group = e.target.closest("[data-ops-menu-group]");
     if (group) {
       const open = group.getAttribute("aria-expanded") !== "true";
@@ -956,7 +1044,7 @@ function fillLevel(row) {
 
 /** A projection badge coloured by fill level, or "" when there is nothing to show. */
 function projectionBadgeHtml(row) {
-  const text = row ? projectionBadgeText(row) : "";
+  const text = row && opsShowProjections() ? projectionBadgeText(row) : "";
   return text ? `<span class="ops-proj ops-fill-${fillLevel(row)}">${escapeHtml(text)}</span>` : "";
 }
 
@@ -983,6 +1071,9 @@ function searchRank(query, name) {
 function stopFiguresHtml(row, capacity) {
   const cap = capacity ?? (row && row.capacity) ?? null;
   const capText = cap === null ? "—" : formatNumber(cap);
+  // A view without projections (OPS_VIEWS: Stacey and the drivers, 2026-12-15): "(300) [28]",
+  // the capacity plain, the days kept, nothing else (Jim: start them simple).
+  if (!opsShowProjections()) return `<span class="graytext">(${capText})</span>${daysBracketHtml(daysPast75(row))}`;
   const est = stopEstimate(row);
   if (est.kind !== "projected") {
     return `<span class="graytext">(${capText})</span>` +
