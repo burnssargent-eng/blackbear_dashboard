@@ -82,13 +82,13 @@ function opsDeviceRole() {
  */
 const OPS_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-calendar.html", "ops-customer.html", "search-frame.html"];
 const OPS_VIEWS = {
-  admin:   { tabs: ["myroute", "assign", "calendar"], search: "all", projections: true, pages: null,
+  admin:   { tabs: ["myroute", "assign", "calendar"], search: "all", projections: true, accountLinks: true, pages: null,
              more: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"] },
   // Jim's order (2026-12-14): his tabs, and More's tiles; Erin sees the same.
-  office:  { tabs: ["assign", "myroute", "calendar", "projections"], search: "all", projections: true, pages: null,
+  office:  { tabs: ["assign", "myroute", "calendar", "projections"], search: "all", projections: true, accountLinks: true, pages: null,
              more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
-  manager: { tabs: ["myroute", "outgoing", "calendar"], search: "all", projections: false, pages: null, more: null },
-  driver:  { tabs: ["myroute", "outgoing", "calendar"], search: "ops", projections: false, pages: OPS_DRIVER_PAGES, more: null },
+  manager: { tabs: ["myroute", "outgoing", "calendar"], search: "all", projections: false, accountLinks: false, pages: null, more: null },
+  driver:  { tabs: ["myroute", "outgoing", "calendar"], search: "ops", projections: false, accountLinks: false, pages: OPS_DRIVER_PAGES, more: null },
 };
 
 /**
@@ -120,6 +120,11 @@ function opsView(role = opsViewRole()) {
 /** Whether projected gallons show in this view. */
 function opsShowProjections() {
   return opsView().projections;
+}
+
+/** Whether this view shows a customer's linked accounts ("Earlier account", "Now on"): the back office only (Sarge, 2026-12-15). */
+function opsShowAccountLinks() {
+  return !!opsView().accountLinks;
 }
 
 /** Whether this view may open a page (a file name like "ops-assign.html", or a link to one). */

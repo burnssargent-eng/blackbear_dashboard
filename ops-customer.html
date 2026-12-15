@@ -29,12 +29,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=977b1393"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=3b1b648b"></script>
+<script src="ops-common.js?v=9e144cec"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=415fd541"></script>
 <script src="ops-db.js?v=d4d40875"></script>
 <script src="ops-endings.js?v=e09a1b4b"></script>
-<script src="ops-search.js?v=ffa10131"></script>
+<script src="ops-search.js?v=c2577fbb"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -1009,6 +1009,53 @@ function siteHistoryHtml(id) {
       ${elsewhere.length ? `<div class="ops-muted small">Linked accounts: ${elsewhere.join(", ")}</div>` : ""}</div></div>`;
 }
 
+/**
+ * The same business on another source-site account (Jim, 2026-12-15): customer_eras.csv
+ * says an account's era moved or continued to this one. "Earlier account: …" on the new
+ * account (or "Also collected as: …" when the two ran at the same time), "Now on: …" on
+ * the old. Display only: each account keeps its own pickups, totals and projection.
+ * Back office only (admin and office views; Sarge, 2026-12-15).
+ */
+function accountLinkRows(id) {
+  if (!siteHistory || id <= 0) return { from: [], to: [] };
+  const nextOf = e => parseInt(String(e.next || "").split("/")[0], 10);
+  const carried = e => e.ended && (e.end_reason === "moved" || e.end_reason === "continued");
+  const mine = siteHistory.byAccount.get(id) || [];
+  const to = [...new Set(mine.filter(e => carried(e) && nextOf(e) > 0 && nextOf(e) !== id).map(nextOf))];
+  const from = [];
+  for (const [cid, list] of siteHistory.byAccount) {
+    if (cid !== id && list.some(e => carried(e) && nextOf(e) === id)) from.push(cid);
+  }
+  return { from, to };
+}
+
+function accountLinksHtml(id) {
+  if (typeof opsShowAccountLinks === "function" && !opsShowAccountLinks()) return "";
+  const { from, to } = accountLinkRows(id);
+  if (!from.length && !to.length) return "";
+  const span = cid => {
+    const list = (siteHistory.byAccount.get(cid) || []).filter(e => e.first_pickup);
+    const first = list.length ? list[0].first_pickup : "";
+    const last = list.length ? list.map(e => e.last_pickup || "").sort().pop() : "";
+    const n = list.reduce((s, e) => s + (e.pickups || 0), 0);
+    const name = (list[list.length - 1] && list[list.length - 1].account_name) || `#${cid}`;
+    return { first, last, n, name };
+  };
+  const link = (cid, s, withYears) => `<a href="ops-customer.html?id=${cid}">#${cid} ${escapeHtml(s.name)}</a>` +
+    (withYears && s.first ? ` <span class="ops-muted">(${escapeHtml(eraYears(s.first, s.last, false))}, ${s.n} pickup${s.n === 1 ? "" : "s"})</span>` : "");
+  const here = span(id);
+  const earlier = [], alongside = [];
+  from.forEach(cid => {
+    const s = span(cid);
+    (s.last && here.first && s.last < here.first ? earlier : alongside).push(link(cid, s, true));
+  });
+  return [
+    earlier.length ? `<div class="ops-muted mb-2">Earlier account: ${earlier.join(", ")}</div>` : "",
+    alongside.length ? `<div class="ops-muted mb-2">Also collected as: ${alongside.join(", ")}</div>` : "",
+    to.length ? `<div class="ops-muted mb-2">Now on: ${to.map(cid => link(cid, span(cid), false)).join(", ")}</div>` : "",
+  ].join("");
+}
+
 /** "Replaced by …" on an old owner's account, "Took over from …" on the new one. */
 function takeoverHtml(id) {
   const name = cid => {
@@ -1038,6 +1085,7 @@ function render() {
     <h2>${escapeHtml(customer.name || `#${id}`)}</h2>
     ${statusBandHtml()}
     ${takeoverHtml(id)}
+    ${accountLinksHtml(id)}
     ${row && row.members ? `<div class="ops-muted mb-2">Shared barrel: ${escapeHtml(row.members.map(m => m.name).join(" · "))}</div>` : ""}
     <ul class="nav nav-tabs">${tabLink("home", "Home")}${tabLink("collections", "Collections")}</ul>
     <div class="pt-2">${tab === "home" ? homeHtml(row, today, capacity, oilLeftReady ? todaysOilLeft(store, id) : null)

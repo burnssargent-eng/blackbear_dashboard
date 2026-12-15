@@ -229,11 +229,26 @@ function opsInactiveAccounts(hist, activeIds, store = null) {
     const prev = by.get(id);
     if (!prev || (b.last_pickup || "") > (prev.last_pickup || "")) by.set(id, b);
   }));
+  // Each account shows its OWN last pickup and gallons, never its business's: Friendly
+  // Toast's old #314 read "last Nov 4" from the new #1464 and looked active (Jim,
+  // 2026-12-15). A business still going elsewhere gives the account's own ending (moved,
+  // continued) and the account it went to; an ended business gives how the business ended.
+  const own = new Map();
+  ((hist && hist.eras) || []).forEach(e => {
+    const o = own.get(e.customer_id) || { last: "", gallons: 0 };
+    own.set(e.customer_id, { last: (e.last_pickup || "") > o.last ? e.last_pickup : o.last, gallons: o.gallons + (e.gallons || 0) });
+  });
   return [...by].map(([id, b]) => {
     const era = lastEra.get(id);
-    return { id, name: (era && era.account_name) || b.name, town: townLabel(b.town || ""),
-      last: b.last_pickup || "", gallons: b.gallons || 0,
-      ended: b.status === "ended" ? (b.end_reason || "unknown") : "unknown" };
+    const mine = own.get(id);
+    const row = { id, name: (era && era.account_name) || b.name, town: townLabel(b.town || ""),
+      last: mine ? mine.last : b.last_pickup || "", gallons: mine ? mine.gallons : b.gallons || 0,
+      ended: b.status === "ended" ? (b.end_reason || "unknown") : "unknown", next: null };
+    if (b.status !== "ended" && era && era.ended && era.end_reason) {
+      const next = parseInt(String(era.next || "").split("/")[0], 10);
+      Object.assign(row, { ended: era.end_reason, next: next > 0 ? next : null });
+    }
+    return row;
   });
 }
 
