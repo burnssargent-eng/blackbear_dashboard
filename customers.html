@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Top Customers — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=a22e7bda">
+  <link rel="stylesheet" href="dashboard.css?v=b6744056">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=415fd541" data-protect></script>
@@ -263,10 +263,17 @@ function buildShell(page) {
   document.getElementById("sort-gallons").addEventListener("click", () => setSort("gallons"));
   document.getElementById("sort-status").addEventListener("click", () => setSort("status"));
 
-  document.getElementById("customer-search").addEventListener("input", e => {
-    searchText = e.target.value.trim().toLowerCase();
+  // The table follows the box whatever changed it: typing, the box's clear (x), or the
+  // browser putting the last text back when the page is returned to (Sarge, 2026-12-15).
+  const searchBox = document.getElementById("customer-search");
+  const syncSearch = () => {
+    const text = searchBox.value.trim().toLowerCase();
+    if (text === searchText) return;
+    searchText = text;
     renderTable(document.getElementById("table-area"), true);
-  });
+  };
+  ["input", "search", "change"].forEach(type => searchBox.addEventListener(type, syncSearch));
+  window.addEventListener("pageshow", syncSearch);
 
   // The table is rebuilt on every render, so one listener on its container.
   document.getElementById("table-area").addEventListener("click", e => {

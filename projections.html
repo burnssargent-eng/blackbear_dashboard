@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pickup Projections — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=a22e7bda">
+  <link rel="stylesheet" href="dashboard.css?v=b6744056">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=415fd541" data-protect></script>
@@ -243,19 +243,26 @@ function buildShell(page) {
     update();
   });
 
-  document.getElementById("proj-search").addEventListener("input", e => {
-    searchText = e.target.value.trim().toLowerCase();
+  // The list follows the box whatever changed it: typing, the box's clear (x), which
+  // some browsers report only as "search", or the browser putting the last text back when
+  // the page is returned to (Sarge, 2026-12-15: a cleared box still showed the last search).
+  const box = document.getElementById("proj-search");
+  const syncSearch = () => {
+    const text = box.value.trim().toLowerCase();
+    if (text === searchText) return;
+    const starting = !searchText && text;
+    searchText = text;
     update();
-    // The list sits below the header boxes, behind a phone's keyboard: bring its title up
-    // under the pinned search bar, so the names can be seen narrowing as you type.
-    if (searchText) {
-      const bar = document.querySelector(".proj-controls").getBoundingClientRect();
-      const title = document.getElementById("ranked-title").getBoundingClientRect();
-      if (title.top > bar.bottom + 12 || title.top < bar.bottom) {
-        window.scrollBy({ top: title.top - bar.bottom - 8, behavior: "instant" });
-      }
+    // On the first letter, bring the search line to the top of the screen, so as much of
+    // the narrowing list as fits shows under it (the line is not pinned: Sarge, 2026-12-15).
+    if (starting) {
+      const top = document.querySelector(".proj-controls").getBoundingClientRect().top;
+      if (top > 8 || top < 0) window.scrollBy({ top: top - 8, behavior: "instant" });
     }
-  });
+  };
+  ["input", "search", "change"].forEach(type => box.addEventListener(type, syncSearch));
+  window.addEventListener("pageshow", syncSearch);
+  syncSearch();
 
   // The table is rebuilt on every render, so one listener on its container.
   document.getElementById("ranked-list").addEventListener("click", e => {

@@ -34,8 +34,8 @@ header {
   background: #161b22;
   border-bottom: 1px solid #30363d;
   position: relative;
-  /* Above the page's sticky bars (Projections' region + search is z-index 20), so the
-     Historical menu opens over them, not under (Sarge, 2026-12-10). */
+  /* Above anything the page stacks, so the Historical menu opens over it, not under
+     (Sarge, 2026-12-10). */
   z-index: 30;
 }
 
@@ -749,9 +749,9 @@ select:disabled {
 
 .note.proj-beta a { color: #3fb950; }
 
-/* Region and customer search on one line, even on a phone (Sarge, 2026-11-30). 16px text, so
-   an iPhone does not zoom in when the search is tapped and the list stays in view. */
-.controls.proj-controls { flex-wrap: nowrap; position: sticky; top: 0; z-index: 20; }
+/* Region and customer search on one line, even on a phone (Sarge, 2026-11-30); it scrolls with
+   the page (no longer pinned: Sarge, 2026-12-15). */
+.controls.proj-controls { flex-wrap: nowrap; }
 .proj-controls select { flex: 0 1 auto; min-width: 0; max-width: 42%; font-size: 16px; }
 .proj-controls .table-search { flex: 1 1 0; width: auto; min-width: 0; font-size: 16px; }
 
@@ -767,11 +767,17 @@ select:disabled {
 @media (max-width: 520px) { .controls.cust-controls { padding: 10px 12px; } }
 .cust-controls select, .cust-controls .table-search { font-size: 16px; }
 .cust-controls .table-search { width: 100%; }
-/* On a computer the boxes take the buttons' 13px ("Top producers"; Sarge, 2026-12-10). A phone
-   keeps 16px, held sideways too (a big iPhone is ~930px wide then): it zooms in on a smaller box. */
-@media (min-width: 860px) and (hover: hover) and (pointer: fine) {
+/* The search and its dropdowns match the page's 13px text and its 30px buttons (Sarge, 2026-12-15:
+   the 16px box looked oversized). A computer (any width: a narrow window too) gets 13px. A phone's
+   typed text must stay 16px, or an iPhone zooms the page in on a tap, so there only the placeholder
+   and the box's height come down to the page's size. */
+.proj-controls select, .proj-controls .table-search,
+.cust-controls select, .cust-controls .table-search { height: 34px; padding-top: 0; padding-bottom: 0; font-family: inherit; }
+.proj-controls .table-search::placeholder, .cust-controls .table-search::placeholder { font-size: 14px; }
+@media (hover: hover) and (pointer: fine) {
   .proj-controls select, .proj-controls .table-search,
-  .cust-controls select, .cust-controls .table-search { font-size: 13px; }
+  .cust-controls select, .cust-controls .table-search { font-size: 13px; height: 30px; }
+  .proj-controls .table-search::placeholder, .cust-controls .table-search::placeholder { font-size: 13px; }
 }
 
 /* Years: the year itself is the larger control, the arrows beside it smaller (Sarge, 2026-11-30). */
