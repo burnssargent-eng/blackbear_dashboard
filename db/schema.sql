@@ -376,7 +376,7 @@ create table if not exists public.oil_left (
   id           bigint generated always as identity primary key,
   customer_id  integer not null references public.customers (id),
   checked_on   date not null default ((now() at time zone 'America/New_York')::date),
-  gallons_left integer not null check (gallons_left >= 0),
+  gallons_left integer check (gallons_left >= 0),   -- blank only with a tag (below)
   route_id     integer references public.routes (id) on delete set null,
   entered_by   uuid default auth.uid(),
   entered_at   timestamptz not null default now(),
@@ -384,18 +384,16 @@ create table if not exists public.oil_left (
   updated_by   uuid,
   unique (customer_id, checked_on)
 );
--- Why the oil was left (Jim, 2026-12-15): 'tallow' (solid fat) or 'ice_food'
--- (frozen, or food in the barrel); null when no reason was picked. With a
--- reason the gallons may be blank: such a reading never reaches oil_left.csv
--- (the export skips blank gallons), so the projections never see it.
-alter table public.oil_left add column if not exists reason text;
-alter table public.oil_left drop constraint if exists oil_left_reason_check;
-alter table public.oil_left add constraint oil_left_reason_check
-  check (reason in ('tallow', 'ice_food'));
+-- Why oil was left (Jim and Sarge, 2026-12-15): Tallow and Ice/Food, two
+-- independent switches (either, both or neither). A reading needs gallons or a
+-- tag; a tag-only reading never reaches oil_left.csv (the export skips blank
+-- gallons), so the projections never see it.
+alter table public.oil_left add column if not exists tallow   boolean not null default false;
+alter table public.oil_left add column if not exists ice_food boolean not null default false;
 alter table public.oil_left alter column gallons_left drop not null;
-alter table public.oil_left drop constraint if exists oil_left_gallons_or_reason;
-alter table public.oil_left add constraint oil_left_gallons_or_reason
-  check (gallons_left is not null or reason is not null);
+alter table public.oil_left drop constraint if exists oil_left_gallons_or_tag;
+alter table public.oil_left add constraint oil_left_gallons_or_tag
+  check (gallons_left is not null or tallow or ice_food);
 drop trigger if exists oil_left_stamp on public.oil_left;
 create trigger oil_left_stamp before update on public.oil_left
   for each row execute function public.stamp_collection_update();

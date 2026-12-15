@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=90efd3a1">
+  <link rel="stylesheet" href="ops.css?v=f65bd6dc">
 </head>
 
 <body>
@@ -29,12 +29,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=977b1393"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=984bf9d1"></script>
+<script src="ops-common.js?v=fe2a7c78"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=415fd541"></script>
-<script src="ops-db.js?v=f4e6e946"></script>
+<script src="ops-db.js?v=d4d40875"></script>
 <script src="ops-endings.js?v=e09a1b4b"></script>
-<script src="ops-search.js?v=62dda4eb"></script>
+<script src="ops-search.js?v=ffa10131"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -171,13 +171,13 @@ async function loadLeftOld() {
   if (tab === "collections" && !editing) opsRedraw(render);   // a form being filled in keeps what is typed
 }
 
-// "Left: 75", "Left: 75 · Tallow", "Left · Ice/Food" (a reason with no gallons; 2026-12-15)
+// "Left: 75", "Left: 75 · Tallow", "Left · Tallow · Ice/Food" (tags with no gallons; 2026-12-15)
 const leftFigure = e => `Left${e.gallons == null ? "" : `: ${formatNumber(e.gallons)}`}`
-  + `${e.reason && OIL_LEFT_REASONS[e.reason] ? ` · ${OIL_LEFT_REASONS[e.reason]}` : ""}`;
+  + `${oilLeftTagsText(e) ? ` · ${oilLeftTagsText(e)}` : ""}`;
 const leftText = e => `${usDate(e.date)} · ${leftFigure(e)}`;
-// The database row for a check; the reason only when there is one, or to clear one it had.
-const leftDbRow = (e, had) => ({ customer_id: e.customer_id, checked_on: e.date, gallons_left: e.gallons ?? null,
-  route_id: e.route_id ?? null, ...(e.reason || had ? { reason: e.reason || null } : {}) });
+// The database row for a check (ops-db.js; `had` the check before, so a tag taken off is cleared).
+const leftDbRow = (e, had) => (typeof opsLeftRow === "function" ? opsLeftRow(e, had)
+  : { customer_id: e.customer_id, checked_on: e.date, gallons_left: e.gallons ?? null, route_id: e.route_id ?? null });
 
 /**
  * Change an Oil Left check's gallons or day. Through the store when it holds
@@ -185,7 +185,7 @@ const leftDbRow = (e, had) => ({ customer_id: e.customer_id, checked_on: e.date,
  * removed: the day is half the key). Moved onto a day that already has a
  * check, it replaces that one.
  */
-function updateLeft(oldDate, gallons, date, reason) {
+function updateLeft(oldDate, gallons, date, tags) {
   const id = customer.customer_id;
   const mine = e => e.customer_id === id;
   const e = store.oilLeft.find(x => mine(x) && x.date === oldDate);
@@ -195,8 +195,11 @@ function updateLeft(oldDate, gallons, date, reason) {
     store.oilLeft = store.oilLeft.filter(x => !(mine(x) && x.date === date));
     leftOld = leftOld.filter(x => x.date !== date);
   }
-  const had = !!((e && e.reason) || (old && old.reason));
-  const set = x => { x.gallons = gallons; x.date = date; if (reason) x.reason = reason; else delete x.reason; };
+  const had = { ...oilLeftTagsOf(e), ...oilLeftTagsOf(old) };
+  const set = x => {
+    x.gallons = gallons; x.date = date;
+    Object.keys(OIL_LEFT_TAGS).forEach(k => { if (tags && tags[k]) x[k] = true; else delete x[k]; });
+  };
   if (old) set(old);
   if (e) { set(e); saveStore(store); return; }
   saveStore(store);   // first: a replaced check in the store is removed before the new row is written
@@ -232,7 +235,7 @@ function leftEditFormHtml(line) {
         style="width: 90px" value="${line.gallons ?? ""}"></label>
       <label>Date <input type="date" name="date" class="form-control" value="${line.date}" max="${todayIso()}" required></label>
     </div>
-    <div class="mt-2">${oilLeftReasonsHtml("edit", line.reason)}</div>
+    <div class="ops-left-row mt-2">${oilLeftTagsHtml("edit", line)}</div>
     <div class="d-flex gap-2 align-items-center mt-2">
       <button class="btn btn-primary">Update</button>
       <button type="button" class="btn ops-plain-btn" data-edit-cancel>Cancel</button>
@@ -373,7 +376,7 @@ function editFormHtml(line) {
 function collectionsHtml() {
   const picks = collectionLines(history, siteRows());
   // Oil Left checks sit among the pickups by day (after a pickup the same day), in no total.
-  const lines = picks.concat(leftRows().map(e => ({ date: e.date, gallons: e.gallons, reason: e.reason, left: true })))
+  const lines = picks.concat(leftRows().map(e => ({ date: e.date, gallons: e.gallons, ...oilLeftTagsOf(e), left: true })))
     .sort((a, b) => b.date.localeCompare(a.date));
   const add = !entriesReady() ? "" : adding ? addFormHtml()
     : `<button type="button" class="btn btn-outline-primary btn-sm mb-3" data-add-open>+ Add entry</button>`;
@@ -445,7 +448,7 @@ function homeHtml(row, today, capacity, left) {
       ${today && today.theft ? "" : `<button type="button" class="btn btn-danger" data-theft-open>Report Theft</button>`}
     </form>`}
     ${left ? `<div class="alert alert-primary py-2">Today: ${left.gallons == null ? "oil" : `${formatNumber(left.gallons)} gal`} left in the barrel${
-      left.reason && OIL_LEFT_REASONS[left.reason] ? ` (${OIL_LEFT_REASONS[left.reason]})` : ""}, not collected — ${opsWhere()}.
+      oilLeftTagsText(left) ? ` (${oilLeftTagsText(left)})` : ""}, not collected — ${opsWhere()}.
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-left-undo>Undo</button></div>` : ""}
     ${today && today.theft ? `<div class="alert alert-danger py-2">Today: ${theftGallonsText(today)} — ${opsWhere()}.
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-undo>Undo</button>
@@ -489,8 +492,10 @@ function homeHtml(row, today, capacity, left) {
 function leftFormHtml() {
   return `<form id="left" class="ops-left-form ops-cp-card ops-cp-left mt-3" autocomplete="off">
     <label for="left-gal">Oil Left. Gallons left in the barrel:</label>
-    <input type="number" inputmode="numeric" min="0" name="gallons" id="left-gal" class="form-control" placeholder="gal">
-    ${oilLeftReasonsHtml("home", null)}
+    <div class="ops-left-row">
+      <input type="number" inputmode="numeric" min="0" name="gallons" id="left-gal" class="form-control" placeholder="gal">
+      ${oilLeftTagsHtml("home", null)}
+    </div>
     <div class="d-flex gap-2">
       <button class="btn btn-primary">Save</button>
       <button type="button" class="btn ops-plain-btn" data-left-cancel>Cancel</button>
@@ -1262,10 +1267,10 @@ async function init() {
     if (e.target.matches("[data-left-form]")) {
       e.preventDefault();
       const form = new FormData(e.target);
-      const entry = oilLeftEntry(form.get("gallons"), oilLeftReasonIn(e.target));
+      const entry = oilLeftEntry(form.get("gallons"), oilLeftTagsIn(e.target));
       const date = String(form.get("date") || "");
       if (!entry || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayIso()) return;
-      updateLeft(e.target.dataset.leftForm, entry.gallons, date, entry.reason);
+      updateLeft(e.target.dataset.leftForm, entry.gallons, date, entry);
       editing = null;
       render();
       return;
@@ -1283,9 +1288,9 @@ async function init() {
     }
     if (e.target.id === "left") {
       e.preventDefault();
-      const entry = oilLeftEntry(new FormData(e.target).get("gallons"), oilLeftReasonIn(e.target));
-      if (!entry) return;   // blank gallons need a reason
-      recordOilLeft(store, customer, entry.gallons, entry.reason);
+      const entry = oilLeftEntry(new FormData(e.target).get("gallons"), oilLeftTagsIn(e.target));
+      if (!entry) return;   // blank gallons need a tag
+      recordOilLeft(store, customer, entry.gallons, entry);
       saveStore(store);
       leftOpen = false;
       flash = "";

@@ -594,12 +594,23 @@ body.ops-dragging .ops-undo { display: none; }
 .ops-left-form input { width: 90px; height: 33px; padding: 2px 8px; font-size: 16px; }
 .ops-left-form .btn { height: 33px; padding: 0 12px; font-size: 14px;
   display: inline-flex; align-items: center; }
-/* Oil Left's reason (Jim, 2026-12-15): Tallow or Ice/Food, one or neither. */
-.ops-left-reasons { display: flex; gap: 6px; }
-.ops-left-reasons .btn { height: 33px; padding: 0 12px; font-size: 14px; font-weight: 400; color: #495057;
-  display: inline-flex; align-items: center; }
-.ops-left-reasons .btn-check:checked + .btn { color: #fff; }
-.ops-s-bar .ops-left-reasons { margin-top: 6px; }
+/* Oil Left's Tallow and Ice/Food (2026-12-15): two switches right of the gallons box. On is filled
+   blue, off white. No hover, focus or press colours and no tap delay, so a tap reads at once and
+   nothing looks stuck on after the finger lifts (iPhone keeps :hover/:focus on a tapped button). */
+.ops-left-row { display: flex; align-items: center; gap: 6px; }
+.ops-left-row .form-control { flex: 0 0 90px; width: 90px; }
+.ops-left-row .ops-left-tag, .ops-left-row .ops-left-tag:hover, .ops-left-row .ops-left-tag:focus,
+.ops-left-row .ops-left-tag:active, .ops-left-row .btn-check:focus + .ops-left-tag,
+.ops-left-row .btn-check:active + .ops-left-tag {
+  height: 33px; padding: 0 12px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center;
+  color: #0d6efd; background: #fff; border: 1px solid #0d6efd; box-shadow: none; transition: none;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.ops-left-row .btn-check:checked + .ops-left-tag, .ops-left-row .btn-check:checked + .ops-left-tag:hover,
+.ops-left-row .btn-check:checked + .ops-left-tag:focus, .ops-left-row .btn-check:checked + .ops-left-tag:active,
+.ops-left-row .btn-check:checked:focus + .ops-left-tag { color: #fff; background: #0d6efd; border-color: #0d6efd; }
+.ops-s-left { display: flex; flex-direction: column; gap: 6px; }
+.ops-s-left .ops-left-row .ops-left-tag { height: 36px; }
+.ops-s-left .ops-left-row .form-control { flex: 1 1 auto; min-width: 70px; }
 /* My Route's title row: Call ▾ to the office, its numbers in a list dropping below (above the map). */
 .ops-call-office { position: relative; flex: 0 0 auto; }
 .ops-call-office > .btn { height: 31px; padding: 0 10px; font-size: 14px; font-weight: 600;
