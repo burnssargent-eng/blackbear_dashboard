@@ -124,6 +124,14 @@ back-link.js         "← <page>" under a page's header, ONLY after one of the c
                      customer page's Save no longer jumps to My Route; its back link does. The old "← My Route"/
                      "← Assign Routes" and green "← Back to the dashboard" links went with it. A new page loads
                      it and joins PAGE_NAMES (tests/back_link_test.js).
+views by role        (Sarge and Jim, 2026-12-15) people.role is admin (Sarge), office (Jim, Erin), manager (Stacey) or
+                     driver (Patrick, Greg); OPS_VIEWS (ops-common.js) says what each sees. Admin/office: today's
+                     header + menu. Manager and driver: My Route · Outgoing · Calendar + search, no menu, NO projected
+                     gallons anywhere (stop lines "(300) [28]", route totals, truck %, Stats). Manager's search finds
+                     every page; a driver's only OPS_DRIVER_PAGES, and site-gate.js (GATE_DRIVER_PAGES, same list)
+                     sends a driver from any other page to My Route. A gradual rollout: later features join a role by
+                     a change to OPS_VIEWS. A new projected figure checks opsShowProjections() first. "View as" (menu,
+                     admin/office only; bbb-view-as, until Exit) previews Stacey's or Patrick's view; saves are real.
 ops-db.js            the shadow pages' database link. Signed in, a page's store comes from the database;
                      saveStore diffs it against the last copy sent and queues the writes (kept in localStorage
                      until sent, so offline saves wait). Signed out, the page shows site-gate.js's card; only if

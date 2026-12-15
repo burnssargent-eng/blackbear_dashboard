@@ -1728,6 +1728,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 711,Bobcat Brewery,Bristol,Addison,2018-06-28,2018,2018-06,75,True,Bristol
 711,Bobcat Brewery,Bristol,Addison,2018-05-24,2018,2018-05,60,True,Bristol
 711,Bobcat Brewery,Bristol,Addison,2018-03-28,2018,2018-03,125,True,Bristol
+1109,Cubbers,Bristol,Addison,2026-12-14,2026,2026-12,45,True,Bristol
 1109,Cubbers,Bristol,Addison,2026-11-05,2026,2026-11,20,True,Bristol
 1109,Cubbers,Bristol,Addison,2026-10-15,2026,2026-10,50,True,Bristol
 1109,Cubbers,Bristol,Addison,2026-09-05,2026,2026-09,90,True,Bristol
@@ -1777,6 +1778,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1109,Cubbers,Bristol,Addison,2022-06-15,2022,2022-06,120,True,Bristol
 1109,Cubbers,Bristol,Addison,2022-05-05,2022,2022-05,40,True,Bristol
 1109,Cubbers,Bristol,Addison,2022-04-05,2022,2022-04,140,True,Bristol
+1382,South Mountain Tavern,Bristol,Addison,2026-12-14,2026,2026-12,20,True,Bristol
 1382,South Mountain Tavern,Bristol,Addison,2026-11-05,2026,2026-11,15,True,Bristol
 1382,South Mountain Tavern,Bristol,Addison,2026-10-15,2026,2026-10,35,True,Bristol
 1382,South Mountain Tavern,Bristol,Addison,2026-09-05,2026,2026-09,30,True,Bristol
@@ -8469,6 +8471,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 502,Village Restaurant-Hardwick~ 50%,Hardwick,Caledonia,2015-03-02,2015,2015-03,45,True,Hardwick
 502,Village Restaurant-Hardwick~ 50%,Hardwick,Caledonia,2015-01-30,2015,2015-01,20,True,Hardwick
 502,Village Restaurant-Hardwick~ 50%,Hardwick,Caledonia,2015-01-05,2015,2015-01,30,True,Hardwick
+1480,Papa Nicks-Hinesburg,Hinesburg,Chittenden,2026-12-14,2026,2026-12,30,True,Hinesburg
 1480,Papa Nicks-Hinesburg,Hinesburg,Chittenden,2026-12-01,2026,2026-12,60,True,Hinesburg
 1480,Papa Nicks-Hinesburg,Hinesburg,Chittenden,2026-11-05,2026,2026-11,100,True,Hinesburg
 1480,Papa Nicks-Hinesburg,Hinesburg,Chittenden,2026-10-15,2026,2026-10,70,True,Hinesburg
@@ -9513,6 +9516,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1346,Cravens Food Truck-Middlebury,Middlebury,Addison,2024-08-01,2024,2024-08,50,True,Middlebury
 1346,Cravens Food Truck-Middlebury,Middlebury,Addison,2024-07-08,2024,2024-07,40,True,Middlebury
 1346,Cravens Food Truck-Middlebury,Middlebury,Addison,2024-06-07,2024,2024-06,35,True,Middlebury
+717,Green Peppers,Middlebury,Addison,2026-12-14,2026,2026-12,30,True,Middlebury
 717,Green Peppers,Middlebury,Addison,2026-11-05,2026,2026-11,60,True,Middlebury
 717,Green Peppers,Middlebury,Addison,2026-09-14,2026,2026-09,50,True,Middlebury
 717,Green Peppers,Middlebury,Addison,2026-07-27,2026,2026-07,55,True,Middlebury
@@ -9641,6 +9645,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1160,Hannaford-Middlebury,Middlebury,Addison,2022-09-26,2022,2022-09,49,True,Middlebury
 1160,Hannaford-Middlebury,Middlebury,Addison,2022-09-09,2022,2022-09,50,True,Middlebury
 1160,Hannaford-Middlebury,Middlebury,Addison,2022-08-23,2022,2022-08,155,True,Middlebury
+715,Haymaker Buns,Middlebury,Addison,2026-12-14,2026,2026-12,35,True,Middlebury
 715,Haymaker Buns,Middlebury,Addison,2026-11-05,2026,2026-11,30,True,Middlebury
 715,Haymaker Buns,Middlebury,Addison,2026-10-15,2026,2026-10,40,True,Middlebury
 715,Haymaker Buns,Middlebury,Addison,2026-09-14,2026,2026-09,30,True,Middlebury
@@ -9879,6 +9884,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 732,Ross Conrad,Middlebury,Addison,2017-03-30,2017,2017-03,325,True,Middlebury
 732,Ross Conrad,Middlebury,Addison,2016-12-07,2016,2016-12,305,True,Middlebury
 732,Ross Conrad,Middlebury,Addison,2016-04-23,2016,2016-04,50,True,Middlebury
+714,Two Brothers Tavern- Call Holmes ahead of time,Middlebury,Addison,2026-12-14,2026,2026-12,60,True,Middlebury
 714,Two Brothers Tavern- Call Holmes ahead of time,Middlebury,Addison,2026-12-01,2026,2026-12,120,True,Middlebury
 714,Two Brothers Tavern- Call Holmes ahead of time,Middlebury,Addison,2026-11-05,2026,2026-11,150,True,Middlebury
 714,Two Brothers Tavern- Call Holmes ahead of time,Middlebury,Addison,2026-10-15,2026,2026-10,200,True,Middlebury
@@ -12387,6 +12393,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 508,Pizza on Main -Morrisville,Morrisville,Lamoille,2015-04-27,2015,2015-04,25,True,Morristown
 508,Pizza on Main -Morrisville,Morrisville,Lamoille,2015-03-30,2015,2015-03,45,True,Morristown
 513,The Manor,Morrisville,Lamoille,2019-04-23,2019,2019-04,50,True,Morristown
+1496,Tourterelle -just north of MIDDLEBURY,New Haven,Addison,2026-12-14,2026,2026-12,15,True,New Haven
 1496,Tourterelle -just north of MIDDLEBURY,New Haven,Addison,2026-11-05,2026,2026-11,20,True,New Haven
 1496,Tourterelle -just north of MIDDLEBURY,New Haven,Addison,2026-09-14,2026,2026-09,15,True,New Haven
 1496,Tourterelle -just north of MIDDLEBURY,New Haven,Addison,2026-08-24,2026,2026-08,20,True,New Haven
@@ -13251,6 +13258,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1073,OLNEY  general store,Orleans,Orleans,2022-02-23,2022,2022-02,20,True,Barton
 1073,OLNEY  general store,Orleans,Orleans,2021-12-23,2021,2021-12,16,True,Barton
 1073,OLNEY  general store,Orleans,Orleans,2021-10-14,2021,2021-10,15,True,Barton
+1095,Russell Boullard,Pawtucket,Out-of-State (RI),2026-12-14,2026,2026-12,15,True,
 1095,Russell Boullard,Pawtucket,Out-of-State (RI),2025-09-30,2025,2025-09,17,True,
 1095,Russell Boullard,Pawtucket,Out-of-State (RI),2021-12-07,2021,2021-12,25,True,
 809,Weathersfield Inn,Perkinsville,Windsor,2023-04-06,2023,2023-04,15,True,Weathersfield
@@ -13975,6 +13983,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1136,Richford Country Club,Richford,Franklin,2023-08-22,2023,2023-08,85,True,Richford
 1136,Richford Country Club,Richford,Franklin,2023-05-11,2023,2023-05,40,True,Richford
 1136,Richford Country Club,Richford,Franklin,2022-08-24,2022,2022-08,45,True,Richford
+284,Big Spruce,Richmond,Chittenden,2026-12-14,2026,2026-12,65,True,Richmond
 284,Big Spruce,Richmond,Chittenden,2026-10-29,2026,2026-10,45,True,Richmond
 284,Big Spruce,Richmond,Chittenden,2026-10-05,2026,2026-10,55,True,Richmond
 284,Big Spruce,Richmond,Chittenden,2026-08-28,2026,2026-08,45,True,Richmond
@@ -14038,6 +14047,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 284,Big Spruce,Richmond,Chittenden,2021-01-25,2021,2021-01,65,True,Richmond
 284,Big Spruce,Richmond,Chittenden,2020-12-22,2020,2020-12,65,True,Richmond
 284,Big Spruce,Richmond,Chittenden,2020-12-01,2020,2020-12,50,True,Richmond
+282,Schaffers/Hatchet Tap & Table,Richmond,Chittenden,2026-12-14,2026,2026-12,140,True,Richmond
 282,Schaffers/Hatchet Tap & Table,Richmond,Chittenden,2026-10-29,2026,2026-10,100,True,Richmond
 282,Schaffers/Hatchet Tap & Table,Richmond,Chittenden,2026-10-05,2026,2026-10,100,True,Richmond
 282,Schaffers/Hatchet Tap & Table,Richmond,Chittenden,2026-08-28,2026,2026-08,50,True,Richmond
@@ -14298,6 +14308,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 123,Ricky's (Indian food gas station),S. Barre,Washington,2017-09-02,2017,2017-09,50,True,Barre Town
 123,Ricky's (Indian food gas station),S. Barre,Washington,2016-03-27,2016,2016-03,25,True,Barre Town
 1442,Maple Grove Farms of Vermont,Saint Johnsbury,Caledonia,2025-08-07,2025,2025-08,275,True,Saint Johnsbury
+1377,Chef Leu -Shelburne,Shelburne,Chittenden,2026-12-14,2026,2026-12,15,True,Shelburne
 1377,Chef Leu -Shelburne,Shelburne,Chittenden,2026-11-18,2026,2026-11,15,True,Shelburne
 1377,Chef Leu -Shelburne,Shelburne,Chittenden,2026-10-22,2026,2026-10,25,True,Shelburne
 1377,Chef Leu -Shelburne,Shelburne,Chittenden,2026-08-28,2026,2026-08,25,True,Shelburne
@@ -14314,6 +14325,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1377,Chef Leu -Shelburne,Shelburne,Chittenden,2025-01-31,2025,2025-01,45,True,Shelburne
 1377,Chef Leu -Shelburne,Shelburne,Chittenden,2025-01-07,2025,2025-01,25,True,Shelburne
 1377,Chef Leu -Shelburne,Shelburne,Chittenden,2024-11-15,2024,2024-11,35,True,Shelburne
+1298,Electras-Shelburne,Shelburne,Chittenden,2026-12-14,2026,2026-12,20,True,Shelburne
 1298,Electras-Shelburne,Shelburne,Chittenden,2026-07-13,2026,2026-07,20,True,Shelburne
 1298,Electras-Shelburne,Shelburne,Chittenden,2026-03-26,2026,2026-03,50,True,Shelburne
 1298,Electras-Shelburne,Shelburne,Chittenden,2025-12-30,2025,2025-12,110,True,Shelburne
@@ -14325,6 +14337,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1298,Electras-Shelburne,Shelburne,Chittenden,2024-04-12,2024,2024-04,75,True,Shelburne
 1298,Electras-Shelburne,Shelburne,Chittenden,2024-02-19,2024,2024-02,25,True,Shelburne
 1298,Electras-Shelburne,Shelburne,Chittenden,2024-01-17,2024,2024-01,70,True,Shelburne
+1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-12-14,2026,2026-12,50,True,Shelburne
 1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-10-22,2026,2026-10,35,True,Shelburne
 1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-10-01,2026,2026-10,70,True,Shelburne
 1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-08-28,2026,2026-08,30,True,Shelburne
@@ -14551,6 +14564,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1195,Chicken Charlies,South Burlington,Chittenden,2022-12-29,2022,2022-12,50,True,South Burlington
 1195,Chicken Charlies,South Burlington,Chittenden,2022-12-15,2022,2022-12,75,True,South Burlington
 1195,Chicken Charlies,South Burlington,Chittenden,2022-11-27,2022,2022-11,300,True,South Burlington
+1448,Good Times Cafe,South Burlington,Chittenden,2026-12-14,2026,2026-12,25,True,South Burlington
 1448,Good Times Cafe,South Burlington,Chittenden,2026-10-01,2026,2026-10,30,True,South Burlington
 1448,Good Times Cafe,South Burlington,Chittenden,2026-08-28,2026,2026-08,45,True,South Burlington
 1448,Good Times Cafe,South Burlington,Chittenden,2026-07-13,2026,2026-07,20,True,South Burlington
@@ -14605,6 +14619,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1458,Jersey Mike's-South Burlington,South Burlington,Chittenden,2026-07-17,2026,2026-07,50,True,South Burlington
 1458,Jersey Mike's-South Burlington,South Burlington,Chittenden,2026-06-02,2026,2026-06,55,True,South Burlington
 1458,Jersey Mike's-South Burlington,South Burlington,Chittenden,2026-04-28,2026,2026-04,255,True,South Burlington
+1216,Koto,South Burlington,Chittenden,2026-12-14,2026,2026-12,100,True,South Burlington
 1216,Koto,South Burlington,Chittenden,2026-08-28,2026,2026-08,40,True,South Burlington
 1216,Koto,South Burlington,Chittenden,2026-06-19,2026,2026-06,25,True,South Burlington
 1216,Koto,South Burlington,Chittenden,2026-04-28,2026,2026-04,20,True,South Burlington
@@ -14628,6 +14643,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1216,Koto,South Burlington,Chittenden,2023-05-31,2023,2023-05,65,True,South Burlington
 1216,Koto,South Burlington,Chittenden,2023-04-24,2023,2023-04,150,True,South Burlington
 1216,Koto,South Burlington,Chittenden,2023-03-15,2023,2023-03,60,True,South Burlington
+1505,La Casa del Sabor,South Burlington,Chittenden,2026-12-14,2026,2026-12,25,True,South Burlington
 1505,La Casa del Sabor,South Burlington,Chittenden,2026-10-01,2026,2026-10,35,True,South Burlington
 1505,La Casa del Sabor,South Burlington,Chittenden,2026-07-13,2026,2026-07,35,True,South Burlington
 1505,La Casa del Sabor,South Burlington,Chittenden,2026-06-02,2026,2026-06,50,True,South Burlington
@@ -14653,6 +14669,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 318,Mirabelles-South Burlington,South Burlington,Chittenden,2015-08-17,2015,2015-08,20,True,South Burlington
 318,Mirabelles-South Burlington,South Burlington,Chittenden,2015-06-17,2015,2015-06,35,True,South Burlington
 318,Mirabelles-South Burlington,South Burlington,Chittenden,2015-03-05,2015,2015-03,45,True,South Burlington
+1483,Mountain Valley -South Burlington,South Burlington,Chittenden,2026-12-14,2026,2026-12,20,True,South Burlington
 1483,Mountain Valley -South Burlington,South Burlington,Chittenden,2026-11-18,2026,2026-11,30,True,South Burlington
 1483,Mountain Valley -South Burlington,South Burlington,Chittenden,2026-10-01,2026,2026-10,25,True,South Burlington
 1483,Mountain Valley -South Burlington,South Burlington,Chittenden,2026-08-28,2026,2026-08,35,True,South Burlington
@@ -18528,6 +18545,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 709,Goodies Snack Bar,Vergennes,Addison,2016-08-17,2016,2016-08,75,True,Vergennes
 709,Goodies Snack Bar,Vergennes,Addison,2016-06-17,2016,2016-06,100,True,Vergennes
 709,Goodies Snack Bar,Vergennes,Addison,2016-04-25,2016,2016-04,230,True,Vergennes
+1393,Northlands Job Corp,Vergennes,Addison,2026-12-14,2026,2026-12,120,True,Vergennes
 1393,Northlands Job Corp,Vergennes,Addison,2026-01-13,2026,2026-01,20,True,Vergennes
 1393,Northlands Job Corp,Vergennes,Addison,2025-09-08,2025,2025-09,10,True,Vergennes
 1393,Northlands Job Corp,Vergennes,Addison,2025-08-12,2025,2025-08,45,True,Vergennes
@@ -18537,6 +18555,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1441,Olsens Ice Cream,Vergennes,Addison,2026-07-17,2026,2026-07,25,True,Vergennes
 1441,Olsens Ice Cream,Vergennes,Addison,2025-10-23,2025,2025-10,20,True,Vergennes
 1441,Olsens Ice Cream,Vergennes,Addison,2025-08-12,2025,2025-08,20,True,Vergennes
+706,Park Squeeze,Vergennes,Addison,2026-12-14,2026,2026-12,15,True,Vergennes
 706,Park Squeeze,Vergennes,Addison,2026-12-01,2026,2026-12,20,True,Vergennes
 706,Park Squeeze,Vergennes,Addison,2026-11-05,2026,2026-11,40,True,Vergennes
 706,Park Squeeze,Vergennes,Addison,2026-09-14,2026,2026-09,15,True,Vergennes
@@ -18629,6 +18648,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 706,Park Squeeze,Vergennes,Addison,2018-04-24,2018,2018-04,25,True,Vergennes
 706,Park Squeeze,Vergennes,Addison,2018-03-28,2018,2018-03,30,True,Vergennes
 706,Park Squeeze,Vergennes,Addison,2018-03-05,2018,2018-03,100,True,Vergennes
+1164,Rockers Pizzeria-1028,Vergennes,Addison,2026-12-14,2026,2026-12,40,True,Vergennes
 1164,Rockers Pizzeria-1028,Vergennes,Addison,2026-12-01,2026,2026-12,50,True,Vergennes
 1164,Rockers Pizzeria-1028,Vergennes,Addison,2026-11-05,2026,2026-11,50,True,Vergennes
 1164,Rockers Pizzeria-1028,Vergennes,Addison,2026-10-15,2026,2026-10,75,True,Vergennes
@@ -18683,6 +18703,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1164,Rockers Pizzeria-1028,Vergennes,Addison,2022-09-26,2022,2022-09,55,True,Vergennes
 1164,Rockers Pizzeria-1028,Vergennes,Addison,2022-09-09,2022,2022-09,50,True,Vergennes
 1164,Rockers Pizzeria-1028,Vergennes,Addison,2022-08-25,2022,2022-08,200,True,Vergennes
+705,Three Squares,Vergennes,Addison,2026-12-14,2026,2026-12,40,True,Vergennes
 705,Three Squares,Vergennes,Addison,2026-12-01,2026,2026-12,75,True,Vergennes
 705,Three Squares,Vergennes,Addison,2026-11-05,2026,2026-11,110,True,Vergennes
 705,Three Squares,Vergennes,Addison,2026-09-14,2026,2026-09,50,True,Vergennes

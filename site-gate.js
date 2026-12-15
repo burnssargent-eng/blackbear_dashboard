@@ -33,15 +33,40 @@ function gateRemember(userId) {
   } catch (err) { /* private mode: every page just checks */ }
 }
 
-// The signed-in person's `people.role` ('office' | 'driver'), kept on this device so the Ops
-// header draws the driver view at once, with no flash of the full menu (Sarge, 2026-12-07).
+// The signed-in person's `people.role` ('admin' | 'office' | 'manager' | 'driver'), kept on this
+// device so the Ops header draws the right view at once, with no flash of the full menu
+// (Sarge, 2026-12-07).
 const GATE_ROLE_KEY = "bbb-gate-role";
 function gateRememberRole(role) {
   try {
     if (role) window.localStorage.setItem(GATE_ROLE_KEY, role);
     else window.localStorage.removeItem(GATE_ROLE_KEY);
   } catch (err) { /* private mode: the header learns it on each load */ }
+  gateKeepToAllowedPages();
 }
+
+// The pages a driver may open (Sarge and Jim, 2026-12-15): the same list as ops-common.js's
+// OPS_DRIVER_PAGES (tests/ops_test.js checks they match). Any other page sends a driver, or
+// someone previewing the driver view ("View as", bbb-view-as), to My Route. A screen, not a lock.
+const GATE_VIEW_AS_KEY = "bbb-view-as";
+const GATE_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-calendar.html", "ops-customer.html", "search-frame.html"];
+
+/** The role whose view this device shows: a preview (admin or office only), else the person's own. */
+function gateViewRole() {
+  try {
+    const real = window.localStorage.getItem(GATE_ROLE_KEY);
+    const as = window.localStorage.getItem(GATE_VIEW_AS_KEY);
+    if ((real === "admin" || real === "office") && (as === "manager" || as === "driver")) return as;
+    return real;
+  } catch (err) { return null; }
+}
+
+function gateKeepToAllowedPages() {
+  if (typeof window === "undefined" || !window.location || gateViewRole() !== "driver") return;
+  const file = window.location.pathname.split("/").pop() || "index.html";
+  if (!GATE_DRIVER_PAGES.includes(file)) window.location.replace("ops-myroute.html");
+}
+gateKeepToAllowedPages();
 
 function gateRemembered() {
   try { return window.localStorage.getItem(GATE_MEMBER_KEY); } catch (err) { return null; }
