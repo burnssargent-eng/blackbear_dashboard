@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-15T02:39:21.358867",
+  "last_updated": "2026-12-15T06:56:42.344069",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34797,6 +34797,12 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Bristol",
+      "gallons": 65,
+      "city": "Bristol"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Brookfield",
       "gallons": 40,
       "city": "Brookfield"
@@ -34846,7 +34852,7 @@
     {
       "month": "2026-12",
       "geo_town": "Hinesburg",
-      "gallons": 100,
+      "gallons": 130,
       "city": "Hinesburg"
     },
     {
@@ -34876,7 +34882,7 @@
     {
       "month": "2026-12",
       "geo_town": "Middlebury",
-      "gallons": 195,
+      "gallons": 320,
       "city": "Middlebury"
     },
     {
@@ -34896,6 +34902,12 @@
       "geo_town": "Morristown",
       "gallons": 65,
       "city": "Morristown"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "New Haven",
+      "gallons": 15,
+      "city": "New Haven"
     },
     {
       "month": "2026-12",
@@ -34923,6 +34935,12 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Richmond",
+      "gallons": 205,
+      "city": "Richmond"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Rutland City",
       "gallons": 50,
       "city": "Rutland City"
@@ -34947,8 +34965,14 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Shelburne",
+      "gallons": 85,
+      "city": "Shelburne"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "South Burlington",
-      "gallons": 150,
+      "gallons": 320,
       "city": "South Burlington"
     },
     {
@@ -34978,7 +35002,7 @@
     {
       "month": "2026-12",
       "geo_town": "Vergennes",
-      "gallons": 195,
+      "gallons": 410,
       "city": "Vergennes"
     },
     {
@@ -42946,7 +42970,7 @@
     {
       "month": "2026-12",
       "county": "Addison",
-      "gallons": 390
+      "gallons": 810
     },
     {
       "month": "2026-12",
@@ -42961,7 +42985,7 @@
     {
       "month": "2026-12",
       "county": "Chittenden",
-      "gallons": 3465
+      "gallons": 3955
     },
     {
       "month": "2026-12",
@@ -42997,6 +43021,11 @@
       "month": "2026-12",
       "county": "Out-of-State (NY)",
       "gallons": 105
+    },
+    {
+      "month": "2026-12",
+      "county": "Out-of-State (RI)",
+      "gallons": 15
     },
     {
       "month": "2026-12",
@@ -43061,13 +43090,13 @@
     },
     {
       "year": 2026,
-      "gallons": 276234
+      "gallons": 277159
     }
   ],
-  "all_time_total": 2194847,
-  "current_year_total": 276234,
+  "all_time_total": 2195772,
+  "current_year_total": 277159,
   "customer_count": 814,
-  "unmapped_total": 41440,
+  "unmapped_total": 41455,
   "monthly_totals": [
     {
       "month": "2015-01",
@@ -43643,7 +43672,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 10547
+      "gallons": 11472
     }
   ],
   "monthly_by_region": [
@@ -54940,7 +54969,7 @@
     {
       "month": "2026-12",
       "region": "Burlington/South Burlington",
-      "gallons": 1990
+      "gallons": 2160
     },
     {
       "month": "2026-12",
@@ -54955,7 +54984,7 @@
     {
       "month": "2026-12",
       "region": "Falcor",
-      "gallons": 110
+      "gallons": 125
     },
     {
       "month": "2026-12",
@@ -54975,7 +55004,7 @@
     {
       "month": "2026-12",
       "region": "Outer Burlington",
-      "gallons": 1185
+      "gallons": 1390
     },
     {
       "month": "2026-12",
@@ -54990,7 +55019,7 @@
     {
       "month": "2026-12",
       "region": "Route 7",
-      "gallons": 540
+      "gallons": 1075
     },
     {
       "month": "2026-12",
@@ -56007,7 +56036,7 @@
     {
       "year": 2026,
       "region": "Burlington/South Burlington",
-      "gallons": 51189
+      "gallons": 51359
     },
     {
       "year": 2026,
@@ -56022,7 +56051,7 @@
     {
       "year": 2026,
       "region": "Falcor",
-      "gallons": 110
+      "gallons": 125
     },
     {
       "year": 2026,
@@ -56042,7 +56071,7 @@
     {
       "year": 2026,
       "region": "Outer Burlington",
-      "gallons": 25638
+      "gallons": 25843
     },
     {
       "year": 2026,
@@ -56062,7 +56091,7 @@
     {
       "year": 2026,
       "region": "Route 7",
-      "gallons": 12633
+      "gallons": 13168
     },
     {
       "year": 2026,
@@ -56109,8 +56138,8 @@
     "North-Northeast",
     "Northwest",
     "Central South",
-    "Route 15",
     "Route 7",
+    "Route 15",
     "Route 2 East/Route 5",
     "MRV",
     "Southern Ski Slopes",
@@ -56148,20 +56177,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28312,
-  "out_of_state_total": 41440,
+  "collections_count": 28333,
+  "out_of_state_total": 41455,
   "active_customer_count": 538,
   "projection": {
-    "latest_data_date": "2026-12-10",
+    "latest_data_date": "2026-12-14",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 276234,
+    "current_ytd": 277159,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 257031.71,
-    "projected_current_year": 289976,
-    "percent_vs_previous_year": 0.074708
+    "previous_prorated_ytd": 259467.19,
+    "projected_current_year": 288216,
+    "percent_vs_previous_year": 0.068185
   },
   "region_stats": {
     "Burlington/South Burlington": {
@@ -56321,7 +56350,7 @@
     },
     {
       "year": 2026,
-      "places_serviced": 488,
+      "places_serviced": 489,
       "gained": 53,
       "lost": 10,
       "net": 43
