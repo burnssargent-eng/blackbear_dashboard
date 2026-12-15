@@ -626,8 +626,12 @@ def export_details(db, out=DETAILS_FILE, notes_out=LOCAL_NOTES):
 
 
 def oil_left_lines(rows):
-    """The database's Oil Left rows as oil_left.csv rows, by customer then day."""
-    return sorted((int(r["customer_id"]), r["checked_on"], int(r["gallons_left"])) for r in rows)
+    """The database's Oil Left rows as oil_left.csv rows, by customer then day.
+
+    A reading saved with a reason (Tallow, Ice/Food) and no gallons is skipped:
+    the projections need a level, and the reason never leaves the database."""
+    return sorted((int(r["customer_id"]), r["checked_on"], int(r["gallons_left"]))
+                  for r in rows if r.get("gallons_left") is not None)
 
 
 def theft_lines(rows):

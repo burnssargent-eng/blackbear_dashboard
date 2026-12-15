@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=cd645e3a">
+  <link rel="stylesheet" href="ops.css?v=b2c3b972">
 </head>
 
 <body>
@@ -29,11 +29,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=977b1393"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=2e74c369"></script>
+<script src="ops-common.js?v=3b1b648b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=415fd541"></script>
-<script src="ops-db.js?v=1acac000"></script>
-<script src="ops-search.js?v=89e9757f"></script>
+<script src="ops-db.js?v=d4d40875"></script>
+<script src="ops-search.js?v=ffa10131"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -921,6 +921,9 @@ function stopHtml(l, k, c, showing) {
   const theftForm = showing && theftOpen === id;
   const left = leftFor(id);
   const leftForm = showing && leftOpen === id && !theftForm;
+  // The last visit's Tallow / Ice/Food, "12/5 · Tallow" (Sarge, 2026-12-15).
+  const lastTag = oilLeftReady && !leftForm
+    ? oilLeftLastTagged(store, id, ((data && data.index && data.index.get(id)) || {}).last_pickup) : null;
   // Collected with another town's run: "New Haven · w/ Middlebury" under the name.
   const cw = typeof opsCollectedWith === "function" ? opsCollectedWith(id) : null;
   const drop = tasksReady ? todaysDrop(store, id) : null;
@@ -942,10 +945,14 @@ function stopHtml(l, k, c, showing) {
       ? ` · <button type="button" class="btn btn-link p-0 ops-drop-undo" data-act="drop-undo" data-id="${id}">Undo</button>` : ""}</div>` : ""}
     ${theft && theft.note && !theftForm ? `<div class="ops-theft-note">${escapeHtml(theft.note)}</div>` : ""}
     ${left && !leftForm ? `<div class="ops-left-note">${oilLeftText(left)}</div>` : ""}
+    ${!left && lastTag ? `<div class="ops-left-note">${oilLeftTagNote(lastTag)}</div>` : ""}
     ${leftForm ? `<div class="ops-left-form">
       <label for="left-gal-${k}">Oil Left. Gallons left in the barrel:</label>
-      <input type="number" inputmode="numeric" min="0" class="form-control" id="left-gal-${k}" placeholder="gal"
-        value="${left ? left.gallons : ""}">
+      <div class="ops-left-row">
+        <input type="number" inputmode="numeric" min="0" class="form-control" id="left-gal-${k}" placeholder="gal"
+          value="${left && left.gallons != null ? left.gallons : ""}">
+        ${oilLeftTagsHtml(k, left)}
+      </div>
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-primary" data-act="left-save" data-i="${k}">Save</button>
         <button type="button" class="btn ops-plain-btn" data-act="left-cancel">Cancel</button>
@@ -1428,9 +1435,10 @@ function onAct(b) {
       break;
     case "left-save": {
       const stop = storeStops(store, store.my.routeId)[i];
-      const gallons = parseInt(document.getElementById(`left-gal-${i}`).value, 10);
-      if (!Number.isFinite(gallons) || gallons < 0) return;
-      recordOilLeft(store, stop, gallons);
+      const box = document.getElementById(`left-gal-${i}`);
+      const entry = oilLeftEntry(box.value, oilLeftTagsIn(box.closest(".ops-left-form")));
+      if (!entry) return;   // blank gallons need a tag
+      recordOilLeft(store, stop, entry.gallons, entry);
       leftOpen = null;      // the stop stays showing: a skipped stop is still to collect
       break;
     }

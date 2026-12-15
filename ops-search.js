@@ -68,7 +68,7 @@ let opsSearch = {
   task: { kind: "task", text: "", note: "", msg: "" },
   // The bar's entry row (Sarge, 2026-12-05): gallons as on the customer page, Oil Left or Theft open in its place.
   entry: null,             // null | "left" | "theft"
-  gal: "", leftGal: "", theftGal: "", theftNote: "",
+  gal: "", leftGal: "", leftTags: {}, theftGal: "", theftNote: "",
   undo: null,              // the last entry's Undo (or "Make it Empty"), run from the flash line
   showAll: false,          // "Show all N customers" tapped for this query
   enterAt: null,           // when this open first drew rows: they fade in from then
@@ -613,16 +613,23 @@ function opsSearchEntryHtml(c, store) {
   const left = typeof todaysOilLeft === "function" ? todaysOilLeft(store, c.id) : null;
   const done = [
     today ? opsSearchTodayText(today) : "",
-    left ? `${formatNumber(left.gallons)} gal left` : "",
+    left ? `${left.gallons == null ? "oil" : `${formatNumber(left.gallons)} gal`} left`
+      + `${oilLeftTagsText(left) ? ` (${oilLeftTagsText(left)})` : ""}` : "",
   ].filter(Boolean).join(" · ");
   const status = done ? `<div class="ops-s-today${today && today.theft ? " text-danger" : ""}">Today: ${escapeHtml(done)}</div>` : "";
   const leftReady = typeof recordOilLeft === "function";
   if (opsSearch.entry === "left" && leftReady) {
-    return `${status}<form class="ops-s-entry" id="ops-s-left-form" autocomplete="off">
-      <input type="number" inputmode="numeric" min="0" id="ops-s-left-gal" class="form-control" placeholder="Gallons left"
-        aria-label="Oil Left: gallons left in the barrel" value="${escapeHtml(opsSearch.leftGal)}">
-      <button class="btn btn-primary">Save</button>
-      <button type="button" class="btn ops-plain-btn" data-s-entry-cancel>Cancel</button>
+    // Gallons and the two tags on one row, Save and Cancel under them (Sarge, 2026-12-15).
+    return `${status}<form class="ops-s-left" id="ops-s-left-form" autocomplete="off">
+      <div class="ops-s-entry ops-left-row">
+        <input type="number" inputmode="numeric" min="0" id="ops-s-left-gal" class="form-control" placeholder="gal left"
+          aria-label="Oil Left: gallons left in the barrel" value="${escapeHtml(opsSearch.leftGal)}">
+        ${oilLeftTagsHtml("s", opsSearch.leftTags)}
+      </div>
+      <div class="ops-s-entry">
+        <button class="btn btn-primary">Save</button>
+        <button type="button" class="btn ops-plain-btn" data-s-entry-cancel>Cancel</button>
+      </div>
     </form>`;
   }
   if (opsSearch.entry === "theft") {
@@ -656,16 +663,18 @@ function opsSearchLog(kind) {
   if (!c) return;
   const cust = { customer_id: c.id, name: c.name };
   const raw = kind === "left" ? opsSearch.leftGal : kind === "theft" ? opsSearch.theftGal : opsSearch.gal;
-  const typed = String(raw).trim() === "" && kind === "theft" ? 0 : parseInt(raw, 10);
-  if (!Number.isFinite(typed) || typed < 0) return;
+  const leftEntry = kind === "left" ? oilLeftEntry(raw, opsSearch.leftTags) : null;
+  if (kind === "left" && !leftEntry) return;   // blank gallons need a tag
+  const typed = kind === "left" ? leftEntry.gallons : String(raw).trim() === "" && kind === "theft" ? 0 : parseInt(raw, 10);
+  if (kind !== "left" && (!Number.isFinite(typed) || typed < 0)) return;
   const clone = x => (x ? JSON.parse(JSON.stringify(x)) : null);
   const prev = clone(todaysCollection(store, c.id));
   const prevLeft = typeof todaysOilLeft === "function" ? clone(todaysOilLeft(store, c.id)) : null;
   const putBack = () => { clearTodaysEntry(store, c.id); if (prev) store.collections.push(prev); };
   let text, label = "Undo", run = putBack;
   if (kind === "left") {
-    recordOilLeft(store, cust, typed);
-    text = `Oil Left ${formatNumber(typed)} gal · ${c.name}`;
+    recordOilLeft(store, cust, typed, leftEntry);
+    text = `${oilLeftText(leftEntry).replace(/^Oil left/, "Oil Left")} · ${c.name}`;
     run = () => { clearOilLeft(store, c.id); if (prevLeft) store.oilLeft.push(prevLeft); };
   } else if (kind === "theft") {
     recordTheft(store, cust, typed, String(opsSearch.theftNote || "").trim());
@@ -695,6 +704,7 @@ function opsSearchLog(kind) {
   opsSearch.picked = null;
   opsSearch.entry = null;
   opsSearch.gal = opsSearch.leftGal = opsSearch.theftGal = opsSearch.theftNote = "";
+  opsSearch.leftTags = {};
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   opsSearchDraw();
   opsSearchShowRow(c.id);
@@ -915,6 +925,7 @@ function opsSearchPick(id) {
   opsSearch.entry = null;
   opsSearch.undo = null;
   opsSearch.gal = opsSearch.leftGal = opsSearch.theftGal = opsSearch.theftNote = "";
+  opsSearch.leftTags = {};
   // The keyboard would cover the bar.
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   opsSearchDraw();
@@ -1054,6 +1065,9 @@ function opsSearchWire(el) {
       // "+ New Route…": the name box shows unfocused, as on Assign Routes (iPhone's picker).
     }
     if (e.target.id === "ops-s-must") opsSearch.must = e.target.checked;
+    if (e.target.matches && e.target.matches("[data-left-tag]")) {
+      opsSearch.leftTags = { ...opsSearch.leftTags, [e.target.dataset.leftTag]: e.target.checked };
+    }
     if (e.target.id === "ops-s-task-route") opsSearch.task.route = e.target.value;
   });
   el.addEventListener("input", e => {

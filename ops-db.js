@@ -211,14 +211,13 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
 
   // Oil Left: one row per customer and day, so the pair is the key.
   const leftKey = e => `${e.customer_id}|${e.date}`;
-  const leftRow = e => ({ customer_id: e.customer_id, checked_on: e.date, gallons_left: e.gallons,
-    route_id: e.route_id ?? null });
   const prevLeft = new Map((prev.oilLeft || []).map(e => [leftKey(e), e]));
   const nextLeft = new Set();
   (next.oilLeft || []).forEach(e => {
     nextLeft.add(leftKey(e));
     const p = prevLeft.get(leftKey(e));
-    if (!p || JSON.stringify(leftRow(p)) !== JSON.stringify(leftRow(e))) ops.push({ t: "left-set", row: leftRow(e) });
+    const row = opsLeftRow(e, p);
+    if (!p || JSON.stringify(opsLeftRow(p)) !== JSON.stringify(row)) ops.push({ t: "left-set", row });
   });
   prevLeft.forEach((e, k) => {
     if (!nextLeft.has(k)) ops.push({ t: "left-delete", customer_id: e.customer_id, day: e.date });
@@ -304,7 +303,8 @@ function opsStoreFromRows(rows, snap, keep = {}) {
       ...(c.extra ? { extra: true } : {}),
       ...(c.theft ? { theft: { note: c.theft_note || "", recorded_at: c.entered_at, versions: [] } } : {}) })),
     oilLeft: (rows.oilLeft || []).map(e => ({ customer_id: e.customer_id, date: e.checked_on,
-      gallons: e.gallons_left, route_id: e.route_id })),
+      gallons: e.gallons_left, route_id: e.route_id,
+      ...(e.tallow ? { tallow: true } : {}), ...(e.ice_food ? { ice_food: true } : {}) })),
     outgoing: rows.outgoing.map(e => ({ id: e.client_id, client_id: e.client_id, date: e.day, kind: e.kind,
       ...(e.truck ? { truck: e.truck } : {}), ...(e.gallons !== null ? { gallons: e.gallons } : {}) })),
     trucks,
@@ -422,6 +422,18 @@ const OPS_CUSTOMER_COLS = "id,name,city,address,capacity,periodicity_days,phone,
 // Name, town and capacity edited on the customer page (db/schema.sql); empty = the source site's.
 const OPS_SITE_EDIT_COLS = "site_name,site_town,site_capacity,site_region,site_themes,site_status,site_status_since";
 
+/**
+ * An Oil Left reading as its database row. A tag (tallow, ice_food; 2026-12-15) goes only when on,
+ * or as false to clear one `prev` had, so a plain reading still saves before db/schema.sql adds
+ * the columns.
+ */
+function opsLeftRow(e, prev) {
+  const row = { customer_id: e.customer_id, checked_on: e.date, gallons_left: e.gallons ?? null,
+    route_id: e.route_id ?? null };
+  ["tallow", "ice_food"].forEach(k => { if (e[k] || (prev && prev[k])) row[k] = !!e[k]; });
+  return row;
+}
+
 async function opsFetchRows() {
   const since = opsStoreSince();
   const all = async (q, label) => {
@@ -459,8 +471,12 @@ async function opsFetchRows() {
     all(() => c.from("outgoing").select("client_id,day,kind,truck,gallons").eq("source", "site").order("id"), "outgoing"),
     all(() => c.from("route_trucks").select("route_id,day,truck"), "trucks"),
     // Before the oil_left table exists the pages still load, without it.
-    all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id")
-      .gte("checked_on", since).order("id"), "oil left").catch(() => []),
+    // The tags only once db/schema.sql has added them (2026-12-15).
+    all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id,tallow,ice_food")
+      .gte("checked_on", since).order("id"), "oil left")
+      .catch(() => all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id")
+        .gte("checked_on", since).order("id"), "oil left"))
+      .catch(() => []),
     // Notes written yesterday or today (older ones have cleared); none before the table exists.
     all(() => c.from("daily_notes").select("customer_id,day,note").gte("day", opsDayBefore(todayIso()))
       .order("customer_id"), "today's notes").catch(() => []),
@@ -780,10 +796,13 @@ async function opsSitePickups(customerId) {
 /** A customer's Oil Left checks of any age (signed in), newest first; null when they cannot be read. */
 async function opsSiteOilLeft(customerId) {
   if (!opsDb || !opsDb.person) return null;
-  const { data, error } = await opsDb.client.from("oil_left").select("checked_on,gallons_left,route_id")
+  const read = cols => opsDb.client.from("oil_left").select(cols)
     .eq("customer_id", customerId).order("checked_on", { ascending: false });
+  let { data, error } = await read("checked_on,gallons_left,route_id,tallow,ice_food");
+  if (error) ({ data, error } = await read("checked_on,gallons_left,route_id"));   // before the tag columns
   if (error) return null;
-  return data.map(r => ({ customer_id: customerId, date: r.checked_on, gallons: r.gallons_left, route_id: r.route_id }));
+  return data.map(r => ({ customer_id: customerId, date: r.checked_on, gallons: r.gallons_left, route_id: r.route_id,
+    ...(r.tallow ? { tallow: true } : {}), ...(r.ice_food ? { ice_food: true } : {}) }));
 }
 
 /** One write. Returns "ok", "retry" (no signal: keep it) or "failed" (refused: set aside). */
@@ -1395,7 +1414,8 @@ function opsFailedLabel(op) {
     case "pickup-edit": return `Pickup change · ${who(r.customer_id)} · ${day(r.picked_on)} · ${gal(r.gallons)}`;
     case "task-set": return `Task · ${r.kind === "barrel_drop" ? `Barrel drop · ${who(r.customer_id)}` : r.text}`;
     case "pickup-delete": return "Pickup deleted";
-    case "left-set": return `Oil Left · ${who(r.customer_id)} · ${day(r.checked_on)} · ${r.gallons_left} gal`;
+    case "left-set": return `Oil Left · ${who(r.customer_id)} · ${day(r.checked_on)}`
+      + `${r.gallons_left == null ? "" : ` · ${r.gallons_left} gal`}${r.tallow ? " · tallow" : ""}${r.ice_food ? " · ice/food" : ""}`;
     case "left-delete": return `Oil Left removed · ${who(op.customer_id)} · ${day(op.day)}`;
     case "outgoing-new": return "Outgoing entry";
     case "outgoing-delete": return "Outgoing entry deleted";

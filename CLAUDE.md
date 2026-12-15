@@ -94,6 +94,10 @@ supabase_sync.py --export-oil-left ──> oil_left.csv  (committed: customer id
                      before the projection build). Oil Left = gallons a driver saw left in a barrel and did
                      not collect; its own table, never a collection. The builder starts the barrel's level
                      from it and adds it back into the gap's rate (analysis/ROADMAP.md, Oil Left).
+                     Tallow / Ice/Food (Jim and Sarge, 2026-12-15): two independent tags on a reading
+                     (oil_left.tallow / ice_food); with a tag the gallons may be blank. Never exported: a
+                     blank-gallons reading is skipped by the export, so the model never sees tags. My Route shows
+                     the last visit's tags ("12/5 · Tallow", oilLeftLastTagged) until a later visit.
 supabase_sync.py --export-thefts ──> thefts.csv  (committed: customer id, day, gallons collected; never the
                      note; nightly, before the build). Every theft marked on the site (My Route or the
                      customer page) joins the builder's THEFTS: its gap leaves the rate, its clock restarts.

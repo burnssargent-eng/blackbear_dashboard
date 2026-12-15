@@ -1436,13 +1436,86 @@ function theftGallonsText(c) {
  * nightly exports it to oil_left.csv, where the projections start the barrel
  * at what was left.
  */
-function recordOilLeft(store, customer, gallons) {
+function recordOilLeft(store, customer, gallons, tags = null) {
   const today = todayIso();
   const routeId = store.my ? Number(store.my.routeId) : null;
   const onRoute = routeId !== null && storeStops(store, routeId).some(s => s.customer_id === customer.customer_id);
   clearOilLeft(store, customer.customer_id);
   store.oilLeft.push({ customer_id: customer.customer_id, date: today, gallons,
-    route_id: onRoute ? routeId : null });
+    route_id: onRoute ? routeId : null, ...oilLeftTagsOf(tags) });
+}
+
+/*
+ * Why oil was left (Jim and Sarge, 2026-12-15): Tallow and Ice/Food, two
+ * independent switches, either, both or neither. A reading needs gallons or a
+ * tag: "60 gal", "60 gal · Tallow", "Tallow · Ice/Food" are all fine. A tag-only
+ * reading is shown but never reaches the projections (the nightly export skips
+ * blank gallons). Stored as oil_left.tallow / oil_left.ice_food.
+ */
+const OIL_LEFT_TAGS = { tallow: "Tallow", ice_food: "Ice/Food" };
+
+/** Only the tags that are on, as entry fields: { tallow: true } etc. */
+function oilLeftTagsOf(x) {
+  const out = {};
+  Object.keys(OIL_LEFT_TAGS).forEach(k => { if (x && x[k]) out[k] = true; });
+  return out;
+}
+
+/** "Tallow · Ice/Food", "" for none. */
+function oilLeftTagsText(e) {
+  return Object.keys(OIL_LEFT_TAGS).filter(k => e && e[k]).map(k => OIL_LEFT_TAGS[k]).join(" · ");
+}
+
+/** The two switches, beside the gallons box. `key` makes their ids unique (opsRedraw keeps a ticked one by id). */
+function oilLeftTagsHtml(key, e) {
+  return Object.entries(OIL_LEFT_TAGS).map(([k, label]) =>
+    `<input type="checkbox" class="btn-check" id="left-tag-${key}-${k}" name="${k}" value="1" data-left-tag="${k}"
+      autocomplete="off"${e && e[k] ? " checked" : ""}><label class="btn ops-left-tag" for="left-tag-${key}-${k}">${label}</label>`)
+    .join("");
+}
+
+/** The switches that are on inside `root`: { tallow: true } etc. */
+function oilLeftTagsIn(root) {
+  const out = {};
+  if (root) root.querySelectorAll("[data-left-tag]:checked").forEach(el => { out[el.dataset.leftTag] = true; });
+  return out;
+}
+
+/**
+ * A typed Oil Left reading: { gallons, tallow?, ice_food? } or null when it cannot be saved.
+ * Blank gallons pass only with a tag (gallons null).
+ */
+function oilLeftEntry(typed, tags) {
+  const t = oilLeftTagsOf(tags);
+  const raw = String(typed ?? "").trim();
+  if (raw === "") return Object.keys(t).length ? { gallons: null, ...t } : null;
+  const gallons = parseInt(raw, 10);
+  return Number.isFinite(gallons) && gallons >= 0 ? { gallons, ...t } : null;
+}
+
+/**
+ * The last visit's tags, for the next visit's stop (Sarge, 2026-12-15): the latest tagged
+ * reading before today, unless a later visit came after it (an Oil Left reading, a site pickup,
+ * or `lastPickup`, the nightly's last pickup day). A pickup the same day (liquid pumped, solid
+ * left) does not hide it. Null when there is none.
+ */
+function oilLeftLastTagged(store, customerId, lastPickup) {
+  const today = todayIso();
+  const mine = (store.oilLeft || []).filter(e => e.customer_id === customerId && e.date < today);
+  const tagged = mine.filter(e => oilLeftTagsText(e)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (!tagged) return null;
+  const after = d => d && d > tagged.date && d < today;
+  if (mine.some(e => after(e.date))) return null;
+  if ((store.collections || []).some(c => c.customer_id === customerId && !c.extra
+      && !isCodeQty(c.gallons) && after(c.date))) return null;
+  if (after(lastPickup)) return null;
+  return tagged;
+}
+
+/** "12/5 · Tallow" */
+function oilLeftTagNote(e) {
+  const [, m, d] = e.date.split("-");
+  return `${Number(m)}/${Number(d)} · ${oilLeftTagsText(e)}`;
 }
 
 /** Today's Oil Left for a customer, or null. */
@@ -1456,9 +1529,10 @@ function clearOilLeft(store, customerId) {
   store.oilLeft = (store.oilLeft || []).filter(e => !(e.date === today && e.customer_id === customerId));
 }
 
-/** "Oil left: 30 gal" */
+/** "Oil left: 30 gal", "Oil left: 30 gal · Tallow", "Oil left · Tallow · Ice/Food" */
 function oilLeftText(e) {
-  return `Oil left: ${formatNumber(e.gallons)} gal`;
+  const tags = oilLeftTagsText(e);
+  return `Oil left${e.gallons == null ? "" : `: ${formatNumber(e.gallons)} gal`}${tags ? ` · ${tags}` : ""}`;
 }
 
 /**

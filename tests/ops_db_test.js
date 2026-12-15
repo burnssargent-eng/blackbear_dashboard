@@ -22,7 +22,7 @@ const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js", "site-gat
   .map(f => fs.readFileSync(f, "utf8")).join("\n");
 const api = new Function("window", "const document = { getElementById: () => null };\n" + code + `
   return { opsOfficePhones, gateCardHtml, setDb: v => { opsDb = v; }, getDb: () => opsDb, opsFlush, freshStore, saveStore, loadStore, assignToRoute, moveStop, removeStop, recordCollection, recordTheft,
-    recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, todaysCollection, todayIso, opsDiff, opsSharedPart,
+    recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, oilLeftEntry, oilLeftLastTagged, oilLeftTagNote, addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, todaysCollection, todayIso, opsDiff, opsSharedPart,
     opsEnsureClientIds, opsStoreFromRows, opsDbAvailable, opsShared, opsWhere, shadowBannerHtml, OPS_STORAGE_KEY,
     opsTodayNote, opsSaveNotes, opsDayBefore, opsCollectedWith, opsCollectedWithText, opsSaveCollectedWith,
     takeOverCustomer, undoTakeOver, isReplaced, opsPredecessors,
@@ -335,6 +335,57 @@ ok(ops.length === 1 && ops[0].row.gallons_left === 0 && ops[0].row.route_id === 
 const browser = api.freshStore(snap);
 api.recordOilLeft(browser, { customer_id: extra.customer_id, name: extra.name }, 12);
 ok(browser.oilLeft.length === 1 && browser.collections.length === 0, "the browser copy keeps Oil Left too, outside collections");
+
+// Oil Left's Tallow and Ice/Food (2026-12-15): independent tags; with one, the gallons may be blank.
+const J = x => JSON.stringify(x);
+ok(J(api.oilLeftEntry("", {})) === "null" && J(api.oilLeftEntry("-3", { tallow: true })) === "null",
+  "blank gallons with no tag, or negative gallons, cannot be saved");
+ok(J(api.oilLeftEntry(" ", { ice_food: true })) === '{"gallons":null,"ice_food":true}' &&
+  J(api.oilLeftEntry("", { tallow: true, ice_food: true })) === '{"gallons":null,"tallow":true,"ice_food":true}' &&
+  J(api.oilLeftEntry("60", { tallow: true, ice_food: false })) === '{"gallons":60,"tallow":true}' &&
+  J(api.oilLeftEntry("0", null)) === '{"gallons":0}',
+  "every mix saves: gallons alone, gallons + tags, one tag, both tags");
+ok(api.oilLeftText({ gallons: 60, tallow: true }) === "Oil left: 60 gal · Tallow" &&
+  api.oilLeftText({ gallons: null, tallow: true, ice_food: true }) === "Oil left · Tallow · Ice/Food",
+  "the note names the tags, and leaves out gallons nobody typed");
+s = JSON.parse(JSON.stringify(shared));
+const xc = { customer_id: extra.customer_id, name: extra.name };
+const afterPlain = api.opsSharedPart(s);
+api.recordOilLeft(s, xc, 25);
+ops = send(afterPlain, s);
+ok(ops.length === 1 && !("tallow" in ops[0].row) && !("ice_food" in ops[0].row),
+  "a reading with no tags sends no tag columns (saves before the schema adds them)");
+const afterNoTag = api.opsSharedPart(s);
+api.recordOilLeft(s, xc, null, { tallow: true, ice_food: true });
+ops = send(afterNoTag, s);
+ok(ops.length === 1 && ops[0].row.gallons_left === null && ops[0].row.tallow === true && ops[0].row.ice_food === true,
+  "Tallow + Ice/Food with no gallons sends a blank gallons and both tags");
+const afterBoth = api.opsSharedPart(s);
+api.recordOilLeft(s, xc, 40, { ice_food: true });
+ops = send(afterBoth, s);
+ok(ops.length === 1 && ops[0].row.gallons_left === 40 && ops[0].row.tallow === false && ops[0].row.ice_food === true,
+  "taking a tag off clears it in the database");
+const fromRows = api.opsStoreFromRows({ ...rows, oilLeft: [
+  { customer_id: extra.customer_id, checked_on: today, gallons_left: null, route_id: null, tallow: true, ice_food: false }] }, snap);
+ok(fromRows.oilLeft[0].tallow === true && !("ice_food" in fromRows.oilLeft[0]) && fromRows.oilLeft[0].gallons === null,
+  "a reading read back from the database keeps its tags");
+// The last visit's tags show on the next visit ("12/5 · Tallow").
+{
+  const day = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  const st = { oilLeft: [{ customer_id: 9, date: day(10), gallons: 30, tallow: true }], collections: [] };
+  const t = api.oilLeftLastTagged(st, 9, day(10));
+  ok(t && api.oilLeftTagNote(t) === `${Number(day(10).slice(5, 7))}/${Number(day(10).slice(8))} · Tallow`,
+    "a tagged visit shows on the next stop as month/day · tag, even with a pickup the same day");
+  ok(api.oilLeftLastTagged(st, 9, day(5)) === null, "a later pickup (nightly) hides it");
+  ok(api.oilLeftLastTagged({ ...st, collections: [{ customer_id: 9, date: day(4), gallons: 50 }] }, 9, null) === null,
+    "a later site pickup hides it");
+  ok(api.oilLeftLastTagged({ ...st, collections: [{ customer_id: 9, date: day(4), gallons: 1 }] }, 9, null) !== null,
+    "an Empty (a code, not a pickup) leaves it showing");
+  ok(api.oilLeftLastTagged({ ...st, oilLeft: st.oilLeft.concat([{ customer_id: 9, date: day(3), gallons: 20 }]) }, 9, null) === null,
+    "a later untagged Oil Left reading hides it");
+  ok(api.oilLeftLastTagged({ oilLeft: [{ customer_id: 9, date: api.todayIso(), tallow: true, gallons: null }], collections: [] }, 9, null) === null,
+    "today's own reading is not the last visit's");
+}
 
 s = JSON.parse(JSON.stringify(shared));
 s.trucks[rid] = "Cub";
