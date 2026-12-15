@@ -99,5 +99,33 @@ ok(/closeDay: date/.test(cust) && /closeDay: todayIso\(\)/.test(cust) && /data-c
 ok(/param\("inactive"\)/.test(cust) && /openClosing\(day\)/.test(cust) && /history\.replaceState/.test(cust),
   "?inactive= opens Mark inactive once, then leaves the address");
 
+// The same business on another account (Jim, 2026-12-15): "Earlier account" on the new
+// account, "Now on" on the old, from customer_history.json's moved/continued eras.
+{
+  const utils = fs.readFileSync("dashboard-utils.js", "utf8");
+  const pick = (src, name) => src.slice(src.indexOf(`function ${name}(`)).split(/\n}\n/)[0] + "\n}\n";
+  const hist = JSON.parse(fs.readFileSync("customer_history.json", "utf8"));
+  const roster = JSON.parse(fs.readFileSync("ops_pickups.json", "utf8")).customers;
+  const links = new Function("hist", "roster", "escapeHtml",
+    pick(utils, "historyIndex") + pick(utils, "eraYears") + pick(cust, "accountLinkRows") + pick(cust, "accountLinksHtml") +
+    "const siteHistory = historyIndex(hist, roster); return accountLinksHtml;")(hist, roster, x => String(x));
+  const toast = links(1464);
+  ok(/Earlier account: <a href="ops-customer.html\?id=314">#314 The Friendly Toast<\/a> <span class="ops-muted">\(2018–2019, 8 pickups\)/.test(toast),
+    `Friendly Toast #1464 names its earlier account #314 (${toast.replace(/\s+/g, " ").slice(0, 160)})`);
+  ok(/Now on: <a href="ops-customer.html\?id=1464">/.test(links(314)), "the old #314 says it is now on #1464");
+  ok(/Earlier account:.*id=1227/.test(links(1404)) && /Earlier account:.*id=1196/.test(links(1334)),
+    "Erica's and Sarky's new accounts name their earlier ones");
+  ok(/Also collected as:.*id=357/.test(links(358)) && !/Earlier account/.test(links(358)),
+    "an account that ran alongside (UVM Waterman beside Davis) is 'Also collected as', not earlier");
+  ok(links(423) === "", "an account with no linked one shows nothing");
+  // Back office only (Sarge, 2026-12-15): admin and office see it, Stacey and the drivers do not.
+  const views = new Function(common + "\nreturn OPS_VIEWS;")();
+  ok(views.admin.accountLinks === true && views.office.accountLinks === true &&
+    views.manager.accountLinks === false && views.driver.accountLinks === false,
+    "linked accounts show in the admin and office views only");
+  ok(/if \(typeof opsShowAccountLinks === "function" && !opsShowAccountLinks\(\)\) return "";/.test(cust),
+    "the customer page checks the view before drawing them");
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nALL CHECKS PASSED");
 process.exit(fails ? 1 : 0);

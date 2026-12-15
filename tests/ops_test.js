@@ -384,6 +384,15 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   const expected = roster.filter(c => !assignIds.has(c.customer_id)).length;
   ok(inactive.length === expected, `Inactive lists every roster account off the Assign list (${inactive.length} of ${expected})`);
   ok(inactive.every(r => r.name && "ended" in r), "each inactive account has a name and how it ended");
+  // Jim, 2026-12-15: an old account of a business still collected elsewhere showed the
+  // business's recent pickup and "Unclassified", so it read as active.
+  const carriedOn = inactive.filter(r => r.next);
+  ok(carriedOn.length > 0 && carriedOn.every(r => (r.ended === "moved" || r.ended === "continued") && !assignIds.has(r.id)),
+    `an old account of a continuing business shows its own ending and successor (${carriedOn.length})`);
+  const eraLast = new Map();
+  hist.eras.forEach(e => { if ((e.last_pickup || "") > (eraLast.get(e.customer_id) || "")) eraLast.set(e.customer_id, e.last_pickup); });
+  ok(inactive.every(r => !r.last || !eraLast.has(r.id) || r.last <= eraLast.get(r.id)),
+    "an inactive account's last pickup is its own, never a later account's");
 
   ok(s.opsNorm("Ken’s Pizza-Shelburne") === "kens pizza shelburne", "search ignores case, accents and punctuation");
   ok(s.opsMatchTier("pizza", ["Pizza Hut Berlin"]) === 0 && s.opsMatchTier("hut", ["Pizza Hut Berlin"]) === 1 &&

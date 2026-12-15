@@ -137,6 +137,9 @@ views by role        (Sarge and Jim, 2026-12-15) people.role is admin (Sarge), o
                      sends a driver from any other page to My Route. A gradual rollout: later features join a role by
                      a change to OPS_VIEWS. A new projected figure checks opsShowProjections() first. "View as" (menu,
                      admin/office only; bbb-view-as, until Exit) previews Stacey's or Patrick's view; saves are real.
+                     Linked accounts (Sarge, 2026-12-15): "Earlier account" / "Also collected as" / "Now on" under a
+                     customer page's name, from customer_history.json's moved/continued eras; admin/office only
+                     (OPS_VIEWS accountLinks). Display only: each account keeps its own pickups and projection.
 ops-db.js            the shadow pages' database link. Signed in, a page's store comes from the database;
                      saveStore diffs it against the last copy sent and queues the writes (kept in localStorage
                      until sent, so offline saves wait). Signed out, the page shows site-gate.js's card; only if
