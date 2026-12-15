@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-15T19:25:19.424995",
+  "last_updated": "2026-12-15T21:37:53.534860",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -57582,15 +57582,15 @@
       "lost": 2,
       "dropped": 0,
       "idle": 0,
-      "closed": 7,
+      "closed": 8,
       "changed_hands": 2,
       "moved": 0,
-      "unknown": 1,
+      "unknown": 0,
       "moved_followed": 0,
       "gained": 57,
       "ended": 12,
       "churn": 0.0042,
-      "churn_high": 0.0064,
+      "churn_high": 0.0042,
       "history_start": false,
       "partial": true
     }
@@ -57605,11 +57605,11 @@
     "lost_total": 27,
     "dropped_total": 6,
     "idle_total": 11,
-    "unknown_total": 1,
+    "unknown_total": 0,
     "ended_total": 263,
-    "site_retention": 0.1198,
+    "site_retention": 0.1193,
     "site_handovers": 26,
-    "site_closures": 217,
+    "site_closures": 218,
     "avg_gained": 58.8,
     "avg_gained_new": 57.0,
     "avg_gained_successor": 1.8,
