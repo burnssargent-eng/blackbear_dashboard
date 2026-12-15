@@ -594,6 +594,12 @@ body.ops-dragging .ops-undo { display: none; }
 .ops-left-form input { width: 90px; height: 33px; padding: 2px 8px; font-size: 16px; }
 .ops-left-form .btn { height: 33px; padding: 0 12px; font-size: 14px;
   display: inline-flex; align-items: center; }
+/* Oil Left's reason (Jim, 2026-12-15): Tallow or Ice/Food, one or neither. */
+.ops-left-reasons { display: flex; gap: 6px; }
+.ops-left-reasons .btn { height: 33px; padding: 0 12px; font-size: 14px; font-weight: 400; color: #495057;
+  display: inline-flex; align-items: center; }
+.ops-left-reasons .btn-check:checked + .btn { color: #fff; }
+.ops-s-bar .ops-left-reasons { margin-top: 6px; }
 /* My Route's title row: Call ▾ to the office, its numbers in a list dropping below (above the map). */
 .ops-call-office { position: relative; flex: 0 0 auto; }
 .ops-call-office > .btn { height: 31px; padding: 0 10px; font-size: 14px; font-weight: 600;

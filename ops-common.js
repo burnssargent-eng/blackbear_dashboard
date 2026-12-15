@@ -1386,13 +1386,56 @@ function theftGallonsText(c) {
  * nightly exports it to oil_left.csv, where the projections start the barrel
  * at what was left.
  */
-function recordOilLeft(store, customer, gallons) {
+function recordOilLeft(store, customer, gallons, reason = null) {
   const today = todayIso();
   const routeId = store.my ? Number(store.my.routeId) : null;
   const onRoute = routeId !== null && storeStops(store, routeId).some(s => s.customer_id === customer.customer_id);
   clearOilLeft(store, customer.customer_id);
   store.oilLeft.push({ customer_id: customer.customer_id, date: today, gallons,
-    route_id: onRoute ? routeId : null });
+    route_id: onRoute ? routeId : null, ...(reason ? { reason } : {}) });
+}
+
+/*
+ * Why the oil was left (Jim, 2026-12-15): two toggles in every Oil Left form,
+ * one or neither. With a reason the gallons may be blank (Sarge, 2026-12-15);
+ * such a reading is shown but never reaches the projections (the nightly
+ * export skips blank gallons). Stored as oil_left.reason.
+ */
+const OIL_LEFT_REASONS = { tallow: "Tallow", ice_food: "Ice/Food" };
+
+/** The two toggles. `key` makes their ids unique on the page (opsRedraw keeps a ticked one by id). */
+function oilLeftReasonsHtml(key, chosen) {
+  return `<div class="ops-left-reasons" role="group" aria-label="Why it was left">${Object.entries(OIL_LEFT_REASONS)
+    .map(([v, label]) => `<input type="checkbox" class="btn-check" id="left-why-${key}-${v}" value="${v}" data-left-reason
+      autocomplete="off"${chosen === v ? " checked" : ""}><label class="btn btn-outline-secondary" for="left-why-${key}-${v}">${label}</label>`)
+    .join("")}</div>`;
+}
+
+/** The reason ticked inside `root`, or null. */
+function oilLeftReasonIn(root) {
+  const el = root && root.querySelector("[data-left-reason]:checked");
+  return el ? el.value : null;
+}
+
+/**
+ * A typed Oil Left reading: { gallons, reason } or null when it cannot be saved.
+ * Blank gallons pass only with a reason (gallons null).
+ */
+function oilLeftEntry(typed, reason) {
+  const raw = String(typed ?? "").trim();
+  if (raw === "") return reason ? { gallons: null, reason } : null;
+  const gallons = parseInt(raw, 10);
+  return Number.isFinite(gallons) && gallons >= 0 ? { gallons, reason: reason || null } : null;
+}
+
+// One reason at a time: ticking one unticks the other.
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("change", e => {
+    const el = e.target;
+    if (!el || !el.matches || !el.matches("[data-left-reason]") || !el.checked) return;
+    const group = el.closest(".ops-left-reasons");
+    if (group) group.querySelectorAll("[data-left-reason]").forEach(x => { if (x !== el) x.checked = false; });
+  });
 }
 
 /** Today's Oil Left for a customer, or null. */
@@ -1406,9 +1449,10 @@ function clearOilLeft(store, customerId) {
   store.oilLeft = (store.oilLeft || []).filter(e => !(e.date === today && e.customer_id === customerId));
 }
 
-/** "Oil left: 30 gal" */
+/** "Oil left: 30 gal", "Oil left: 30 gal · Tallow", "Oil left · Ice/Food" */
 function oilLeftText(e) {
-  return `Oil left: ${formatNumber(e.gallons)} gal`;
+  const why = e.reason && OIL_LEFT_REASONS[e.reason] ? ` · ${OIL_LEFT_REASONS[e.reason]}` : "";
+  return `Oil left${e.gallons == null ? "" : `: ${formatNumber(e.gallons)} gal`}${why}`;
 }
 
 /**

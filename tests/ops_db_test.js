@@ -22,7 +22,7 @@ const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js", "site-gat
   .map(f => fs.readFileSync(f, "utf8")).join("\n");
 const api = new Function("window", "const document = { getElementById: () => null };\n" + code + `
   return { opsOfficePhones, gateCardHtml, setDb: v => { opsDb = v; }, getDb: () => opsDb, opsFlush, freshStore, saveStore, loadStore, assignToRoute, moveStop, removeStop, recordCollection, recordTheft,
-    recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, todaysCollection, todayIso, opsDiff, opsSharedPart,
+    recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, oilLeftEntry, addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, todaysCollection, todayIso, opsDiff, opsSharedPart,
     opsEnsureClientIds, opsStoreFromRows, opsDbAvailable, opsShared, opsWhere, shadowBannerHtml, OPS_STORAGE_KEY,
     opsTodayNote, opsSaveNotes, opsDayBefore, opsCollectedWith, opsCollectedWithText, opsSaveCollectedWith,
     takeOverCustomer, undoTakeOver, isReplaced, opsPredecessors,
@@ -335,6 +335,36 @@ ok(ops.length === 1 && ops[0].row.gallons_left === 0 && ops[0].row.route_id === 
 const browser = api.freshStore(snap);
 api.recordOilLeft(browser, { customer_id: extra.customer_id, name: extra.name }, 12);
 ok(browser.oilLeft.length === 1 && browser.collections.length === 0, "the browser copy keeps Oil Left too, outside collections");
+
+// Oil Left's reason (Jim, 2026-12-15): Tallow or Ice/Food; with one, the gallons may be blank.
+ok(JSON.stringify(api.oilLeftEntry("", null)) === "null" && JSON.stringify(api.oilLeftEntry("-3", "tallow")) === "null",
+  "blank gallons with no reason, or negative gallons, cannot be saved");
+ok(JSON.stringify(api.oilLeftEntry(" ", "ice_food")) === '{"gallons":null,"reason":"ice_food"}' &&
+  JSON.stringify(api.oilLeftEntry("60", "tallow")) === '{"gallons":60,"reason":"tallow"}' &&
+  JSON.stringify(api.oilLeftEntry("0", null)) === '{"gallons":0,"reason":null}',
+  "a reason alone saves with no gallons; gallons save with or without one");
+ok(api.oilLeftText({ gallons: 60, reason: "tallow" }) === "Oil left: 60 gal · Tallow" &&
+  api.oilLeftText({ gallons: null, reason: "ice_food" }) === "Oil left · Ice/Food",
+  "the note names the reason, and leaves out gallons nobody typed");
+s = JSON.parse(JSON.stringify(shared));
+const afterPlain = api.opsSharedPart(s);
+api.recordOilLeft(s, { customer_id: extra.customer_id, name: extra.name }, 25);
+ops = send(afterPlain, s);
+ok(ops.length === 1 && !("reason" in ops[0].row), "a reading with no reason sends no reason column (saves before the schema adds it)");
+const afterNoReason = api.opsSharedPart(s);
+api.recordOilLeft(s, { customer_id: extra.customer_id, name: extra.name }, null, "ice_food");
+ops = send(afterNoReason, s);
+ok(ops.length === 1 && ops[0].row.gallons_left === null && ops[0].row.reason === "ice_food",
+  "Ice/Food with no gallons sends a blank gallons and the reason");
+const afterIce = api.opsSharedPart(s);
+api.recordOilLeft(s, { customer_id: extra.customer_id, name: extra.name }, 40);
+ops = send(afterIce, s);
+ok(ops.length === 1 && ops[0].row.gallons_left === 40 && ops[0].row.reason === null,
+  "taking the reason off clears it in the database");
+const fromRows = api.opsStoreFromRows({ ...rows, oilLeft: [
+  { customer_id: extra.customer_id, checked_on: today, gallons_left: null, route_id: null, reason: "tallow" }] }, snap);
+ok(fromRows && fromRows.oilLeft && fromRows.oilLeft[0].reason === "tallow" && fromRows.oilLeft[0].gallons === null,
+  "a reading read back from the database keeps its reason");
 
 s = JSON.parse(JSON.stringify(shared));
 s.trucks[rid] = "Cub";

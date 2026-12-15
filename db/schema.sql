@@ -384,6 +384,18 @@ create table if not exists public.oil_left (
   updated_by   uuid,
   unique (customer_id, checked_on)
 );
+-- Why the oil was left (Jim, 2026-12-15): 'tallow' (solid fat) or 'ice_food'
+-- (frozen, or food in the barrel); null when no reason was picked. With a
+-- reason the gallons may be blank: such a reading never reaches oil_left.csv
+-- (the export skips blank gallons), so the projections never see it.
+alter table public.oil_left add column if not exists reason text;
+alter table public.oil_left drop constraint if exists oil_left_reason_check;
+alter table public.oil_left add constraint oil_left_reason_check
+  check (reason in ('tallow', 'ice_food'));
+alter table public.oil_left alter column gallons_left drop not null;
+alter table public.oil_left drop constraint if exists oil_left_gallons_or_reason;
+alter table public.oil_left add constraint oil_left_gallons_or_reason
+  check (gallons_left is not null or reason is not null);
 drop trigger if exists oil_left_stamp on public.oil_left;
 create trigger oil_left_stamp before update on public.oil_left
   for each row execute function public.stamp_collection_update();
