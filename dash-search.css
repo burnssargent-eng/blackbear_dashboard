@@ -179,3 +179,48 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
 @media (max-width: 859.98px) {
   #view-mode, #region-select, #cust-mode-select, #fmr-year, #fmr-q { font-size: 16px; }
 }
+
+/* ── The bottom tab bar on the dashboard pages (Sarge and Jim, 2026-12-15; dash-search.js tabBar) ──
+   Under 1200px, as on the Ops pages (ops.css), in these pages' dark colours: frosted, under a lighter
+   line. More's tiles sit in a card just above it; with More, the page's own ☰ goes. While a phone's
+   keyboard is up the bar steps aside (html.dash-typing). */
+.dash-tabbar, .dash-more { display: none; }
+@media (max-width: 1199.98px) {
+  html.dash-tabbar-on body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  html.dash-more-on .dash-menu-btn { display: none !important; }
+  .dash-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1400;
+    height: calc(58px + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom);
+    border-top: 1px solid #6e7681; background: rgba(22, 27, 34, 0.82);
+    -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html.dash-typing .dash-tabbar, html.dash-typing .dash-more { display: none !important; }
+  /* The pages style every button (dashboard.css): More is drawn as a tab, nothing else. */
+  .dash-tabbar .dash-tab, .dash-tabbar .dash-tab:hover, .dash-tabbar .dash-tab.active {
+    flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    color: #8b949e; font: inherit; font-size: 12px; line-height: 1.2; text-decoration: none;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .dash-tabbar .dash-tab.active, .dash-tabbar .dash-tab.dash-more-open { color: #58a6ff; }
+  .dash-tabbar .dash-tab.active { font-weight: 600; }
+  .dash-tabbar-5 .dash-tab, .dash-tabbar-5 .dash-tab:hover, .dash-tabbar-5 .dash-tab.active { font-size: 11px; }
+  .dash-tab svg { width: 24px; height: 24px; display: block; flex: none; }
+  .dash-tab span { white-space: nowrap; }
+  .dash-more { display: block; position: fixed; left: 10px; right: 10px; bottom: calc(58px + 8px + env(safe-area-inset-bottom));
+    z-index: 1450; padding: 10px; max-height: calc(100vh - 90px - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 90px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain;
+    border: 1px solid #30363d; border-radius: 16px; background: #161b22; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .dash-more[hidden] { display: none; }
+  .dash-more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .dash-more-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 74px;
+    padding: 6px 4px; border-radius: 12px; background: #21262d; color: #e6edf3; font-size: 13px; text-align: center;
+    text-decoration: none; touch-action: manipulation; }
+  .dash-more-tile svg { width: 24px; height: 24px; }
+  .dash-more-tile.active { background: rgba(56, 139, 253, 0.18); color: #58a6ff; font-weight: 600; }
+  .dash-more-views { display: flex; gap: 6px; margin-top: 8px; }
+  .dash-more .dash-more-viewas, .dash-more .dash-more-viewas:hover { flex: 1 1 0; display: flex; align-items: center;
+    justify-content: center; gap: 6px; min-height: 40px; margin: 0; padding: 0 6px; border: 1px solid #1f6feb; border-radius: 10px;
+    background: none; box-shadow: none; color: #58a6ff; font: inherit; font-size: 14px; white-space: nowrap; }
+  .dash-more .dash-more-viewas svg { width: 18px; height: 18px; flex: none; }
+}
+@media print { .dash-tabbar, .dash-more { display: none !important; } html.dash-tabbar-on body { padding-bottom: 0; } }

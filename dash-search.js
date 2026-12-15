@@ -16,6 +16,105 @@
  */
 (function () {
   const FRAME = "search-frame.html";
+
+  /* The bottom tab bar on the dashboard pages too (Sarge and Jim, 2026-12-15), dark, so Jim on
+     Projections still has his tabs; More (admin and office) opens the same tiles as on the Ops
+     pages. These pages do not load ops-common.js, so its lists and icons are copied here:
+     tests/ops_test.js fails when TAB_SETS, MORE_SETS or the icons differ from OPS_VIEWS'. */
+  const TAB_HREF = { myroute: ["My Route", "ops-myroute.html"], assign: ["Assign", "ops-assign.html"],
+    calendar: ["Calendar", "ops-calendar.html"], outgoing: ["Outgoing", "ops-outgoing.html"], projections: ["Projections", "projections.html"] };
+  const TAB_SETS = { admin: ["myroute", "assign", "calendar"], office: ["assign", "myroute", "calendar", "projections"],
+    manager: ["myroute", "outgoing", "calendar"], driver: ["myroute", "outgoing", "calendar"] };
+  const MORE_SETS = { admin: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"],
+    office: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] };
+  const MORE_ITEMS = {
+    outgoing: ["Outgoing", "ops-outgoing.html"], inactive: ["Inactive", "ops-inactive.html"], dashboard: ["Dashboard", "index.html"],
+    projections: ["Projections", "projections.html"], schmootz: ["Schmutz", "schmootz.html"], about: ["About", "about.html"],
+    history: [null, null, [["Regions", "region.html"], ["Years", "year.html"], ["Customers", "customers.html"]]],
+  };
+  const TAB_ICONS = {
+    myroute: '<path d="M6 21V9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2"/><circle cx="6" cy="21" r="0.6"/><path d="M18 21s-3.5-3.2-3.5-5.6a3.5 3.5 0 0 1 7 0C21.5 17.8 18 21 18 21z"/>',
+    assign: '<path d="M4 6h11M4 12h11M4 18h7M18 13v8M14 17h8"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    outgoing: '<path d="M2.5 16.5V7h11v9.5M13.5 10h4.2l3.3 3.4v3.1"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="17" cy="17.5" r="1.9"/>',
+    projections: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+    inactive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+    dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>',
+    "region.html": '<path d="M12 21s-6-5.4-6-10.2a6 6 0 0 1 12 0C18 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>',
+    "year.html": '<path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18"/>',
+    "customers.html": '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.8.2 5 2.2 5 5.4"/>',
+    schmootz: '<path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/>',
+    about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    viewas: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  };
+  const MENU_ICON = '<path d="M4 6h16M4 12h16M4 18h16"/>';
+  const svg = (paths, w = "2") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths || ""}</svg>`;
+  function moreHtml(keys, file, canPreview) {
+    const tiles = keys.flatMap(k => {
+      const [label, href, subs] = MORE_ITEMS[k];
+      return subs ? subs.map(([l, h]) => [l, h, h]) : [[label, href, k]];
+    });
+    return `<div class="dash-more-grid">${tiles.map(([label, href, icon]) =>
+      `<a class="dash-more-tile${href === file ? " active" : ""}" href="${href}"${href === file ? ' aria-current="page"' : ""}>${
+        svg(TAB_ICONS[icon])}<span>${label}</span></a>`).join("")}</div>${canPreview
+      ? `<div class="dash-more-views">${[["manager", "Stacey"], ["driver", "Patrick"]].map(([r, n]) =>
+        `<button type="button" class="dash-more-viewas" data-dash-view-as="${r}">${svg(TAB_ICONS.viewas)}<span>View as ${n}</span></button>`).join("")}</div>` : ""}`;
+  }
+  function moreShow(open) {
+    const sheet = document.querySelector(".dash-more");
+    const btn = document.querySelector("[data-dash-more]");
+    if (!sheet || !btn) return;
+    sheet.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+    btn.classList.toggle("dash-more-open", open);
+  }
+  function tabBar() {
+    // Never inside the search frame (search-frame.html loads this file too), and only once.
+    const file = window.location.pathname.split("/").pop() || "index.html";
+    if (file === FRAME || document.querySelector(".dash-tabbar")) return;
+    let role, real;
+    try {
+      real = localStorage.getItem("bbb-gate-role") || "office";
+      const as = localStorage.getItem("bbb-view-as");
+      role = (real === "admin" || real === "office") && (as === "manager" || as === "driver") ? as : real;
+    } catch (err) { real = role = "office"; }
+    const keys = TAB_SETS[role] || TAB_SETS.office;
+    const moreKeys = MORE_SETS[role] || null;
+    const tabFiles = keys.map(k => TAB_HREF[k][1]);
+    const bar = document.createElement("nav");
+    bar.className = `dash-tabbar${keys.length + (moreKeys ? 1 : 0) >= 5 ? " dash-tabbar-5" : ""}`;
+    bar.setAttribute("aria-label", "Tabs");
+    bar.innerHTML = keys.map(k => {
+      const [label, href] = TAB_HREF[k];
+      const on = href === file;
+      return `<a href="${href}" class="dash-tab${on ? " active" : ""}"${on ? ' aria-current="page"' : ""}>${svg(TAB_ICONS[k])}<span>${label}</span></a>`;
+    }).join("") + (moreKeys ? `<button type="button" class="dash-tab dash-tab-more${tabFiles.includes(file) ? "" : " active"}"
+      data-dash-more aria-expanded="false">${svg(MENU_ICON, "2.2")}<span>More</span></button>` : "");
+    document.body.appendChild(bar);
+    if (moreKeys) {
+      const sheet = document.createElement("div");
+      sheet.className = "dash-more";
+      sheet.hidden = true;
+      sheet.innerHTML = moreHtml(moreKeys, file, role === real && (real === "admin" || real === "office"));
+      document.body.appendChild(sheet);
+      document.documentElement.classList.add("dash-more-on");   // the page's own ☰ goes on a phone
+    }
+    document.documentElement.classList.add("dash-tabbar-on");
+    // Typing on a phone: the bar steps aside rather than float over the keyboard (as ops-common.js).
+    const typing = el => !!(el && el.matches && el.matches('textarea, input:not([type="checkbox"]):not([type="radio"])' +
+      ':not([type="button"]):not([type="submit"]):not([type="range"]):not([type="hidden"])'));
+    document.addEventListener("focusin", e => {
+      if (typing(e.target) && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+        moreShow(false);
+        document.documentElement.classList.add("dash-typing");
+      }
+    });
+    document.addEventListener("focusout", () => setTimeout(() => {
+      if (!typing(document.activeElement)) document.documentElement.classList.remove("dash-typing");
+    }, 0));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") moreShow(false); });
+  }
   const ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
     stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path></svg>`;
   let frame = null, dim = null;
@@ -206,6 +305,15 @@
       return;
     }
     if (!e.target.closest(".nav-group-menu")) closeGroups(null);
+    const moreBtn = e.target.closest("[data-dash-more]");
+    if (moreBtn) { moreShow(document.querySelector(".dash-more").hidden); return; }
+    const viewAs = e.target.closest("[data-dash-view-as]");
+    if (viewAs) {
+      try { localStorage.setItem("bbb-view-as", viewAs.getAttribute("data-dash-view-as")); } catch (err) { /* ignore */ }
+      window.location.href = "ops-myroute.html";
+      return;
+    }
+    if (!e.target.closest(".dash-more")) moreShow(false);
     if (e.target.closest(".dash-menu-btn")) { menuShow(document.querySelector(".dash-menu").hidden); return; }
     const head = e.target.closest("[data-dash-group]");
     if (head) {
@@ -268,6 +376,7 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton);
   else addButton();
+  try { tabBar(); } catch (err) { /* the bar is extra: never let it stop search */ }
   // Ready before the first tap; after the page's own loading, so it never slows the page.
   if (document.readyState === "complete") setTimeout(makeFrame, 300);
   else window.addEventListener("load", () => setTimeout(makeFrame, 300));
