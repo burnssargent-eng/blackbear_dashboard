@@ -21,7 +21,7 @@ const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js"]
   .map(f => fs.readFileSync(f, "utf8")).join("\n");
 const api = new Function("window", code + `
   return { freshStore, loadStore, saveStore, storeStops, assignToRoute, opsRouteList, OPS_ROUTE_NAMES,
-    addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, OPS_ROUTE_ORDER, storeRoutesByCustomer, buildIndex, opsNavHtml, OPS_NAV,
+    addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, OPS_ROUTE_ORDER, storeRoutesByCustomer, buildIndex, opsNavHtml, OPS_NAV, opsView, OPS_TAB_ICONS, opsBottomBarHeight,
     OPS_VIEWS, OPS_DRIVER_PAGES, opsViewRole, opsPageAllowed, opsShowProjections,
     recordCollection, todaysCollection, liveRouteTotals, routeSummary, recordTheft, theftGallonsText,
     recordOilLeft, todaysOilLeft, clearOilLeft, collectionLines, daysBracketHtml,
@@ -209,26 +209,70 @@ ok(nav.includes('href="ops-calendar.html"'), "Calendar is linked");
 ok(!/Lucy|Time ?clock/i.test(nav), "nav leaves out Ms. Lucy and Timeclock");
 ok(nav.includes('href="ops-outgoing.html"'), "Outgoing is linked");
 ok(nav.includes('href="ops-inactive.html"') && />Inactive</.test(nav), "Inactive is linked, named Inactive");
-ok(nav.includes("data-ops-search-open") && nav.includes("data-ops-menu"), "the header has search and the menu");
+ok(nav.includes("data-ops-search-open") && nav.includes("data-ops-menu"), "the header has search, the bar has More");
+ok(!nav.includes("ops-hdr-menu"), "no ☰ in the header: More is the bar's last tab (Sarge, 2026-12-15)");
 ok(/ops-hdr-tab active" aria-current="page"><span class="ops-hdr-long">Assign Routes/.test(nav),
-  "Assign Routes and My Route are always in the bar, the current one marked");
-ok(/ops-myroute\.html[^]*ops-assign\.html[^]*ops-calendar\.html[^]*ops-hdr-wide/.test(nav),
-  "the bar's tabs: My Route, Assign Routes, Calendar");
-const menuHtml = nav.slice(nav.indexOf('id="ops-menu"'));
-ok(/Outgoing[^]*Inactive[^]*Dashboard[^]*Historical Totals[^]*Regions[^]*Schmutz/.test(menuHtml) &&
-  !menuHtml.includes("ops-calendar.html") && !/ops-menu-sec|ops-menu-line|>Ops<|>Analytics</.test(menuHtml),
-  "the menu: one plain list, no labels or lines");
-ok(/data-ops-menu-group="history" aria-expanded="false"[^]*▸[^]*class="ops-menu-group" hidden/.test(menuHtml),
-  "Historical Totals starts closed, with an arrow");
+  "the current page is marked in the header's tabs (a computer)");
+
+// ── The bottom tab bar and More (Sarge and Jim, 2026-12-15) ──
+{
+  const barOf = h => h.slice(h.indexOf('class="ops-tabbar'));
+  const tabHrefs = h => [...barOf(h).matchAll(/class="ops-tab[^"]*" ?[^>]*?href="([^"]+)"|href="([^"]+)" class="ops-tab[ "]/g)].map(m => m[1] || m[2]);
+  const moreOf = h => h.slice(h.indexOf('id="ops-menu"'), h.indexOf("</div>", h.indexOf('class="ops-more-views"') + 1) + 6);
+  const tileHrefs = h => [...moreOf(h).matchAll(/class="ops-more-tile[^"]*"\s*href="([^"]+)"/g)].map(m => m[1]);
+  const office = api.opsNavHtml("assign", "office"), admin = api.opsNavHtml("myroute", "admin");
+  ok(JSON.stringify(tabHrefs(office)) === JSON.stringify(["ops-assign.html", "ops-myroute.html", "ops-calendar.html", "projections.html"]),
+    "office (Jim, Erin): Assign, My Route, Calendar, Projections");
+  ok(JSON.stringify(tabHrefs(admin)) === JSON.stringify(["ops-myroute.html", "ops-assign.html", "ops-calendar.html"]),
+    "admin (Sarge): My Route, Assign, Calendar");
+  ok(/ops-tab ops-tab-more[^"]*" data-ops-menu[^]*<span>More<\/span>/.test(barOf(office)) && barOf(office).includes("ops-tabbar-5"),
+    "office: More is the fifth tab, the bar's words one size smaller");
+  ok(JSON.stringify(tileHrefs(office)) === JSON.stringify(["ops-outgoing.html", "index.html", "region.html", "year.html",
+    "customers.html", "ops-inactive.html", "schmootz.html", "about.html"]), "office: More's tiles in Jim's order, Historical's three as tiles");
+  ok(JSON.stringify(tileHrefs(admin)) === JSON.stringify(["ops-outgoing.html", "ops-inactive.html", "index.html", "projections.html",
+    "region.html", "year.html", "customers.html", "schmootz.html", "about.html"]), "admin: More's tiles in the menu's order");
+  ok(!/data-ops-menu-group|ops-menu-group|▸/.test(moreOf(office)), "More opens nothing inside itself: no dropdown to move a row");
+  ok(/ops-tab-more active/.test(api.opsNavHtml("inactive", "office")) && /ops-more-tile active"\s*href="ops-inactive\.html"/.test(api.opsNavHtml("inactive", "office")),
+    "on Inactive, More is blue and its tile marked");
+  ok(!/ops-tab-more active/.test(office) && !/ops-tab-more active/.test(api.opsNavHtml("projections", "office")),
+    "on one of the tabs, More is not marked");
+  for (const role of ["manager", "driver"]) {
+    const h = api.opsNavHtml("myroute", role);
+    ok(JSON.stringify(tabHrefs(h)) === JSON.stringify(["ops-myroute.html", "ops-outgoing.html", "ops-calendar.html"]) &&
+      !h.includes("ops-tab-more") && !h.includes("ops-tabbar-5"), `${role}: My Route, Outgoing, Calendar in the bar, no More`);
+  }
+  ok(typeof api.opsBottomBarHeight === "function", "My Route's drag scrolls above the bar (opsBottomBarHeight)");
+
+  // The dashboard pages' copy (dash-search.js) matches OPS_VIEWS, OPS_NAV and the icons.
+  const dash = fs.readFileSync("dash-search.js", "utf8");
+  const lit = name => new Function(`return ${dash.match(new RegExp(`const ${name} = (\\{[^]*?\\});\\n`))[1]}`)();
+  const tabSets = lit("TAB_SETS"), moreSets = lit("MORE_SETS"), tabHref = lit("TAB_HREF"), icons = lit("TAB_ICONS"), items = lit("MORE_ITEMS");
+  for (const role of ["admin", "office", "manager", "driver"]) {
+    const v = api.opsView(role);
+    ok(JSON.stringify(tabSets[role]) === JSON.stringify(v.tabs), `dash-search.js: ${role}'s tabs match OPS_VIEWS`);
+    ok(JSON.stringify(moreSets[role] || null) === JSON.stringify(v.more), `dash-search.js: ${role}'s More matches OPS_VIEWS`);
+  }
+  const byKey = new Map(api.OPS_NAV.map(i => [i.key, i]));
+  ok(Object.entries(tabHref).every(([k, [label, href]]) => byKey.get(k).href === href && (byKey.get(k).short || byKey.get(k).label) === label),
+    "dash-search.js: the tabs' names and pages match OPS_NAV");
+  ok(Object.entries(items).every(([k, [label, href, subs]]) => subs
+    ? JSON.stringify(subs) === JSON.stringify(byKey.get(k).children.map(c => [c.label, c.href]))
+    : byKey.get(k).href === href && byKey.get(k).label === label), "dash-search.js: More's pages match OPS_NAV");
+  ok(JSON.stringify(icons) === JSON.stringify(api.OPS_TAB_ICONS), "dash-search.js: the icons match ops-common.js");
+  ok(/if \(file === FRAME \|\|/.test(dash) && /const FRAME = "search-frame\.html"/.test(dash), "dash-search.js: no bar inside the search frame (search-frame.html loads it)");
+  const css = fs.readFileSync("ops.css", "utf8");
+  ok(/\.ops-assign-bar \{ bottom: var\(--ops-lift\)/.test(css) && /\.ops-undo, html\.ops-tabbar-on \.ops-hold-note \{ bottom: calc\(var\(--ops-lift\)/.test(css),
+    "the bars pinned to the foot ride above the tab bar");
+  ok(/html\.ops-typing \.ops-tabbar/.test(css) && /html\.dash-typing \.dash-tabbar/.test(fs.readFileSync("dash-search.css", "utf8")),
+    "while typing on a phone the bar steps aside, on both kinds of page");
+}
 ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the small copy, its size fixed");
 
 // ── Views by role (Sarge and Jim, 2026-12-15; OPS_VIEWS) ──
 {
   const tabsOf = html => [...html.matchAll(/class="ops-hdr-tab[^"]*"/g)].length;
   const office = api.opsNavHtml("myroute", "office");
-  ok(/ops-myroute\.html[^]*ops-assign\.html[^]*ops-calendar\.html/.test(office) && office.includes("data-ops-menu"),
-    "office: My Route, Assign, Calendar and the menu, as before");
-  ok(api.opsNavHtml("myroute", "admin") === office, "admin (Sarge) sees exactly the office view for now");
+  ok(office.includes("data-ops-menu") && tabsOf(office) === 4, "office: four tabs and More");
   for (const role of ["manager", "driver"]) {
     const h = api.opsNavHtml("myroute", role);
     ok(/ops-myroute\.html[^]*ops-outgoing\.html[^]*ops-calendar\.html/.test(h) && tabsOf(h) === 3 && h.includes("data-ops-search-open"),

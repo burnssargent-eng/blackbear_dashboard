@@ -868,43 +868,17 @@ body.ops-viewer-open { overflow: hidden; }
   width: 44px; height: 44px; padding: 0; border: 1px solid #ced4da; border-radius: 8px; background: #fff; color: #212529; }
 .ops-hdr-btn.ops-hdr-open { background: #e7f1ff; border-color: #0d6efd; color: #0d6efd; }
 .ops-hdr-search-text { display: none; }
-/* The menu: under the bar, full width, above Leaflet's maps (400/1000) and the Undo bar (1100). */
-.ops-menu { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border-bottom: 1px solid #dee2e6;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12); max-height: calc(100vh - 56px); overflow-y: auto; }
-.ops-menu-item { display: flex; align-items: center; min-height: 46px; padding: 0 16px; font-size: 16px; color: #212529;
-  text-decoration: none; border-bottom: 1px solid #f1f3f5; }
-.ops-menu-item.active { color: #0d6efd; font-weight: 600; }
-/* Historical Totals: a button drawn exactly like the links, its small arrow beside the words. */
-.ops-menu-head { width: 100%; background: #fff; border: 0; border-bottom: 1px solid #f1f3f5; text-align: left;
-  font-family: inherit; line-height: inherit; }
-.ops-menu-arrow { font-size: 12px; color: #6c757d; margin-left: 8px; }
-.ops-menu-sub { min-height: 42px; padding-left: 32px; font-size: 15px; }
-/* "View as" (Sarge, 2026-12-15): the two menu entries, and while previewing a one-line strip under
-   the bar, drawn with the header so nothing moves; Exit ends the preview. */
-.ops-menu-viewas { color: #0d6efd; }
+/* "View as" (Sarge, 2026-12-15): while previewing, a one-line strip under the header, drawn with
+   the header so nothing moves; Exit ends the preview. */
 .ops-preview { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px;
   padding: 0 8px 0 12px; background: #fff3cd; border-top: 1px solid #ffe69c; font-size: 14px; color: #664d03;
   white-space: nowrap; overflow: hidden; }
 .ops-preview-text { overflow: hidden; text-overflow: ellipsis; }
 .ops-preview-exit { flex: none; height: 30px; padding: 0 12px; border: 1px solid #c9a227; border-radius: 6px;
   background: #fff; color: #664d03; font: inherit; font-weight: 600; }
-/* Under 1200px (Sarge, 2026-11-25): logo, the three tabs and the search + menu pair spread
-   with four equal gaps; the buttons stay 44px. */
-@media (max-width: 1199.98px) {
-  .ops-hdr-bar { justify-content: space-between; padding: 0 8px; }
-  .ops-hdr-gap { display: none; }
-  .ops-hdr-tab { padding: 0; }
-  .ops-hdr-logo { margin-right: 0; }
-}
-/* A phone: "Assign" for "Assign Routes", so all of it fits a 375px phone. */
-@media (max-width: 459.98px) {
-  .ops-hdr-long { display: none; }
-  .ops-hdr-short { display: inline; }
-}
-/* Under 360px (an original iPhone SE): smaller tab text and logo, the buttons still 44px. */
+/* Under 360px (an original iPhone SE): a smaller logo. */
 @media (max-width: 359.98px) {
   .ops-hdr-bar { padding-left: 4px; padding-right: 4px; }
-  .ops-hdr-tab { font-size: 14px; }
   .ops-hdr-logo { width: 36px; height: 26px; }
 }
 @media (min-width: 1200px) {
@@ -915,9 +889,15 @@ body.ops-viewer-open { overflow: hidden; }
   .ops-hdr-tab:not(.active) { font-weight: 400; }
   .ops-hdr-link { padding: 0 8px; }
   .ops-hdr-wide { display: inline-flex; }
-  .ops-hdr-menu, .ops-menu { display: none !important; }
+  .ops-more { display: none !important; }
   .ops-hdr-search { width: 200px; justify-content: flex-start; padding: 0 10px; color: #6c757d; height: 40px; }
   .ops-hdr-search-text { display: inline; font-size: 15px; }
+}
+/* 1200-1399px: the search button is its icon alone, or the header's links run off the right edge
+   (they did by up to 94px from 2026-12-15, when View as joined them). */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .ops-hdr-search { width: 44px; justify-content: center; padding: 0; }
+  .ops-hdr-search-text { display: none; }
 }
 
 /* ── Search (ops-search.js) ─────────────────────────────────────────
@@ -1135,3 +1115,53 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .ops-end-hit:hover { background: #f8f9fa; }
 /* A closing 7's bar: "Mark inactive…" (a link on My Route) sits beside Undo. */
 a.ops-undo-btn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+
+/* ── The bottom tab bar and More (Sarge and Jim, 2026-12-15; opsNavHtml, ops-common.js) ──
+   Under 1200px: the header is the logo and a search box; the role's tabs sit in a bar at the foot,
+   frosted, under a darker line. The bars already pinned to the foot ride just above it (--ops-lift),
+   and come down while a phone's keyboard is up (html.ops-typing: the bar steps aside). */
+.ops-tabbar, .ops-hdr-searchbox { display: none; }
+@media (max-width: 1199.98px) {
+  html.ops-tabbar-on { --ops-tb: calc(58px + env(safe-area-inset-bottom)); --ops-lift: var(--ops-tb); }
+  html.ops-tabbar-on.ops-typing { --ops-lift: 0px; }
+  html.ops-tabbar-on body { padding-bottom: var(--ops-tb); }
+  .ops-hdr-tab, .ops-hdr-btns, .ops-hdr-gap { display: none; }
+  .ops-hdr-logo { margin-right: 0; }
+  .ops-hdr-searchbox { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 8px; height: 40px;
+    margin: 0 0 0 10px; padding: 0 14px; border: 1px solid #ced4da; border-radius: 20px; background: #fff; color: #6c757d;
+    font: inherit; font-size: 16px; }
+  .ops-hdr-searchbox svg { width: 18px; height: 18px; flex: none; }
+  .ops-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1400; height: var(--ops-tb);
+    padding: 0 4px env(safe-area-inset-bottom); border-top: 1px solid #adb5bd; background: rgba(248, 249, 250, 0.82);
+    -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); }
+  html.ops-typing .ops-tabbar, html.ops-typing .ops-more { display: none; }
+  .ops-tab { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-width: 0; padding: 0; border: 0; background: none; color: #495057; text-decoration: none; font: inherit;
+    font-size: 12px; line-height: 1.2; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .ops-tab svg { width: 24px; height: 24px; display: block; flex: none; }
+  .ops-tab span { white-space: nowrap; }
+  .ops-tab.active, .ops-tab-more.ops-hdr-open { color: #0d6efd; }
+  .ops-tab.active { font-weight: 600; }
+  /* Five tabs (Jim): smaller words, as iPhone's own five-tab bars, so neighbours never touch. */
+  .ops-tabbar-5 .ops-tab { font-size: 11px; }
+  html.ops-tabbar-on .ops-assign-bar { bottom: var(--ops-lift); padding-bottom: 12px; }
+  html.ops-tabbar-on .ops-undo, html.ops-tabbar-on .ops-hold-note { bottom: calc(var(--ops-lift) + 12px); }
+  /* More: tiles, three across, in a card just above the bar; scrolls if a phone on its side is short. */
+  .ops-more { position: fixed; left: 10px; right: 10px; bottom: calc(var(--ops-tb) + 8px); padding: 10px;
+    max-height: calc(100vh - var(--ops-tb) - 24px); max-height: calc(100dvh - var(--ops-tb) - 24px); overflow-y: auto;
+    overscroll-behavior: contain; background: #fff; border: 1px solid #dee2e6; border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }
+  .ops-more[hidden] { display: none; }
+  .ops-more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ops-more-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 74px; padding: 6px 4px; border-radius: 12px; background: #f8f9fa; color: #212529; font-size: 13px;
+    text-align: center; text-decoration: none; touch-action: manipulation; }
+  .ops-more-tile svg { width: 24px; height: 24px; }
+  .ops-more-tile.active { background: #e7f1ff; color: #0d6efd; font-weight: 600; }
+  .ops-more-views { display: flex; gap: 6px; margin-top: 8px; }
+  .ops-more-viewas { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
+    padding: 0 6px; border: 1px solid #cfe2ff; border-radius: 10px; background: none; color: #0d6efd; font: inherit;
+    font-size: 14px; white-space: nowrap; }
+  .ops-more-viewas svg { width: 18px; height: 18px; flex: none; }
+}
+@media print { .ops-tabbar, .ops-more { display: none !important; } html.ops-tabbar-on body { padding-bottom: 0; } }
