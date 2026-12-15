@@ -8,8 +8,8 @@
   <base target="_top">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=b2547af7">
-  <link rel="stylesheet" href="dash-search.css?v=87f5c28b">
+  <link rel="stylesheet" href="ops.css?v=4555e847">
+  <link rel="stylesheet" href="dash-search.css?v=b6c23475">
 </head>
 
 <body class="dash-frame">
@@ -21,7 +21,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=415fd541"></script>
 <script src="ops-db.js?v=1acac000"></script>
-<script src="ops-search.js?v=2e5e0144"></script>
+<script src="ops-search.js?v=89e9757f"></script>
 <script src="back-link.js?v=6ba7b8fb"></script>
 <script>
 /*
@@ -32,12 +32,14 @@
  * hide the frame.
  */
 let data = null, store = null, started = false;
-async function init() {
+async function init(show = true) {
   try {
     data = await loadOpsData();
     store = await opsOpenStore(data.snap, { index: data.index, onRemote: s => { store = s; opsSearchDraw(); } });
   } catch (err) {
     const panel = document.getElementById("ops-search");
+    // Read ahead failed (offline, say) with the search still closed: try again on opening.
+    if (!show && (!panel || panel.hidden)) { started = false; return; }
     if (panel) panel.hidden = true;
     const wait = document.getElementById("wait");
     wait.textContent = err.message;
@@ -48,15 +50,18 @@ async function init() {
   // Already showing (the box was focused on the tap): keep what was typed, just fill the list.
   const panel = document.getElementById("ops-search");
   if (panel && !panel.hidden) { opsSearchDraw(); opsSearchLoad().then(opsSearchDraw, opsSearchDraw); }
-  else opsSearchOpen();
+  else if (show) opsSearchOpen();
+  else opsSearchLoad().catch(() => {});   // read ahead: ready for the first open
 }
 /**
  * Called by the dashboard (dash-search.js) inside the tap on its search button, so the box
  * takes the cursor and the phone's keyboard as on the Ops pages. The data loads on the first call.
  */
 window.dashSearchShow = function () {
+  lastHeight = 0;   // report the height on every open: the dashboard shows the frame on hearing it
   if (store) { opsSearchOpen(); return; }
   const el = opsSearchEl();
+  opsSearchStopLeaving(el);
   el.hidden = false;
   document.body.classList.add("ops-s-open");
   document.getElementById("wait").hidden = true;
@@ -67,7 +72,7 @@ window.dashSearchShow = function () {
   if (!started) { started = true; init(); }
 };
 // Tell the dashboard how tall the search is, so its frame fits it and the page stays in view below.
-let lastHeight = 0;
+let lastHeight = 0, lastBar = false;
 function reportHeight() {
   const el = document.getElementById("ops-search");
   const wait = document.getElementById("wait");
@@ -78,14 +83,24 @@ function reportHeight() {
     const rows = list ? [...list.children].reduce((t, c) => t + c.offsetHeight, 0) : 0;
     h = (top ? top.offsetHeight : 0) + rows + (bar ? bar.offsetHeight : 0) + 1;
   }
-  if (h && h !== lastHeight) {
+  // With a + bar open the dashboard keeps the frame to 55% of a phone's screen, clear of the keyboard.
+  const bar = typeof opsSearch !== "undefined" && opsSearch.picked !== null;
+  if (h && (h !== lastHeight || bar !== lastBar)) {
     lastHeight = h;
-    window.parent.postMessage({ type: "dash-search-size", h }, window.location.origin);
+    lastBar = bar;
+    window.parent.postMessage({ type: "dash-search-size", h, bar }, window.location.origin);
   }
 }
 new MutationObserver(() => requestAnimationFrame(reportHeight))
   .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
 window.addEventListener("resize", reportHeight);
+
+// Read ahead once the dashboard has drawn and the phone is idle (Sarge, 2026-12-15): at the first open the
+// recent customers are there, unrolling with the search instead of popping in after it.
+window.addEventListener("load", () => setTimeout(() => {
+  const idle = window.requestIdleCallback || (f => f());
+  idle(() => { if (!started) { started = true; init(false); } });
+}, 1500), { once: true });
 
 window.addEventListener("message", e => {
   if (e.origin !== window.location.origin || !e.data) return;

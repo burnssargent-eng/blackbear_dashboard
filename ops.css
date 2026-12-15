@@ -928,8 +928,11 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-s-panel { display: flex; flex-direction: column; max-height: 75vh; background: #fff;
   border-bottom: 1px solid #dee2e6; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18); }
 .ops-s-panel > .ops-s-results { flex: 0 1 auto; min-height: 0; }
-.ops-s-top { display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 0 8px; background: #f8f9fa;
-  border-bottom: 1px solid #dee2e6; flex: 0 0 auto; }
+/* The strip ends where the search box ends (Sarge, 2026-12-15): 6px above it, nothing below. */
+.ops-s-top { display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px 0; background: #f8f9fa; flex: 0 0 auto; }
+/* Drawn over the list, so the focused box's blue ring (4px outside it) shows whole: under the list its
+   lower edge was cut off (Sarge, 2026-12-15). */
+.ops-s-top { position: relative; z-index: 3; }
 .ops-s-top .form-control { height: 44px; font-size: 16px; }
 .ops-s-back { width: 44px; height: 44px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
   border: 0; background: transparent; color: #212529; padding: 0; }
@@ -962,9 +965,22 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-s-add.ops-s-add-on { background: #0d6efd; color: #fff; }
 .ops-s-page { flex: 0 0 auto; width: 44px; height: 40px; padding: 0; font-size: 20px;
   display: inline-flex; align-items: center; justify-content: center; }
-.ops-s-bar { position: static; flex: 0 0 auto; }
+/* The bar gives way only when even the list's last row is gone (a tall "+ Task…" form over a small
+   phone's keyboard): then it scrolls inside itself, never under the keyboard. */
+/* The + bar floats in front of the list at the panel's foot (Sarge, 2026-12-14): the list keeps its
+   height and scrolls under it (ops-search.js gives the list that much room at its end). Taller than
+   the panel (a "+ Task…" form over a small phone's keyboard), it scrolls inside itself. */
+.ops-s-panel { position: relative; }
+#ops-s-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; max-height: calc(100% - 56px); overflow-y: auto; }
+.ops-s-bar { position: static; }
+/* While a + bar is open the other rows grey out, still scrollable; its own customer stays as it is. */
+.ops-s-picking > :not(.ops-s-picked) { opacity: 0.45; }
 /* At the top of the screen, not the bottom: no home-swipe inset to clear (Sarge, 2026-12-07). */
 .ops-s-bar.ops-assign-bar { padding-bottom: 8px; }
+/* The name sits 8px under the bar's top, as Assign sits 8px over its foot (Sarge, 2026-12-14). No Clear
+   button since 2026-12-15: the blue + again, a keystroke, Save or Assign close the bar. */
+.ops-s-bar.ops-assign-bar { padding-top: 4px; }
+.ops-s-bar .ops-assign-sel { min-height: 0; }
 /* The bar's entry row (Sarge, 2026-12-05): the customer page's gallons row, box stretching to Save. */
 .ops-s-entry { display: flex; align-items: center; gap: 8px; }
 /* Option 2 (Sarge, 2026-12-07): 36px tall, 14px buttons at their 16px widths; the box stays 16px (iPhone zoom). */
@@ -979,6 +995,42 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-s-warn { color: #b45309; }
 .ops-s-undo { font-size: 16px; font-weight: 600; vertical-align: baseline; }
 body.ops-s-open { overflow: hidden; }
+/* "Show all N customers" under the first 30 (Sarge, 2026-12-14): a row of the list, in the link blue. */
+.ops-s-more { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 6px 12px; border: 0;
+  border-bottom: 1px solid #e9ecef; background: transparent; color: #0d6efd; font-size: 16px; font-weight: 600; text-align: left; }
+/* Motion (A, 0.15 s; Sarge, 2026-12-14; ops-search.js OPS_SEARCH_MS): the page dims and the panel drops in;
+   the first rows fade in 38 ms apart (--ops-s-el: how far in a redraw is); the + bar rises in; a saved
+   row flashes green over 0.6 s; on close the panel lifts away. Nothing moves with Reduce Motion on. */
+.ops-search:not([hidden]) { animation: ops-s-dim-in 0.15s ease-out both; }
+.ops-search:not([hidden]) .ops-s-panel { animation: ops-s-pan-in 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ops-search.ops-s-leaving { animation: ops-s-dim-out 0.15s ease-in both; }
+.ops-search.ops-s-leaving .ops-s-panel { animation: ops-s-pan-out 0.15s ease-in both; }
+.ops-s-enter > * { animation: ops-s-row-in 0.15s ease-out backwards; animation-delay: calc(342ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(1) { animation-delay: calc(38ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(2) { animation-delay: calc(76ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(3) { animation-delay: calc(114ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(4) { animation-delay: calc(152ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(5) { animation-delay: calc(190ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(6) { animation-delay: calc(228ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(7) { animation-delay: calc(266ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(8) { animation-delay: calc(304ms - var(--ops-s-el, 0ms)); }
+.ops-s-bar { overflow: hidden; animation: ops-s-bar-in 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.ops-s-bar > .text-success, .ops-s-bar > .ops-s-warn { animation: ops-s-fade 0.15s ease-out backwards; }
+.ops-s-row.ops-s-flash { animation: ops-s-flash 0.6s ease-out backwards; }
+@keyframes ops-s-dim-in { from { background-color: transparent; } }
+@keyframes ops-s-dim-out { to { background-color: transparent; } }
+@keyframes ops-s-pan-in { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes ops-s-pan-out { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes ops-s-row-in { from { opacity: 0; transform: translateY(-4px); } }
+/* The bar sits at the panel's foot: a short rise and fade, not an unfold, which grew it upward and slid the
+   gallons box 100px up into place just as it was about to be tapped (Sarge, 2026-12-14). */
+@keyframes ops-s-bar-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ops-s-fade { from { opacity: 0; } }
+@keyframes ops-s-flash { from { background-color: var(--ops-s-flash-bg, #d1e7dd); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .ops-search:not([hidden]), .ops-search:not([hidden]) .ops-s-panel, .ops-search.ops-s-leaving, .ops-search.ops-s-leaving .ops-s-panel,
+  .ops-s-enter > *, .ops-s-bar, .ops-s-bar > .text-success, .ops-s-bar > .ops-s-warn, .ops-s-row.ops-s-flash { animation: none; }
+}
 @media (min-width: 1200px) {
   .ops-search { inset: auto; top: 6px; right: 24px; width: 460px; max-height: calc(100vh - 12px); background: transparent; }
   .ops-s-panel { max-height: calc(100vh - 12px); background: #fff; border: 1px solid #ced4da; border-radius: 10px;

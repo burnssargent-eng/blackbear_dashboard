@@ -115,10 +115,50 @@
     document.body.appendChild(frame);
   }
 
+  let leaving = null;   // the close's timer while the frame lifts away
+  let showWait = null;
+
+  function showFrame() {
+    clearTimeout(showWait);
+    if (frame && !frame.hidden) frame.classList.add("dash-s-shown");
+  }
+
+  /**
+   * Hold the page still while search is open on a phone (Sarge, 2026-12-14): iPhone scrolls a long page
+   * when a box is tapped, even one in the search over it, sliding the search out of sight. Pinned at its
+   * scroll, the page has nothing to scroll; on close it is put back where it was. Ops: ops-search.js.
+   */
+  let heldAt = null;
+  function holdPage(on) {
+    const b = document.body;
+    if (on) {
+      if (heldAt !== null || window.innerWidth > 860) return;
+      heldAt = window.scrollY || 0;
+      Object.assign(b.style, { position: "fixed", top: `-${heldAt}px`, left: "0", right: "0" });
+    } else if (heldAt !== null) {
+      const y = heldAt;
+      heldAt = null;
+      Object.assign(b.style, { position: "", top: "", left: "", right: "" });
+      window.scrollTo({ top: y, behavior: "instant" });   // Bootstrap makes scrolling smooth: no visible scroll back
+    }
+  }
+
   function open() {
+    holdPage(true);   // first, before anything moves the page
     makeFrame();
+    if (leaving) { clearTimeout(leaving); leaving = null; }
+    frame.classList.remove("dash-s-leaving");
+    dim.classList.remove("dash-s-leaving");
+    if (frame.hidden) {
+      // Shown once the frame reports its height (the size message), so it drops in at its size.
+      frame.classList.remove("dash-s-shown");
+      clearTimeout(showWait);
+      showWait = setTimeout(showFrame, 150);   // no report in time: show it as it is
+    }
     dim.hidden = false;
     frame.hidden = false;
+    tallest = 0;   // measured afresh each open (the phone may have turned)
+    fit();
     document.body.classList.add("dash-s-open");
     let shown = false;
     try {
@@ -135,11 +175,25 @@
     }
   }
 
+  /** Lift the frame away (0.15 s, none with Reduce Motion on), then hide it. */
   function close() {
-    if (!frame) return;
-    frame.hidden = true;
-    if (dim) dim.hidden = true;
-    document.body.classList.remove("dash-s-open");
+    if (!frame || frame.hidden || leaving) return;
+    const done = () => {
+      leaving = null;
+      frame.classList.remove("dash-s-leaving");
+      dim.classList.remove("dash-s-leaving");
+      frame.hidden = true;
+      frame.classList.remove("dash-s-shown");
+      dim.hidden = true;
+      document.body.classList.remove("dash-s-open");
+      holdPage(false);
+    };
+    let still = false;
+    try { still = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) { /* */ }
+    if (still) { done(); return; }
+    frame.classList.add("dash-s-leaving");
+    dim.classList.add("dash-s-leaving");
+    leaving = setTimeout(done, 150);
   }
 
   document.addEventListener("click", e => {
@@ -174,11 +228,43 @@
     if (e.data.type === "dash-search-close") close();
     // The frame is as tall as what it shows (the search box, its results, Assign's bar).
     if (e.data.type === "dash-search-size" && frame) {
-      // On a phone at most three quarters of the screen, so some of the page always shows (and takes a tap to close).
-      const most = window.innerWidth > 860 ? window.innerHeight - 16 : Math.round(window.innerHeight * 0.75);
-      frame.style.height = `${Math.min(Number(e.data.h) || 0, most)}px`;
+      wantH = Number(e.data.h) || 0;
+      barOpen = !!e.data.bar;
+      fit();
+      showFrame();
     }
   });
+
+  /**
+   * The frame's height: as tall as the search, on a phone at most 75% of the screen (some page shows
+   * below, a tap there closes); a + bar opens at its foot; with one open the
+   * frame keeps its size while the keyboard moves, and iPhone's slide is left alone (Sarge, 2026-12-15). Never moved to follow iPhone's nudge of the page as the
+   * keyboard opens: a correction lands a tenth of a second late and jolts the frame. The share is of
+   * the tallest the screen has been, so Safari's toolbar shrinking never resizes it; with the keyboard
+   * up and no bar, no taller than what shows. The Ops pages fit their panel the same way (ops-search.js).
+   */
+  let wantH = 0, barOpen = false, fitWait = null, tallest = 0;
+  function fit() {
+    if (!frame || frame.hidden) return;
+    frame.style.top = "";
+    if (window.innerWidth > 860) {
+      frame.style.height = `${Math.min(wantH, window.innerHeight - 16)}px`;
+      return;
+    }
+    tallest = Math.max(tallest, window.innerHeight);
+    const vv = window.visualViewport;
+    let most = tallest * 0.75;
+    if (!barOpen && vv) most = Math.min(most, vv.height);
+    frame.style.height = `${Math.round(Math.min(wantH, most))}px`;
+  }
+  function fitSoon() {
+    clearTimeout(fitWait);
+    fitWait = setTimeout(fit, 120);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", fitSoon);
+    window.visualViewport.addEventListener("scroll", fitSoon);
+  }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton);
   else addButton();

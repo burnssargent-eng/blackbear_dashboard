@@ -192,6 +192,13 @@ ops-search.js        the header's search on every Ops page: customers (id, name,
                      projection (Sarge, 2026-12-05). Theft hides only once today's entry IS a theft, there,
                      on the customer page and on My Route. It changes the page's
                      own `store` and redraws through opsDb.onRemote, never a second copy.
+                     Since 2026-12-15 (Sarge, phone-tested; same on the dashboard frame): first 30 customers
+                     then "Show all N"; recents expire 24 h after use; ‹ empties the box; typing closes an
+                     open + bar (no Clear button). The + bar sits at the panel's foot, other rows greyed.
+                     iPhone CENTRES a tapped box above the keyboard by sliding the view (measured): never
+                     follow or correct that slide (a late correction jolts), and never resize the panel
+                     while the keyboard moves. The page under search is held still (body fixed). Lists
+                     preload 1.5 s after page load so recents unroll with the panel (0.15 s motion).
 sw.js + ops.webmanifest  the installable app (Sarge, 2026-11-30): "Black Bear" on the home screen, opens My
                      Route full-screen. The Ops pages link the manifest; ops-common.js registers sw.js (scope:
                      the whole site). Pages: the kept copy at once, refreshed behind it, so a merge shows on the
