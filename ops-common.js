@@ -82,10 +82,13 @@ function opsDeviceRole() {
  */
 const OPS_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-calendar.html", "ops-customer.html", "search-frame.html"];
 const OPS_VIEWS = {
-  admin:   { tabs: ["myroute", "assign", "calendar"], menu: true, search: "all", projections: true, pages: null },
-  office:  { tabs: ["myroute", "assign", "calendar"], menu: true, search: "all", projections: true, pages: null },
-  manager: { tabs: ["myroute", "outgoing", "calendar"], menu: false, search: "all", projections: false, pages: null },
-  driver:  { tabs: ["myroute", "outgoing", "calendar"], menu: false, search: "ops", projections: false, pages: OPS_DRIVER_PAGES },
+  admin:   { tabs: ["myroute", "assign", "calendar"], search: "all", projections: true, pages: null,
+             more: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"] },
+  // Jim's order (2026-12-14): his tabs, and More's tiles; Erin sees the same.
+  office:  { tabs: ["assign", "myroute", "calendar", "projections"], search: "all", projections: true, pages: null,
+             more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
+  manager: { tabs: ["myroute", "outgoing", "calendar"], search: "all", projections: false, pages: null, more: null },
+  driver:  { tabs: ["myroute", "outgoing", "calendar"], search: "ops", projections: false, pages: OPS_DRIVER_PAGES, more: null },
 };
 
 /**
@@ -148,28 +151,75 @@ function opsNavSyncRole(role) {
   if (el && el.querySelector(".ops-hdr")) el.innerHTML = opsNavHtml(opsNavDrawn.current, view);
 }
 
+/* ── The bottom tab bar (Sarge and Jim, 2026-12-15) ──
+ * Under 1200px every role's tabs sit in a bar at the foot of the page, icons over words; the header
+ * keeps the logo and a search box. Admin and office get More as the bar's last tab: the rest of the
+ * menu as tiles, three across, in a card just above the bar (no dropdown inside it, so nothing moves
+ * under a finger); More is blue while a page from it is open. From 1200px the header carries every
+ * link, as before. The dashboard pages draw the same bar, dark (dash-search.js keeps a copy of these
+ * lists and icons; tests/ops_test.js fails when they differ). */
+const OPS_TAB_ICONS = {
+  myroute: '<path d="M6 21V9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2"/><circle cx="6" cy="21" r="0.6"/><path d="M18 21s-3.5-3.2-3.5-5.6a3.5 3.5 0 0 1 7 0C21.5 17.8 18 21 18 21z"/>',
+  assign: '<path d="M4 6h11M4 12h11M4 18h7M18 13v8M14 17h8"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  outgoing: '<path d="M2.5 16.5V7h11v9.5M13.5 10h4.2l3.3 3.4v3.1"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="17" cy="17.5" r="1.9"/>',
+  projections: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  inactive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+  dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>',
+  "region.html": '<path d="M12 21s-6-5.4-6-10.2a6 6 0 0 1 12 0C18 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>',
+  "year.html": '<path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18"/>',
+  "customers.html": '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.8.2 5 2.2 5 5.4"/>',
+  schmootz: '<path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  viewas: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+};
+function opsTabIcon(key) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round" aria-hidden="true">${OPS_TAB_ICONS[key] || ""}</svg>`;
+}
+
+/** More's tiles: each page one tap (Historical's three as tiles of their own), then View as. */
+function opsMoreHtml(keys, current, viewAs) {
+  const byKey = new Map(OPS_NAV.map(i => [i.key, i]));
+  const tiles = keys.map(k => byKey.get(k)).filter(Boolean)
+    .flatMap(i => i.children ? i.children.map(c => ({ label: c.label, href: c.href, icon: c.href })) : [{ ...i, icon: i.key }]);
+  return `<div class="ops-more-grid">${tiles.map(t => `<a class="ops-more-tile${t.key && t.key === current ? " active" : ""}"
+    href="${t.href}"${t.key && t.key === current ? ' aria-current="page"' : ""}>${opsTabIcon(t.icon)}<span>${escapeHtml(t.label)}</span></a>`).join("")}</div>${
+    viewAs.length ? `<div class="ops-more-views">${viewAs.map(([r, name]) => `<button type="button" class="ops-more-viewas"
+    data-ops-view-as="${r}">${opsTabIcon("viewas")}<span>View as ${escapeHtml(name)}</span></button>`).join("")}</div>` : ""}`;
+}
+
+/** How much of the window's foot the tab bar covers (0 when it is not shown: a computer, or typing). */
+function opsBottomBarHeight() {
+  const bar = typeof document !== "undefined" && document.querySelector(".ops-tabbar");
+  if (!bar || document.documentElement.classList.contains("ops-typing")) return 0;
+  return bar.getBoundingClientRect().height || 0;
+}
+
 /**
- * The header, by role (OPS_VIEWS): the role's tabs and search; the office and admin also get the
- * menu with every other link, and "View as" (Sarge, 2026-12-15). Stacey (manager) and the drivers
- * get no menu, so the site does not overwhelm them. While previewing, a one-line strip under the
- * bar says whose view it is, with Exit.
+ * The header, by role (OPS_VIEWS): the role's tabs (the bottom bar on a phone) and search; the
+ * office and admin also get More with every other link, and "View as" (Sarge, 2026-12-15). Stacey
+ * (manager) and the drivers get no More, so the site does not overwhelm them. While previewing, a
+ * one-line strip under the header says whose view it is, with Exit.
  */
 function opsNavHtml(current, role = opsViewRole()) {
   opsNavDrawn = { current, role };
   const view = opsView(role);
+  if (typeof document !== "undefined" && document.documentElement) document.documentElement.classList.add("ops-tabbar-on");
   const real = opsDeviceRole();
   const preview = opsPreviewRole(real) === role ? role : null;
-  const canPreview = !preview && (real === "admin" || real === "office") && view.menu;
+  const canPreview = !preview && (real === "admin" || real === "office") && !!view.more;
   const on = key => (key === current ? ' aria-current="page"' : "");
   const cls = (base, key) => `${base}${key === current ? " active" : ""}`;
   const byKey = new Map(OPS_NAV.map(i => [i.key, i]));
-  const tabs = view.tabs.map(k => byKey.get(k)).filter(Boolean).map(i =>
+  const tabItems = view.tabs.map(k => byKey.get(k)).filter(Boolean);
+  const tabs = tabItems.map(i =>
     `<a href="${i.href}" class="${cls("ops-hdr-tab", i.key)}"${on(i.key)}>${i.short
       ? `<span class="ops-hdr-long">${escapeHtml(i.label)}</span><span class="ops-hdr-short">${escapeHtml(i.short)}</span>`
       : escapeHtml(i.label)}</a>`).join("");
-  const rest = OPS_NAV.filter(i => !view.tabs.includes(i.key));
   const viewAs = Object.entries(OPS_PREVIEWS);
-  // The rest, inline from 1200px: Ops links, a hairline, then the analytics, then View as.
+  // The rest, inline from 1200px, in OPS_NAV's order: Ops links, a hairline, the analytics, View as.
+  const rest = view.more ? OPS_NAV.filter(i => !view.tabs.includes(i.key)) : [];
   const wide = rest.map((i, k, all) => {
     const sep = k > 0 && all[k - 1].group !== i.group ? `<span class="ops-hdr-sep" aria-hidden="true"></span>` : "";
     if (i.children) {
@@ -183,39 +233,37 @@ function opsNavHtml(current, role = opsViewRole()) {
       class="ops-hdr-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">View as</a>
       <ul class="dropdown-menu dropdown-menu-end">${viewAs.map(([r, name]) =>
         `<li><button type="button" class="dropdown-item" data-ops-view-as="${r}">${escapeHtml(name)}</button></li>`).join("")}</ul></span>` : "");
-  // The menu under 1200px (Sarge, 2026-11-25): the rest of the links, one plain list, no
-  // labels or lines; Historical Totals (arrow beside it) opens its three pages. View as last.
-  const menu = rest.map(i => {
-    if (!i.children) return `<a class="${cls("ops-menu-item", i.key)}" href="${i.href}"${on(i.key)}>${escapeHtml(i.label)}</a>`;
-    return `<button type="button" class="ops-menu-item ops-menu-head" data-ops-menu-group="${i.key}" aria-expanded="false"
-        aria-controls="ops-menu-${i.key}">${escapeHtml(i.label)}<span class="ops-menu-arrow" aria-hidden="true">▸</span></button>
-      <div id="ops-menu-${i.key}" class="ops-menu-group" hidden>${i.children.map(c =>
-        `<a class="ops-menu-item ops-menu-sub" href="${c.href}">${escapeHtml(c.label)}</a>`).join("")}</div>`;
-  }).join("") + (canPreview ? viewAs.map(([r, name]) =>
-    `<button type="button" class="ops-menu-item ops-menu-head ops-menu-viewas" data-ops-view-as="${r}">View as ${escapeHtml(name)}</button>`).join("") : "");
+  // The bar: the role's tabs, then More (blue while one of its pages is open).
+  const moreOn = !!view.more && view.more.includes(current);
+  const tabbar = `<div class="ops-tabbar${tabItems.length + (view.more ? 1 : 0) >= 5 ? " ops-tabbar-5" : ""}">${tabItems.map(i =>
+    `<a href="${i.href}" class="${cls("ops-tab", i.key)}"${on(i.key)}>${opsTabIcon(i.key)}<span>${escapeHtml(i.short || i.label)}</span></a>`).join("")}${view.more
+    ? `<button type="button" class="ops-tab ops-tab-more${moreOn ? " active" : ""}" data-ops-menu aria-expanded="false"
+      aria-controls="ops-menu">${OPS_MENU_ICON}<span>More</span></button>` : ""}</div>`;
   return `
-  <nav class="ops-hdr${view.menu ? "" : " ops-hdr-driver"}" aria-label="Main">
+  <nav class="ops-hdr${view.more ? "" : " ops-hdr-driver"}" aria-label="Main">
     <div class="ops-hdr-bar">
       <a class="ops-hdr-home" href="ops-myroute.html?all" aria-label="My Route, all routes"><img class="ops-hdr-logo"
         src="logo-hdr.png" width="210" height="150" alt="Black Bear Biodiesel" onerror="this.style.visibility='hidden'"></a>
       ${tabs}
-      ${view.menu ? `<span class="ops-hdr-wide">${wide}</span>` : ""}
+      <button type="button" class="ops-hdr-searchbox" data-ops-search-open>${OPS_SEARCH_ICON}<span>Search</span></button>
+      ${view.more ? `<span class="ops-hdr-wide">${wide}</span>` : ""}
       <span class="ops-hdr-gap"></span>
       <span class="ops-hdr-btns">
         <button type="button" class="ops-hdr-btn ops-hdr-search" data-ops-search-open aria-label="Search">
           ${OPS_SEARCH_ICON}<span class="ops-hdr-search-text">Search</span></button>
-        ${view.menu ? `<button type="button" class="ops-hdr-btn ops-hdr-menu" data-ops-menu aria-expanded="false" aria-controls="ops-menu"
-          aria-label="Menu">${OPS_MENU_ICON}</button>` : ""}
       </span>
     </div>
-    ${view.menu ? `<div class="ops-menu" id="ops-menu" hidden>${menu}</div>` : ""}
+    ${view.more ? `<div class="ops-more" id="ops-menu" hidden>${opsMoreHtml(view.more, current, canPreview ? viewAs : [])}</div>` : ""}
     ${preview ? `<div class="ops-preview" role="status"><span class="ops-preview-text">Viewing as
       <b>${escapeHtml(OPS_PREVIEWS[preview])}</b> · saves are real</span>
       <button type="button" class="ops-preview-exit" data-ops-view-as="">Exit</button></div>` : ""}
+    ${tabbar}
   </nav>`;
 }
 
-/** The menu opens and closes from its button; a tap outside it or Escape closes it. */
+const OPS_TYPING_FIELDS = 'textarea, [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="button"])' +
+  ':not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"])';
+
 function opsMenuShow(open) {
   const menu = document.getElementById("ops-menu");
   const btn = document.querySelector("[data-ops-menu]");
@@ -234,18 +282,20 @@ if (typeof document !== "undefined" && document.addEventListener) {
     }
     const as = e.target.closest("[data-ops-view-as]");
     if (as) { opsSetPreview(as.getAttribute("data-ops-view-as")); return; }
-    const group = e.target.closest("[data-ops-menu-group]");
-    if (group) {
-      const open = group.getAttribute("aria-expanded") !== "true";
-      group.setAttribute("aria-expanded", String(open));
-      group.querySelector(".ops-menu-arrow").textContent = open ? "▾" : "▸";
-      document.getElementById(group.getAttribute("aria-controls")).hidden = !open;
-      return;
-    }
     if (!e.target.closest("#ops-menu")) opsMenuShow(false);
     if (e.target.closest("[data-ops-search-open]") && typeof opsSearchOpen === "function") opsSearchOpen();
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape") opsMenuShow(false); });
+  // Typing on a phone: the keyboard covers the foot of the screen, so the tab bar steps aside
+  // (html.ops-typing) instead of floating over the field, and the bars it lifted come down.
+  const typing = el => !!(el && el.matches && el.matches(OPS_TYPING_FIELDS));
+  const coarse = () => !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  document.addEventListener("focusin", e => {
+    if (typing(e.target) && coarse()) { opsMenuShow(false); document.documentElement.classList.add("ops-typing"); }
+  });
+  document.addEventListener("focusout", () => setTimeout(() => {
+    if (!typing(document.activeElement)) document.documentElement.classList.remove("ops-typing");
+  }, 0));
 }
 
 /* ── Drawing without glitches (Rendering rules, CLAUDE.md) ── */

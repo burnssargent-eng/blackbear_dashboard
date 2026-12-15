@@ -125,8 +125,9 @@ back-link.js         "← <page>" under a page's header, ONLY after one of the c
                      "← Assign Routes" and green "← Back to the dashboard" links went with it. A new page loads
                      it and joins PAGE_NAMES (tests/back_link_test.js).
 views by role        (Sarge and Jim, 2026-12-15) people.role is admin (Sarge), office (Jim, Erin), manager (Stacey) or
-                     driver (Patrick, Greg); OPS_VIEWS (ops-common.js) says what each sees. Admin/office: today's
-                     header + menu. Manager and driver: My Route · Outgoing · Calendar + search, no menu, NO projected
+                     driver (Patrick, Greg); OPS_VIEWS (ops-common.js) says what each sees: tabs and More's tiles.
+                     Admin: My Route · Assign · Calendar + More; office: Jim's Assign · My Route · Calendar ·
+                     Projections + More (Outgoing, Dashboard, Historical's three, Inactive, Schmutz, About). Manager and driver: My Route · Outgoing · Calendar + search, no menu, NO projected
                      gallons anywhere (stop lines "(300) [28]", route totals, truck %, Stats). Manager's search finds
                      every page; a driver's only OPS_DRIVER_PAGES, and site-gate.js (GATE_DRIVER_PAGES, same list)
                      sends a driver from any other page to My Route. A gradual rollout: later features join a role by
@@ -169,17 +170,24 @@ ops-assign.html  ops-myroute.html  ops-calendar.html  ops-outgoing.html  ops-cus
                      ops.css. Linked from the dashboard nav as "Ops" (last), which opens My Route.
 dashboard nav        (navHtml, dashboard-utils.js; inline copy in index.html) six items since 2026-11-30:
                      Dashboard, Projections, Historical ▸ (opens Regions, Years, Customers), Schmutz, Ops, About.
-                     Its phone sizes and the team photo hidden under 860px live in dash-search.css.
+                     Its phone sizes and the team photo hidden under 860px live in dash-search.css. Under 1200px
+                     these pages also draw the Ops tab bar, dark (dash-search.js tabBar; see "tab bar" below).
 dash-search.js/.css  every dashboard page (index.html too): the Historical dropdown, and search (top right on a
                      phone, a box above "Updated" on a computer) opening search-frame.html in a frame: the Ops
                      search and + in dark colours. A frame because index.html's inline helpers and
                      projections.html's own notesHtml/formatWhole clash with the Ops scripts.
                      Route maths for both betas: route-utils.js.
-ops header (ops-common.js opsNavHtml; Sarge, 2026-11-20): under 1200px logo, Assign Routes ("Assign"
-                     under 430px) and My Route always, then search and a menu (Calendar, Outgoing, Inactive |
-                     Dashboard, Projections, Historical Totals, Schmutz, About); from 1200px every link in one row.
-                     DRIVER VIEW (Sarge, 2026-12-07): people.role 'driver' (Stacey, Patrick, Greg) gets My Route,
-                     Assign, Calendar and search only, no menu; 'office' (Sarge, Jim) everything. Not secrecy:
+ops header (ops-common.js opsNavHtml): from 1200px every link in one row (the search button is its
+                     icon alone below 1400px, or the links ran off the edge). TAB BAR (Sarge and Jim, 2026-12-15):
+                     under 1200px the header is the logo and a search box, and the role's tabs sit in a frosted bar
+                     at the foot (icons over words; five tabs take 11px words). Admin/office: More is the last tab,
+                     the rest as TILES three across in a card above the bar (never a dropdown inside it: a row that
+                     moves under a finger), blue while one of its pages is open; no ☰ anywhere. The dashboard pages
+                     draw the same bar dark; dash-search.js copies OPS_VIEWS' lists and the icons (tests/ops_test.js
+                     fails when they differ) and skips search-frame.html. Bars pinned to the foot sit at
+                     var(--ops-lift); a new one does too. A phone's keyboard up (focus in a text box,
+                     html.ops-typing / dash-typing): the bar steps aside. My Route's drag scrolls above the bar
+                     (opsBottomBarHeight). Not secrecy:
                      search still finds every page and any URL still opens. The role is kept on the device
                      (bbb-gate-role, written at sign-in by site-gate.js and on each check by ops-db.js; cleared at
                      sign-out), so the header never flashes the full menu; a changed role redraws it once.
