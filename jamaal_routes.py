@@ -18,6 +18,7 @@ for months (days_over in the hundreds).
     python3 jamaal_routes.py                 # fetch and write the JSON
     python3 jamaal_routes.py --html FILE --assign-html FILE   # parse saved copies
 
+A page that does not answer is tried again for about 11 minutes (FETCH_WAITS).
 On a fetch or parse failure nothing is written and the exit code is non-zero,
 so the previous snapshot stays in place.
 """
@@ -28,6 +29,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 
 import requests
@@ -44,6 +46,13 @@ USER_AGENT = "OilCollectionScraper/1.0"
 CAPACITY_RE = re.compile(r"\((\d+)\)")
 DAYS_OVER_RE = re.compile(r"\[(-?\d+)\]")
 ASSIGNED_RE = re.compile(r"Assigned Capacity:\s*(-?\d+)")
+
+# Jamaal's site did not answer at 7am on 2026-12-16 (connect timeout) after the
+# 1:50am nightly had read it fine, and the one try failed the whole morning's
+# refresh. Wait it out like the nightly's list pages do (oil_scraper.py
+# LIST_PAGE_WAITS): a connection that times out or is refused is tried again
+# after each wait, about 11 minutes in all. An HTTP error is not retried.
+FETCH_WAITS = (60, 180, 420)
 
 
 class RoutesParseError(Exception):
@@ -143,6 +152,23 @@ def parse_assign_page(html):
     return route_names, assign_list
 
 
+def fetch(url, waits=FETCH_WAITS, sleep=time.sleep):
+    """GET one page. A connection that times out or is refused is tried again after
+    each wait in waits (seconds); the last failure is raised. HTTP errors raise at once."""
+    for wait in list(waits) + [None]:
+        try:
+            resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=15)
+            break
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
+            if wait is None:
+                raise
+            print(f"Could not reach {url} ({type(exc).__name__}); trying again in {wait}s",
+                  file=sys.stderr, flush=True)
+            sleep(wait)
+    resp.raise_for_status()
+    return resp.text
+
+
 def write_atomic(path, payload):
     folder = os.path.dirname(os.path.abspath(path))
     fd, tmp = tempfile.mkstemp(dir=folder, suffix=".tmp")
@@ -163,9 +189,7 @@ def main():
         if saved:
             with open(saved, encoding="utf-8") as fh:
                 return fh.read()
-        resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=15)
-        resp.raise_for_status()
-        return resp.text
+        return fetch(url)
 
     try:
         routes = parse_routes(page(args.html, ROUTES_URL))
