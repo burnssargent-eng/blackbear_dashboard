@@ -494,13 +494,6 @@
        qualifies it stays grey (sub-lines, Updated, captions, notes, column headings, ranks, menu links). */
     .stat-label, .hero-label, .group-row td, .controls label, .seasonality-highlights-title { color: #e6edf3; }
     .chart-title { color: #e6edf3; font-weight: 600; }
-    /* Phones: the time card goes under the map instead of over its lower half, so Vermont is fitted
-       to the whole map, not the strip above the card (Sarge, 2026-12-15: the map opened zoomed out). */
-    @media (max-width: 860px) {
-      .map-panel, .map-panel[style] { height: auto !important; }
-      #map { height: 60vh; min-height: 320px; }
-      .time-controls { position: static; transform: none; width: auto; max-width: none; margin: 10px 12px 4px; }
-    }
   </style>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
@@ -1345,13 +1338,22 @@ function renderMap(idx) {
     // dipping behind it. Measured at runtime so it stays correct if the card's
     // contents change.
     const controlsCard = document.querySelector(".time-controls");
-    // On a phone the card sits under the map (not over it), so nothing needs clearing.
-    const cardOverMap = controlsCard && getComputedStyle(controlsCard).position === "absolute";
-    const clearance = cardOverMap ? controlsCard.offsetHeight + 44 : 12;
-    // ...and the narrow map keeps Vermont clear of the legend (top right) and the +/- buttons (top left).
+    const clearance = controlsCard ? controlsCard.offsetHeight + 44 : 110;
+    // A phone (Sarge, 2026-12-15): the four boxes, the map and its time card all on the first screen,
+    // the map taking what is left above the tab bar, and Vermont kept clear of the legend (top right)
+    // and the +/- buttons (top left), so it fills the space between the boxes and the card.
+    const phone = window.matchMedia("(max-width: 860px)").matches;
+    if (phone) {
+      const panel = document.querySelector(".map-panel");
+      const bar = document.querySelector(".dash-tabbar");
+      const barH = bar && bar.offsetHeight ? bar.offsetHeight : (window.innerWidth < 1200 ? 58 : 0);
+      const top = panel.getBoundingClientRect().top + window.scrollY;
+      panel.style.height = Math.max(320, Math.round(window.innerHeight - top - barH)) + "px";
+      map.invalidateSize();
+    }
     const legend = document.querySelector(".map-legend");
-    const rightPad = !cardOverMap && legend ? legend.offsetWidth + 20 : 12;
-    const leftPad = cardOverMap ? 12 : 50;
+    const rightPad = phone && legend ? legend.offsetWidth + 20 : 12;
+    const leftPad = phone ? 50 : 12;
 
     map.fitBounds(bounds, {
       paddingTopLeft: [leftPad, 12],
@@ -1359,7 +1361,9 @@ function renderMap(idx) {
       animate: false
     });
 
-    map.setMaxBounds(bounds.pad(MAP_MAX_BOUNDS_PAD));
+    // The pan limit always takes in the fitted view: on a phone the whole view is wider than
+    // Vermont + MAP_MAX_BOUNDS_PAD, and Leaflet then re-centred the map, undoing the padding above.
+    map.setMaxBounds(bounds.pad(MAP_MAX_BOUNDS_PAD).extend(map.getBounds()));
     map.setMinZoom(map.getZoom());
     hasFitBounds = true;
   }
