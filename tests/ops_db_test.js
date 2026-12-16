@@ -156,6 +156,18 @@ ok(api.opsStoreFromRows({ ...rows, oilLeft: undefined }, snap).oilLeft.length ==
   "before the oil_left table exists the store still loads, with no Oil Left");
 ok(shared.nextId < -1000000000 && shared.nextId > -2147483648, "new ids start at a random point, inside the column's range");
 
+// ── A pickup put in the database without a client_id (2026-12-15) ──
+// 39 such rows turned into "39 new pickups + 1 delete" on every open, so each open inserted them again.
+{
+  const bare = d => ({ customer_id: route.stops[0].customer_id, picked_on: d, gallons: 50, route_id: null,
+    client_id: null, theft: false });
+  const base = api.opsStoreFromRows({ ...rows, collections: rows.collections.concat([bare("2026-12-08"), bare("2026-12-10")]) }, snap);
+  const prev = api.opsSharedPart(base);
+  const ops = send(prev, base);
+  ok(!ops.some(o => /^pickup/.test(o.t)), "a pickup with no id in the database sends nothing when the page saves");
+  ok(base.collections.filter(c => c.noId).every(c => !c.client_id), "and keeps no made-up id");
+}
+
 // ── Route tasks and barrel drops (Sarge, 2026-11-14) ──
 {
   const base = api.opsStoreFromRows({ ...rows, collections: rows.collections.concat([{ customer_id: route.stops[1].customer_id,
