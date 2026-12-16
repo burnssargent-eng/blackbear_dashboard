@@ -29,12 +29,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=194f9bfa"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=9e144cec"></script>
+<script src="ops-common.js?v=e2c66576"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=415fd541"></script>
 <script src="ops-db.js?v=5ac61546"></script>
 <script src="ops-endings.js?v=e09a1b4b"></script>
-<script src="ops-search.js?v=c2577fbb"></script>
+<script src="ops-search.js?v=e5b7e63c"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -246,7 +246,7 @@ function leftEditFormHtml(line) {
 
 async function loadPhotos() {
   if (!photosReady || !opsPhotosOn()) return;
-  if (await opsPhotosLoad([customer.customer_id])) render();
+  if (await opsPhotosLoad([customer.customer_id])) opsRedraw(render);   // keeps a form being typed in
 }
 
 const pickText = (date, gallons) => `${usDate(date)} · ${isCodeQty(gallons) ? codeText(gallons) : `${formatNumber(gallons)} gal`}`;
@@ -1484,9 +1484,9 @@ async function init() {
   loadLeftOld();
   if (id > 0 && typeof opsContactsLoad === "function") opsContactsLoad(id).then(list => {
     contacts = list;
-    if (list.length && !infoEdit) render();
+    if (list.length && !infoEdit) opsRedraw(render);
   });
-  if (photosReady) { loadPhotos(); opsPhotosWatch(render); }
+  if (photosReady) { loadPhotos(); opsPhotosWatch(() => opsRedraw(render)); }
 }
 
 init();

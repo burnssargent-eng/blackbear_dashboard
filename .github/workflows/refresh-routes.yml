@@ -46,7 +46,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install requests beautifulsoup4
+          pip install -r requirements.txt
 
       # On a failed read nothing is written and the job stops here, so the
       # routes are never set from an old snapshot.
@@ -79,7 +79,10 @@ jobs:
           # (2026-11-17: the nightly lost its commit this way).
           # Rebase onto it first: PRs change code, this commits data, so it applies
           # cleanly; if both touched one file the push still fails and GitHub emails.
-          git pull --rebase origin main && git push
+          # Two lines, not `pull && push`: bash -e ignores a failure on the left of &&, so a
+          # conflicted rebase skipped the push and the step still showed green (review 2026-12-16).
+          git pull --rebase origin main
+          git push
           # Check the live site once this commit is published (site-check.yml).
           gh workflow run site-check.yml --repo "$GITHUB_REPOSITORY" -f sha="$(git rev-parse HEAD)" \
             || echo "Could not start the live site check; the hourly one still runs"

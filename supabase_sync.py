@@ -441,7 +441,9 @@ def pickup_differences(site_rows, jamaal, through, names):
     for c in site_rows:
         if c["picked_on"] <= through:
             key = (c["customer_id"], c["picked_on"])
-            if c["gallons"] > 3:
+            # A 7 from 2024-05-01 is the closing code, not 7 gallons (review 2026-12-16).
+            closing = c["gallons"] == CLOSING_QTY and c["picked_on"] >= CLOSING_FROM
+            if c["gallons"] > 3 and not closing:
                 site[key] = site.get(key, 0) + c["gallons"]
             else:
                 codes[key] = max(codes.get(key, 0), c["gallons"])
@@ -909,6 +911,10 @@ def export_site_edits(db, out=EDITS_FILE):
     try:
         rows = edit_lines(db.select("customers", EDIT_SELECT_MODEL))
     except SyncError as exc:   # before db/schema.sql adds site_model
+        # Only a missing column (42703) falls back. Any other error (a 503, a timeout) must
+        # fail the export, not rewrite the file with every projection type blank (review 2026-12-16).
+        if "(42703)" not in str(exc):
+            raise
         print(f"Projection types not exported: {exc}")
         rows = edit_lines(db.select("customers", EDIT_SELECT))
     tmp = out + ".tmp"
@@ -980,6 +986,22 @@ def place_pins(db, limit=PIN_LIMIT):
     return placed
 
 
+# The routes snapshot's Assign list is read by its own request, apart from the scraper's
+# shrink check. A page that answers with part of the list would set hundreds of customers
+# inactive for a night (review 2026-12-16). Refuse past this many in one run unless the
+# run says ALLOW_SHRINK=true (the nightly's "Allow a smaller scrape" box).
+MAX_INACTIVE_PER_RUN = 25
+
+
+def check_inactive_shrink(gone, existing):
+    if len(gone) <= MAX_INACTIVE_PER_RUN or os.environ.get("ALLOW_SHRINK", "").lower() == "true":
+        return
+    active = sum(1 for cid, r in existing.items() if cid > 0 and r["active"])
+    raise SyncError(f"REFUSED: {len(gone)} of {active} active customers are missing from the "
+                    f"Assign list (limit {MAX_INACTIVE_PER_RUN}); nothing synced. If the source "
+                    "site really dropped them, run the nightly with \"Allow a smaller scrape\" ticked.")
+
+
 def sync(db, seed=False, today=None, history=False):
     if not os.path.exists(DETAILS_FILE):
         raise SyncError(f"{DETAILS_FILE} is missing (run --export-details first): nothing synced, "
@@ -1004,11 +1026,12 @@ def sync(db, seed=False, today=None, history=False):
     with_notes = lambda cid: seed or cid not in existing
     new = [{**r, "notes": full_notes(cid, details, local_notes)} for cid, r in wanted.items() if with_notes(cid)]
     known = [r for cid, r in wanted.items() if not with_notes(cid)]
+    gone = sorted(cid for cid, r in existing.items() if cid > 0 and r["active"] and cid not in wanted)
+    check_inactive_shrink(gone, existing)
     if new:
         db.upsert("customers", new)
     if known:
         db.upsert("customers", known)
-    gone = sorted(cid for cid, r in existing.items() if cid > 0 and r["active"] and cid not in wanted)
     if gone:
         db.update("customers", f"id=in.({','.join(map(str, gone))})", {"active": False})
 

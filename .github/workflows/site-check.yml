@@ -58,10 +58,17 @@ jobs:
         id: refs
         env:
           GH_TOKEN: ${{ github.token }}
+          # Through env, never pasted into the script: a dispatched sha is typed text
+          # and would otherwise run as shell code (review 2026-12-16).
+          DEPLOYED_SHA: ${{ github.event.workflow_run.head_sha }}
+          WAIT_FOR_SHA: ${{ github.event_name == 'push' && github.sha || inputs.sha }}
         run: |
-          deployed="${{ github.event.workflow_run.head_sha }}"
+          deployed="$DEPLOYED_SHA"
           # After a push or a dispatch naming a commit: wait for that commit's deploy to end.
-          wait_for="${{ github.event_name == 'push' && github.sha || inputs.sha }}"
+          wait_for="$WAIT_FOR_SHA"
+          if [ -n "$wait_for" ] && ! [[ "$wait_for" =~ ^[0-9a-f]{7,40}$ ]]; then
+            echo "::error::Not a commit sha: the sha input takes a commit id"; exit 1
+          fi
           if [ -n "$wait_for" ]; then
             for i in $(seq 1 60); do
               state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$wait_for&per_page=20" \

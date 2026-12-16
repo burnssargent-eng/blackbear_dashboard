@@ -28,7 +28,7 @@
  * caches. To retire the app, replace the body with self.registration.unregister().
  */
 
-const VERSION = "ops-pwa-4";
+const VERSION = "ops-pwa-5";
 const DATA_WAIT_MS = 1000;   // how long a data file waits for GitHub before the kept copy
 const CACHE = `bb-${VERSION}`;
 
@@ -187,7 +187,8 @@ async function dataResponse(event, key) {
   if (!kept) return net;
   event.waitUntil(net.catch(() => null));
   const late = new Promise(resolve => setTimeout(() => resolve(kept), DATA_WAIT_MS));
-  return Promise.race([net.then(r => (r.ok ? r : kept), () => kept), late]);
+  // An empty answer loses to the kept copy too, not just an error (review 2026-12-16).
+  return Promise.race([net.then(async r => ((await keepable(r)) ? r : kept), () => kept), late]);
 }
 
 async function cacheFirst(request) {
