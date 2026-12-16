@@ -1,5 +1,5 @@
 {
- "scraped_at": "2026-12-15T06:56:50+00:00",
+ "scraped_at": "2026-12-16T06:56:34+00:00",
  "source": "dumps.php",
  "trucks": {
   "MB": "mammabear",
@@ -4695,6 +4695,13 @@
    "schmutz": [
     600
    ]
+  },
+  "2026-12-15": {
+   "stillage": {
+    "mammabear": 1,
+    "mackdaddy": 1
+   },
+   "schmutz": []
   }
  }
 }

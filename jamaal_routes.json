@@ -1,5 +1,5 @@
 {
- "scraped_at": "2026-12-15T12:00:22+00:00",
+ "scraped_at": "2026-12-16T06:56:33+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
@@ -80,160 +80,16 @@
    ]
   },
   {
-   "route_id": 4,
-   "name": "Stowe/Wtbry/MRV",
-   "assigned_capacity": 4395,
+   "route_id": 6,
+   "name": "OuterBton",
+   "assigned_capacity": 3180,
    "stops": [
     {
-     "assignment_id": 24973,
-     "customer_id": 267,
-     "name": "Von Trapp Bierhall & Taproom",
-     "capacity": 150,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24972,
-     "customer_id": 1445,
-     "name": "Trapp Family Lodge",
-     "capacity": 110,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24966,
-     "customer_id": 270,
-     "name": "Stowe Mountain-Spruce Peak",
-     "capacity": 300,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24962,
-     "customer_id": 278,
-     "name": "Matterhorn",
-     "capacity": 200,
-     "days_over": -15,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24971,
-     "customer_id": 265,
-     "name": "Topnotch (The Roost)",
-     "capacity": 150,
-     "days_over": -15,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24963,
-     "customer_id": 261,
-     "name": "Piecasso",
-     "capacity": 300,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24961,
-     "customer_id": 262,
-     "name": "Idletyme",
-     "capacity": 300,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24956,
-     "customer_id": 1118,
-     "name": "Aladdin",
-     "capacity": 150,
-     "days_over": -6,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24991,
-     "customer_id": 258,
-     "name": "Stowebowl",
-     "capacity": 200,
-     "days_over": -15,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24957,
-     "customer_id": 1075,
-     "name": "Alfies Wild rides",
-     "capacity": 200,
-     "days_over": -3,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24969,
-     "customer_id": 252,
-     "name": "The Bench",
-     "capacity": 195,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24968,
-     "customer_id": 1223,
-     "name": "StoweCider-Shakedown",
-     "capacity": 150,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24965,
-     "customer_id": 249,
-     "name": "Rim Rock-Stowe",
-     "capacity": 150,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24959,
-     "customer_id": 273,
-     "name": "BARBERIAN-Skinny Pancake-Stowe McCarthy's",
-     "capacity": 150,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24960,
-     "customer_id": 247,
-     "name": "Doc Ponds",
-     "capacity": 300,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24964,
-     "customer_id": 248,
-     "name": "Ranch Camp 50%",
-     "capacity": 200,
+     "assignment_id": 24978,
+     "customer_id": 229,
+     "name": "Prohibition Pig",
+     "capacity": 250,
      "days_over": -8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24958,
-     "customer_id": 287,
-     "name": "Backyard Tavern 50%",
-     "capacity": 200,
-     "days_over": -8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24976,
-     "customer_id": 231,
-     "name": "Henders",
-     "capacity": 90,
-     "days_over": 5,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24979,
-     "customer_id": 227,
-     "name": "The Reservoir-Waterbury",
-     "capacity": 200,
-     "days_over": -1,
      "must_get": false
     },
     {
@@ -245,36 +101,77 @@
      "must_get": false
     },
     {
-     "assignment_id": 24975,
-     "customer_id": 234,
-     "name": "Hen of the Wood-WATERBURY",
-     "capacity": 150,
-     "days_over": 5,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24974,
-     "customer_id": 1345,
-     "name": "Gallus-Waterbury",
+     "assignment_id": 25005,
+     "customer_id": 1417,
+     "name": "AL’s FRENCH FRIES 1251-South Burlington",
      "capacity": 150,
      "days_over": -15,
      "must_get": false
     },
     {
-     "assignment_id": 24978,
-     "customer_id": 229,
-     "name": "Prohibition Pig",
-     "capacity": 250,
-     "days_over": -8,
+     "assignment_id": 25004,
+     "customer_id": 1510,
+     "name": "Folinos Pizza-South Burlington",
+     "capacity": 200,
+     "days_over": -1,
      "must_get": false
-    }
-   ]
-  },
-  {
-   "route_id": 6,
-   "name": "OuterBton",
-   "assigned_capacity": 150,
-   "stops": [
+    },
+    {
+     "assignment_id": 25006,
+     "customer_id": 1195,
+     "name": "Chicken Charlies",
+     "capacity": 200,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25008,
+     "customer_id": 1458,
+     "name": "Jersey Mike's-South Burlington",
+     "capacity": 150,
+     "days_over": -1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25009,
+     "customer_id": 1188,
+     "name": "Windjammer",
+     "capacity": 150,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25023,
+     "customer_id": 1187,
+     "name": "Hana-Japanese-Dorset",
+     "capacity": 150,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25037,
+     "customer_id": 1464,
+     "name": "Friendly Toast #3251",
+     "capacity": 165,
+     "days_over": -17,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25026,
+     "customer_id": 304,
+     "name": "Hotel Vermont - 50%",
+     "capacity": 200,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25039,
+     "customer_id": 1037,
+     "name": "Hen of the Wood - 50%",
+     "capacity": 200,
+     "days_over": -7,
+     "must_get": false
+    },
     {
      "assignment_id": 24872,
      "customer_id": 310,
@@ -282,6 +179,221 @@
      "capacity": 150,
      "days_over": 180,
      "must_get": true
+    },
+    {
+     "assignment_id": 25042,
+     "customer_id": 308,
+     "name": "Ruben James (RJs) (Ali Babas)- 0421",
+     "capacity": 200,
+     "days_over": 34,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25013,
+     "customer_id": 311,
+     "name": "Ahli Baba's (split with RJs)",
+     "capacity": 200,
+     "days_over": 34,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25024,
+     "customer_id": 1122,
+     "name": "Hannaford-Burlington North Ave",
+     "capacity": 200,
+     "days_over": 11,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25010,
+     "customer_id": 1495,
+     "name": "Folinos-Williston",
+     "capacity": 200,
+     "days_over": -22,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25012,
+     "customer_id": 405,
+     "name": "Williston Place -Retirement home",
+     "capacity": 65,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25011,
+     "customer_id": 1211,
+     "name": "Men at Wok",
+     "capacity": 200,
+     "days_over": 12,
+     "must_get": false
+    }
+   ]
+  },
+  {
+   "route_id": 7,
+   "name": "Burlington",
+   "assigned_capacity": 3425,
+   "stops": [
+    {
+     "assignment_id": 25022,
+     "customer_id": 352,
+     "name": "Great Northern",
+     "capacity": 150,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25036,
+     "customer_id": 1287,
+     "name": "Trattoria Delia 50%",
+     "capacity": 200,
+     "days_over": 39,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25035,
+     "customer_id": 1286,
+     "name": "The PizzeriaVeritas50%",
+     "capacity": 200,
+     "days_over": 39,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25028,
+     "customer_id": 1481,
+     "name": "Kountry Kart",
+     "capacity": 200,
+     "days_over": 52,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25033,
+     "customer_id": 327,
+     "name": "RiRa's 40%",
+     "capacity": 300,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25032,
+     "customer_id": 1386,
+     "name": "Poco- Burlington",
+     "capacity": 55,
+     "days_over": 1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25031,
+     "customer_id": 323,
+     "name": "Pascolo 50% with Henrys",
+     "capacity": 150,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25030,
+     "customer_id": 1133,
+     "name": "May Day",
+     "capacity": 150,
+     "days_over": -6,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25029,
+     "customer_id": 326,
+     "name": "Leunigs Bistro",
+     "capacity": 165,
+     "days_over": 1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25025,
+     "customer_id": 322,
+     "name": "Henrys Diner-50%",
+     "capacity": 150,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25027,
+     "customer_id": 1338,
+     "name": "Ken’s Pizza",
+     "capacity": 55,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25021,
+     "customer_id": 1336,
+     "name": "Frankie’s/Old Penny Cluse",
+     "capacity": 100,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25034,
+     "customer_id": 1350,
+     "name": "Switchback",
+     "capacity": 200,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25020,
+     "customer_id": 325,
+     "name": "Farmhouse",
+     "capacity": 300,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25019,
+     "customer_id": 332,
+     "name": "Daily Planet-65270",
+     "capacity": 100,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25018,
+     "customer_id": 1306,
+     "name": "Crispy Burger- Jason (Volcano)",
+     "capacity": 150,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25014,
+     "customer_id": 1273,
+     "name": "BKK-inTheAlley 10%",
+     "capacity": 300,
+     "days_over": -14,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25017,
+     "customer_id": 315,
+     "name": "Citizen Cider - 0316",
+     "capacity": 150,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25015,
+     "customer_id": 1070,
+     "name": "Burlington Beer Co",
+     "capacity": 200,
+     "days_over": 0,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25016,
+     "customer_id": 321,
+     "name": "BURLS/El Cortijo-Burlington",
+     "capacity": 150,
+     "days_over": 0,
+     "must_get": false
     }
    ]
   },
@@ -2950,13 +3062,13 @@
    "customer_id": 1118,
    "name": "Aladdin",
    "city": "Stowe",
-   "days_over": -6
+   "days_over": -124
   },
   {
    "customer_id": 1075,
    "name": "Alfies Wild rides",
    "city": "Stowe",
-   "days_over": -3
+   "days_over": -29
   },
   {
    "customer_id": 1372,
@@ -2968,13 +3080,13 @@
    "customer_id": 287,
    "name": "Backyard Tavern 50%",
    "city": "Stowe",
-   "days_over": -8
+   "days_over": -21
   },
   {
    "customer_id": 273,
    "name": "BARBERIAN-Skinny Pancake-Stowe McCarthy's",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 1103,
@@ -2992,7 +3104,7 @@
    "customer_id": 247,
    "name": "Doc Ponds",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 263,
@@ -3022,13 +3134,13 @@
    "customer_id": 262,
    "name": "Idletyme",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 278,
    "name": "Matterhorn",
    "city": "Stowe",
-   "days_over": -15
+   "days_over": -28
   },
   {
    "customer_id": 1361,
@@ -3040,7 +3152,7 @@
    "customer_id": 261,
    "name": "Piecasso",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 276,
@@ -3052,13 +3164,13 @@
    "customer_id": 248,
    "name": "Ranch Camp 50%",
    "city": "Stowe",
-   "days_over": -8
+   "days_over": -21
   },
   {
    "customer_id": 249,
    "name": "Rim Rock-Stowe",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 250,
@@ -3076,7 +3188,7 @@
    "customer_id": 270,
    "name": "Stowe Mountain-Spruce Peak",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 1262,
@@ -3094,13 +3206,13 @@
    "customer_id": 258,
    "name": "Stowebowl",
    "city": "Stowe",
-   "days_over": -15
+   "days_over": -28
   },
   {
    "customer_id": 1223,
    "name": "StoweCider-Shakedown",
    "city": "Stowe",
-   "days_over": -2
+   "days_over": -28
   },
   {
    "customer_id": 254,
@@ -3112,7 +3224,7 @@
    "customer_id": 252,
    "name": "The Bench",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 246,
@@ -3124,19 +3236,19 @@
    "customer_id": 265,
    "name": "Topnotch (The Roost)",
    "city": "Stowe",
-   "days_over": -15
+   "days_over": -28
   },
   {
    "customer_id": 1445,
    "name": "Trapp Family Lodge",
    "city": "Stowe",
-   "days_over": -2
+   "days_over": -28
   },
   {
    "customer_id": 267,
    "name": "Von Trapp Bierhall & Taproom",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 1518,
@@ -3424,19 +3536,19 @@
    "customer_id": 1345,
    "name": "Gallus-Waterbury",
    "city": "Waterbury",
-   "days_over": -15
+   "days_over": -28
   },
   {
    "customer_id": 234,
    "name": "Hen of the Wood-WATERBURY",
    "city": "Waterbury",
-   "days_over": 5
+   "days_over": -21
   },
   {
    "customer_id": 231,
    "name": "Henders",
    "city": "Waterbury",
-   "days_over": 5
+   "days_over": -56
   },
   {
    "customer_id": 240,
@@ -3472,7 +3584,7 @@
    "customer_id": 227,
    "name": "The Reservoir-Waterbury",
    "city": "Waterbury",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 1076,

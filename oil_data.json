@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-15T21:43:19.506310",
+  "last_updated": "2026-12-16T06:56:27.130334",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34984,7 +34984,7 @@
     {
       "month": "2026-12",
       "geo_town": "Stowe",
-      "gallons": 910,
+      "gallons": 1725,
       "city": "Stowe"
     },
     {
@@ -35020,7 +35020,7 @@
     {
       "month": "2026-12",
       "geo_town": "Waterbury",
-      "gallons": 415,
+      "gallons": 620,
       "city": "Waterbury"
     },
     {
@@ -43005,7 +43005,7 @@
     {
       "month": "2026-12",
       "county": "Lamoille",
-      "gallons": 1060
+      "gallons": 1875
     },
     {
       "month": "2026-12",
@@ -43035,7 +43035,7 @@
     {
       "month": "2026-12",
       "county": "Washington",
-      "gallons": 2240
+      "gallons": 2445
     },
     {
       "month": "2026-12",
@@ -43090,11 +43090,11 @@
     },
     {
       "year": 2026,
-      "gallons": 277159
+      "gallons": 278179
     }
   ],
-  "all_time_total": 2195772,
-  "current_year_total": 277159,
+  "all_time_total": 2196792,
+  "current_year_total": 278179,
   "customer_count": 814,
   "unmapped_total": 41455,
   "monthly_totals": [
@@ -43672,7 +43672,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 11472
+      "gallons": 12492
     }
   ],
   "monthly_by_region": [
@@ -55024,7 +55024,7 @@
     {
       "month": "2026-12",
       "region": "Ski Slopes",
-      "gallons": 440
+      "gallons": 550
     },
     {
       "month": "2026-12",
@@ -55039,12 +55039,12 @@
     {
       "month": "2026-12",
       "region": "Stowe/Waterbury",
-      "gallons": 1325
+      "gallons": 2345
     },
     {
       "month": "2026-12",
       "region": "Winter/Summer Combined",
-      "gallons": 440
+      "gallons": 550
     }
   ],
   "yearly_by_region": [
@@ -56096,7 +56096,7 @@
     {
       "year": 2026,
       "region": "Ski Slopes",
-      "gallons": 17635
+      "gallons": 17745
     },
     {
       "year": 2026,
@@ -56116,7 +56116,7 @@
     {
       "year": 2026,
       "region": "Stowe/Waterbury",
-      "gallons": 38225
+      "gallons": 39245
     },
     {
       "year": 2026,
@@ -56126,7 +56126,7 @@
     {
       "year": 2026,
       "region": "Winter/Summer Combined",
-      "gallons": 28445
+      "gallons": 28555
     }
   ],
   "region_names": [
@@ -56177,20 +56177,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28333,
+  "collections_count": 28352,
   "out_of_state_total": 41455,
   "active_customer_count": 538,
   "projection": {
-    "latest_data_date": "2026-12-14",
+    "latest_data_date": "2026-12-15",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 277159,
+    "current_ytd": 278179,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 259467.19,
-    "projected_current_year": 288216,
-    "percent_vs_previous_year": 0.068185
+    "previous_prorated_ytd": 260076.06,
+    "projected_current_year": 288599,
+    "percent_vs_previous_year": 0.069606
   },
   "region_stats": {
     "Burlington/South Burlington": {
