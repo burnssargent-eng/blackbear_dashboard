@@ -154,6 +154,49 @@ p = ss.pickup_differences(site, {**jam, (7, "2026-10-20"): 90}, "2026-10-23", {}
 ok([x["id"] for x in p["only_jamaal"]] == [7], "a source-site pickup on a day the site was used is listed")
 p = ss.pickup_differences(site + [{"customer_id": 1, "picked_on": "2026-10-20", "gallons": 3}], jam, "2026-10-23", {})
 ok([x["id"] for x in p["gallons_differ"]] == [4], "a barrel drop (3) beside a pickup does not read as 3 more gallons")
+p = ss.pickup_differences(site + [{"customer_id": 1, "picked_on": "2026-10-20", "gallons": 7}], jam, "2026-10-23", {})
+ok([x["id"] for x in p["gallons_differ"]] == [4], "a closing code (7) beside a pickup does not read as 7 more gallons")
+
+# ── A short Assign list never sets a crowd inactive ──
+os.environ.pop("ALLOW_SHRINK", None)
+_active = {i: {"active": True} for i in range(1, 101)}
+try:
+    ss.check_inactive_shrink(list(range(1, ss.MAX_INACTIVE_PER_RUN + 1)), _active)
+    ok(True, "up to the limit going inactive in one run is allowed")
+except ss.SyncError:
+    ok(False, "up to the limit going inactive in one run is allowed")
+try:
+    ss.check_inactive_shrink(list(range(1, 61)), _active)
+    ok(False, "60 customers going inactive at once is refused")
+except ss.SyncError as exc:
+    ok("REFUSED" in str(exc), "60 customers going inactive at once is refused")
+os.environ["ALLOW_SHRINK"] = "true"
+try:
+    ss.check_inactive_shrink(list(range(1, 61)), _active)
+    ok(True, "ALLOW_SHRINK lets a real drop through")
+except ss.SyncError:
+    ok(False, "ALLOW_SHRINK lets a real drop through")
+del os.environ["ALLOW_SHRINK"]
+
+# ── The edits export falls back only for a missing column ──
+class _ExportDb:
+    def __init__(self, err):
+        self.err, self.calls = err, 0
+    def select(self, table, query):
+        self.calls += 1
+        if self.calls == 1:
+            raise ss.SyncError(self.err)
+        return []
+import tempfile as _tf
+_out = os.path.join(_tf.mkdtemp(), "edits.csv")
+ss.export_site_edits(_ExportDb("select customers: HTTP 400 (42703)"), out=_out)
+ok(os.path.exists(_out), "a missing column falls back to the older export")
+_out2 = os.path.join(_tf.mkdtemp(), "edits.csv")
+try:
+    ss.export_site_edits(_ExportDb("select customers: HTTP 503"), out=_out2)
+    ok(False, "a 503 fails the edits export")
+except ss.SyncError:
+    ok(not os.path.exists(_out2), "a 503 fails the edits export and writes no file")
 p = ss.pickup_differences([{"customer_id": 8, "picked_on": "2026-10-20", "gallons": 40},
                           {"customer_id": 10, "picked_on": "2026-10-21", "gallons": 30}],   # the site was used that day
                          {(8, "2026-10-20"): 40, (8, "2026-10-21"): 40, (10, "2026-10-21"): 30}, "2026-10-23", {})

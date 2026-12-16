@@ -139,7 +139,10 @@ jobs:
             --json status -q '[.[] | select(.status != "completed")] | length')
           if [ "$busy" != "0" ]; then echo "A nightly started meanwhile; it will publish these edits"; exit 0; fi
           git checkout -- .
-          git pull --rebase origin main && git push
+          # Two lines, not `pull && push`: bash -e ignores a failure on the left of &&, so a
+          # conflicted rebase skipped the push and the step still showed green (review 2026-12-16).
+          git pull --rebase origin main
+          git push
           # Check the live site once this commit is published (site-check.yml).
           gh workflow run site-check.yml --repo "$GITHUB_REPOSITORY" -f sha="$(git rev-parse HEAD)" \
             || echo "Could not start the live site check; the hourly one still runs"

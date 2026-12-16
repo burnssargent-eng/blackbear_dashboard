@@ -15,10 +15,15 @@ import csv
 import pandas as pd
 from bs4 import BeautifulSoup
 from datetime import datetime
+from zoneinfo import ZoneInfo
 import json
 
 import customer_eras
 import argparse
+
+# The nightly runs on a UTC clock. Stamp times and dates in Vermont time, with the offset,
+# so a browser reads "Updated ... 1:56 AM" and not the UTC 6:56 (review 2026-12-16).
+VERMONT_TZ = ZoneInfo("America/New_York")
 
 # ─────────────────────────────────────────────
 # CONFIG
@@ -957,7 +962,7 @@ def current_calendar_year():
     Kept in one place so the region display order and current_year_total are
     always computed on the same basis.
     """
-    return datetime.today().year
+    return datetime.now(VERMONT_TZ).year
 
 
 def region_display_order(df_region, current_year=None):
@@ -1316,7 +1321,7 @@ def scrape_all():
         for cid, name, city in unresolved_city_ids:
             print(f"  - {cid}: {name} -> {city or 'UNRESOLVED'}")
 
-    write_capacity_cache(capacities, datetime.now().strftime("%Y-%m-%d"))
+    write_capacity_cache(capacities, datetime.now(VERMONT_TZ).strftime("%Y-%m-%d"))
     write_non_pickups(non_pickups)
 
     return keep_failed_pickups(pd.DataFrame(all_records), failed)
@@ -1878,7 +1883,7 @@ def export_json(df):
     current = df[df["year"] == current_year]
 
     output = {
-        "last_updated":    datetime.now().isoformat(),
+        "last_updated":    datetime.now(VERMONT_TZ).isoformat(timespec="seconds"),
         "monthly_by_town": records(monthly_town),
         "monthly_by_county": records(monthly_county),
         "yearly_totals":   records(yearly),
@@ -1982,7 +1987,7 @@ def export_collections(df):
 
     lifecycle = compute_customer_lifecycle(df)
     output = {
-        "last_updated": datetime.now().isoformat(),
+        "last_updated": datetime.now(VERMONT_TZ).isoformat(timespec="seconds"),
         "count": int(len(detail)),
         # Per-customer lifecycle travels with the detail file rather than the
         # summary, so the homepage never downloads it.
@@ -2033,7 +2038,7 @@ def export_history(df):
     """
     history = compute_history(df, compute_customer_lifecycle(df))
     output = {
-        "last_updated": datetime.now().isoformat(),
+        "last_updated": datetime.now(VERMONT_TZ).isoformat(timespec="seconds"),
         "eras_file": os.path.basename(customer_eras.ERAS_FILE),
         "end_reasons": list(customer_eras.END_REASONS) + ["unknown"],
         "eras": [e for e in history["eras"] if e["registered"]],

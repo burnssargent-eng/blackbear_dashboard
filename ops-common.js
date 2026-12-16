@@ -737,7 +737,7 @@ function addShadowCustomer(store, fields) {
     capacity: Number(fields.capacity) || null, periodicity: null,
     phone: text("phone"), notes: text("notes"), shared_with: Number(fields.shared_with) || null,
     collected_with: text("collected_with") || null,
-    added: new Date().toISOString().slice(0, 10) };
+    added: todayIso() };   // Vermont's day, not UTC's (review 2026-12-16)
   store.added.push(c);
   return c;
 }

@@ -161,6 +161,7 @@ jobs:
       - name: Sync shared database
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          ALLOW_SHRINK: ${{ inputs.allow_shrink }}
         run: |
           python supabase_sync.py || { echo "::warning::Shared database sync failed; database left as-is"; echo "Sync shared database: Shared database sync failed; database left as-is" >> "$RUNNER_TEMP/nightly-failures.txt"; }
 
@@ -215,7 +216,10 @@ jobs:
           # (analysis/oil_projection_table.md, committed with model changes):
           # drop them first (2026-11-18/19: every run failed here).
           git checkout -- .
-          git pull --rebase origin main && git push
+          # Two lines, not `pull && push`: bash -e ignores a failure on the left of &&, so a
+          # conflicted rebase skipped the push and the step still showed green (review 2026-12-16).
+          git pull --rebase origin main
+          git push
           # Check the live site once this commit is published (site-check.yml).
           gh workflow run site-check.yml --repo "$GITHUB_REPOSITORY" -f sha="$(git rev-parse HEAD)" \
             || echo "Could not start the live site check; the hourly one still runs"

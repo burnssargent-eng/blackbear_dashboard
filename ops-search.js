@@ -685,12 +685,14 @@ function opsSearchLog(kind) {
   const clone = x => (x ? JSON.parse(JSON.stringify(x)) : null);
   const prev = clone(todaysCollection(store, c.id));
   const prevLeft = typeof todaysOilLeft === "function" ? clone(todaysOilLeft(store, c.id)) : null;
-  const putBack = () => { clearTodaysEntry(store, c.id); if (prev) store.collections.push(prev); };
+  // Undo acts on the store as it is when tapped, never this one: a refresh from another
+  // phone swaps in a new store object, and a change to this one would save nothing (review 2026-12-16).
+  const putBack = st => { clearTodaysEntry(st, c.id); if (prev) st.collections.push(prev); };
   let text, label = "Undo", run = putBack;
   if (kind === "left") {
     recordOilLeft(store, cust, typed, leftEntry);
     text = `${oilLeftText(leftEntry).replace(/^Oil left/, "Oil Left")} · ${c.name}`;
-    run = () => { clearOilLeft(store, c.id); if (prevLeft) store.oilLeft.push(prevLeft); };
+    run = st => { clearOilLeft(st, c.id); if (prevLeft) st.oilLeft.push(prevLeft); };
   } else if (kind === "theft") {
     recordTheft(store, cust, typed, String(opsSearch.theftNote || "").trim());
     text = `Theft · ${typed <= 3 ? "empty" : `${formatNumber(typed)} gal`} · ${c.name}`;
@@ -701,7 +703,7 @@ function opsSearchLog(kind) {
     if (typed === 2) {
       text = "2 = sign-up call. Did you mean 1 (empty)?";
       label = "Make it Empty";
-      run = () => recordCollection(store, cust, 1);
+      run = st => recordCollection(st, cust, 1);
     } else if (typed === CLOSING_QTY) {
       text = CLOSING_BAR;
     }
@@ -1062,7 +1064,7 @@ function opsSearchWire(el) {
       const run = opsSearch.undo;
       opsSearch.undo = null;
       opsSearch.flash = "";
-      if (run) { const st = opsSearchStore(); run(); opsSearchSave(st); }
+      if (run) { const st = opsSearchStore(); run(st); opsSearchSave(st); }
       opsSearchDraw();
       return;
     }
