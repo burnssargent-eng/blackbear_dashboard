@@ -158,6 +158,7 @@ p = ss.pickup_differences(site + [{"customer_id": 1, "picked_on": "2026-10-20", 
 ok([x["id"] for x in p["gallons_differ"]] == [4], "a closing code (7) beside a pickup does not read as 7 more gallons")
 
 # ── A short Assign list never sets a crowd inactive ──
+os.environ.pop("ALLOW_SHRINK", None)
 _active = {i: {"active": True} for i in range(1, 101)}
 try:
     ss.check_inactive_shrink(list(range(1, ss.MAX_INACTIVE_PER_RUN + 1)), _active)

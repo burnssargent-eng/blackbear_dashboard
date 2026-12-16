@@ -1027,7 +1027,9 @@ def sync(db, seed=False, today=None, history=False):
     new = [{**r, "notes": full_notes(cid, details, local_notes)} for cid, r in wanted.items() if with_notes(cid)]
     known = [r for cid, r in wanted.items() if not with_notes(cid)]
     gone = sorted(cid for cid, r in existing.items() if cid > 0 and r["active"] and cid not in wanted)
-    check_inactive_shrink(gone, existing)
+    # Also those still on a route but gone from the Assign list: their rows go inactive in the upsert.
+    check_inactive_shrink(gone + [cid for cid, r in wanted.items() if cid in existing
+                                  and existing[cid]["active"] and not r["active"]], existing)
     if new:
         db.upsert("customers", new)
     if known:

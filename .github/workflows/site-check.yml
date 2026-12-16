@@ -66,7 +66,7 @@ jobs:
           deployed="$DEPLOYED_SHA"
           # After a push or a dispatch naming a commit: wait for that commit's deploy to end.
           wait_for="$WAIT_FOR_SHA"
-          if [ -n "$wait_for" ] && ! [[ "$wait_for" =~ ^[0-9a-f]{7,40}$ ]]; then
+          if [ -n "$wait_for" ] && ! [[ "$wait_for" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
             echo "::error::Not a commit sha: the sha input takes a commit id"; exit 1
           fi
           if [ -n "$wait_for" ]; then
