@@ -26,7 +26,9 @@ permissions:
   contents: write
   actions: write   # start the live site check after the push
 
-# Shared with refresh-routes.yml: both commit to main, so they never run at once.
+# Nightly runs only. refresh-routes.yml has its own group (a waiting 7am run could be
+# cancelled here) and waits out a running nightly; a routes run started by hand during a
+# nightly's last minutes is handled at the push (review 2026-12-16).
 concurrency:
   group: data-commits
   cancel-in-progress: false
@@ -216,6 +218,15 @@ jobs:
           # (analysis/oil_projection_table.md, committed with model changes):
           # drop them first (2026-11-18/19: every run failed here).
           git checkout -- .
+          # A routes refresh that pushed while this ran read Today's Routes later than this did:
+          # keep its jamaal_routes.json, so the rebase cannot conflict on that file.
+          # (GITHUB_SHA is the commit this run checked out; the clone is shallow, so no merge-base.)
+          git fetch -q origin main
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ] && ! git diff --quiet "$GITHUB_SHA" origin/main -- jamaal_routes.json; then
+            echo "A routes refresh committed meanwhile; keeping its jamaal_routes.json"
+            git checkout origin/main -- jamaal_routes.json
+            git commit -q --amend --no-edit --allow-empty
+          fi
           # Two lines, not `pull && push`: bash -e ignores a failure on the left of &&, so a
           # conflicted rebase skipped the push and the step still showed green (review 2026-12-16).
           git pull --rebase origin main
