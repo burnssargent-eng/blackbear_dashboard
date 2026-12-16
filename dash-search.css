@@ -200,7 +200,7 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
     min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
     color: #8b949e; font: inherit; font-size: 12px; line-height: 1.2; text-decoration: none;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .dash-tabbar .dash-tab.active, .dash-tabbar .dash-tab.dash-more-open { color: #58a6ff; }
+  .dash-tabbar .dash-tab.active, .dash-tabbar .dash-tab.dash-more-open { color: #3fb950; }
   .dash-tabbar .dash-tab.active { font-weight: 600; }
   .dash-tabbar-5 .dash-tab, .dash-tabbar-5 .dash-tab:hover, .dash-tabbar-5 .dash-tab.active { font-size: 11px; }
   .dash-tab svg { width: 24px; height: 24px; display: block; flex: none; }
@@ -216,11 +216,31 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
     padding: 6px 4px; border-radius: 12px; background: #21262d; color: #e6edf3; font-size: 13px; text-align: center;
     text-decoration: none; touch-action: manipulation; }
   .dash-more-tile svg { width: 24px; height: 24px; }
-  .dash-more-tile.active { background: rgba(56, 139, 253, 0.18); color: #58a6ff; font-weight: 600; }
+  .dash-more-tile.active { background: rgba(63, 185, 80, 0.18); color: #3fb950; font-weight: 600; }
   .dash-more-views { display: flex; gap: 6px; margin-top: 8px; }
   .dash-more .dash-more-viewas, .dash-more .dash-more-viewas:hover { flex: 1 1 0; display: flex; align-items: center;
     justify-content: center; gap: 6px; min-height: 40px; margin: 0; padding: 0 6px; border: 1px solid #1f6feb; border-radius: 10px;
-    background: none; box-shadow: none; color: #58a6ff; font: inherit; font-size: 14px; white-space: nowrap; }
+    background: none; box-shadow: none; color: #3fb950; font: inherit; font-size: 14px; white-space: nowrap; }
   .dash-more .dash-more-viewas svg { width: 18px; height: 18px; flex: none; }
 }
 @media print { .dash-tabbar, .dash-more { display: none !important; } html.dash-tabbar-on body { padding-bottom: 0; } }
+/* Where the team photo is hidden (under 1350px, dashboard.css / index.html), search keeps to the right. */
+@media (min-width: 861px) and (max-width: 1349.98px) { .dash-right { margin-left: auto; } }
+/* A narrow computer window (861-1023px): search as its icon, so it never meets the menu. */
+@media (min-width: 861px) and (max-width: 1023.98px) {
+  .dash-search-btn { width: 44px; justify-content: center; padding: 0; }
+  .dash-search-text { display: none; }
+}
+/* 861-1249px: the page name and menu, centred on the window, ran into "Black Bear Analytics" (by ~70px
+   at 1000px; Sarge, 2026-12-15). There they follow the logo instead, left-aligned. */
+@media (min-width: 861px) and (max-width: 1249.98px) {
+  header .header-center { position: static; transform: none; margin-left: 20px; align-items: flex-start; min-width: 0; }
+  header .main-nav { gap: 16px; }
+}
+@media (min-width: 861px) and (max-width: 939.98px) { header .main-nav { gap: 12px; } header .page-name { font-size: 18px; } }
+/* In the installed app: the bar spaced as in Safari, as the Ops pages' (ops.css; Sarge, 2026-12-15). */
+@media (max-width: 1199.98px) and (display-mode: standalone) {
+  html.dash-tabbar-on body { padding-bottom: calc(58px + max(env(safe-area-inset-bottom) - 20px, 0px)); }
+  .dash-tabbar { height: calc(58px + max(env(safe-area-inset-bottom) - 20px, 0px)); padding-bottom: max(env(safe-area-inset-bottom) - 20px, 0px); }
+  .dash-more { bottom: calc(58px + 8px + max(env(safe-area-inset-bottom) - 20px, 0px)); }
+}

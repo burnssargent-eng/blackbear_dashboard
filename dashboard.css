@@ -18,7 +18,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 body {
-  font-family: Arial, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background: #0d1117;
   color: #e6edf3;
 }
@@ -292,7 +292,7 @@ button, select {
   color: #e6edf3;
   border: 1px solid #30363d;
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 13px;
 }
@@ -417,8 +417,6 @@ select:disabled {
   font-size: 13px;
   color: #a3adb8;
   margin-top: 6px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
 }
 
 @media (max-width: 720px) {
@@ -516,7 +514,7 @@ select:disabled {
   font-size: 12px;
   border: 1px solid #30363d;
   background: #161b22;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 5px 10px;
   margin-bottom: 14px;
 }
@@ -635,7 +633,7 @@ select:disabled {
   background: #161b22;
   border: 1px solid #30363d;
   border-left: 3px solid #3fb950;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 10px 16px;
   font-size: 12px;
   color: #a3adb8;
@@ -718,7 +716,7 @@ select:disabled {
   background: #0d1117;
   color: #e6edf3;
   border: 1px solid #30363d;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 6px 10px;
   font-size: 13px;
   min-width: 0;
@@ -787,7 +785,7 @@ select:disabled {
 /* Live test: the short caption, then "Details…" opening the rest, drawn like the jump links. */
 .proj-details { margin: 0 0 10px; }
 .proj-details > summary { display: inline-block; list-style: none; cursor: pointer; color: #3fb950; font-size: 12px;
-  border: 1px solid #30363d; background: #161b22; border-radius: 6px; padding: 5px 10px; margin-bottom: 8px; }
+  border: 1px solid #30363d; background: #161b22; border-radius: 8px; padding: 5px 10px; margin-bottom: 8px; }
 .proj-details > summary::-webkit-details-marker { display: none; }
 .proj-details > summary:hover { background: #21262d; }
 
@@ -1048,7 +1046,7 @@ select:disabled {
   border: 1px solid #30363d;
   overflow: hidden;
 }
-.site-tl-seg { position: absolute; top: 0; bottom: 0; border-radius: 6px; }
+.site-tl-seg { position: absolute; top: 0; bottom: 0; border-radius: 8px; }
 .site-tl-axis {
   display: flex;
   justify-content: space-between;
@@ -1087,7 +1085,7 @@ select:disabled {
   background: #0d1117;
   color: #e6edf3;
   border: 1px solid #30363d;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 6px 10px;
   font-size: 13px;
   min-width: 0;
@@ -1111,7 +1109,7 @@ select:disabled {
 .fmr-meta + .fmr-meta { margin-top: 6px; }
 .fmr-meta.fmr-links { display: block; }
 .fmr-open {
-  flex: none; padding: 7px 14px; border: 1px solid #2d6e2d; border-radius: 6px;
+  flex: none; padding: 7px 14px; border: 1px solid #2d6e2d; border-radius: 8px;
   color: #3fb950; font-size: 14px; text-decoration: none; white-space: nowrap;
 }
 .fmr-open:hover { background: rgba(63, 185, 80, 0.12); }
@@ -1127,3 +1125,76 @@ select:disabled {
 .yr-lists > div { min-width: 0; }
 .section-caption a { color: #3fb950; }
 .yr-year { white-space: nowrap; }
+
+/* ── Shared kit with the Ops pages (Sarge, 2026-12-15) ──
+   The system font and 8px corners on every page (the homepage too, in its own copy). Here, for the
+   detail pages only (the homepage keeps its compact sizes around the map): the page's text at 14px,
+   its buttons and dropdowns 32px tall, and the stat boxes as separate cards (no grey filler square
+   when their count is odd). A phone's dropdowns and boxes stay 16px, or an iPhone zooms in on a tap. */
+.page button:not(.col-sort), .page select { font-size: 14px; min-height: 32px; padding-top: 0; padding-bottom: 0; }
+.page .table-search { font-size: 14px; }
+.data-table { font-size: 14px; }
+.data-table th { font-size: 12px; }
+.page-subtitle, .stat-sub, .stat-label { font-size: 13px; }
+.stats-bar { background: transparent; gap: 8px; }
+.stat { border: 1px solid #30363d; border-radius: 8px; }
+@media (hover: none), (pointer: coarse) {
+  .page select, .page .table-search { font-size: 16px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .proj-controls select, .proj-controls .table-search,
+  .cust-controls select, .cust-controls .table-search { font-size: 14px; height: 32px; }
+}
+/* Schmutz: the three sources in one row under the total, at any width (Sarge, 2026-12-15). */
+.stats-bar.schm-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
+/* The same 1px between the three boxes as between them and the total above (Sarge, 2026-12-15). */
+@media (max-width: 520px) {
+  .stats-bar.schm-three .stat { padding: 12px 6px; }
+  .stats-bar.schm-three .stat-val { font-size: 20px; }
+}
+/* The team photo only where the header has room for it: from 860 to ~1300px it sat on the menu's
+   last links (Sarge, 2026-12-15). */
+@media (max-width: 1349.98px) { .header-team { display: none; } }
+/* Jump buttons side by side on one line; on a very narrow phone their words wrap inside them. */
+.jump-links { flex-wrap: nowrap; }
+.jump-links .jump-link { flex: 0 1 auto; text-align: center; }
+/* One heading style: white, 16px, semi-bold, as the chart titles and the Ops pages. */
+.section-title { color: #e6edf3; font-size: 16px; font-weight: 600; }
+/* Customers on a phone: the region goes under the town, so the gallons stay on screen. */
+.cust-region-sub { display: none; font-size: 12px; color: #8b949e; margin-top: 2px; }
+.cust-region-sub a { color: inherit; }
+@media (max-width: 600px) {
+  .data-table .col-region { display: none; }
+  .cust-region-sub { display: block; }
+}
+/* A table's search, right above the table it narrows (Customers, Projections; Sarge, 2026-12-15). */
+.table-search.table-search-above { display: block; width: 100%; max-width: 420px; height: 34px; margin: 0 0 10px; font-size: 16px; }
+@media (hover: hover) and (pointer: fine) { .table-search.table-search-above { height: 32px; font-size: 14px; } }
+/* One rule for text colour (Sarge, 2026-12-15): the name of a thing is white, what explains or
+   qualifies it stays grey (sub-lines, Updated, captions, notes, column headings, ranks, menu links). */
+.stat-label, .hero-label, .group-row td, .controls label, .seasonality-highlights-title { color: #e6edf3; }
+/* Customers' "How a business ended" key: one ending per line, badge then meaning (Sarge, 2026-12-15). */
+.fmr-ended { line-height: 1.45; }
+.fmr-ended-title { color: #e6edf3; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.fmr-ended-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: baseline; margin: 0 0 10px; }
+.fmr-ended-list dt { margin: 0; }
+.fmr-ended-list dd { margin: 0; color: #c9d1d9; }
+.fmr-ended-foot { margin: 0; padding-top: 8px; border-top: 1px solid #30363d; font-size: 12px; color: #8b949e; }
+/* Chart titles are headings too: white, 16px, semi-bold (Sarge, 2026-12-15). */
+.chart-title { color: #e6edf3; font-size: 16px; font-weight: 600; }
+/* Former business page (Sarge, 2026-12-15): even spacing; the timeline card has no account link at its
+   top (a second account's card keeps its name, as text); on a phone the account goes under the business. */
+.fmr-head { margin-bottom: 14px; }
+.fmr-meta + .fmr-meta { margin-top: 8px; }
+.fmr-stats { margin-bottom: 4px; }
+.fmr-card-title { color: #e6edf3; margin-bottom: 8px; }
+.fmr-card .site-tl-list { margin-top: 10px; }
+.fmr-card .site-tl-list li + li { margin-top: 6px; }
+.fmr-acct-sub { display: none; font-size: 12px; margin-top: 2px; }
+.fmr-eras td .fmr-acct-sub a { color: #8b949e; }
+@media (max-width: 600px) {
+  .fmr-eras .fmr-acct { display: none; }
+  .fmr-acct-sub { display: block; }
+  .fmr-eras td.fmr-note { min-width: 140px; }
+}
+.fmr-ended { margin-top: 12px; }

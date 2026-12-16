@@ -1182,3 +1182,10 @@ a.ops-undo-btn { display: inline-flex; align-items: center; text-decoration: non
   .ops-more-viewas svg { width: 18px; height: 18px; flex: none; }
 }
 @media print { .ops-tabbar, .ops-more { display: none !important; } html.ops-tabbar-on body { padding-bottom: 0; } }
+
+/* In the installed app (Sarge, 2026-12-15): the bar spaced as in Safari. The full home-line inset (~34px)
+   left a band under the icons; 14px of it clears the home line. Home-button iPhones: no inset, no strip. */
+@media (max-width: 1199.98px) and (display-mode: standalone) {
+  html.ops-tabbar-on { --ops-tb: calc(58px + max(env(safe-area-inset-bottom) - 20px, 0px)); }
+  .ops-tabbar { padding-bottom: max(env(safe-area-inset-bottom) - 20px, 0px); }
+}

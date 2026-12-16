@@ -683,11 +683,11 @@ function renderNav(current, data) {
   el.innerHTML = navHtml(current, latestYear, defaultRegion);
 }
 
-/** Shows "Updated: ..." in the header, matching the homepage. */
+/** Shows "Updated Tue 15 Dec, 9:43 PM" in the header, matching the homepage. */
 function renderLastUpdated(data) {
   const el = document.getElementById("last-updated");
   if (!el || !data || !data.last_updated) return;
-  el.textContent = "Updated: " + new Date(data.last_updated).toLocaleString();
+  el.textContent = "Updated " + (d => d.toLocaleDateString("en-US", { weekday: "short" }) + " " + d.getDate() + " " + d.toLocaleDateString("en-US", { month: "short" }) + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))(new Date(data.last_updated));
 }
 
 /** Sets the centered page name in the detail-page header. */
