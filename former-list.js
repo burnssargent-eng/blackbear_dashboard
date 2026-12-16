@@ -82,9 +82,6 @@ function formerHeadlineHtml(s) {
     <div class="stat"><div class="stat-val">${formatNumber(s.lost_total)}</div>
       <div class="stat-label">Lost (all years)</div>
       <div class="stat-sub">of ${formatNumber(s.ended_total)} businesses that ended; ${formatNumber(s.dropped_total || 0)} dropped, ${formatNumber(s.idle_total || 0)} idle</div></div>
-    <div class="stat"><div class="stat-val">${formatNumber(s.unknown_total)}</div>
-      <div class="stat-label">Not yet classified</div>
-      <div class="stat-sub">counted as neither lost nor closed</div></div>
   </div>`;
 }
 
@@ -99,9 +96,6 @@ function renderFormerSection(el, data, hist) {
 
   el.innerHTML = `
     <div class="section-title" id="former">Former Customers</div>
-    <div class="section-caption">Businesses we no longer collect from: one row per business, not per account.
-      When a new owner takes over a barrel, the old business is a handover, never a loss.
-      Click a business for its eras, months and site timeline.</div>
     ${formerHeadlineHtml(data.retention_summary)}
     <div class="controls">
       <div class="fmr-chips" id="fmr-chips">${FORMER_FILTERS.map(f => `
@@ -112,14 +106,15 @@ function renderFormerSection(el, data, hist) {
       <input type="search" class="fmr-search" id="fmr-q" placeholder="Search business or town" aria-label="Search">
     </div>
     <div id="fmr-table"></div>
-    <div class="note">
-      <strong>How a business ended.</strong>
-      ${["lost", "dropped", "idle", "closed", "changed_hands", "moved", "unknown"].map(r =>
-        `${endReasonBadge(r)} ${escapeHtml(END_REASON_HELP[r])}.`).join(" ")}
-      <br>A business that moved and kept using us is still a customer, so it is not listed here.
-      An ending's year is the year of its last qualifying pickup. Classifications live in
-      <code>${escapeHtml(hist.eras_file || "customer_eras.csv")}</code>; an ending nobody has classified stays
-      Unclassified rather than being guessed. Pickup history starts in January 2015.
+    <div class="note fmr-ended">
+      <div class="fmr-ended-title">How a business ended</div>
+      <dl class="fmr-ended-list">${["lost", "dropped", "idle", "closed", "changed_hands", "moved", "unknown"].map(r =>
+        `<dt>${endReasonBadge(r)}</dt><dd>${escapeHtml(END_REASON_HELP[r].charAt(0).toUpperCase() + END_REASON_HELP[r].slice(1))}.</dd>`).join("")}
+      </dl>
+      <p class="fmr-ended-foot">A business that moved and kept using us is still a customer, so it is not listed here.
+      An ending's year is the year of its last qualifying pickup. An ending nobody has classified stays
+      Unclassified rather than being guessed (from <code>${escapeHtml(hist.eras_file || "customer_eras.csv")}</code>).
+      Pickup history starts in January 2015.</p>
     </div>`;
 
   const draw = () => {

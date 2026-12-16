@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Former Customers — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=b6744056">
+  <link rel="stylesheet" href="dashboard.css?v=2e660d09">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=415fd541" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=5fcc00bc">
+  <link rel="stylesheet" href="dash-search.css?v=0f9fe7cf">
   <script src="dash-search.js?v=6fce9191" defer></script>
 </head>
 
@@ -39,8 +39,8 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=977b1393"></script>
-<script src="former-list.js?v=e2714533"></script>
+<script src="dashboard-utils.js?v=194f9bfa"></script>
+<script src="former-list.js?v=18b0b161"></script>
 <script>
 /*
  * One former business: its eras, its sites' timelines, its months
@@ -118,12 +118,12 @@ function renderDetail(page, data, hist, idx, records, id) {
     <div class="section">
       <div class="section-title">${eras.length > 1 ? "Eras" : "Era"}</div>
       <div class="table-wrap"><table class="data-table fmr-eras">
-        <thead><tr><th>Business</th><th>Account</th><th>Years</th><th class="num">Pickups</th>
+        <thead><tr><th>Business</th><th class="fmr-acct">Account</th><th>Years</th><th class="num">Pickups</th>
           <th class="num">Gallons</th><th>Ended as</th><th>Note</th></tr></thead>
         <tbody>${eras.map(e => `
           <tr>
-            <td>${escapeHtml(e.business)}</td>
-            <td>${customerLink(e.customer_id, `#${e.customer_id} ${e.account_name}`)}</td>
+            <td>${escapeHtml(e.business)}<div class="fmr-acct-sub">${customerLink(e.customer_id, `#${e.customer_id} ${e.account_name}`)}</div></td>
+            <td class="fmr-acct">${customerLink(e.customer_id, `#${e.customer_id} ${e.account_name}`)}</td>
             <td class="yr-year">${escapeHtml(eraYears(e.first_pickup, e.last_pickup, !e.ended))}</td>
             <td class="num">${formatNumber(e.pickups)}</td>
             <td class="num">${formatNumber(e.gallons)}</td>
@@ -135,7 +135,7 @@ function renderDetail(page, data, hist, idx, records, id) {
     <div class="section">
       <div class="section-title">${accounts.length > 1 ? "Site timelines" : "Site timeline"}</div>
       ${accounts.map(cid => `<div class="fmr-card">
-        <div class="fmr-card-title">${customerLink(cid, `#${cid} ${accountName(cid)}`)}</div>
+        ${accounts.length > 1 ? `<div class="fmr-card-title">#${cid} ${escapeHtml(accountName(cid))}</div>` : ""}
         ${siteTimelineHtml(idx.byAccount.get(cid) || [], eraLink)}</div>`).join("")}
     </div>`;
 

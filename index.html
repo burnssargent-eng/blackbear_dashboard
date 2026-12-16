@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <!-- Without this the page lays out at ~980px on a phone and overflows
        sideways, so none of the responsive rules below ever take effect. -->
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Black Bear Analytics</title>
 
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
@@ -18,7 +18,7 @@
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* as dashboard.css: no iPhone text inflation */
 
     body {
-      font-family: Arial, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: #0d1117;
       color: #e6edf3;
       /* Column flex so .main simply fills whatever is left below the header and
@@ -90,6 +90,8 @@
        image now does that, so a second auto would split the free space
        between them and drag it back into the nav. */
     .header-team + .last-updated { margin-left: 0; }
+    /* Only where the header has room for it: from 860 to ~1300px it sat on the menu (Sarge, 2026-12-15). */
+    @media (max-width: 1349.98px) { .header-team { display: none; } }
 
     header h1 {
       font-size: 24px;
@@ -238,7 +240,7 @@
       color: #e6edf3;
       border: 1px solid #30363d;
       padding: 6px 12px;
-      border-radius: 6px;
+      border-radius: 8px;
       cursor: pointer;
     }
 
@@ -369,7 +371,7 @@
       color: #e6edf3;
       border: 1px solid #30363d;
       padding: 8px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 12px;
     }
 
@@ -377,7 +379,7 @@
        side panel carries its own compact copy of these rules. */
     .table-wrap {
       border: 1px solid #30363d;
-      border-radius: 6px;
+      border-radius: 8px;
       overflow-x: auto;
       margin-bottom: 20px;
     }
@@ -432,6 +434,9 @@
 
       header img { height: 40px; margin-right: 12px; }
       header h1 { font-size: 19px; }
+      /* The homepage has no page name, so its empty row left the title 12px from the top and 17px
+         above "Updated": nudged down to sit halfway (Sarge, 2026-12-15). Moves no other line. */
+      header h1 { position: relative; top: 2.5px; }
 
       .header-center {
         position: static;
@@ -484,11 +489,23 @@
       .main-nav { gap: 5px; }
       .main-nav a { font-size: 10px; }
     }
+    @media (max-width: 340px) { header h1 { top: 3px; } }
+    /* One rule for text colour (Sarge, 2026-12-15): the name of a thing is white, what explains or
+       qualifies it stays grey (sub-lines, Updated, captions, notes, column headings, ranks, menu links). */
+    .stat-label, .hero-label, .group-row td, .controls label, .seasonality-highlights-title { color: #e6edf3; }
+    .chart-title { color: #e6edf3; font-weight: 600; }
+    /* Phones: the time card goes under the map instead of over its lower half, so Vermont is fitted
+       to the whole map, not the strip above the card (Sarge, 2026-12-15: the map opened zoomed out). */
+    @media (max-width: 860px) {
+      .map-panel, .map-panel[style] { height: auto !important; }
+      #map { height: 60vh; min-height: 320px; }
+      .time-controls { position: static; transform: none; width: auto; max-width: none; margin: 10px 12px 4px; }
+    }
   </style>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=415fd541" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=5fcc00bc">
+  <link rel="stylesheet" href="dash-search.css?v=0f9fe7cf">
   <script src="dash-search.js?v=6fce9191" defer></script>
 </head>
 
@@ -952,7 +969,7 @@ async function loadAll() {
   document.getElementById("stat-year").textContent = formatNumber(allData.current_year_total);
   document.getElementById("stat-customers").textContent = formatNumber(allData.customer_count);
   document.getElementById("last-updated").textContent =
-    "Updated: " + new Date(allData.last_updated).toLocaleString();
+    "Updated " + (d => d.toLocaleDateString("en-US", { weekday: "short" }) + " " + d.getDate() + " " + d.toLocaleDateString("en-US", { month: "short" }) + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))(new Date(allData.last_updated));
 
   renderProjection(allData.projection);
   renderActiveCustomers(allData.active_customer_count);
@@ -1328,11 +1345,17 @@ function renderMap(idx) {
     // dipping behind it. Measured at runtime so it stays correct if the card's
     // contents change.
     const controlsCard = document.querySelector(".time-controls");
-    const clearance = controlsCard ? controlsCard.offsetHeight + 44 : 110;
+    // On a phone the card sits under the map (not over it), so nothing needs clearing.
+    const cardOverMap = controlsCard && getComputedStyle(controlsCard).position === "absolute";
+    const clearance = cardOverMap ? controlsCard.offsetHeight + 44 : 12;
+    // ...and the narrow map keeps Vermont clear of the legend (top right) and the +/- buttons (top left).
+    const legend = document.querySelector(".map-legend");
+    const rightPad = !cardOverMap && legend ? legend.offsetWidth + 20 : 12;
+    const leftPad = cardOverMap ? 12 : 50;
 
     map.fitBounds(bounds, {
-      paddingTopLeft: [12, 12],
-      paddingBottomRight: [12, clearance],
+      paddingTopLeft: [leftPad, 12],
+      paddingBottomRight: [rightPad, clearance],
       animate: false
     });
 

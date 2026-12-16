@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pickup Projections — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=b6744056">
+  <link rel="stylesheet" href="dashboard.css?v=2e660d09">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=415fd541" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=5fcc00bc">
+  <link rel="stylesheet" href="dash-search.css?v=0f9fe7cf">
   <script src="dash-search.js?v=6fce9191" defer></script>
 </head>
 
@@ -38,7 +38,7 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=977b1393"></script>
+<script src="dashboard-utils.js?v=194f9bfa"></script>
 <script>
 /*
  * Beta pickup projections. In the nav as "Projections", second after Dashboard.
@@ -213,8 +213,6 @@ function buildShell(page) {
           `<option value="${escapeHtml(r)}"${r === selectedRegion ? " selected" : ""}>` +
           `${escapeHtml(r)}</option>`).join("")}
       </select>
-      <input type="search" id="proj-search" class="table-search"
-             placeholder="Customer name" aria-label="Search customers" autocomplete="off">
     </div>
 
     <div class="jump-links">
@@ -226,6 +224,9 @@ function buildShell(page) {
 
     <div class="section">
       <div class="section-title" id="ranked-title">Route candidates</div>
+      <!-- Search sits right above the table it narrows, after the boxes (Sarge, 2026-12-15). -->
+      <input type="search" id="proj-search" class="table-search table-search-above"
+             placeholder="Customer name" aria-label="Search customers" autocomplete="off">
       <div id="ranked-list"></div>
     </div>
 
@@ -253,10 +254,10 @@ function buildShell(page) {
     const starting = !searchText && text;
     searchText = text;
     update();
-    // On the first letter, bring the search line to the top of the screen, so as much of
-    // the narrowing list as fits shows under it (the line is not pinned: Sarge, 2026-12-15).
+    // On the first letter, bring the search box to the top of the screen, so as much of
+    // the narrowing list under it as fits shows (nothing is pinned: Sarge, 2026-12-15).
     if (starting) {
-      const top = document.querySelector(".proj-controls").getBoundingClientRect().top;
+      const top = box.getBoundingClientRect().top;
       if (top > 8 || top < 0) window.scrollBy({ top: top - 8, behavior: "instant" });
     }
   };

@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Top Customers — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css?v=b6744056">
+  <link rel="stylesheet" href="dashboard.css?v=2e660d09">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=415fd541" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=5fcc00bc">
+  <link rel="stylesheet" href="dash-search.css?v=0f9fe7cf">
   <script src="dash-search.js?v=6fce9191" defer></script>
 </head>
 
@@ -38,8 +38,8 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js?v=977b1393"></script>
-<script src="former-list.js?v=e2714533"></script>
+<script src="dashboard-utils.js?v=194f9bfa"></script>
+<script src="former-list.js?v=18b0b161"></script>
 <script>
 let allRecords = [];
 let allMonths = [];
@@ -203,11 +203,11 @@ function buildShell(page) {
   const latestYear = allYears[allYears.length - 1];
 
   page.innerHTML = `
-    <div class="page-subtitle" id="period-label">—</div>
+    <div id="period-label" hidden></div>
 
-    <!-- Two rows for All Time (period + sort buttons, then search), three for the periods with a
-         month or year (period + its picker, sort buttons, search). No "Period" / "Sort" /
-         "Search" words (Sarge, 2026-11-30); the Month / Year words stay. -->
+    <!-- One row for All Time (period + sort buttons), two for the periods with a month or year
+         (period + its picker, then the sort buttons); the search is above the table. No "Period" /
+         "Sort" / "Search" words (Sarge, 2026-11-30); the Month / Year words stay. -->
     <div class="controls cust-controls" id="cust-controls">
       <div class="cust-row">
       <select id="mode-select" aria-label="Period">
@@ -235,19 +235,20 @@ function buildShell(page) {
         <button id="sort-status">Active first</button>
       </span>
       </div>
-      <input type="search" id="customer-search" class="table-search"
-             placeholder="Customer name" aria-label="Search customers" autocomplete="off">
     </div>
 
     <div class="jump-links">
-      <a class="jump-link" href="#lifecycle">↓ View lifecycle summary</a>
-      <a class="jump-link" href="#former">↓ View former customer analysis</a>
+      <a class="jump-link" href="#lifecycle">↓ Lifecycle summary</a>
+      <a class="jump-link" href="#former">↓ Former customers</a>
     </div>
 
     <div class="stats-bar stats-pairs" id="summary"></div>
 
     <div class="section">
       <div class="section-title" id="table-title">Customers</div>
+      <!-- Search sits right above the table it narrows, after the boxes (Sarge, 2026-12-15). -->
+      <input type="search" id="customer-search" class="table-search table-search-above"
+             placeholder="Customer name" aria-label="Search customers" autocomplete="off">
       <div id="table-area"></div>
     </div>
 
@@ -294,7 +295,7 @@ const CUSTOMER_COLUMNS = [
   { key: "rank", label: "#", cls: "rank" },
   { key: "name", label: "Customer", text: true, value: c => c.name },
   { key: "town", label: "Town", text: true, value: c => townLabel(c.geo_town) || c.town || c.city },
-  { key: "region", label: "Region", text: true, value: c => regionByCustomer[c.customer_id] },
+  { key: "region", label: "Region", cls: "col-region", text: true, value: c => regionByCustomer[c.customer_id] },
   { key: "gallons", label: "Gallons", cls: "num", value: c => c.gallons },
   { key: "pickups", label: "Pickups", cls: "num", value: c => c.pickups },
   { key: "first", label: "First Qualifying Pickup", value: c => c.first },
@@ -373,7 +374,6 @@ function update() {
 
   const customers = aggregateCustomers(rows);
   const totalGallons = sumGallons(rows);
-  const avgPerPickup = rows.length ? totalGallons / rows.length : 0;
 
   // Gained: the customer's first-ever pickup falls inside this period.
   //
@@ -399,14 +399,12 @@ function update() {
     <div class="stat">
       <div class="stat-val">${formatNumber(rows.length)}</div>
       <div class="stat-label">Pickups</div>
+      <div class="stat-sub"><span class="stat-sub-value">${formatNumber(Math.round(rows.length ? totalGallons / rows.length : 0))}</span> gal/pickup</div>
     </div>
     <div class="stat">
-      <div class="stat-val">${formatNumber(Math.round(avgPerPickup))}</div>
-      <div class="stat-label">Avg Gallons / Pickup</div>
-    </div>
-    <div class="stat">
-      <div class="stat-val">${gained === null ? "—" : formatNumber(gained)}</div>
-      <div class="stat-label">Gained Customers</div>
+      <div class="stat-val">${formatNumber(gained === null ? customers.length : gained)}</div>
+      <div class="stat-label">Gained Customers</div>${gained === null
+        ? `<div class="stat-sub">since ${escapeHtml(formatMonth(allMonths[0]))}</div>` : ""}
     </div>
   `;
 
@@ -471,8 +469,8 @@ function customerRowsHtml(sorted, ranks) {
       <tr>
         <td class="rank">${(ranks && ranks.get(c.customer_id)) || i + 1}</td>
         <td>${customerLink(c.customer_id, c.name)}</td>
-        <td>${townCell}</td>
-        <td>${regionByCustomer[c.customer_id] ? regionLinkHtml(regionByCustomer[c.customer_id], oilDataForLinks) : "—"}</td>
+        <td>${townCell}${regionByCustomer[c.customer_id] ? `<div class="cust-region-sub">${regionLinkHtml(regionByCustomer[c.customer_id], oilDataForLinks)}</div>` : ""}</td>
+        <td class="col-region">${regionByCustomer[c.customer_id] ? regionLinkHtml(regionByCustomer[c.customer_id], oilDataForLinks) : "—"}</td>
         <td class="gal">${formatNumber(c.gallons)}</td>
         <td class="num">${formatNumber(c.pickups)}</td>
         <td>${formatDate(c.first)}</td>
