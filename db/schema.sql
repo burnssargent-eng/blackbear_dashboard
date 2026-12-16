@@ -340,6 +340,20 @@ drop trigger if exists collections_log on public.collections;
 create trigger collections_log after insert or update or delete on public.collections
   for each row execute function public.log_collection();
 
+-- A site pickup always has a client_id. Pages edit and delete by it; 39 rows put in by hand
+-- without one (2026-12-15) were taken as new by every page that opened, and inserted again
+-- each time. A site row inserted without one gets one here; source-site rows are left alone.
+create or replace function public.collections_client_id() returns trigger
+language plpgsql as $$
+begin
+  if new.source = 'site' and new.client_id is null then new.client_id := gen_random_uuid(); end if;
+  return new;
+end $$;
+drop trigger if exists collections_client_id on public.collections;
+create trigger collections_client_id before insert on public.collections
+  for each row execute function public.collections_client_id();
+update public.collections set client_id = gen_random_uuid() where source = 'site' and client_id is null;
+
 -- The theft calculator's log: current thefts, first report from the history.
 -- Stolen (est.) = the frozen projection, capped at capacity, less what was
 -- collected (0 for a code 0-3): an upper bound. Region totals are made on the

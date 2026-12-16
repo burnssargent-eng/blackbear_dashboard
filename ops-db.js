@@ -90,7 +90,9 @@ function opsRandomId() {
 
 /** Give each new pickup and outgoing entry the id that makes a resent save land once. */
 function opsEnsureClientIds(store, makeId) {
-  (store.collections || []).forEach(c => { if (!c.client_id) c.client_id = makeId(); });
+  // A pickup read from the database without an id (`noId`: put in by hand, not by a page) keeps
+  // none: a made-up id turned it into a "new" pickup, sent again on every open (2026-12-15).
+  (store.collections || []).forEach(c => { if (!c.client_id && !c.noId) c.client_id = makeId(); });
   (store.outgoing || []).forEach(e => { if (!e.client_id) e.client_id = makeId(); });
   (store.tasks || []).forEach(t => { if (!t.client_id) t.client_id = makeId(); });
 }
@@ -187,6 +189,7 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
   const prevColl = new Map((prev.collections || []).map(c => [c.client_id, c]));
   const nextColl = new Set();
   (next.collections || []).forEach(c => {
+    if (c.noId) return;   // in the database already, and no id to edit it by
     nextColl.add(c.client_id);
     const p = prevColl.get(c.client_id);
     // The projection is frozen only on a pickup saved the day it happened: one added later for an
@@ -197,7 +200,9 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
       ops.push({ t: "pickup-edit", client_id: c.client_id, values: values(c) });
     }
   });
-  prevColl.forEach((c, id) => { if (!nextColl.has(id)) ops.push({ t: "pickup-delete", client_id: id }); });
+  prevColl.forEach((c, id) => {
+    if (id && !c.noId && !nextColl.has(id)) ops.push({ t: "pickup-delete", client_id: id });
+  });
 
   // Route tasks, after the pickups (a ticked Barrel drop's entry goes first). Never deleted:
   // Remove sets removed_at, and a task missing from `next` has only dropped out of the load.
@@ -300,6 +305,7 @@ function opsStoreFromRows(rows, snap, keep = {}) {
       name: (names.get(c.customer_id) || {}).site_name || (names.get(c.customer_id) || {}).name || `#${c.customer_id}`,
       gallons: c.gallons,
       date: c.picked_on, route_id: c.route_id, assignment_id: null, client_id: c.client_id,
+      ...(c.client_id ? {} : { noId: true }),
       ...(c.extra ? { extra: true } : {}),
       ...(c.theft ? { theft: { note: c.theft_note || "", recorded_at: c.entered_at, versions: [] } } : {}) })),
     oilLeft: (rows.oilLeft || []).map(e => ({ customer_id: e.customer_id, date: e.checked_on,
