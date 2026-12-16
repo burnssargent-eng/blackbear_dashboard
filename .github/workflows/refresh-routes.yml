@@ -26,8 +26,12 @@ permissions:
   contents: write
   actions: write   # start the live site check after the push
 
+# Its own group, NOT data-commits (review 2026-12-16): GitHub keeps one waiting run per
+# group, and a newer one cancels it, so a 7am run waiting behind a late nightly was dropped
+# when anyone started another run, and drivers went out on yesterday's routes. Instead it
+# waits out a running nightly here, and the nightly waits out this before its push.
 concurrency:
-  group: data-commits
+  group: morning-routes
   cancel-in-progress: false
 
 jobs:
@@ -35,8 +39,26 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Both commit jamaal_routes.json and write the database: never at the same time.
+      - name: Wait for a running nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 180); do
+            busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-update.yml --limit 5 \
+              --json status -q '[.[] | select(.status != "completed")] | length')
+            [ "$busy" = "0" ] && exit 0
+            echo "Nightly running; waiting ($i)"
+            sleep 30
+          done
+          echo "::warning::A nightly ran over 90 minutes; setting the routes anyway"
+
+      # The newest main, not the commit this run was started on: a nightly may have
+      # committed while this one waited.
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
