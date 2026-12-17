@@ -1,20 +1,131 @@
 {
- "scraped_at": "2026-12-16T15:32:13+00:00",
+ "scraped_at": "2026-12-17T06:57:24+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
-   "route_id": 15,
-   "name": "Drop tote",
-   "assigned_capacity": 300,
+   "route_id": 14,
+   "name": "Central Vt 2",
+   "assigned_capacity": 2550,
    "stops": [
     {
-     "assignment_id": 24928,
-     "customer_id": 733,
-     "name": "Copper Grouse",
-     "capacity": 200,
-     "days_over": -22,
+     "assignment_id": 24889,
+     "customer_id": 1178,
+     "name": "Hannaford- Bradford",
+     "capacity": 170,
+     "days_over": -29,
      "must_get": true
     },
+    {
+     "assignment_id": 25048,
+     "customer_id": 1128,
+     "name": "Hannaford-South Barre",
+     "capacity": 200,
+     "days_over": -46,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25049,
+     "customer_id": 112,
+     "name": "Mulligans-Barre",
+     "capacity": 200,
+     "days_over": -8,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25050,
+     "customer_id": 127,
+     "name": "The Meltdown-Barre",
+     "capacity": 150,
+     "days_over": -15,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25051,
+     "customer_id": 107,
+     "name": "Exit 7, Berlin Rest Area-Maplewoods",
+     "capacity": 200,
+     "days_over": -14,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25052,
+     "customer_id": 1376,
+     "name": "Arandas-Montpelier",
+     "capacity": 110,
+     "days_over": 50,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25053,
+     "customer_id": 1489,
+     "name": "Barr Hill -OIL collection",
+     "capacity": 110,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25054,
+     "customer_id": 133,
+     "name": "JJ’s- Langdon Street Tavern",
+     "capacity": 150,
+     "days_over": -16,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25047,
+     "customer_id": 115,
+     "name": "Cornerstone Pub & Kitchen-pass 2720",
+     "capacity": 200,
+     "days_over": -16,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25055,
+     "customer_id": 1379,
+     "name": "JMorgans-100StateSt Hospitality",
+     "capacity": 110,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25056,
+     "customer_id": 131,
+     "name": "Namaste ~ 33%",
+     "capacity": 300,
+     "days_over": -5,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25057,
+     "customer_id": 140,
+     "name": "Positive Pie 2-Montpelier",
+     "capacity": 150,
+     "days_over": 5,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25058,
+     "customer_id": 146,
+     "name": "Sarduccis",
+     "capacity": 200,
+     "days_over": -16,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25059,
+     "customer_id": 130,
+     "name": "Three Penny Taproom 67%",
+     "capacity": 300,
+     "days_over": -5,
+     "must_get": false
+    }
+   ]
+  },
+  {
+   "route_id": 15,
+   "name": "Drop tote",
+   "assigned_capacity": 100,
+   "stops": [
     {
      "assignment_id": 24592,
      "customer_id": 335,
@@ -28,24 +139,8 @@
   {
    "route_id": 2,
    "name": "Central Vt",
-   "assigned_capacity": 570,
+   "assigned_capacity": 300,
    "stops": [
-    {
-     "assignment_id": 24889,
-     "customer_id": 1178,
-     "name": "Hannaford- Bradford",
-     "capacity": 170,
-     "days_over": -29,
-     "must_get": true
-    },
-    {
-     "assignment_id": 24455,
-     "customer_id": 1370,
-     "name": "The Coffee Cabin",
-     "capacity": 100,
-     "days_over": 509,
-     "must_get": true
-    },
     {
      "assignment_id": 24531,
      "customer_id": 934,
@@ -59,7 +154,7 @@
   {
    "route_id": 3,
    "name": "Northeast",
-   "assigned_capacity": 215,
+   "assigned_capacity": 315,
    "stops": [
     {
      "assignment_id": 24855,
@@ -68,6 +163,14 @@
      "capacity": 100,
      "days_over": 58,
      "must_get": false
+    },
+    {
+     "assignment_id": 24455,
+     "customer_id": 1370,
+     "name": "The Coffee Cabin",
+     "capacity": 100,
+     "days_over": 509,
+     "must_get": true
     },
     {
      "assignment_id": 24851,
@@ -80,112 +183,9 @@
    ]
   },
   {
-   "route_id": 6,
-   "name": "OuterBton",
-   "assigned_capacity": 2080,
-   "stops": [
-    {
-     "assignment_id": 25024,
-     "customer_id": 1122,
-     "name": "Hannaford-Burlington North Ave",
-     "capacity": 200,
-     "days_over": 12,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25037,
-     "customer_id": 1464,
-     "name": "Friendly Toast #3251",
-     "capacity": 165,
-     "days_over": -16,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24872,
-     "customer_id": 310,
-     "name": "WHAT ALES YOU/Manhattan Pizza-17395",
-     "capacity": 150,
-     "days_over": 181,
-     "must_get": true
-    },
-    {
-     "assignment_id": 25042,
-     "customer_id": 308,
-     "name": "Ruben James (RJs) (Ali Babas)- 0421",
-     "capacity": 200,
-     "days_over": 35,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25013,
-     "customer_id": 311,
-     "name": "Ahli Baba's (split with RJs)",
-     "capacity": 200,
-     "days_over": 35,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25022,
-     "customer_id": 352,
-     "name": "Great Northern",
-     "capacity": 150,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25017,
-     "customer_id": 315,
-     "name": "Citizen Cider - 0316",
-     "capacity": 150,
-     "days_over": -6,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25015,
-     "customer_id": 1070,
-     "name": "Burlington Beer Co",
-     "capacity": 200,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25034,
-     "customer_id": 1350,
-     "name": "Switchback",
-     "capacity": 200,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25010,
-     "customer_id": 1495,
-     "name": "Folinos-Williston",
-     "capacity": 200,
-     "days_over": -21,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25012,
-     "customer_id": 405,
-     "name": "Williston Place -Retirement home",
-     "capacity": 65,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25011,
-     "customer_id": 1211,
-     "name": "Men at Wok",
-     "capacity": 200,
-     "days_over": 13,
-     "must_get": false
-    }
-   ]
-  },
-  {
    "route_id": 7,
    "name": "Burlington",
-   "assigned_capacity": 3425,
+   "assigned_capacity": 3975,
    "stops": [
     {
      "assignment_id": 25018,
@@ -193,6 +193,22 @@
      "name": "Crispy Burger- Jason (Volcano)",
      "capacity": 150,
      "days_over": 1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25060,
+     "customer_id": 1381,
+     "name": "Fire and Gold-North Winooski Ave - 100%",
+     "capacity": 100,
+     "days_over": -13,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25030,
+     "customer_id": 1133,
+     "name": "May Day",
+     "capacity": 150,
+     "days_over": -5,
      "must_get": false
     },
     {
@@ -228,6 +244,14 @@
      "must_get": false
     },
     {
+     "assignment_id": 25029,
+     "customer_id": 326,
+     "name": "Leunigs Bistro",
+     "capacity": 165,
+     "days_over": 2,
+     "must_get": false
+    },
+    {
      "assignment_id": 25019,
      "customer_id": 332,
      "name": "Daily Planet-65270",
@@ -236,9 +260,41 @@
      "must_get": false
     },
     {
+     "assignment_id": 25016,
+     "customer_id": 321,
+     "name": "BURLS/El Cortijo-Burlington",
+     "capacity": 150,
+     "days_over": 1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25020,
+     "customer_id": 325,
+     "name": "Farmhouse",
+     "capacity": 300,
+     "days_over": 1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25027,
+     "customer_id": 1338,
+     "name": "Ken’s Pizza",
+     "capacity": 55,
+     "days_over": 1,
+     "must_get": false
+    },
+    {
      "assignment_id": 25031,
      "customer_id": 323,
      "name": "Pascolo 50% with Henrys",
+     "capacity": 150,
+     "days_over": 1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25025,
+     "customer_id": 322,
+     "name": "Henrys Diner-50%",
      "capacity": 150,
      "days_over": 1,
      "must_get": false
@@ -260,20 +316,12 @@
      "must_get": false
     },
     {
-     "assignment_id": 25035,
-     "customer_id": 1286,
-     "name": "The PizzeriaVeritas50%",
-     "capacity": 200,
-     "days_over": 40,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25028,
-     "customer_id": 1481,
-     "name": "Kountry Kart",
-     "capacity": 200,
-     "days_over": 53,
-     "must_get": false
+     "assignment_id": 25046,
+     "customer_id": 1358,
+     "name": "Devil Takes a Holiday Cocktail Lounge",
+     "capacity": 100,
+     "days_over": 113,
+     "must_get": true
     },
     {
      "assignment_id": 25032,
@@ -284,51 +332,11 @@
      "must_get": false
     },
     {
-     "assignment_id": 25030,
-     "customer_id": 1133,
-     "name": "May Day",
-     "capacity": 150,
-     "days_over": -5,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25029,
-     "customer_id": 326,
-     "name": "Leunigs Bistro",
-     "capacity": 165,
-     "days_over": 2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25025,
-     "customer_id": 322,
-     "name": "Henrys Diner-50%",
-     "capacity": 150,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25027,
-     "customer_id": 1338,
-     "name": "Ken’s Pizza",
-     "capacity": 55,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25020,
-     "customer_id": 325,
-     "name": "Farmhouse",
-     "capacity": 300,
-     "days_over": 1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25016,
-     "customer_id": 321,
-     "name": "BURLS/El Cortijo-Burlington",
-     "capacity": 150,
-     "days_over": 1,
+     "assignment_id": 25035,
+     "customer_id": 1286,
+     "name": "The PizzeriaVeritas50%",
+     "capacity": 200,
+     "days_over": 40,
      "must_get": false
     },
     {
@@ -337,6 +345,30 @@
      "name": "Trattoria Delia 50%",
      "capacity": 200,
      "days_over": 40,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25034,
+     "customer_id": 1350,
+     "name": "Switchback",
+     "capacity": 200,
+     "days_over": 1,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25017,
+     "customer_id": 315,
+     "name": "Citizen Cider - 0316",
+     "capacity": 150,
+     "days_over": -6,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25015,
+     "customer_id": 1070,
+     "name": "Burlington Beer Co",
+     "capacity": 200,
+     "days_over": 1,
      "must_get": false
     }
    ]
@@ -744,7 +776,7 @@
    "customer_id": 311,
    "name": "Ahli Baba's (split with RJs)",
    "city": "Burlington",
-   "days_over": 35
+   "days_over": -21
   },
   {
    "customer_id": 317,
@@ -888,13 +920,13 @@
    "customer_id": 1464,
    "name": "Friendly Toast #3251",
    "city": "Burlington",
-   "days_over": -16
+   "days_over": -58
   },
   {
    "customer_id": 352,
    "name": "Great Northern",
    "city": "Burlington",
-   "days_over": -2
+   "days_over": -17
   },
   {
    "customer_id": 1187,
@@ -912,7 +944,7 @@
    "customer_id": 1122,
    "name": "Hannaford-Burlington North Ave",
    "city": "Burlington",
-   "days_over": 12
+   "days_over": -28
   },
   {
    "customer_id": 1037,
@@ -948,7 +980,7 @@
    "customer_id": 1481,
    "name": "Kountry Kart",
    "city": "Burlington",
-   "days_over": 53
+   "days_over": -3
   },
   {
    "customer_id": 337,
@@ -1020,7 +1052,7 @@
    "customer_id": 308,
    "name": "Ruben James (RJs) (Ali Babas)- 0421",
    "city": "Burlington",
-   "days_over": 35
+   "days_over": -21
   },
   {
    "customer_id": 1399,
@@ -1134,7 +1166,7 @@
    "customer_id": 310,
    "name": "WHAT ALES YOU/Manhattan Pizza-17395",
    "city": "Burlington",
-   "days_over": 181
+   "days_over": -21
   },
   {
    "customer_id": 1134,
@@ -2740,9 +2772,9 @@
   },
   {
    "customer_id": 1422,
-   "name": "Folignos Pizza-Shelburne",
+   "name": "Folinos-  Pizza-Shelburne",
    "city": "Shelburne",
-   "days_over": -26
+   "days_over": -28
   },
   {
    "customer_id": 1197,
@@ -3684,7 +3716,7 @@
    "customer_id": 1495,
    "name": "Folinos-Williston",
    "city": "Williston",
-   "days_over": -21
+   "days_over": -28
   },
   {
    "customer_id": 401,
@@ -3702,7 +3734,7 @@
    "customer_id": 1459,
    "name": "Jersey Mike's - Williston",
    "city": "Williston",
-   "days_over": -43
+   "days_over": -50
   },
   {
    "customer_id": 1032,
@@ -3714,7 +3746,7 @@
    "customer_id": 1211,
    "name": "Men at Wok",
    "city": "Williston",
-   "days_over": 13
+   "days_over": -120
   },
   {
    "customer_id": 1130,
@@ -3726,7 +3758,7 @@
    "customer_id": 405,
    "name": "Williston Place -Retirement home",
    "city": "Williston",
-   "days_over": 1
+   "days_over": -75
   },
   {
    "customer_id": 1536,

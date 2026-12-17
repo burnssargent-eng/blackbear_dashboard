@@ -1802,6 +1802,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1456,Green Trails/Pond Village,Brookfield,Windsor,2026-06-17,2026,2026-06,35,True,Brookfield
 1456,Green Trails/Pond Village,Brookfield,Windsor,2026-04-23,2026,2026-04,60,True,Brookfield
 1456,Green Trails/Pond Village,Brookfield,Windsor,2026-02-03,2026,2026-02,10,True,Brookfield
+311,Ahli Baba's (split with RJs),Burlington,Chittenden,2026-12-16,2026,2026-12,65,True,Burlington
 311,Ahli Baba's (split with RJs),Burlington,Chittenden,2026-10-21,2026,2026-10,70,True,Burlington
 311,Ahli Baba's (split with RJs),Burlington,Chittenden,2026-07-29,2026,2026-07,65,True,Burlington
 311,Ahli Baba's (split with RJs),Burlington,Chittenden,2026-05-28,2026,2026-05,25,True,Burlington
@@ -3575,12 +3576,14 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1336,Frankie’s/Old Penny Cluse,Burlington,Chittenden,2024-07-15,2024,2024-07,20,True,Burlington
 1336,Frankie’s/Old Penny Cluse,Burlington,Chittenden,2024-06-06,2024,2024-06,30,True,Burlington
 1336,Frankie’s/Old Penny Cluse,Burlington,Chittenden,2024-05-22,2024,2024-05,40,True,Burlington
+1464,Friendly Toast #3251,Burlington,Chittenden,2026-12-16,2026,2026-12,100,True,Burlington
 1464,Friendly Toast #3251,Burlington,Chittenden,2026-11-04,2026,2026-11,180,True,Burlington
 1464,Friendly Toast #3251,Burlington,Chittenden,2026-09-16,2026,2026-09,135,True,Burlington
 1464,Friendly Toast #3251,Burlington,Chittenden,2026-08-05,2026,2026-08,220,True,Burlington
 1464,Friendly Toast #3251,Burlington,Chittenden,2026-04-28,2026,2026-04,180,True,Burlington
 1464,Friendly Toast #3251,Burlington,Chittenden,2026-02-20,2026,2026-02,140,True,Burlington
 1464,Friendly Toast #3251,Burlington,Chittenden,2025-11-25,2025,2025-11,165,True,Burlington
+352,Great Northern,Burlington,Chittenden,2026-12-16,2026,2026-12,110,True,Burlington
 352,Great Northern,Burlington,Chittenden,2026-12-01,2026,2026-12,115,True,Burlington
 352,Great Northern,Burlington,Chittenden,2026-11-16,2026,2026-11,110,True,Burlington
 352,Great Northern,Burlington,Chittenden,2026-11-03,2026,2026-11,110,True,Burlington
@@ -3718,6 +3721,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 352,Great Northern,Burlington,Chittenden,2021-08-04,2021,2021-08,75,True,Burlington
 352,Great Northern,Burlington,Chittenden,2021-07-05,2021,2021-07,120,True,Burlington
 352,Great Northern,Burlington,Chittenden,2021-06-08,2021,2021-06,100,True,Burlington
+1187,Hana-Japanese-Dorset,Burlington,Chittenden,2026-12-16,2026,2026-12,50,True,South Burlington
 1187,Hana-Japanese-Dorset,Burlington,Chittenden,2026-11-18,2026,2026-11,40,True,South Burlington
 1187,Hana-Japanese-Dorset,Burlington,Chittenden,2026-10-22,2026,2026-10,90,True,South Burlington
 1187,Hana-Japanese-Dorset,Burlington,Chittenden,2026-08-13,2026,2026-08,40,True,South Burlington
@@ -3785,6 +3789,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1157,Hannaford-217 Dorset St,Burlington,Chittenden,2022-10-24,2022,2022-10,57,True,South Burlington
 1157,Hannaford-217 Dorset St,Burlington,Chittenden,2022-09-16,2022,2022-09,50,True,South Burlington
 1157,Hannaford-217 Dorset St,Burlington,Chittenden,2022-08-17,2022,2022-08,65,True,South Burlington
+1122,Hannaford-Burlington North Ave,Burlington,Chittenden,2026-12-16,2026,2026-12,101,True,Burlington
 1122,Hannaford-Burlington North Ave,Burlington,Chittenden,2026-11-06,2026,2026-11,143,True,Burlington
 1122,Hannaford-Burlington North Ave,Burlington,Chittenden,2026-10-08,2026,2026-10,157,True,Burlington
 1122,Hannaford-Burlington North Ave,Burlington,Chittenden,2026-08-28,2026,2026-08,124,True,Burlington
@@ -5039,6 +5044,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 327,RiRa's 40%,Burlington,Chittenden,2018-06-12,2018,2018-06,150,True,Burlington
 327,RiRa's 40%,Burlington,Chittenden,2018-05-23,2018,2018-05,50,True,Burlington
 327,RiRa's 40%,Burlington,Chittenden,2018-04-11,2018,2018-04,100,True,Burlington
+308,Ruben James (RJs) (Ali Babas)- 0421,Burlington,Chittenden,2026-12-16,2026,2026-12,65,True,Burlington
 308,Ruben James (RJs) (Ali Babas)- 0421,Burlington,Chittenden,2026-10-21,2026,2026-10,70,True,Burlington
 308,Ruben James (RJs) (Ali Babas)- 0421,Burlington,Chittenden,2026-07-29,2026,2026-07,60,True,Burlington
 308,Ruben James (RJs) (Ali Babas)- 0421,Burlington,Chittenden,2026-05-28,2026,2026-05,30,True,Burlington
@@ -6114,6 +6120,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1163,Volcano-50% NorthAve,Burlington,Chittenden,2022-11-09,2022,2022-11,15,True,Burlington
 1163,Volcano-50% NorthAve,Burlington,Chittenden,2022-10-03,2022,2022-10,40,True,Burlington
 1163,Volcano-50% NorthAve,Burlington,Chittenden,2022-08-25,2022,2022-08,25,True,Burlington
+310,WHAT ALES YOU/Manhattan Pizza-17395,Burlington,Chittenden,2026-12-16,2026,2026-12,140,True,Burlington
 310,WHAT ALES YOU/Manhattan Pizza-17395,Burlington,Chittenden,2026-05-28,2026,2026-05,100,True,Burlington
 310,WHAT ALES YOU/Manhattan Pizza-17395,Burlington,Chittenden,2026-01-12,2026,2026-01,110,True,Burlington
 310,WHAT ALES YOU/Manhattan Pizza-17395,Burlington,Chittenden,2025-01-16,2025,2025-01,150,True,Burlington
@@ -14337,21 +14344,22 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1298,Electras-Shelburne,Shelburne,Chittenden,2024-04-12,2024,2024-04,75,True,Shelburne
 1298,Electras-Shelburne,Shelburne,Chittenden,2024-02-19,2024,2024-02,25,True,Shelburne
 1298,Electras-Shelburne,Shelburne,Chittenden,2024-01-17,2024,2024-01,70,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-12-14,2026,2026-12,50,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-10-22,2026,2026-10,35,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-10-01,2026,2026-10,70,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-08-28,2026,2026-08,30,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-07-13,2026,2026-07,130,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-05-08,2026,2026-05,60,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-04-10,2026,2026-04,100,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-02-20,2026,2026-02,55,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2026-01-27,2026,2026-01,55,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2025-12-30,2025,2025-12,140,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2025-10-20,2025,2025-10,65,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2025-09-22,2025,2025-09,70,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2025-08-28,2025,2025-08,80,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2025-07-30,2025,2025-07,100,True,Shelburne
-1422,Folignos Pizza-Shelburne,Shelburne,Chittenden,2025-06-11,2025,2025-06,80,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-12-16,2026,2026-12,15,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-12-14,2026,2026-12,50,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-10-22,2026,2026-10,35,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-10-01,2026,2026-10,70,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-08-28,2026,2026-08,30,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-07-13,2026,2026-07,130,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-05-08,2026,2026-05,60,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-04-10,2026,2026-04,100,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-02-20,2026,2026-02,55,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2026-01-27,2026,2026-01,55,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2025-12-30,2025,2025-12,140,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2025-10-20,2025,2025-10,65,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2025-09-22,2025,2025-09,70,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2025-08-28,2025,2025-08,80,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2025-07-30,2025,2025-07,100,True,Shelburne
+1422,Folinos-  Pizza-Shelburne,Shelburne,Chittenden,2025-06-11,2025,2025-06,80,True,Shelburne
 1197,Le~Marche~Cafe,Shelburne,Chittenden,2026-10-22,2026,2026-10,50,True,Shelburne
 1197,Le~Marche~Cafe,Shelburne,Chittenden,2026-07-13,2026,2026-07,45,True,Shelburne
 1197,Le~Marche~Cafe,Shelburne,Chittenden,2026-03-26,2026,2026-03,100,True,Shelburne
@@ -14417,10 +14425,12 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 700,Rustic Roots,Shelburne,Chittenden,2015-08-01,2015,2015-08,20,True,Shelburne
 700,Rustic Roots,Shelburne,Chittenden,2015-06-22,2015,2015-06,25,True,Shelburne
 700,Rustic Roots,Shelburne,Chittenden,2015-04-06,2015,2015-04,40,True,Shelburne
+1510,Folinos Pizza-South Burlington,South Burlington,Chittenden,2026-12-16,2026,2026-12,20,True,South Burlington
 1510,Folinos Pizza-South Burlington,South Burlington,Chittenden,2026-11-18,2026,2026-11,15,True,South Burlington
 1510,Folinos Pizza-South Burlington,South Burlington,Chittenden,2026-10-01,2026,2026-10,50,True,South Burlington
 1510,Folinos Pizza-South Burlington,South Burlington,Chittenden,2026-08-17,2026,2026-08,55,True,South Burlington
 1510,Folinos Pizza-South Burlington,South Burlington,Chittenden,2026-07-17,2026,2026-07,40,True,South Burlington
+1417,AL’s FRENCH FRIES 1251-South Burlington,South Burlington,Chittenden,2026-12-16,2026,2026-12,80,True,South Burlington
 1417,AL’s FRENCH FRIES 1251-South Burlington,South Burlington,Chittenden,2026-12-02,2026,2026-12,50,True,South Burlington
 1417,AL’s FRENCH FRIES 1251-South Burlington,South Burlington,Chittenden,2026-11-18,2026,2026-11,70,True,South Burlington
 1417,AL’s FRENCH FRIES 1251-South Burlington,South Burlington,Chittenden,2026-11-06,2026,2026-11,185,True,South Burlington
@@ -14464,6 +14474,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1418,Cairns Arena,South Burlington,Chittenden,2025-04-29,2025,2025-04,90,True,South Burlington
 1418,Cairns Arena,South Burlington,Chittenden,2025-04-18,2025,2025-04,90,True,South Burlington
 1418,Cairns Arena,South Burlington,Chittenden,2025-04-10,2025,2025-04,90,True,South Burlington
+1195,Chicken Charlies,South Burlington,Chittenden,2026-12-16,2026,2026-12,20,True,South Burlington
 1195,Chicken Charlies,South Burlington,Chittenden,2026-12-02,2026,2026-12,20,True,South Burlington
 1195,Chicken Charlies,South Burlington,Chittenden,2026-11-18,2026,2026-11,20,True,South Burlington
 1195,Chicken Charlies,South Burlington,Chittenden,2026-11-06,2026,2026-11,30,True,South Burlington
@@ -14613,6 +14624,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1177,Hannaford-Shelburne Rd,South Burlington,Chittenden,2022-10-24,2022,2022-10,21,True,South Burlington
 1177,Hannaford-Shelburne Rd,South Burlington,Chittenden,2022-10-03,2022,2022-10,29,True,South Burlington
 1177,Hannaford-Shelburne Rd,South Burlington,Chittenden,2022-09-13,2022,2022-09,83,True,South Burlington
+1458,Jersey Mike's-South Burlington,South Burlington,Chittenden,2026-12-16,2026,2026-12,35,True,South Burlington
 1458,Jersey Mike's-South Burlington,South Burlington,Chittenden,2026-11-18,2026,2026-11,45,True,South Burlington
 1458,Jersey Mike's-South Burlington,South Burlington,Chittenden,2026-10-01,2026,2026-10,20,True,South Burlington
 1458,Jersey Mike's-South Burlington,South Burlington,Chittenden,2026-08-21,2026,2026-08,45,True,South Burlington
@@ -14802,6 +14814,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 365,Skinny Pancake- BTV airport,South Burlington,Chittenden,2019-03-29,2019,2019-03,105,True,South Burlington
 365,Skinny Pancake- BTV airport,South Burlington,Chittenden,2019-02-27,2019,2019-02,80,True,South Burlington
 365,Skinny Pancake- BTV airport,South Burlington,Chittenden,2019-02-05,2019,2019-02,60,True,South Burlington
+1188,Windjammer,South Burlington,Chittenden,2026-12-16,2026,2026-12,100,True,South Burlington
 1188,Windjammer,South Burlington,Chittenden,2026-12-02,2026,2026-12,80,True,South Burlington
 1188,Windjammer,South Burlington,Chittenden,2026-11-18,2026,2026-11,80,True,South Burlington
 1188,Windjammer,South Burlington,Chittenden,2026-10-22,2026,2026-10,80,True,South Burlington
@@ -20323,6 +20336,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 233,Maxi's,Waterbury,Washington,2015-06-11,2015,2015-06,25,True,Waterbury
 233,Maxi's,Waterbury,Washington,2015-03-19,2015,2015-03,40,True,Waterbury
 233,Maxi's,Waterbury,Washington,2015-01-09,2015,2015-01,25,True,Waterbury
+241,McGillicuddy's Irish Pub-Waterbury,Waterbury,Washington,2026-12-16,2026,2026-12,50,True,Waterbury
 241,McGillicuddy's Irish Pub-Waterbury,Waterbury,Washington,2026-12-02,2026,2026-12,110,True,Waterbury
 241,McGillicuddy's Irish Pub-Waterbury,Waterbury,Washington,2026-11-04,2026,2026-11,100,True,Waterbury
 241,McGillicuddy's Irish Pub-Waterbury,Waterbury,Washington,2026-10-14,2026,2026-10,100,True,Waterbury
@@ -20468,6 +20482,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 241,McGillicuddy's Irish Pub-Waterbury,Waterbury,Washington,2015-02-13,2015,2015-02,45,True,Waterbury
 1225,Old Stage Coach Inn,Waterbury,Washington,2023-08-02,2023,2023-08,10,True,Waterbury
 1225,Old Stage Coach Inn,Waterbury,Washington,2023-03-13,2023,2023-03,25,True,Waterbury
+229,Prohibition Pig,Waterbury,Washington,2026-12-16,2026,2026-12,70,True,Waterbury
 229,Prohibition Pig,Waterbury,Washington,2026-12-02,2026,2026-12,50,True,Waterbury
 229,Prohibition Pig,Waterbury,Washington,2026-11-19,2026,2026-11,70,True,Waterbury
 229,Prohibition Pig,Waterbury,Washington,2026-11-03,2026,2026-11,115,True,Waterbury
@@ -21802,6 +21817,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1299,Cannoli,Williston,Chittenden,2024-04-25,2024,2024-04,55,True,Williston
 1299,Cannoli,Williston,Chittenden,2024-03-26,2024,2024-03,55,True,Williston
 1299,Cannoli,Williston,Chittenden,2024-02-26,2024,2024-02,35,True,Williston
+1495,Folinos-Williston,Williston,Chittenden,2026-12-16,2026,2026-12,70,True,Williston
 1495,Folinos-Williston,Williston,Chittenden,2026-12-09,2026,2026-12,50,True,Williston
 1495,Folinos-Williston,Williston,Chittenden,2026-11-18,2026,2026-11,80,True,Williston
 1495,Folinos-Williston,Williston,Chittenden,2026-10-22,2026,2026-10,75,True,Williston
@@ -22011,6 +22027,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1183,Hannaford- Williston,Williston,Chittenden,2022-10-24,2022,2022-10,28,True,Williston
 1183,Hannaford- Williston,Williston,Chittenden,2022-10-03,2022,2022-10,23,True,Williston
 1183,Hannaford- Williston,Williston,Chittenden,2022-09-22,2022,2022-09,114,True,Williston
+1459,Jersey Mike's - Williston,Williston,Chittenden,2026-12-16,2026,2026-12,30,True,Williston
 1459,Jersey Mike's - Williston,Williston,Chittenden,2026-11-03,2026,2026-11,65,True,Williston
 1459,Jersey Mike's - Williston,Williston,Chittenden,2026-09-16,2026,2026-09,15,True,Williston
 1459,Jersey Mike's - Williston,Williston,Chittenden,2026-08-21,2026,2026-08,35,True,Williston
@@ -22131,6 +22148,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1032,McGillicuddy's Alehouse-Williston,Williston,Chittenden,2021-10-22,2021,2021-10,65,True,Williston
 1032,McGillicuddy's Alehouse-Williston,Williston,Chittenden,2021-10-13,2021,2021-10,50,True,Williston
 1032,McGillicuddy's Alehouse-Williston,Williston,Chittenden,2021-10-05,2021,2021-10,150,True,Williston
+1211,Men at Wok,Williston,Chittenden,2026-12-16,2026,2026-12,50,True,Williston
 1211,Men at Wok,Williston,Chittenden,2026-08-05,2026,2026-08,20,True,Williston
 1211,Men at Wok,Williston,Chittenden,2026-06-23,2026,2026-06,20,True,Williston
 1211,Men at Wok,Williston,Chittenden,2026-06-04,2026,2026-06,40,True,Williston
@@ -22227,6 +22245,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1130,Texas Roadhouse-# 1122-Mahoney,Williston,Chittenden,2022-09-08,2022,2022-09,80,True,Williston
 1130,Texas Roadhouse-# 1122-Mahoney,Williston,Chittenden,2022-08-17,2022,2022-08,150,True,Williston
 1130,Texas Roadhouse-# 1122-Mahoney,Williston,Chittenden,2022-07-15,2022,2022-07,400,True,Williston
+405,Williston Place -Retirement home,Williston,Chittenden,2026-12-16,2026,2026-12,20,True,Williston
 405,Williston Place -Retirement home,Williston,Chittenden,2026-10-01,2026,2026-10,20,True,Williston
 405,Williston Place -Retirement home,Williston,Chittenden,2026-07-08,2026,2026-07,55,True,Williston
 405,Williston Place -Retirement home,Williston,Chittenden,2025-10-21,2025,2025-10,30,True,Williston
