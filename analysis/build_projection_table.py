@@ -296,8 +296,8 @@ MONTH_FACTORS = {11: 0.95, 12: 0.92, 1: 0.93, 3: 1.05, 4: 1.05}
 # ("Current model" row; Sarge, 2026-12-01). Bump the date and the note in the
 # same PR as any change to what a projection is (a model change), never for a
 # data or display change.
-MODEL_VERSION = "2026-12-10"
-MODEL_NOTE = ("Barre Country Club no longer a true closer; will-calls stay projected to 1.5x their usual gap (180-365 days); town season removed; the shop's own pump-out (1078) is on-demand, not projected; closers between "
+MODEL_VERSION = "2026-12-17"
+MODEL_NOTE = ("Suicide 6 and Fox Farm share one barrel (one row); Barre Country Club no longer a true closer; will-calls stay projected to 1.5x their usual gap (180-365 days); town season removed; the shop's own pump-out (1078) is on-demand, not projected; closers between "
               "seasons get a figure; month factor (Nov x0.95, Dec x0.92, Jan x0.93, "
               "Mar-Apr x1.05); estimates that never reach 75% or full sort by how full they are")
 
@@ -669,6 +669,13 @@ SHARED_CONTAINERS = [
     SharedContainer({1246: "Junction Restaurant-50%-North Troy",
                      1436: "JNETME CONCESSIONS 50%-North Troy"},
                     "Junction Restaurant + JNETME Concessions", "50/50; 150 gal barrel"),
+    # Sarge, 2026-12-17: the account is named "Shared with Suicide 6 Ski", and on
+    # 3 of Fox Farm's 5 pickups both accounts logged the same gallons that day
+    # (35/35, 35/35, 30/30). Barrel size NOT confirmed: the site lists 150 and 50,
+    # so the group is flagged until one is set on both. Suicide 6's true-closer
+    # override (Nov-Apr) applies to the barrel, filed under 817.
+    SharedContainer({817: "Suicide 6= Saskadena", 1194: "Fox Farm-Shared with Suicide 6 Ski"},
+                    "Suicide 6 + Fox Farm", "even split on shared days; barrel size unconfirmed"),
 ]
 
 
@@ -714,15 +721,22 @@ HISTORY_STARTS = {
 }
 
 
+SHARED_LEADS = {min(g.members) for g in SHARED_CONTAINERS}
+
+
 def _check_registries():
     seen = {}
     for group in SHARED_CONTAINERS:
         for cid in group.members:
             if cid in seen:
                 raise SystemExit(f"customer {cid} is in two SHARED_CONTAINERS groups")
-            if cid in MODEL_OVERRIDES:
+            # The barrel's row is filed under its lowest id, so an override there
+            # routes the whole barrel (as the site's own overrides do, group_of);
+            # on any other member it would be ambiguous (Sarge, 2026-12-17).
+            if cid in MODEL_OVERRIDES and cid != min(group.members):
                 raise SystemExit(f"customer {cid} is in both SHARED_CONTAINERS and "
-                                 "MODEL_OVERRIDES; routing would be ambiguous")
+                                 "MODEL_OVERRIDES but is not its group's lowest id; "
+                                 "routing would be ambiguous")
             seen[cid] = group.label
 
 
@@ -1930,7 +1944,9 @@ def build_row(cid, pickups, asof, capacity, regions, wape, empty_checks=(), thef
     findings = capacity_findings(pickups, capacity, avg_collection, asof)
 
     registry = MODEL_OVERRIDES.get(cid)
-    if registry and registry.name != last["name"]:
+    # A shared barrel's pickups carry the group's label; each member's own name
+    # is checked when the group is combined (combine_shared), so not here.
+    if registry and registry.name != last["name"] and cid not in SHARED_LEADS:
         raise SystemExit(
             f"MODEL_OVERRIDES[{cid}] expects {registry.name!r} but the pickup "
             f"record says {last['name']!r}. Check the id before trusting the "
