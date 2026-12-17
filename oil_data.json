@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-16T15:54:05-05:00",
+  "last_updated": "2026-12-17T01:57:18-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34810,7 +34810,7 @@
     {
       "month": "2026-12",
       "geo_town": "Burlington",
-      "gallons": 1840,
+      "gallons": 2421,
       "city": "Burlington"
     },
     {
@@ -34966,13 +34966,13 @@
     {
       "month": "2026-12",
       "geo_town": "Shelburne",
-      "gallons": 85,
+      "gallons": 100,
       "city": "Shelburne"
     },
     {
       "month": "2026-12",
       "geo_town": "South Burlington",
-      "gallons": 320,
+      "gallons": 625,
       "city": "South Burlington"
     },
     {
@@ -35020,13 +35020,13 @@
     {
       "month": "2026-12",
       "geo_town": "Waterbury",
-      "gallons": 620,
+      "gallons": 740,
       "city": "Waterbury"
     },
     {
       "month": "2026-12",
       "geo_town": "Williston",
-      "gallons": 430,
+      "gallons": 600,
       "city": "Williston"
     },
     {
@@ -42985,7 +42985,7 @@
     {
       "month": "2026-12",
       "county": "Chittenden",
-      "gallons": 3955
+      "gallons": 5026
     },
     {
       "month": "2026-12",
@@ -43035,7 +43035,7 @@
     {
       "month": "2026-12",
       "county": "Washington",
-      "gallons": 2445
+      "gallons": 2565
     },
     {
       "month": "2026-12",
@@ -43090,11 +43090,11 @@
     },
     {
       "year": 2026,
-      "gallons": 278179
+      "gallons": 279370
     }
   ],
-  "all_time_total": 2196792,
-  "current_year_total": 278179,
+  "all_time_total": 2197983,
+  "current_year_total": 279370,
   "customer_count": 814,
   "unmapped_total": 41455,
   "monthly_totals": [
@@ -43672,7 +43672,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 12492
+      "gallons": 13683
     }
   ],
   "monthly_by_region": [
@@ -54969,7 +54969,7 @@
     {
       "month": "2026-12",
       "region": "Burlington/South Burlington",
-      "gallons": 2160
+      "gallons": 3046
     },
     {
       "month": "2026-12",
@@ -55004,7 +55004,7 @@
     {
       "month": "2026-12",
       "region": "Outer Burlington",
-      "gallons": 1390
+      "gallons": 1560
     },
     {
       "month": "2026-12",
@@ -55019,7 +55019,7 @@
     {
       "month": "2026-12",
       "region": "Route 7",
-      "gallons": 1075
+      "gallons": 1090
     },
     {
       "month": "2026-12",
@@ -55039,7 +55039,7 @@
     {
       "month": "2026-12",
       "region": "Stowe/Waterbury",
-      "gallons": 2345
+      "gallons": 2465
     },
     {
       "month": "2026-12",
@@ -56036,7 +56036,7 @@
     {
       "year": 2026,
       "region": "Burlington/South Burlington",
-      "gallons": 51359
+      "gallons": 52245
     },
     {
       "year": 2026,
@@ -56071,7 +56071,7 @@
     {
       "year": 2026,
       "region": "Outer Burlington",
-      "gallons": 25843
+      "gallons": 26013
     },
     {
       "year": 2026,
@@ -56091,7 +56091,7 @@
     {
       "year": 2026,
       "region": "Route 7",
-      "gallons": 13168
+      "gallons": 13183
     },
     {
       "year": 2026,
@@ -56116,7 +56116,7 @@
     {
       "year": 2026,
       "region": "Stowe/Waterbury",
-      "gallons": 39245
+      "gallons": 39365
     },
     {
       "year": 2026,
@@ -56177,20 +56177,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28352,
+  "collections_count": 28371,
   "out_of_state_total": 41455,
   "active_customer_count": 538,
   "projection": {
-    "latest_data_date": "2026-12-15",
+    "latest_data_date": "2026-12-16",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 278179,
+    "current_ytd": 279370,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 260076.06,
-    "projected_current_year": 288599,
-    "percent_vs_previous_year": 0.069606
+    "previous_prorated_ytd": 260684.94,
+    "projected_current_year": 289158,
+    "percent_vs_previous_year": 0.071677
   },
   "region_stats": {
     "Burlington/South Burlington": {
