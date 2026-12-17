@@ -82,9 +82,11 @@ PAST_SHARES = [
     ({827: None, 828: "50%"}, "Parker House's share ended 2024"),
     ({159: "50%", 162: "50%", 1114: "20%"}, "Red Wagon's share 2022-2026"),
     ({1172: "50%", 1235: "25%", 1236: "25%"}, "2022-2024"),
+    # analysis/ROADMAP.md, 2026-10-07: "Pingala's 100 is its whole barrel now that Volcano is gone".
+    ({439: None, 1163: "50%"}, "Volcano's share ended 2026"),
 ]
 # Named as a share ("50%") with no partner on record: Jim to say who.
-SHARE_PARTNER_UNKNOWN = {307, 1163, 1203}
+SHARE_PARTNER_UNKNOWN = {307, 1203}
 
 
 def barrel_shares(name_of):
