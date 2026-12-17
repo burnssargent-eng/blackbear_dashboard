@@ -71,6 +71,47 @@ STATUS = {"inactive": "Inactive (marked on the site)", "closed_season": "Closed 
           "open": "Open"}
 
 
+# Shared barrels the projection builder does not list, because they ended
+# (Sarge, 2026-12-16). Each is named as shared on the account ("split with
+# Hotel VT", "25%") and its members were picked up on the same days. The
+# builder's SHARED_CONTAINERS is the record for current shares; these only
+# fill the workbook's "Shares a barrel with" column.
+PAST_SHARES = [
+    ({304: None, 305: None}, "Blue's share ended 2023"),
+    ({342: "25%", 343: "75%"}, "2019-2020"),
+    ({827: None, 828: "50%"}, "Parker House's share ended 2024"),
+    ({159: "50%", 162: "50%", 1114: "20%"}, "Red Wagon's share 2022-2026"),
+    ({1172: "50%", 1235: "25%", 1236: "25%"}, "2022-2024"),
+]
+# Named as a share ("50%") with no partner on record: Jim to say who.
+SHARE_PARTNER_UNKNOWN = {307, 1163, 1203}
+
+
+def barrel_shares(name_of):
+    """customer id -> plain words for the 'Shares a barrel with' column."""
+    sys.path.insert(0, os.path.join(HERE, "analysis"))
+    from build_projection_table import SHARED_CONTAINERS
+    out = collections.defaultdict(list)
+    for g in SHARED_CONTAINERS:
+        for cid in g.members:
+            others = " + ".join(name_of(o) for o in g.members if o != cid)
+            out[cid].append(f"{others} (one barrel: {g.note})")
+    for members, note in PAST_SHARES:
+        for cid in members:
+            others = " + ".join(name_of(o) for o in members if o != cid)
+            out[cid].append(f"{others} (in the past: {note})")
+    for cid in SHARE_PARTNER_UNKNOWN:
+        out[cid].append("Shared (named as a share; partner not recorded)")
+    return {cid: "; ".join(v) for cid, v in out.items()}
+
+
+# Jamaal accounts used as to-do items, not customers ("BBB- Load cones",
+# "PUT EXTENDO ON TRUCK"; Sarge, 2026-12-16): a name starting BBB, ^ or
+# "PUT ", or a 1-gallon "barrel" that never had a real pickup, plus these ids.
+TASK_NAME = re.compile(r"^\s*(BBB|\^|PUT )", re.I)
+TASK_ACCOUNT_IDS = {1521, 1522}   # Jake Audet-Dumpster Move, MontPoop
+
+
 class ExportError(Exception):
     pass
 
@@ -119,6 +160,7 @@ class Book:
         roster = {r["customer_id"]: r for r in load_repo_json("oil_collections.json")["customers"]}
         self.roster = roster
         data = load_repo_json("oil_data.json")
+        self.other_region = data["other_region"]
         self.regions = collections.defaultdict(list)
         for region in data["region_names"]:
             for cid in data["region_customers"].get(region, []):
@@ -132,6 +174,7 @@ class Book:
                     self.last_era[e["customer_id"]] = e
         self.people = {p["user_id"]: p["name"] for p in t.get("people", [])}
         self.routes = {r["id"]: (r.get("site_name") or r["name"]) for r in t.get("routes", [])}
+        self.shares = barrel_shares(self.name)
 
     def name(self, cid):
         c = self.cust.get(cid) or {}
@@ -147,6 +190,11 @@ class Book:
 
     def route(self, rid):
         return self.routes.get(rid, f"Route {rid}") if rid is not None else ""
+
+    def is_task(self, c, stats):
+        if c["id"] in TASK_ACCOUNT_IDS or TASK_NAME.match(c.get("name") or ""):
+            return True
+        return (c.get("capacity") or 0) <= 1 and c.get("capacity") is not None and not stats.get(c["id"])
 
     def is_inactive(self, c):
         return not c["active"] or c.get("site_status") == "inactive"
@@ -201,18 +249,19 @@ def customer_rows(b, stats, inactive):
         cols += ["How it ended", "What that means", "Ending note"]
     rows = []
     for c in sorted(b.t["customers"], key=lambda c: b.name(c["id"]).lower()):
-        if b.is_inactive(c) != inactive:
+        if b.is_inactive(c) != inactive or b.is_task(c, stats):
             continue
         cid, s = c["id"], stats.get(c["id"], {})
         name = b.name(cid)
         status = STATUS.get(c.get("site_status"), "")
         if not status and not c["active"]:
             status = "Off Jamaal's assign list"
-        row = [cid, name, b.town(cid), "; ".join(b.regions.get(cid, [])),
+        row = [cid, name, b.town(cid), ("; ".join(b.regions[cid]) if b.regions.get(cid)
+                                         else f"{b.other_region} (no region)" if cid in b.roster else ""),
                c.get("address") or "", c.get("phone") or "", c.get("notes") or "",
                c.get("site_capacity") or c.get("capacity"), c.get("periodicity_days"),
                status, to_date(c.get("site_status_since")), c.get("site_season") or "",
-               b.name(c["shared_with"]) if c.get("shared_with") else "",
+               b.shares.get(cid) or (b.name(c["shared_with"]) if c.get("shared_with") else ""),
                b.name(c["replaced_by"]) if c.get("replaced_by") else "",
                to_date(s.get("first")), to_date(s.get("last")), s.get("n", 0), s.get("gal", 0),
                c["name"] if c["name"] != name else ""]
@@ -320,12 +369,20 @@ def build(backup_dir, out_root):
     # ---- Customers
     cols, active = customer_rows(b, stats, inactive=False)
     icols, inactive = customer_rows(b, stats, inactive=True)
+    entries = collections.defaultdict(list)
+    for r in t["collections"]:
+        entries[r["customer_id"]].append(r["picked_on"])
+    task_rows = [[c["id"], c.get("name") or "", "Yes" if c["active"] else "No", len(entries[c["id"]]),
+                  to_date(max(entries[c["id"]])) if entries[c["id"]] else None, c.get("notes") or ""]
+                 for c in sorted(t["customers"], key=lambda c: (c.get("name") or "").lower())
+                 if b.is_task(c, stats)]
     photos = photo_files(b, backup_dir)
     pcols = ["Customer ID", "Customer", "Town", "Taken", "Caption", "Removed?", "Added by", "File"]
     write_book(os.path.join(out, "Black Bear - Customers.xlsx"), readme("Black Bear - Customers", as_of, [
         "Tabs:",
         f"  Customers: the {len(active)} active accounts, one row each: address, phone, notes, barrel, pickup history in brief.",
         f"  Inactive: the {len(inactive)} accounts that are off Jamaal's assign list or marked Inactive on our site, with how each ended.",
+        f"  Task accounts: the {len(task_rows)} Jamaal accounts used as to-do items, not customers (BBB- Load cones, PUT EXTENDO ON TRUCK, ...).",
         f"  Photos: the {len(photos)} customer photos. The File column is where each one sits in the Photos folder next to this workbook.",
         "",
         "Notes:",
@@ -334,6 +391,8 @@ def build(backup_dir, out_root):
         "  First/last pickup, Pickups and Total gallons count real pickups only (no Empty, DNC or other codes), from Jamaal's record.",
         "  Usual days between pickups is Jamaal's Periodicity figure.",
     ]), [("Customers", cols, active), ("Inactive", icols, inactive),
+         ("Task accounts", ["Account ID", "Name", "On Jamaal's assign list", "Entries", "Last entry", "Notes"],
+          task_rows),
          ("Photos", pcols, [p[0] for p in photos])])
 
     # ---- Pickups
@@ -425,7 +484,7 @@ def build(backup_dir, out_root):
     ]), sm)
 
     print(f"Wrote {out}")
-    print(f"  Customers: {len(active)} active, {len(inactive)} inactive, {len(photos)} photos ({copied} files)")
+    print(f"  Customers: {len(active)} active, {len(inactive)} inactive, {len(task_rows)} task accounts, {len(photos)} photos ({copied} files)")
     print(f"  Pickups: {len(jam_rows):,} Jamaal, {len(site_rows)} our site, {len(left_rows)} Oil Left, "
           f"{len(theft_rows)} thefts")
     print(f"  Schmutz: {sm_count['months']} months, {sm_count['loads']} shop loads, {sm_count['stillage']} stillage runs")
