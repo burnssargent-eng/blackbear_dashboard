@@ -69,6 +69,7 @@
     try { to = new URL(url, window.location.href); } catch (err) { return; }
     if (to.origin !== window.location.origin) return;
     if (pageOf(to) === "former" && !to.searchParams.get("b")) to = new URL("customers.html", to);   // redirects there
+    if (pageOf(to) === "index") return;   // the Dashboard never shows a back link (Sarge, 2026-12-17)
     const from = new URL(fromWin.location.href);
     if (noHash(to.href) === noHash(from.href)) return;
     const pair = `${fromSearch ? "search" : pageOf(from)}>${pageOf(to)}`;
@@ -88,6 +89,9 @@
   }, true);
 
   if (inFrame) return;
+  // The Dashboard is home: never "← About" (or anything) above its boxes (Sarge, 2026-12-17).
+  // Still loaded there, to arm the links it opens.
+  if (pageOf(new URL(window.location.href)) === "index") return;
 
   // This page: did an approved click bring it here?
   const here = noHash(window.location.href);

@@ -1040,6 +1040,15 @@ function opsSearchWire(el) {
     if (add) { opsSearchPick(Number(add.dataset.sAdd)); return; }
     const page = e.target.closest("[data-s-page]");
     if (page) { opsRecentAdd(Number(page.dataset.sPage)); return; }   // the link carries on
+    // A tap anywhere else on a customer's row opens its page, as its › does (Sarge, 2026-12-17). With a
+    // + bar open it only closes the bar first, so a tap never throws away half-typed gallons.
+    const row = e.target.closest("[data-s-row]");
+    if (row && !e.target.closest("a, button, input, select, label")) {
+      if (opsSearch.picked !== null) { opsSearchPick(opsSearch.picked); return; }
+      const link = row.querySelector("[data-s-page]");
+      if (link) link.click();   // the link's own path: recents, the back-link note, the top window
+      return;
+    }
     const act = e.target.closest("[data-s-act]");
     if (act) {
       e.preventDefault();
