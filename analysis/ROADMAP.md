@@ -32,6 +32,7 @@ route-days (date × geographic region).
 - **Will-calls past 180 days** stay projected to 1.5× their usual gap, capped at
   365 (2026-12-10; `will_call_stale.md`). **Watch:** the 5 rows it brought back
   (Sarkys part 2, The Hatchery, Maple Soul, Fox Farm, Essex HS) on the live test.
+  Fox Farm left the will-calls on 2026-12-17: it is part of Suicide 6's barrel.
 - **Next (Sarge, 2026-12-10): four projection types** — Steady, Seasonal, Seasonal
   (true closer), Will call; event-driven / on-demand keep their labels; limited
   data, stale and inactive stay states. Barre Country Club's closer label is off
@@ -414,9 +415,9 @@ on the site. `SHARED_CONTAINERS` in the builder shows each barrel as one row.
 4. Answered 2026-10-07: **Farmhouse/Ken's Pizza** share a parking lot but
    not a barrel — separate. **Agave** looks inactive and was never shared
    with Grazers. **Fox Farm/Suicide 6 DO share** (Fox Farm dumps at Suicide
-   6, ~30 gal/yr) — not grouped yet: Suicide 6 (817) is a true-closer
-   override, and `_check_registries` forbids an id in both registries.
-   Decide whether the group takes the override.
+   6, ~30 gal/yr): ~~not grouped yet~~ grouped 2026-12-17 (16th group, under
+   817); the group takes Suicide 6's true-closer override, now allowed on a
+   group's lowest id. Barrel size still to confirm (site: 150 vs 50).
 5. Duo/Tulip (300 gal, Brattleboro) shows as stale: no pickup since
    2026-03-30. Still a customer?
 
