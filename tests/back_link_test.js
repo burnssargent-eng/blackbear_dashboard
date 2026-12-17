@@ -88,6 +88,17 @@ const B = "https://x.test/bb/";
   load(`${B}ops-customer.html?id=9`, {}, s).click("ops-customer.html?id=10");
   ok(load(`${B}ops-customer.html?id=10`, { referrer: `${B}ops-customer.html?id=9` }, s).text === null, "takeover link shows none");
 }
+{
+  // The Dashboard is home: no back link from About (Sarge, 2026-12-17), nor from anywhere, even a stale note.
+  const s = session();
+  load(`${B}about.html`, {}, s).click("index.html");
+  ok(load(`${B}index.html`, { referrer: `${B}about.html` }, s).text === null, "About > Dashboard shows none");
+  ok(load(`${B}`, { referrer: `${B}about.html` }, s).text === null, "About > Dashboard at / shows none");
+  s.setItem("bbb-back-armed", JSON.stringify({ to: `${B}index.html`, from: `${B}about.html`, label: "About" }));
+  ok(load(`${B}index.html`, { referrer: `${B}about.html` }, s).text === null, "an old note for the Dashboard shows none");
+  load(`${B}about.html`, {}, s).click("projections.html");
+  ok(load(`${B}projections.html`, { referrer: `${B}about.html` }, s).text === "← About", "About > Projections still shows it");
+}
 
 if (fails) { console.log(`${fails} check(s) FAILED`); process.exit(1); }
 console.log("ALL CHECKS PASSED");

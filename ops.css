@@ -937,6 +937,7 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-s-sec { padding: 10px 12px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
   color: #6c757d; background: #f8f9fa; border-bottom: 1px solid #e9ecef; }
 .ops-s-note { padding: 10px 12px; font-size: 14px; color: #6c757d; border-bottom: 1px solid #e9ecef; }
+.ops-s-row[data-s-row] { cursor: pointer; }
 .ops-s-row, .ops-s-link { display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 6px 8px 6px 12px;
   border-bottom: 1px solid #e9ecef; color: #212529; text-decoration: none; }
 .ops-s-link { min-height: 52px; }
@@ -972,11 +973,12 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-s-bar { position: static; }
 /* While a + bar is open the other rows grey out, still scrollable; its own customer stays as it is. */
 .ops-s-picking > :not(.ops-s-picked) { opacity: 0.45; }
-/* At the top of the screen, not the bottom: no home-swipe inset to clear (Sarge, 2026-12-07). */
-.ops-s-bar.ops-assign-bar { padding-bottom: 8px; }
-/* The name sits 8px under the bar's top, as Assign sits 8px over its foot (Sarge, 2026-12-14). No Clear
-   button since 2026-12-15: the blue + again, a keystroke, Save or Assign close the bar. */
-.ops-s-bar.ops-assign-bar { padding-top: 4px; }
+/* The name's letters sit about as far under the bar's top (~14px) as Assign sits over its foot (12px).
+   4px on top crowded the name once the tab bar's rule (html.ops-tabbar-on .ops-assign-bar) made the foot
+   12px (Sarge, 2026-12-17); both set here, so the Ops pages and the dashboard's frame match. At the top
+   of the screen: no home-swipe inset to clear. No Clear button since 2026-12-15: the blue + again, a
+   keystroke, Save or Assign close the bar. */
+.ops-search .ops-s-bar.ops-assign-bar { padding-top: 7px; padding-bottom: 12px; }
 .ops-s-bar .ops-assign-sel { min-height: 0; }
 /* The bar's entry row (Sarge, 2026-12-05): the customer page's gallons row, box stretching to Save. */
 .ops-s-entry { display: flex; align-items: center; gap: 8px; }
