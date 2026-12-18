@@ -1044,7 +1044,7 @@ function opsSearchWire(el) {
     // + bar open it only closes the bar first, so a tap never throws away half-typed gallons.
     const row = e.target.closest("[data-s-row]");
     if (row && !e.target.closest("a, button, input, select, label")) {
-      if (opsSearch.picked !== null) { opsSearchPick(opsSearch.picked); return; }
+      if (opsSearch.picked !== null) { opsPressClear(); opsSearchPick(opsSearch.picked); return; }
       const link = row.querySelector("[data-s-page]");
       if (link) link.click();   // the link's own path: recents, the back-link note, the top window
       return;

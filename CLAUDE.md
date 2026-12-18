@@ -390,6 +390,12 @@ fake database in `tests/ops_db_test.js`. The tests cannot see a page move: check
 - **Nothing moves when data or a status arrives:** a line filled late keeps its height from the
   first paint (`.last-updated`, `.page-name[data-named]`, `html.ops-member #banner:empty`); status text
   never wraps (the banner is one 29px line; the name gives way first).
+- **A tap that opens a page answers at once** (Sarge, 2026-12-17): iPhone keeps the old page up until
+  the new one has drawn, so a search row tapped into the customer page sat there with no sign of the
+  tap. A row that opens a page goes grey 70 ms after the touch and stays grey until the page leaves
+  (`OPS_PRESS` / `data-press` + `.ops-pressed`, ops-common.js; `touch-action: manipulation`). A tap that
+  turns out to open nothing calls `opsPressClear()`. `?debug` on ops-customer.html logs each load stage
+  in ms, and ms since the tap (`opsPageMark`).
 - **A tap acts on the lift, once:** ticks on `pointerup` (a scroll cancels the pointer); a press
   that logs something ignores a repeat within 1.5 s.
 - **Boxes on a phone are 16px or more** (an iPhone zooms in on smaller ones).

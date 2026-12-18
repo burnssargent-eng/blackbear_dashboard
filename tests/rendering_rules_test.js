@@ -92,5 +92,27 @@ pages.forEach(f => {
 ok(/again\(`truck:/.test(read("ops-outgoing.html")) && /again\(`schmutz:/.test(read("ops-outgoing.html")),
   "Outgoing ignores a second press of the same entry within 1.5 s");
 
+// A tap that opens a page shows at once (Sarge, 2026-12-17: a search row opened its customer after a
+// long wait with no sign of the tap). Every kind of row in OPS_PRESS has a pressed look, light and dark,
+// and no double-tap wait; the search's tappable rows are on the list.
+{
+  const common = read("ops-common.js"), css = read("ops.css"), dark = read("dash-search.css"), search = read("ops-search.js");
+  const list = (common.match(/const OPS_PRESS = "([^"]+)"/) || [])[1] || "";
+  const kinds = list.split(",").map(x => x.trim()).filter(Boolean);
+  ok(kinds.length >= 3, `OPS_PRESS lists the pressable rows (${kinds.join(" | ")})`);
+  kinds.forEach(k => {
+    const cls = k.startsWith("[") ? k : k.split("[")[0];
+    ok(css.includes(`${cls}.ops-pressed`), `ops.css gives ${cls} a pressed look`);
+  });
+  ok(/\.dash-frame \.ops-s-row\.ops-pressed/.test(dark) && /\.dash-frame \.ops-s-link\.ops-pressed/.test(dark),
+    "dash-search.css gives the dark search's rows a pressed look");
+  ok(/\.ops-s-row\[data-s-row\], \.ops-s-link \{ touch-action: manipulation/.test(css), "search rows: no double-tap wait");
+  ok(/class="ops-s-row[^"]*" data-s-row=|ops-s-row\$\{[^`]*data-s-row=/.test(search) && /class="ops-s-link"/.test(search),
+    "the search's customer and link rows carry the classes OPS_PRESS matches");
+  ok(/opsPressClear\(\); opsSearchPick/.test(search), "a row tap that only closes the + bar drops the grey");
+  ok(/addEventListener\("pagehide", opsPressClear\)/.test(common) && /addEventListener\("pageshow", opsPressClear\)/.test(common),
+    "the grey goes when the page leaves or comes back by Back");
+}
+
 console.log(fails ? `\n${fails} FAILURE(S)` : "\nALL CHECKS PASSED");
 process.exit(fails ? 1 : 0);

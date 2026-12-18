@@ -137,6 +137,7 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
 .dash-frame .ops-s-note { color: #8b949e; border-bottom-color: #21262d; }
 .dash-frame .ops-s-row, .dash-frame .ops-s-link { color: #e6edf3; border-bottom-color: #21262d; }
 .dash-frame .ops-s-link:hover { background: #161b22; color: #e6edf3; }
+.dash-frame .ops-s-row.ops-pressed, .dash-frame .ops-s-link.ops-pressed { background: #21262d; }
 .dash-frame .ops-s-off .ops-s-name { color: #8b949e; }
 .dash-frame .ops-s-sub { color: #8b949e; }
 .dash-frame .ops-fill-ok { color: #3fb950; }
