@@ -938,6 +938,9 @@ body.ops-viewer-open { overflow: hidden; }
   color: #6c757d; background: #f8f9fa; border-bottom: 1px solid #e9ecef; }
 .ops-s-note { padding: 10px 12px; font-size: 14px; color: #6c757d; border-bottom: 1px solid #e9ecef; }
 .ops-s-row[data-s-row] { cursor: pointer; }
+/* Pressed (opsPress, ops-common.js): grey from the touch until the page leaves. No double-tap wait. */
+.ops-s-row[data-s-row], .ops-s-link { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ops-s-row.ops-pressed, .ops-s-link.ops-pressed, [data-press].ops-pressed { background: #e9ecef; }
 .ops-s-row, .ops-s-link { display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 6px 8px 6px 12px;
   border-bottom: 1px solid #e9ecef; color: #212529; text-decoration: none; }
 .ops-s-link { min-height: 52px; }

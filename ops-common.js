@@ -517,6 +517,61 @@ function opsPatchChildren(parent, next) {
   while (parent.childNodes.length > want.length) parent.removeChild(parent.lastChild);
 }
 
+/* ── A tap that opens a page shows at once (Rendering rules, CLAUDE.md) ──
+ * Sarge, 2026-12-17: a search row opened its customer with no sign of the tap, then a long wait.
+ * iPhone keeps the old page up until the new one has drawn, so the tap must answer itself: the
+ * pressed row turns grey and STAYS grey until the page leaves (pagehide), or until the tap turns
+ * out to open nothing (opsPressClear), a scroll takes the finger (pointercancel), or a Back
+ * returns here (pageshow). 70 ms before the grey, so a scroll that begins on a row never flashes
+ * it; a quicker tap greys it on the lift. Add a new kind of row to OPS_PRESS, or mark it
+ * data-press; its CSS gets an .ops-pressed look (tests/rendering_rules_test.js checks the list).
+ */
+const OPS_PRESS = ".ops-s-row[data-s-row], .ops-s-link, [data-press]";
+const OPS_PRESS_SKIP = "button, input, select, textarea, label";
+let opsPressed = null;
+function opsPressClear() {
+  if (opsPressed) opsPressed.el.classList.remove("ops-pressed");
+  if (opsPressed && opsPressed.timer) clearTimeout(opsPressed.timer);
+  opsPressed = null;
+}
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("pointerdown", e => {
+    opsPressClear();
+    const t = e.target;
+    if (!t || !t.closest || e.button > 0) return;
+    const el = t.closest(OPS_PRESS);
+    if (!el) return;
+    const skip = t.closest(OPS_PRESS_SKIP);
+    if (skip && el.contains(skip) && skip !== el) return;   // the row's own + or Call: not the row
+    const press = { el, timer: null };
+    press.timer = setTimeout(() => { press.timer = null; el.classList.add("ops-pressed"); }, 70);
+    opsPressed = press;
+  }, true);
+  document.addEventListener("pointerup", () => {
+    if (!opsPressed || !opsPressed.timer) return;
+    clearTimeout(opsPressed.timer);
+    opsPressed.timer = null;
+    opsPressed.el.classList.add("ops-pressed");
+  }, true);
+  document.addEventListener("pointercancel", opsPressClear, true);
+  // The tap is the start of the wait: the next page's ?debug log measures from it.
+  document.addEventListener("click", () => {
+    if (!opsPressed) return;
+    try { window.sessionStorage.setItem("bbb-tap-at", String(Date.now())); } catch (err) { /* storage blocked */ }
+  }, true);
+  window.addEventListener("pagehide", opsPressClear);
+  window.addEventListener("pageshow", opsPressClear);
+}
+
+/** In the ?debug log: how far into the page load a stage came, and how long after the tap that opened it. */
+function opsPageMark(stage) {
+  if (typeof opsLog !== "function" || typeof performance === "undefined") return;
+  let tap = NaN;
+  try { tap = Number(window.sessionStorage.getItem("bbb-tap-at")); } catch (err) { /* storage blocked */ }
+  const since = Number.isFinite(tap) && tap > 0 && Date.now() - tap < 30000 ? `, ${Date.now() - tap} ms after the tap` : "";
+  opsLog(`${stage}: ${Math.round(performance.now())} ms into the page${since}`);
+}
+
 /* ── Data ───────────────────────────────────────────────── */
 
 /**
