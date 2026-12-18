@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-17T01:57:18-05:00",
+  "last_updated": "2026-12-18T01:57:22-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34774,7 +34774,7 @@
     {
       "month": "2026-12",
       "geo_town": "Barre City",
-      "gallons": 310,
+      "gallons": 525,
       "city": "Barre City"
     },
     {
@@ -34792,8 +34792,14 @@
     {
       "month": "2026-12",
       "geo_town": "Berlin",
-      "gallons": 100,
+      "gallons": 160,
       "city": "Berlin"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Bradford",
+      "gallons": 20,
+      "city": "Bradford"
     },
     {
       "month": "2026-12",
@@ -34810,7 +34816,7 @@
     {
       "month": "2026-12",
       "geo_town": "Burlington",
-      "gallons": 2421,
+      "gallons": 3496,
       "city": "Burlington"
     },
     {
@@ -34894,7 +34900,7 @@
     {
       "month": "2026-12",
       "geo_town": "Montpelier",
-      "gallons": 395,
+      "gallons": 785,
       "city": "Montpelier"
     },
     {
@@ -42985,7 +42991,7 @@
     {
       "month": "2026-12",
       "county": "Chittenden",
-      "gallons": 5026
+      "gallons": 6101
     },
     {
       "month": "2026-12",
@@ -43006,6 +43012,11 @@
       "month": "2026-12",
       "county": "Lamoille",
       "gallons": 1875
+    },
+    {
+      "month": "2026-12",
+      "county": "Orange",
+      "gallons": 20
     },
     {
       "month": "2026-12",
@@ -43035,7 +43046,7 @@
     {
       "month": "2026-12",
       "county": "Washington",
-      "gallons": 2565
+      "gallons": 3230
     },
     {
       "month": "2026-12",
@@ -43090,11 +43101,11 @@
     },
     {
       "year": 2026,
-      "gallons": 279370
+      "gallons": 281130
     }
   ],
-  "all_time_total": 2197983,
-  "current_year_total": 279370,
+  "all_time_total": 2199743,
+  "current_year_total": 281130,
   "customer_count": 814,
   "unmapped_total": 41455,
   "monthly_totals": [
@@ -43672,7 +43683,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 13683
+      "gallons": 15443
     }
   ],
   "monthly_by_region": [
@@ -54969,12 +54980,12 @@
     {
       "month": "2026-12",
       "region": "Burlington/South Burlington",
-      "gallons": 3046
+      "gallons": 4121
     },
     {
       "month": "2026-12",
       "region": "Central",
-      "gallons": 1140
+      "gallons": 1805
     },
     {
       "month": "2026-12",
@@ -55014,7 +55025,7 @@
     {
       "month": "2026-12",
       "region": "Route 2 East/Route 5",
-      "gallons": 540
+      "gallons": 560
     },
     {
       "month": "2026-12",
@@ -56036,12 +56047,12 @@
     {
       "year": 2026,
       "region": "Burlington/South Burlington",
-      "gallons": 52245
+      "gallons": 53320
     },
     {
       "year": 2026,
       "region": "Central",
-      "gallons": 28495
+      "gallons": 29160
     },
     {
       "year": 2026,
@@ -56086,7 +56097,7 @@
     {
       "year": 2026,
       "region": "Route 2 East/Route 5",
-      "gallons": 12479
+      "gallons": 12499
     },
     {
       "year": 2026,
@@ -56177,20 +56188,20 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28371,
+  "collections_count": 28403,
   "out_of_state_total": 41455,
   "active_customer_count": 538,
   "projection": {
-    "latest_data_date": "2026-12-16",
+    "latest_data_date": "2026-12-17",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 279370,
+    "current_ytd": 281130,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 260684.94,
-    "projected_current_year": 289158,
-    "percent_vs_previous_year": 0.071677
+    "previous_prorated_ytd": 261293.81,
+    "projected_current_year": 290301,
+    "percent_vs_previous_year": 0.075915
   },
   "region_stats": {
     "Burlington/South Burlington": {
