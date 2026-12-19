@@ -1,5 +1,5 @@
 {
- "scraped_at": "2026-12-18T12:00:29+00:00",
+ "scraped_at": "2026-12-19T06:56:53+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
@@ -75,220 +75,6 @@
      "name": "Snake and Apple",
      "capacity": 100,
      "days_over": 28,
-     "must_get": false
-    }
-   ]
-  },
-  {
-   "route_id": 5,
-   "name": "Northwest/NY",
-   "assigned_capacity": 3805,
-   "stops": [
-    {
-     "assignment_id": 25074,
-     "customer_id": 1547,
-     "name": "NEWEST DONWOORI",
-     "capacity": 55,
-     "days_over": 15,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25079,
-     "customer_id": 1538,
-     "name": "Sugar House Hotel",
-     "capacity": 200,
-     "days_over": -12,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25078,
-     "customer_id": 1135,
-     "name": "Waterworks-Winooski",
-     "capacity": 150,
-     "days_over": -5,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25072,
-     "customer_id": 1408,
-     "name": "Donwoori-Winooski",
-     "capacity": 150,
-     "days_over": -12,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25076,
-     "customer_id": 429,
-     "name": "The Mule Bar 100pct!",
-     "capacity": 300,
-     "days_over": -14,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25073,
-     "customer_id": 445,
-     "name": "Four Quarters-Winooski",
-     "capacity": 300,
-     "days_over": 0,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25075,
-     "customer_id": 1168,
-     "name": "Onion City Chicken and Oysters",
-     "capacity": 150,
-     "days_over": -5,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25077,
-     "customer_id": 433,
-     "name": "Tiny Thai",
-     "capacity": 105,
-     "days_over": 0,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25061,
-     "customer_id": 446,
-     "name": "McGillicuddy's On The Green",
-     "capacity": 200,
-     "days_over": -9,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25063,
-     "customer_id": 425,
-     "name": "Pickled Perch",
-     "capacity": 110,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25064,
-     "customer_id": 1214,
-     "name": "Pioneer Lakeshore Cafe 50%",
-     "capacity": 150,
-     "days_over": -13,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25062,
-     "customer_id": 1215,
-     "name": "NY Oven Pizza 50%",
-     "capacity": 150,
-     "days_over": -13,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25071,
-     "customer_id": 1375,
-     "name": "Cafe Mammajuana-Colchester2025",
-     "capacity": 150,
-     "days_over": 10,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25067,
-     "customer_id": 1396,
-     "name": "Sandbar Bar & Grill",
-     "capacity": 150,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25065,
-     "customer_id": 1355,
-     "name": "Frey family deli -Milton",
-     "capacity": 200,
-     "days_over": -10,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25068,
-     "customer_id": 417,
-     "name": "Bayside Pavilion",
-     "capacity": 300,
-     "days_over": -17,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25066,
-     "customer_id": 1180,
-     "name": "Hannaford- Milton",
-     "capacity": 170,
-     "days_over": -18,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25069,
-     "customer_id": 421,
-     "name": "BLACK RADISH/14thStar-Saint Albans-14th Star",
-     "capacity": 300,
-     "days_over": -16,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25070,
-     "customer_id": 418,
-     "name": "Nelly's",
-     "capacity": 200,
-     "days_over": -16,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25083,
-     "customer_id": 1149,
-     "name": "Hannaford-Enosburg Falls",
-     "capacity": 165,
-     "days_over": -13,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25082,
-     "customer_id": 519,
-     "name": "Dairy Center-Enosburgh Falls",
-     "capacity": 150,
-     "days_over": -13,
-     "must_get": false
-    }
-   ]
-  },
-  {
-   "route_id": 7,
-   "name": "Burlington",
-   "assigned_capacity": 765,
-   "stops": [
-    {
-     "assignment_id": 25029,
-     "customer_id": 326,
-     "name": "Leunigs Bistro",
-     "capacity": 165,
-     "days_over": 4,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25035,
-     "customer_id": 1286,
-     "name": "The PizzeriaVeritas50%",
-     "capacity": 200,
-     "days_over": 42,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25036,
-     "customer_id": 1287,
-     "name": "Trattoria Delia 50%",
-     "capacity": 200,
-     "days_over": 42,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25034,
-     "customer_id": 1350,
-     "name": "Switchback",
-     "capacity": 200,
-     "days_over": 3,
      "must_get": false
     }
    ]
@@ -912,7 +698,7 @@
    "customer_id": 326,
    "name": "Leunigs Bistro",
    "city": "Burlington",
-   "days_over": 4
+   "days_over": -28
   },
   {
    "customer_id": 1133,
@@ -1008,7 +794,7 @@
    "customer_id": 1350,
    "name": "Switchback",
    "city": "Burlington",
-   "days_over": 3
+   "days_over": -14
   },
   {
    "customer_id": 1029,
@@ -1020,7 +806,7 @@
    "customer_id": 1286,
    "name": "The PizzeriaVeritas50%",
    "city": "Burlington",
-   "days_over": 42
+   "days_over": -30
   },
   {
    "customer_id": 1394,
@@ -1038,7 +824,7 @@
    "customer_id": 1287,
    "name": "Trattoria Delia 50%",
    "city": "Burlington",
-   "days_over": 42
+   "days_over": -30
   },
   {
    "customer_id": 371,
@@ -1164,7 +950,7 @@
    "customer_id": 1375,
    "name": "Cafe Mammajuana-Colchester2025",
    "city": "Colchester",
-   "days_over": 10
+   "days_over": -28
   },
   {
    "customer_id": 1139,
@@ -1176,25 +962,25 @@
    "customer_id": 446,
    "name": "McGillicuddy's On The Green",
    "city": "Colchester",
-   "days_over": -9
+   "days_over": -24
   },
   {
    "customer_id": 1215,
    "name": "NY Oven Pizza 50%",
    "city": "Colchester",
-   "days_over": -13
+   "days_over": -28
   },
   {
    "customer_id": 425,
    "name": "Pickled Perch",
    "city": "Colchester",
-   "days_over": -2
+   "days_over": -40
   },
   {
    "customer_id": 1214,
    "name": "Pioneer Lakeshore Cafe 50%",
    "city": "Colchester",
-   "days_over": -13
+   "days_over": -28
   },
   {
    "customer_id": 1433,
@@ -1356,7 +1142,7 @@
    "customer_id": 519,
    "name": "Dairy Center-Enosburgh Falls",
    "city": "Enosburg Falls",
-   "days_over": -13
+   "days_over": -51
   },
   {
    "customer_id": 517,
@@ -1368,7 +1154,7 @@
    "customer_id": 1149,
    "name": "Hannaford-Enosburg Falls",
    "city": "Enosburg Falls",
-   "days_over": -13
+   "days_over": -51
   },
   {
    "customer_id": 1426,
@@ -1878,13 +1664,13 @@
    "customer_id": 1355,
    "name": "Frey family deli -Milton",
    "city": "Milton",
-   "days_over": -10
+   "days_over": -48
   },
   {
    "customer_id": 1180,
    "name": "Hannaford- Milton",
    "city": "Milton",
-   "days_over": -18
+   "days_over": -56
   },
   {
    "customer_id": 423,
@@ -2814,7 +2600,7 @@
    "customer_id": 1396,
    "name": "Sandbar Bar & Grill",
    "city": "South Hero",
-   "days_over": -2
+   "days_over": -17
   },
   {
    "customer_id": 1471,
@@ -2886,13 +2672,13 @@
    "customer_id": 417,
    "name": "Bayside Pavilion",
    "city": "St. Albans City",
-   "days_over": -17
+   "days_over": -63
   },
   {
    "customer_id": 421,
    "name": "BLACK RADISH/14thStar-Saint Albans-14th Star",
    "city": "St. Albans City",
-   "days_over": -16
+   "days_over": -31
   },
   {
    "customer_id": 1434,
@@ -2910,7 +2696,7 @@
    "customer_id": 418,
    "name": "Nelly's",
    "city": "St. Albans City",
-   "days_over": -16
+   "days_over": -31
   },
   {
    "customer_id": 1429,
@@ -3720,13 +3506,13 @@
    "customer_id": 1408,
    "name": "Donwoori-Winooski",
    "city": "Winooski",
-   "days_over": -12
+   "days_over": -28
   },
   {
    "customer_id": 445,
    "name": "Four Quarters-Winooski",
    "city": "Winooski",
-   "days_over": 0
+   "days_over": -35
   },
   {
    "customer_id": 1099,
@@ -3762,13 +3548,13 @@
    "customer_id": 1547,
    "name": "NEWEST DONWOORI",
    "city": "Winooski",
-   "days_over": 15
+   "days_over": -1
   },
   {
    "customer_id": 1168,
    "name": "Onion City Chicken and Oysters",
    "city": "Winooski",
-   "days_over": -5
+   "days_over": -21
   },
   {
    "customer_id": 437,
@@ -3804,7 +3590,7 @@
    "customer_id": 1538,
    "name": "Sugar House Hotel",
    "city": "Winooski",
-   "days_over": -12
+   "days_over": -28
   },
   {
    "customer_id": 1259,
@@ -3816,19 +3602,19 @@
    "customer_id": 429,
    "name": "The Mule Bar 100pct!",
    "city": "Winooski",
-   "days_over": -14
+   "days_over": -30
   },
   {
    "customer_id": 433,
    "name": "Tiny Thai",
    "city": "Winooski",
-   "days_over": 0
+   "days_over": -35
   },
   {
    "customer_id": 1135,
    "name": "Waterworks-Winooski",
    "city": "Winooski",
-   "days_over": -5
+   "days_over": -21
   },
   {
    "customer_id": 1517,

@@ -892,3 +892,26 @@ pickup_date,customer_id,member_ids,customer,town,stage,status,section,previous_p
 2026-12-17,1381,1381,Fire and Gold-North Winooski Ave - 100%,Burlington,established,50/50 default,ranked,2026-12-01,2026-12-17,2026-12-17,2026-12-17,25.6,19.2,37.2,22.2,35,,-9.4,-26.9,-12.8
 2026-12-17,1386,1386,Poco- Burlington,Burlington,established,50/50 default,ranked,2026-11-16,2026-12-17,2026-12-17,2026-12-17,24.7,18.5,35.8,25.8,20,,4.7,23.5,5.8
 2026-12-17,1489,1489,Barr Hill -OIL collection,Montpelier,new,50/50 default,ranked,2026-12-04,2026-12-17,2026-12-17,2026-12-17,24.8,17.4,33.6,20.6,25,,-0.2,-0.8,-4.4
+2026-12-18,326,326,Leunigs Bistro,Burlington,established,50/50 default,ranked,2026-11-16,2026-12-18,2026-12-18,2026-12-17,31.8,20.3,43.3,33.9,65,,-33.2,-51.1,-31.1
+2026-12-18,417,417,Bayside Pavilion,Saint Albans Town,established,50/50 default,ranked,2026-11-02,2026-12-18,2026-12-18,2026-12-17,84.3,59.3,109.3,81.4,85,,-0.7,-0.8,-3.6
+2026-12-18,418,418,Nelly's,Saint Albans City,established,50/50 default,ranked,2026-12-03,2026-12-18,2026-12-18,2026-12-17,83.7,61.9,105.5,73.2,50,,33.7,67.4,23.2
+2026-12-18,421,421,BLACK RADISH/14thStar-Saint Albans-14th Star,Saint Albans City,established,50/50 default,ranked,2026-12-03,2026-12-18,2026-12-18,2026-12-17,70.7,50.6,90.7,63.0,30,,40.7,135.7,33.0
+2026-12-18,425,425,Pickled Perch,Colchester,established,50/50 default,ranked,2026-11-10,2026-12-18,2026-12-18,2026-12-17,34.4,25.8,49.9,36.9,15,,19.4,129.3,21.9
+2026-12-18,429,429,The Mule Bar 100pct!,Winooski,established,50/50 default,ranked,2026-12-02,2026-12-18,2026-12-18,2026-12-17,63.1,45.0,81.2,55.0,50,,13.1,26.2,5.0
+2026-12-18,433,433,Tiny Thai,Winooski,established,50/50 default,ranked,2026-11-13,2026-12-18,2026-12-18,2026-12-17,43.9,36.4,51.4,44.5,55,,-11.1,-20.2,-10.5
+2026-12-18,445,445,Four Quarters-Winooski,Winooski,established,50/50 default,ranked,2026-11-13,2026-12-18,2026-12-18,2026-12-17,54.6,32.5,76.8,55.0,60,,-5.4,-9.0,-5.0
+2026-12-18,446,446,McGillicuddy's On The Green,Colchester,established,50/50 default,ranked,2026-12-03,2026-12-18,2026-12-18,2026-12-17,57.9,41.1,74.6,55.6,60,,-2.1,-3.5,-4.4
+2026-12-18,519,519,Dairy Center-Enosburgh Falls,Enosburgh,established,50/50 default,ranked,2026-11-10,2026-12-18,2026-12-18,2026-12-17,64.9,48.7,94.1,57.1,55,,9.9,18.0,2.1
+2026-12-18,1135,1135,Waterworks-Winooski,Winooski,established,50/50 default,ranked,2026-12-02,2026-12-18,2026-12-18,2026-12-17,86.5,70.4,102.6,86.0,75,,11.5,15.3,11.0
+2026-12-18,1149,1149,Hannaford-Enosburg Falls,Enosburgh,established,50/50 default,ranked,2026-11-10,2026-12-18,2026-12-18,2026-12-17,95.7,78.7,112.7,91.4,134,,-38.3,-28.6,-42.6
+2026-12-18,1168,1168,Onion City Chicken and Oysters,Winooski,established,50/50 default,ranked,2026-12-02,2026-12-18,2026-12-18,2026-12-17,111.0,85.7,136.3,110.2,100,,11.0,11.0,10.2
+2026-12-18,1180,1180,Hannaford- Milton,Milton,established,50/50 default,ranked,2026-11-10,2026-12-18,2026-12-18,2026-12-17,78.5,59.5,97.4,76.9,29,,49.5,170.7,47.9
+2026-12-18,1214,1214;1215,Pioneer Lakeshore Cafe + NY Oven Pizza,Colchester,established,50/50 default,ranked,2026-12-03,2026-12-18,2026-12-18,2026-12-17,52.2,39.1,75.6,48.5,30,,22.2,74.0,18.5
+2026-12-18,1286,1286;1287,Pizzeria Veritas + Trattoria Delia,Burlington,established,50/50 default,ranked,2026-10-07,2026-12-18,2026-12-18,2026-12-17,92.3,69.2,134.0,118.2,150,,-57.7,-38.5,-31.8
+2026-12-18,1350,1350,Switchback,Burlington,established,50/50 default,ranked,2026-12-01,2026-12-18,2026-12-18,2026-12-17,55.6,41.7,80.6,57.7,45,,10.6,23.6,12.7
+2026-12-18,1355,1355,Frey family deli -Milton,Milton,established,50/50 default,ranked,2026-11-10,2026-12-18,2026-12-18,2026-12-17,73.0,54.8,105.9,68.0,25,,48.0,192.0,43.0
+2026-12-18,1375,1375,Cafe Mammajuana-Colchester2025,Colchester,established,50/50 default,ranked,2026-11-10,2026-12-18,2026-12-18,2026-12-17,51.3,38.5,74.5,56.2,25,,26.3,105.2,31.2
+2026-12-18,1396,1396,Sandbar Bar & Grill,South Hero,established,50/50 default,ranked,2026-12-03,2026-12-18,2026-12-18,2026-12-17,76.1,57.1,110.3,68.3,40,,36.1,90.2,28.3
+2026-12-18,1408,1408,Donwoori-Winooski,Winooski,established,50/50 default,ranked,2026-12-02,2026-12-18,2026-12-18,2026-12-17,51.2,38.5,74.2,47.0,75,,-23.8,-31.7,-28.0
+2026-12-18,1538,1538,Sugar House Hotel,Winooski,limited data,limited data,limited data,2026-12-02,2026-12-18,2026-12-18,2026-12-17,26.8,16.1,42.6,29.5,25,,1.8,7.2,4.5
+2026-12-18,1547,1547,NEWEST DONWOORI,Winooski,limited data,limited data,limited data,2026-12-02,2026-12-18,2026-12-18,2026-12-17,5.2,3.1,11.8,0.0,15,,-9.8,-65.3,-15.0
