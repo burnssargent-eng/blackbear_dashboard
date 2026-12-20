@@ -179,9 +179,9 @@ def load_capacities(path=CAPACITY_FILE):
     return out
 
 
-# Our own names for source-site routes (Jim, 2026-11-30); the source site's names go to
-# other_names. ops-common.js OPS_ROUTE_NAMES is the same list, for the pages.
-ROUTE_NAMES = {4: "Stowe/Waterbury"}
+# Our own names for source-site routes (Jim, 2026-11-30; region names since 2026-12-20); the
+# source site's names go to other_names. ops-common.js OPS_ROUTE_NAMES is the same list, for the pages.
+ROUTE_NAMES = {2: "Route 2 East/Route 5", 3: "North-Northeast", 4: "Stowe/Waterbury", 5: "Northwest", 6: "Outer Burlington", 7: "Burlington/South Burlington", 9: "Pickup tote", 11: "South", 12: "Central South", 14: "Central", 15: "Drop tote"}
 
 
 def route_rows(snap):

@@ -184,9 +184,29 @@ ok(!(route in store.routeNames), "a blank name takes a source-site route back to
   const order = api.opsRouteList(snap, s).map(r => r.route_id);
   const want = api.OPS_ROUTE_ORDER.filter(x => typeof x === "number" && ids.includes(x));
   ok(JSON.stringify(order.filter(x => want.includes(x))) === JSON.stringify(want), "source-site routes follow OPS_ROUTE_ORDER");
-  ok(order.indexOf(mrv) === order.indexOf(2) + 1, "MRV (made on the site) sits after Central Vt, by its name");
+  ok(order.indexOf(mrv) === order.indexOf(4) + 1, "MRV (made on the site) sits after Stowe/Waterbury, by its name");
   ok(order[order.length - 1] === later, "a route made later goes at the end");
-  ok(order[0] === 14 && new Set(order).size === order.length, "Cent VT 2 first, each route once");
+  ok(order[0] === 14 && new Set(order).size === order.length, "Central (14) first, each route once");
+}
+
+// Route names are the Assign region filter's (Jim, 2026-12-20): same names, same order, then the totes.
+{
+  const html = fs.readFileSync("ops-assign.html", "utf8");
+  const filter = JSON.parse(html.match(/const ASSIGN_REGION_ORDER = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
+  const routeNames = { 10: "Route 7", 1: "Falcor", ...api.OPS_ROUTE_NAMES };
+  const names = api.OPS_ROUTE_ORDER.map(x => typeof x === "number" ? routeNames[x] : x);
+  const want = filter.filter(r => r !== "South/Ski Combined").concat(["Drop tote", "Pickup tote"]);
+  ok(JSON.stringify(names) === JSON.stringify(want),
+    `the route order is the region filter's, then the totes (${names.join(", ")})`);
+  // HOT LIST (8) and E. Rt. 9/NH (13) are hidden while empty, and show with a stop.
+  const empty = { routes: [], route_names: [{ route_id: 8, name: "HOT LIST" }, { route_id: 13, name: "E. Rt. 9/NH" },
+    { route_id: 3, name: "Northeast" }] };
+  const ids = api.opsRouteList(empty).map(r => r.route_id);
+  ok(!ids.includes(8) && !ids.includes(13) && ids.includes(3), "HOT LIST and E. Rt. 9/NH are hidden while empty");
+  const loaded = { ...empty, routes: [{ route_id: 8, name: "HOT LIST", stops: [{ customer_id: 1 }] }] };
+  ok(api.opsRouteList(loaded).some(r => r.route_id === 8), "a hidden route with a stop still shows");
+  ok(api.opsRouteList(empty).find(r => r.route_id === 3).aliases.includes("Northeast"),
+    "a renamed route keeps the source site's name as an alias (search finds it)");
 }
 
 const on = api.storeRoutesByCustomer(store, list, byId);
@@ -436,8 +456,8 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   ok(st.route === String(target.route_id), "the bar starts on the route set as My Route");
   const html = s.opsSearchRouteOptions(s.opsRouteList(snap, s.loadStore(snap)), s.loadStore(snap));
   ok(html.indexOf('label="My Route"') > -1 && html.indexOf('label="My Route"') < html.indexOf('label="Other routes"') &&
-    html.indexOf("+ New Route") > html.indexOf('label="Other routes"') && html.includes("+ Task"),
-    "My Route first, then the other routes, then + New Route and + Task");
+    html.indexOf("+ Add Route") > html.indexOf('label="Other routes"') && html.includes("+ Task"),
+    "My Route first, then the other routes, then + Add Route and + Task");
   const before = s.storeStops(s.loadStore(snap), target.route_id).length;
   st.must = true;
   s.opsSearchAssign();
