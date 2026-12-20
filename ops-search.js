@@ -545,7 +545,7 @@ function opsSearchRouteOptions(routes, store) {
   return `<option value="">Assign to route…</option>
     ${mine ? `<optgroup label="My Route">${opt(mine)}</optgroup>` : ""}
     <optgroup label="${mine ? "Other routes" : "Routes"}">${routes.filter(r => r !== mine).map(opt).join("")}</optgroup>
-    <option value="${OPS_SEARCH_NEW_ROUTE}"${opsSearch.route === OPS_SEARCH_NEW_ROUTE ? " selected" : ""}>+ New Route…</option>
+    <option value="${OPS_SEARCH_NEW_ROUTE}"${opsSearch.route === OPS_SEARCH_NEW_ROUTE ? " selected" : ""}>+ Add Route…</option>
     ${typeof addTask === "function" ? `<option value="${OPS_SEARCH_NEW_TASK}"${opsSearch.route === OPS_SEARCH_NEW_TASK ? " selected" : ""}>+ Task…</option>` : ""}`;
 }
 

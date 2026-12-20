@@ -656,23 +656,38 @@ async function opsKeptFiles(files) {
  * route 4 is "MamaBear" in its Assign dropdown and "Stowe/Wtbry/MRV" on Today's Routes; MRV
  * becomes a route of its own, made on the site). The source site's names stay as aliases, so
  * search still finds them. supabase_sync.py ROUTE_NAMES is the same list, for the database.
+ *
+ * Every route is named after a region since 2026-12-20 (Jim: the Assign route options are the
+ * region filter's, plus Drop tote, Pickup tote and + Add Route). Each source-site route took the
+ * region its stops fell in from 18 Oct to 19 Dec 2026 (Sarge picked from that history): Cent VT 2
+ * (14) was mostly Central, Central Vt (2) Route 2 East/Route 5, Southwest (11) South; Southeast (12),
+ * used once, became Central South. Route 7 (10) and Falcor (1) keep their names; MRV and Route 15
+ * are routes made on the site. A name only: the 7am refresh still loads Jamaal's stops by id.
  */
-const OPS_ROUTE_NAMES = { 4: "Stowe/Waterbury" };
+const OPS_ROUTE_NAMES = { 2: "Route 2 East/Route 5", 3: "North-Northeast", 4: "Stowe/Waterbury", 5: "Northwest",
+  6: "Outer Burlington", 7: "Burlington/South Burlington", 9: "Pickup tote", 11: "South", 12: "Central South",
+  14: "Central", 15: "Drop tote" };
 
 // Who can drive a route (Sarge, 2026-12-07), in the Driver… dropdown's order. route_drivers keeps the
 // name as text, so a new driver is one more name here; a saved name not listed still shows.
 const OPS_DRIVERS = ["Patrick", "Stacey", "Jim", "Greg"];
 
 /**
- * The route dropdowns' order (Sarge, 2026-12-01, option C): by area, the busiest area first
- * (stops loaded in the 30 days to 1 Dec 2026), each area's routes by use; no headings. Central:
- * Cent VT 2, Stowe/Waterbury, Central Vt, MRV, Route 15. Burlington: Burlington, OuterBton,
- * Northwest/NY. Route 7 / South: Route 7, Southwest, Southeast. North / East: Northeast,
- * E. Rt. 9/NH. Special: Drop tote, Pickup tote, HOT LIST, Falcor. A number is a source-site
- * route id; a name is a route made on the site (its id is random), matched by name, so a
- * renamed one drops to the end. A route not listed (one made later) goes at the end.
+ * The route dropdowns' order: the Assign Routes region filter's (ASSIGN_REGION_ORDER, Jim,
+ * 2026-12-20), then Drop tote and Pickup tote. Central, Stowe/Waterbury, MRV, Route 15, Route 2
+ * East/Route 5, Burlington/South Burlington, Outer Burlington, Northwest, Route 7, Central South,
+ * South, North-Northeast, Falcor. A number is a source-site route id; a name is a route made on
+ * the site (its id is random), matched by name, so a renamed one drops to the end. A route not
+ * listed (one made later) goes at the end.
  */
-const OPS_ROUTE_ORDER = [14, 4, 2, "MRV", "Route 15", 7, 6, 5, 10, 11, 12, 3, 13, 15, 9, 8, 1];
+const OPS_ROUTE_ORDER = [14, 4, "MRV", "Route 15", 2, 7, 6, 5, 10, 12, 11, 3, 1, 15, 9];
+
+/**
+ * Source-site routes left out of the route dropdowns (Jim, 2026-12-20): no region of their own,
+ * and no stop on either from 18 Oct to 19 Dec 2026. HOT LIST (8), E. Rt. 9/NH (13). Hidden only
+ * while empty: if the 7am refresh loads Jamaal's stops onto one, it shows, so they are never lost.
+ */
+const OPS_ROUTE_HIDDEN = [8, 13];
 
 /** A route's place in OPS_ROUTE_ORDER, or the end. */
 function opsRouteRank(r) {
@@ -716,6 +731,10 @@ function opsRouteList(snap, store = null) {
   });
   ((store && store.newRoutes) || []).forEach(r =>
     seen.set(r.route_id, { route_id: r.route_id, name: r.name, aliases: [], shadow: true }));
+  // OPS_ROUTE_HIDDEN: out while empty, in the snapshot and in this copy.
+  const stopsOn = id => (snap.routes || []).some(r => r.route_id === id && (r.stops || []).length)
+    || ((store && store.routes && store.routes[id]) || []).length > 0;
+  OPS_ROUTE_HIDDEN.forEach(id => { if (seen.has(id) && !stopsOn(id)) seen.delete(id); });
   // OPS_ROUTE_ORDER; the rest keep the dropdown's order, after it (a stable sort).
   return [...seen.values()].map((r, k) => ({ r, k, rank: opsRouteRank(r) }))
     .sort((a, b) => a.rank - b.rank || a.k - b.k).map(x => x.r);

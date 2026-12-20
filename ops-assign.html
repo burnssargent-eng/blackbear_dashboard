@@ -27,11 +27,11 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=194f9bfa"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=71d51627"></script>
+<script src="ops-common.js?v=3507ff79"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=415fd541"></script>
 <script src="ops-db.js?v=5ac61546"></script>
-<script src="ops-search.js?v=5ebc9a04"></script>
+<script src="ops-search.js?v=6b3efd1e"></script>
 <script>
 /*
  * Assign Routes (shadow). The source site's list of active customers, one
@@ -335,7 +335,7 @@ function taskBarHtml(stops, sel) {
       <select id="route" class="form-select" aria-label="Assign to route">
         <option value="">Assign to route…</option>
         ${routeList.map(r => `<option value="${r.route_id}">${escapeHtml(r.name)}</option>`).join("")}
-        <option value="${NEW_ROUTE}">+ New Route…</option>
+        <option value="${NEW_ROUTE}">+ Add Route…</option>
         <option value="${NEW_TASK}" selected>+ Task…</option>
       </select>
       <button type="button" class="btn btn-primary" data-task-add>Add task</button>
@@ -364,7 +364,7 @@ function renderBar() {
         <option value="">Assign to route…</option>
         ${routeList.map(r => `<option value="${r.route_id}"${String(r.route_id) === String(view.route) ? " selected" : ""}>` +
           `${escapeHtml(r.name)}</option>`).join("")}
-        <option value="${NEW_ROUTE}"${isNew ? " selected" : ""}>+ New Route…</option>
+        <option value="${NEW_ROUTE}"${isNew ? " selected" : ""}>+ Add Route…</option>
         ${typeof addTask === "function" ? `<option value="${NEW_TASK}">+ Task…</option>` : ""}
       </select>
       ${isNew ? `<input type="text" class="form-control ops-assign-name" id="new-route-name" maxlength="40"
