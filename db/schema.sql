@@ -16,15 +16,15 @@
 create table if not exists public.people (
   user_id uuid primary key references auth.users (id) on delete cascade,
   name    text not null,
-  role    text not null default 'office' check (role in ('admin', 'office', 'manager', 'driver')),
+  role    text not null default 'office' check (role in ('admin', 'office', 'manager', 'driver', 'driver_basic')),
   added_at timestamptz not null default now()
 );
 
--- Roles (Sarge and Jim, 2026-12-15): admin (Sarge), office (Jim, Erin), manager (Stacey), driver
--- (Patrick, Greg). What each sees is OPS_VIEWS in ops-common.js. The check above only applies to a
+-- Roles (Sarge and Jim, 2026-12-15 and 2026-12-22): admin (Sarge), office (Jim, Erin), manager (Stacey),
+-- driver (Patrick), driver_basic (Greg: fewer pages). What each sees is OPS_VIEWS in ops-common.js. The check above only applies to a
 -- new table; this swaps it on the existing one.
 alter table public.people drop constraint if exists people_role_check;
-alter table public.people add constraint people_role_check check (role in ('admin', 'office', 'manager', 'driver'));
+alter table public.people add constraint people_role_check check (role in ('admin', 'office', 'manager', 'driver', 'driver_basic'));
 
 -- True when the signed-in user is listed in `people`. SECURITY DEFINER so the
 -- policies below can check `people` without tripping over its own policy.
@@ -853,6 +853,8 @@ grant select, insert, update, delete on public.customer_contacts to authenticate
 --   on conflict (name) do update set phone = excluded.phone, position = excluded.position,
 --     role = excluded.role;
 -- `role` (Sarge, 2026-11-25) shows under the name in search: Owner, Manager, Ops & data, Driver.
+-- Who is on whose "Call ▾", and in what order, is OPS_VIEWS' calls (ops-common.js; Jim, 2026-12-22),
+-- matched by `name`; the tow company is the row named 'Towing'.
 create table if not exists public.office_phones (
   name     text primary key check (char_length(name) between 1 and 40),
   phone    text not null check (phone ~ '^\+?[0-9]{7,15}$'),

@@ -132,18 +132,25 @@ back-link.js         "← <page>" under a page's header, ONLY after one of the c
                      customer page's Save no longer jumps to My Route; its back link does. The old "← My Route"/
                      "← Assign Routes" and green "← Back to the dashboard" links went with it. A new page loads
                      it and joins PAGE_NAMES (tests/back_link_test.js).
-views by role        (Sarge and Jim, 2026-12-15) people.role is admin (Sarge), office (Jim, Erin), manager (Stacey) or
-                     driver (Patrick, Greg); OPS_VIEWS (ops-common.js) says what each sees: tabs and More's tiles.
-                     Admin: My Route · Assign · Calendar + More; office: Jim's Assign · My Route · Calendar ·
-                     Projections + More (Outgoing, Dashboard, Historical's three, Inactive, Schmutz, About). Manager and driver: My Route · Outgoing · Calendar + search, no menu, NO projected
-                     gallons anywhere (stop lines "(300) [28]", route totals, truck %, Stats). Manager's search finds
-                     every page; a driver's only OPS_DRIVER_PAGES, and site-gate.js (GATE_DRIVER_PAGES, same list)
-                     sends a driver from any other page to My Route. A gradual rollout: later features join a role by
-                     a change to OPS_VIEWS. A new projected figure checks opsShowProjections() first. "View as" (menu,
-                     admin/office only; bbb-view-as, until Exit) previews Stacey's or Patrick's view; saves are real.
-                     Linked accounts (Sarge, 2026-12-15): "Earlier account" / "Also collected as" / "Now on" under a
-                     customer page's name, from customer_history.json's moved/continued eras; admin/office only
-                     (OPS_VIEWS accountLinks). Display only: each account keeps its own pickups and projection.
+views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role is admin (Sarge), office (Jim, Erin),
+                     manager (Stacey), driver (Patrick) or driver_basic (Greg). OPS_VIEWS (ops-common.js) says what each
+                     sees: tabs, More's tiles, projections, Stats, linked accounts, pages, maps app, Call ▾ order.
+                     Admin: My Route · Assign · Calendar + More. Office and manager: Assign · My Route · Calendar ·
+                     Projections + More (Outgoing, Dashboard, Historical's three, Inactive, Schmutz, About).
+                     Patrick: My Route · Outgoing · Dashboard · Customers; Greg: My Route · Outgoing; both + search, no More.
+                     Projected gallons: Stacey only on projections.html, the drivers nowhere (stop lines "(300) [28]", no
+                     route totals or truck %); the yearly forecast on Dashboard/Regions shows to all who open them.
+                     Stats: Stacey's has averages and region only. "Earlier account" / "Also collected as" / "Now on"
+                     under a customer's name: not for the drivers. Display only: each account keeps its own pickups and projection.
+                     Patrick's Dashboard and Customers link on to regions, years, towns and former customers: those OPEN,
+                     but no menu or search lists them (opsPageSearchable = own tabs; opsPageAllowed = may open).
+                     site-gate.js keeps copies (GATE_PAGES sends a driver elsewhere to My Route; GATE_NAV is Patrick's
+                     dashboard top links), dash-search.js others; tests/ops_test.js checks all.
+                     Maps links go through opsMapsUrl: Apple for Stacey and Patrick, Google for the rest. Call ▾ is
+                     OPS_VIEWS calls matched by name to office_phones ("Towing" = LaRoche; everyone but Sarge).
+                     A later feature joins a role by a change to OPS_VIEWS; a new projected figure checks
+                     opsShowProjections() first. "View as" (More, admin/office only; bbb-view-as, until Exit) previews
+                     Stacey's, Patrick's or Greg's view; saves are real.
 ops-db.js            the shadow pages' database link. Signed in, a page's store comes from the database;
                      saveStore diffs it against the last copy sent and queues the writes (kept in localStorage
                      until sent, so offline saves wait). Signed out, the page shows site-gate.js's card; only if
