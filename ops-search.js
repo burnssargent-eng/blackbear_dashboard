@@ -332,9 +332,9 @@ function opsSearchResults(query, d, store) {
       customers: cs,
       people: pick(d.people || [], p => [p.name]),   // names only (Sarge, 2026-11-25)
       routes: pick(routes, r => [r.name, ...(r.aliases || [])]),
-      places: pick(opsSearchPlaces(customers, d.index), p => [p.label]),
-      // A driver finds only the pages it may open (OPS_VIEWS, ops-common.js; Sarge, 2026-12-15).
-      pages: pick(OPS_SEARCH_PAGES.filter(p => opsPageAllowed(p.href)), p => [p.label, ...p.aliases], true),
+      // A driver finds only the pages on its own tabs, so no towns or regions either (OPS_VIEWS; Jim, 2026-12-22).
+      places: pick(opsSearchPlaces(customers, d.index).filter(p => opsPageSearchable(p.href)), p => [p.label]),
+      pages: pick(OPS_SEARCH_PAGES.filter(p => opsPageSearchable(p.href)), p => [p.label, ...p.aliases], true),
       actions: pick(OPS_SEARCH_ACTIONS.filter(a => !a.href || opsPageAllowed(a.href)), a => [a.label, ...a.aliases], true),
     };
   };

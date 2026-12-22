@@ -404,14 +404,15 @@ const opsDbSession = (async () => {
 
 /*
  * The office's numbers for My Route's Call menu (table office_phones), minus the person signed
- * in, as [{ name, phone }] in menu order. Kept on this device after each load, so the menu still
+ * in (kept while previewing someone else's view: Jim is on Stacey's list), as [{ name, phone }] in menu order. Kept on this device after each load, so the menu still
  * works where the truck has no signal; [] when signed out or before the table exists.
  */
 const OPS_OFFICE_PHONES_KEY = "bbb-ops-office-phones";
 async function opsOfficePhones() {
   const session = await opsDbSession;
   if (!opsDbClient || !session || !session.person) return [];
-  const mine = list => list.filter(p => p.name !== session.person.name);
+  const previewing = typeof opsPreviewRole === "function" && opsPreviewRole();
+  const mine = list => (previewing ? list : list.filter(p => p.name !== session.person.name));
   const cached = opsReadJson(OPS_OFFICE_PHONES_KEY, null);
   try {
     const { data, error } = await opsDbClient.from("office_phones").select("name,phone,position").order("position");

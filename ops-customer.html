@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=8776040d">
+  <link rel="stylesheet" href="ops.css?v=c82cecd2">
 </head>
 
 <body>
@@ -27,14 +27,14 @@
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
-<script src="dashboard-utils.js?v=194f9bfa"></script>
+<script src="dashboard-utils.js?v=6572c569"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=3507ff79"></script>
+<script src="ops-common.js?v=abf7c91f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=415fd541"></script>
-<script src="ops-db.js?v=5ac61546"></script>
+<script src="site-gate.js?v=e6b221ad"></script>
+<script src="ops-db.js?v=e78e5844"></script>
 <script src="ops-endings.js?v=e09a1b4b"></script>
-<script src="ops-search.js?v=6b3efd1e"></script>
+<script src="ops-search.js?v=edcf2042"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -554,7 +554,7 @@ function infoHtml(row, est, capacity, inactive) {
     customer.viewOnly && type === "—" ? "" : `<span class="ops-chip ops-chip-type">${escapeHtml(type)}</span>`,
   ].join("");
   const address = details.address
-    ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(details.address)}"
+    ? `<a href="${escapeHtml(opsMapsUrl(details.address))}"
         target="_blank" rel="noopener">${escapeHtml(details.address)}</a>`
     : `<span class="ops-cp-none">No address</span>`;
   const phones = [customer.phone ? phoneHtml(customer.phone) : "",
@@ -571,16 +571,18 @@ function infoHtml(row, est, capacity, inactive) {
     : row.periodicity_days > DAYS_SHOWN_CAP ? `${DAYS_SHOWN_CAP}+ days` : `${formatWhole(row.periodicity_days)} days`;
   const avg = row && row.avg_collection
     ? `${formatWhole(row.avg_collection)} gal${row.usual_gap_days ? ` · ${formatWhole(row.usual_gap_days)} days` : ""}` : "—";
+  const stats = opsView().stats;
   const fig = (value, caption) => `<div class="ops-cp-fig"><div>${value}</div><div class="ops-cp-cap">${caption}</div></div>`;
   return `<section class="ops-cp-card ops-cp-info">
     <div class="ops-cp-chips">${chips}
       ${editReadyCustomer() ? `<button type="button" class="btn btn-link ops-cp-edit" data-info-edit>✎ Edit info</button>` : ""}</div>
     <div class="ops-cp-line">${address}</div>
     <div class="ops-cp-line ops-cp-phones">${phones.length ? phones.join("") : `<span class="ops-cp-none">No phone</span>`}</div>
-    ${!opsShowProjections() ? "" /* no Stats at all for Stacey and the drivers (Sarge, 2026-12-15) */
+    ${!stats ? "" /* no Stats for the drivers; Stacey's have nothing projected (Sarge, 2026-12-22) */
       : `<button type="button" class="ops-cp-line ops-cp-stats-tog" data-stats-tog aria-expanded="${statsOpen}">Stats <span
       class="ops-cp-stats-arrow" aria-hidden="true">${statsOpen ? "▾" : "▸"}</span></button>`}
-    ${statsOpen && opsShowProjections() ? `<div class="ops-cp-strip">${fig(proj, "Projected gal")}${fig(every, "Periodicity (75%)")}${fig(avg, "Averages")}</div>
+    ${statsOpen && stats ? `<div class="ops-cp-strip">${stats === "full" && opsShowProjections()
+      ? fig(proj, "Projected gal") + fig(every, "Periodicity (75%)") : ""}${fig(avg, "Averages")}</div>
     <div class="ops-cp-line">Region: ${escapeHtml([...geo, ...themes].join(" · ") || "none")}</div>` : ""}
     ${customer.sharedWith ? `<div class="ops-cp-line">Shared barrel with ${escapeHtml(customer.sharedWith)}</div>` : ""}
   </section>`;

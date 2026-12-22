@@ -48,6 +48,10 @@ const OPS_NAV = [
   { key: "about", label: "About", href: "about.html", group: "Analytics" },
 ];
 
+// Any page a view can have as a tab: the menu's own, and Customers, which the menu keeps under Historical.
+const OPS_NAV_BY_KEY = new Map([...OPS_NAV, { key: "customers", label: "Customers", href: "customers.html", icon: "customers.html" }]
+  .map(i => [i.key, i]));
+
 const OPS_SEARCH_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
   stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path></svg>`;
 const OPS_MENU_ICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -73,31 +77,46 @@ function opsDeviceRole() {
  * start with the pages they use every day and no projected gallons. A later rollout (projections
  * on the stop lines, Historicals, ...) is a change to this list, not to the pages.
  *   tabs         the header's links, in order
- *   menu         the ☰ menu (and, from 1200px, the rest of the links in the row)
- *   search       "all": every page; "ops": PAGES only (customers, routes and people for both)
- *   projections  projected gallons anywhere (stop lines, route totals, truck %, Stats)
+ *   more         More's tiles (and, from 1200px, the rest of the links in the row); null: no More
+ *   projections  projected gallons on the Ops pages (stop lines, route totals, truck %, Stats)
+ *   stats        the customer page's "Stats" fold: "full", "actuals" (averages and region, nothing
+ *                projected) or null
  *   pages        the only pages this role may open (null: all); any other sends it to My Route.
- *                site-gate.js keeps the same list (GATE_DRIVER_PAGES), checked by tests/ops_test.js.
- * admin and office are today's view; Jim's own header comes later (Sarge, 2026-12-15).
+ *                site-gate.js keeps the same lists (GATE_PAGES), checked by tests/ops_test.js.
+ *                Search lists only the role's tabs, not every page it may open.
+ *   maps         "apple" or "google": where Maps and a customer's address open (opsMapsUrl)
+ *   calls        My Route's "Call ▾", in order: names in office_phones ("Towing" is LaRoche Towing)
+ * Jim, 2026-12-22: Stacey (manager) sees what he sees, projected gallons only on the Projections
+ * page; Patrick is 'driver'; Greg is 'driver_basic', the same with fewer pages. Patrick's Dashboard and
+ * Customers pages link on to regions, years, towns and former customers, so those open too, but
+ * no menu or search lists them (Sarge).
  */
-const OPS_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-calendar.html", "ops-customer.html", "search-frame.html"];
+const OPS_BASIC_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html"];
+const OPS_DRIVER_PAGES = [...OPS_BASIC_PAGES, "index.html", "customers.html", "region.html", "year.html", "town.html", "former.html"];
 const OPS_VIEWS = {
-  admin:   { tabs: ["myroute", "assign", "calendar"], search: "all", projections: true, accountLinks: true, pages: null,
+  admin:   { tabs: ["myroute", "assign", "calendar"], projections: true, stats: "full", accountLinks: true, pages: null,
+             maps: "google", calls: ["Stacey", "Jim", "Patrick", "Greg"],
              more: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"] },
   // Jim's order (2026-12-14): his tabs, and More's tiles; Erin sees the same.
-  office:  { tabs: ["assign", "myroute", "calendar", "projections"], search: "all", projections: true, accountLinks: true, pages: null,
+  office:  { tabs: ["assign", "myroute", "calendar", "projections"], projections: true, stats: "full", accountLinks: true, pages: null,
+             maps: "google", calls: ["Stacey", "Jim", "Patrick", "Greg", "Towing"],
              more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
-  manager: { tabs: ["myroute", "outgoing", "calendar"], search: "all", projections: false, accountLinks: false, pages: null, more: null },
-  driver:  { tabs: ["myroute", "outgoing", "calendar"], search: "ops", projections: false, accountLinks: false, pages: OPS_DRIVER_PAGES, more: null },
+  manager: { tabs: ["assign", "myroute", "calendar", "projections"], projections: false, stats: "actuals", accountLinks: true, pages: null,
+             maps: "apple", calls: ["Jim", "Patrick", "Greg", "Towing"],
+             more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
+  driver:  { tabs: ["myroute", "outgoing", "dashboard", "customers"], projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
+             maps: "apple", calls: ["Stacey", "Jim", "Greg", "Towing"], more: null },
+  driver_basic: { tabs: ["myroute", "outgoing"], projections: false, stats: null, accountLinks: false, pages: OPS_BASIC_PAGES,
+             maps: "google", calls: ["Stacey", "Jim", "Patrick", "Towing"], more: null },
 };
 
 /**
- * "View as" (Sarge, 2026-12-15): Sarge and Jim see Stacey's or Patrick's view on their own login,
+ * "View as" (Sarge, 2026-12-15): Sarge and Jim see Stacey's, Patrick's or Greg's view on their own login,
  * to try it before anyone else does. Kept on the device (bbb-view-as) until Exit; honoured only
  * for an admin or office login. Saves made meanwhile are real saves.
  */
 const OPS_VIEW_AS_KEY = "bbb-view-as";
-const OPS_PREVIEWS = { manager: "Stacey", driver: "Patrick" };
+const OPS_PREVIEWS = { manager: "Stacey", driver: "Patrick", driver_basic: "Greg" };
 function opsPreviewRole(real = opsDeviceRole()) {
   if (real !== "admin" && real !== "office") return null;
   try {
@@ -117,7 +136,7 @@ function opsView(role = opsViewRole()) {
   return OPS_VIEWS[role] || OPS_VIEWS.office;
 }
 
-/** Whether projected gallons show in this view. */
+/** Whether projected gallons show on the Ops pages in this view. */
 function opsShowProjections() {
   return opsView().projections;
 }
@@ -133,6 +152,27 @@ function opsPageAllowed(href, role = opsViewRole()) {
   if (!pages) return true;
   const file = String(href || "").split(/[?#]/)[0].split("/").pop() || "index.html";
   return pages.includes(file);
+}
+
+/** Whether search lists a page: any for a view with every page, else only the view's own tabs. */
+function opsPageSearchable(href, role = opsViewRole()) {
+  const view = opsView(role);
+  if (!view.pages) return true;
+  const file = String(href || "").split(/[?#]/)[0].split("/").pop() || "index.html";
+  return view.tabs.some(k => OPS_NAV_BY_KEY.get(k).href === file);
+}
+
+/** Directions to an address or "lat,lon", in the view's own maps app (Jim, 2026-12-22). */
+function opsMapsUrl(dest, role = opsViewRole()) {
+  if (!dest) return null;
+  const to = encodeURIComponent(dest);
+  return opsView(role).maps === "apple" ? `https://maps.apple.com/?daddr=${to}&dirflg=d`
+    : `https://www.google.com/maps/dir/?api=1&destination=${to}`;
+}
+
+/** The view's call list, in its order, from the numbers in office_phones; a name with no number is left out. */
+function opsCallList(phones, role = opsViewRole()) {
+  return opsView(role).calls.map(name => phones.find(p => p.name === name)).filter(Boolean);
 }
 
 /** Start or end a preview, then reload so every figure on the page follows it. */
@@ -190,8 +230,8 @@ function opsMoreHtml(keys, current, viewAs) {
     .flatMap(i => i.children ? i.children.map(c => ({ label: c.label, href: c.href, icon: c.href })) : [{ ...i, icon: i.key }]);
   return `<div class="ops-more-grid">${tiles.map(t => `<a class="ops-more-tile${t.key && t.key === current ? " active" : ""}"
     href="${t.href}"${t.key && t.key === current ? ' aria-current="page"' : ""}>${opsTabIcon(t.icon)}<span>${escapeHtml(t.label)}</span></a>`).join("")}</div>${
-    viewAs.length ? `<div class="ops-more-views">${viewAs.map(([r, name]) => `<button type="button" class="ops-more-viewas"
-    data-ops-view-as="${r}">${opsTabIcon("viewas")}<span>View as ${escapeHtml(name)}</span></button>`).join("")}</div>` : ""}`;
+    viewAs.length ? `<div class="ops-more-views"><span class="ops-more-views-label">View as</span>${viewAs.map(([r, name]) => `<button type="button"
+    class="ops-more-viewas" data-ops-view-as="${r}" aria-label="View as ${escapeHtml(name)}">${opsTabIcon("viewas")}<span>${escapeHtml(name)}</span></button>`).join("")}</div>` : ""}`;
 }
 
 /** How much of the window's foot the tab bar covers (0 when it is not shown: a computer, or typing). */
@@ -203,8 +243,8 @@ function opsBottomBarHeight() {
 
 /**
  * The header, by role (OPS_VIEWS): the role's tabs (the bottom bar on a phone) and search; the
- * office and admin also get More with every other link, and "View as" (Sarge, 2026-12-15). Stacey
- * (manager) and the drivers get no More, so the site does not overwhelm them. While previewing, a
+ * office, admin and Stacey also get More with every other link; "View as" is the office's and
+ * admin's (Sarge, 2026-12-15). The drivers get no More, so the site does not overwhelm them. While previewing, a
  * one-line strip under the header says whose view it is, with Exit.
  */
 function opsNavHtml(current, role = opsViewRole()) {
@@ -216,8 +256,7 @@ function opsNavHtml(current, role = opsViewRole()) {
   const canPreview = !preview && (real === "admin" || real === "office") && !!view.more;
   const on = key => (key === current ? ' aria-current="page"' : "");
   const cls = (base, key) => `${base}${key === current ? " active" : ""}`;
-  const byKey = new Map(OPS_NAV.map(i => [i.key, i]));
-  const tabItems = view.tabs.map(k => byKey.get(k)).filter(Boolean);
+  const tabItems = view.tabs.map(k => OPS_NAV_BY_KEY.get(k)).filter(Boolean);
   const tabs = tabItems.map(i =>
     `<a href="${i.href}" class="${cls("ops-hdr-tab", i.key)}"${on(i.key)}>${i.short
       ? `<span class="ops-hdr-long">${escapeHtml(i.label)}</span><span class="ops-hdr-short">${escapeHtml(i.short)}</span>`
@@ -241,7 +280,7 @@ function opsNavHtml(current, role = opsViewRole()) {
   // The bar: the role's tabs, then More (blue while one of its pages is open).
   const moreOn = !!view.more && view.more.includes(current);
   const tabbar = `<div class="ops-tabbar${tabItems.length + (view.more ? 1 : 0) >= 5 ? " ops-tabbar-5" : ""}">${tabItems.map(i =>
-    `<a href="${i.href}" class="${cls("ops-tab", i.key)}"${on(i.key)}>${opsTabIcon(i.key)}<span>${escapeHtml(i.short || i.label)}</span></a>`).join("")}${view.more
+    `<a href="${i.href}" class="${cls("ops-tab", i.key)}"${on(i.key)}>${opsTabIcon(i.icon || i.key)}<span>${escapeHtml(i.short || i.label)}</span></a>`).join("")}${view.more
     ? `<button type="button" class="ops-tab ops-tab-more${moreOn ? " active" : ""}" data-ops-menu aria-expanded="false"
       aria-controls="ops-menu">${OPS_MENU_ICON}<span>More</span></button>` : ""}</div>`;
   return `
@@ -1200,7 +1239,7 @@ function searchRank(query, name) {
 function stopFiguresHtml(row, capacity) {
   const cap = capacity ?? (row && row.capacity) ?? null;
   const capText = cap === null ? "—" : formatNumber(cap);
-  // A view without projections (OPS_VIEWS: Stacey and the drivers, 2026-12-15): "(300) [28]",
+  // A view without projections (OPS_VIEWS: Stacey and the drivers, 2026-12-15; kept 2026-12-22): "(300) [28]",
   // the capacity plain, the days kept, nothing else (Jim: start them simple).
   if (!opsShowProjections()) return `<span class="graytext">(${capText})</span>${daysBracketHtml(daysPast75(row))}`;
   const est = stopEstimate(row);

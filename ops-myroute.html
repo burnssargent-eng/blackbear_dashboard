@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=8776040d">
+  <link rel="stylesheet" href="ops.css?v=c82cecd2">
 </head>
 
 <body>
@@ -27,13 +27,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
-<script src="dashboard-utils.js?v=194f9bfa"></script>
+<script src="dashboard-utils.js?v=6572c569"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=3507ff79"></script>
+<script src="ops-common.js?v=abf7c91f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=415fd541"></script>
-<script src="ops-db.js?v=5ac61546"></script>
-<script src="ops-search.js?v=6b3efd1e"></script>
+<script src="site-gate.js?v=e6b221ad"></script>
+<script src="ops-db.js?v=e78e5844"></script>
+<script src="ops-search.js?v=edcf2042"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -771,7 +771,7 @@ function driveHeadHtml(route) {
 function mapsUrl(id) {
   const d = details[String(id)] || {};
   const dest = d.lat != null && d.loc !== "town" ? `${d.lat},${d.lon}` : d.address;
-  return dest ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}` : null;
+  return opsMapsUrl(dest);   // Apple or Google Maps, by view (OPS_VIEWS)
 }
 
 /** A stop's Today's note, note and photos, shown as it opens (nothing when it has none). */
@@ -791,13 +791,13 @@ const PHONE_ICON = `<svg class="ops-btn-icon" width="16" height="16" viewBox="0 
   stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"></path></svg>`;
 
 /**
- * The title row's call to the office: "Call ▾" opening one green button per number (Jim,
- * Stacey), the person signed in left out. Always the menu, even for one number, so the button
+ * The title row's call to the office: "Call ▾" opening one green button per number, in the view's
+ * own order (OPS_VIEWS calls; Jim, 2026-12-22), the person signed in left out. Always the menu, even for one number, so the button
  * stays narrow and the route name keeps its room (Sarge). Nothing without numbers (signed out,
  * or office_phones still empty).
  */
 function callMenuHtml() {
-  const list = officePhones.map(p => ({ name: p.name, tel: telHref(p.phone) })).filter(p => p.tel);
+  const list = opsCallList(officePhones).map(p => ({ name: p.name, tel: telHref(p.phone) })).filter(p => p.tel);
   const link = p => `<a class="btn ops-call-btn text-nowrap" href="${escapeHtml(p.tel)}">${PHONE_ICON}Call ${escapeHtml(p.name)}</a>`;
   if (!list.length) return "";
   return `<div class="ops-call-office">
