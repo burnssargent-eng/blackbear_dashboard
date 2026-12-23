@@ -147,7 +147,7 @@ views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role 
                      but no menu or search lists them (opsPageSearchable = own tabs; opsPageAllowed = may open).
                      site-gate.js keeps copies (GATE_PAGES sends a driver elsewhere to My Route; GATE_NAV is Patrick's
                      dashboard top links), dash-search.js others; tests/ops_test.js checks all.
-                     Maps links go through opsMapsUrl: Apple for Stacey and Patrick, Google for the rest. Call ▾ is
+                     Maps links go through opsMapsUrl: Apple for Stacey, Google for the rest (Patrick asked, 2026-12-23). Call ▾ is
                      OPS_VIEWS calls matched by name to office_phones ("Towing" = LaRoche; everyone but Sarge).
                      A later feature joins a role by a change to OPS_VIEWS; a new per-stop projected figure checks
                      opsShowProjections() first. "View as" (More, admin/office only; bbb-view-as, until Exit) previews
