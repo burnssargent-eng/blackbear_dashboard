@@ -105,7 +105,7 @@ const OPS_VIEWS = {
              maps: "apple", calls: ["Jim", "Patrick", "Greg", "Towing"],
              more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
   driver:  { tabs: ["myroute", "outgoing", "dashboard", "customers"], projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
-             maps: "apple", calls: ["Stacey", "Jim", "Greg", "Towing"], more: null },
+             maps: "google", calls: ["Stacey", "Jim", "Greg", "Towing"], more: null },
   driver_basic: { tabs: ["myroute", "outgoing"], projections: false, stats: null, accountLinks: false, pages: OPS_BASIC_PAGES,
              maps: "google", calls: ["Stacey", "Jim", "Patrick", "Towing"], more: null },
 };
