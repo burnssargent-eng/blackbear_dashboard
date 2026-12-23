@@ -74,11 +74,12 @@ function opsDeviceRole() {
 
 /**
  * What each role sees (Sarge and Jim, 2026-12-15): a gradual rollout, so the drivers and Stacey
- * start with the pages they use every day and no projected gallons. A later rollout (projections
+ * start with the pages they use every day and no projected gallons per stop. A later rollout (projections
  * on the stop lines, Historicals, ...) is a change to this list, not to the pages.
  *   tabs         the header's links, in order
  *   more         More's tiles (and, from 1200px, the rest of the links in the row); null: no More
- *   projections  projected gallons on the Ops pages (stop lines, route totals, truck %, Stats)
+ *   projections  projected gallons per stop on the Ops pages (stop lines, Assign's and search's bars, Stats).
+ *                My Route's route totals and truck % show in every view (Sarge, 2026-12-23)
  *   stats        the customer page's "Stats" fold: "full", "actuals" (averages and region, nothing
  *                projected) or null
  *   pages        the only pages this role may open (null: all); any other sends it to My Route.
@@ -86,7 +87,7 @@ function opsDeviceRole() {
  *                Search lists only the role's tabs, not every page it may open.
  *   maps         "apple" or "google": where Maps and a customer's address open (opsMapsUrl)
  *   calls        My Route's "Call ▾", in order: names in office_phones ("Towing" is LaRoche Towing)
- * Jim, 2026-12-22: Stacey (manager) sees what he sees, projected gallons only on the Projections
+ * Jim, 2026-12-22: Stacey (manager) sees what he sees, a stop's projected gallons only on the Projections
  * page; Patrick is 'driver'; Greg is 'driver_basic', the same with fewer pages. Patrick's Dashboard and
  * Customers pages link on to regions, years, towns and former customers, so those open too, but
  * no menu or search lists them (Sarge).
@@ -136,7 +137,7 @@ function opsView(role = opsViewRole()) {
   return OPS_VIEWS[role] || OPS_VIEWS.office;
 }
 
-/** Whether projected gallons show on the Ops pages in this view. */
+/** Whether a stop's projected gallons show on the Ops pages in this view (My Route's route totals always do). */
 function opsShowProjections() {
   return opsView().projections;
 }
