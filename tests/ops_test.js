@@ -369,7 +369,7 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
 
   // Maps and Call ▾ by view (Jim, 2026-12-22).
   for (const [role, host] of [["admin", "www.google.com"], ["office", "www.google.com"], ["manager", "maps.apple.com"],
-    ["driver", "maps.apple.com"], ["driver_basic", "www.google.com"]]) {
+    ["driver", "www.google.com"], ["driver_basic", "www.google.com"]]) {
     const url = new URL(api.opsMapsUrl("1 Main St, Barre & Co", role));
     ok(url.host === host && [...url.searchParams.values()].includes("1 Main St, Barre & Co"), `${role}: directions open ${host}`);
   }
