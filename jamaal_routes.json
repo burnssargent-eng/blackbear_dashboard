@@ -1,44 +1,12 @@
 {
- "scraped_at": "2026-12-22T12:00:21+00:00",
+ "scraped_at": "2026-12-23T06:57:19+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
    "route_id": 10,
    "name": "Route 7",
-   "assigned_capacity": 863,
+   "assigned_capacity": 1,
    "stops": [
-    {
-     "assignment_id": 25095,
-     "customer_id": 1447,
-     "name": "BBB- add METAL barrel",
-     "capacity": 1,
-     "days_over": -16,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25096,
-     "customer_id": 834,
-     "name": "Gifford Retirement (Morgan Orchard)",
-     "capacity": 50,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25100,
-     "customer_id": 1533,
-     "name": "BBB-Drop Barrel(s)^^^^^^",
-     "capacity": 1,
-     "days_over": -336,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25087,
-     "customer_id": 804,
-     "name": "IRVING/EXIT 3 Jockey Hollow Rest area",
-     "capacity": 100,
-     "days_over": 90,
-     "must_get": true
-    },
     {
      "assignment_id": 25101,
      "customer_id": 1560,
@@ -46,46 +14,6 @@
      "capacity": 1,
      "days_over": -386,
      "must_get": true
-    },
-    {
-     "assignment_id": 25104,
-     "customer_id": 1555,
-     "name": "Oak & Iron -White River",
-     "capacity": 200,
-     "days_over": -9,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25084,
-     "customer_id": 1484,
-     "name": "Sushiya-Hanover NH",
-     "capacity": 110,
-     "days_over": 29,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25099,
-     "customer_id": 622,
-     "name": "Samurai Soul Food",
-     "capacity": 150,
-     "days_over": -10,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25097,
-     "customer_id": 1268,
-     "name": "CRAVE—-Broken Hearts Burger",
-     "capacity": 100,
-     "days_over": 7,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25098,
-     "customer_id": 1304,
-     "name": "Lake Morley Resort",
-     "capacity": 150,
-     "days_over": 7,
-     "must_get": false
     }
    ]
   },
@@ -144,113 +72,10 @@
    ]
   },
   {
-   "route_id": 3,
-   "name": "Northeast",
-   "assigned_capacity": 1885,
-   "stops": [
-    {
-     "assignment_id": 25081,
-     "customer_id": 1276,
-     "name": "Lake Eden Country Store",
-     "capacity": 110,
-     "days_over": 0,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25080,
-     "customer_id": 1364,
-     "name": "Snake and Apple",
-     "capacity": 100,
-     "days_over": 32,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24855,
-     "customer_id": 523,
-     "name": "The Inn-Montgomery",
-     "capacity": 100,
-     "days_over": 64,
-     "must_get": false
-    },
-    {
-     "assignment_id": 24851,
-     "customer_id": 525,
-     "name": "Black Lantern-Montgomery",
-     "capacity": 115,
-     "days_over": 64,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25094,
-     "customer_id": 522,
-     "name": "Snow Shoe Lodge-Montgomery",
-     "capacity": 150,
-     "days_over": -31,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25093,
-     "customer_id": 1535,
-     "name": "The Belfry-Montgomery",
-     "capacity": 110,
-     "days_over": -10,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25092,
-     "customer_id": 524,
-     "name": "OMAKASE/Big Jay Tavern",
-     "capacity": 150,
-     "days_over": -10,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25089,
-     "customer_id": 529,
-     "name": "Jay Peak-Stateside (loading dock)",
-     "capacity": 200,
-     "days_over": -38,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25088,
-     "customer_id": 527,
-     "name": "Jay Peak- Hotel Jay -OutsideNow",
-     "capacity": 300,
-     "days_over": 57,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25090,
-     "customer_id": 526,
-     "name": "Jay Peak-waterslide",
-     "capacity": 400,
-     "days_over": -24,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25091,
-     "customer_id": 530,
-     "name": "Jay Village Inn",
-     "capacity": 150,
-     "days_over": -27,
-     "must_get": false
-    }
-   ]
-  },
-  {
    "route_id": 9,
    "name": "Pickup tote",
-   "assigned_capacity": 400,
+   "assigned_capacity": 250,
    "stops": [
-    {
-     "assignment_id": 24929,
-     "customer_id": 1074,
-     "name": "JumbleBite/Hilmers on Main",
-     "capacity": 150,
-     "days_over": -30,
-     "must_get": true
-    },
     {
      "assignment_id": 24790,
      "customer_id": 135,
@@ -1289,13 +1114,13 @@
    "customer_id": 1364,
    "name": "Snake and Apple",
    "city": "Eden",
-   "days_over": 32
+   "days_over": -28
   },
   {
    "customer_id": 1276,
    "name": "Lake Eden Country Store",
    "city": "Eden Mills",
-   "days_over": 0
+   "days_over": -60
   },
   {
    "customer_id": 519,
@@ -1403,7 +1228,7 @@
    "customer_id": 1268,
    "name": "CRAVE—-Broken Hearts Burger",
    "city": "Fairlee",
-   "days_over": 7
+   "days_over": -28
   },
   {
    "customer_id": 1305,
@@ -1415,13 +1240,13 @@
    "customer_id": 1304,
    "name": "Lake Morley Resort",
    "city": "Fairlee",
-   "days_over": 7
+   "days_over": -28
   },
   {
    "customer_id": 622,
    "name": "Samurai Soul Food",
    "city": "Fairlee",
-   "days_over": -10
+   "days_over": -45
   },
   {
    "customer_id": 124,
@@ -1457,7 +1282,7 @@
    "customer_id": 1484,
    "name": "Sushiya-Hanover NH",
    "city": "Hanover",
-   "days_over": 29
+   "days_over": -28
   },
   {
    "customer_id": 1242,
@@ -1577,25 +1402,25 @@
    "customer_id": 527,
    "name": "Jay Peak- Hotel Jay -OutsideNow",
    "city": "Jay",
-   "days_over": 57
+   "days_over": -56
   },
   {
    "customer_id": 529,
    "name": "Jay Peak-Stateside (loading dock)",
    "city": "Jay",
-   "days_over": -38
+   "days_over": -56
   },
   {
    "customer_id": 526,
    "name": "Jay Peak-waterslide",
    "city": "Jay",
-   "days_over": -24
+   "days_over": -42
   },
   {
    "customer_id": 530,
    "name": "Jay Village Inn",
    "city": "Jay",
-   "days_over": -27
+   "days_over": -45
   },
   {
    "customer_id": 540,
@@ -1859,31 +1684,31 @@
    "customer_id": 525,
    "name": "Black Lantern-Montgomery",
    "city": "Montgomery",
-   "days_over": 64
+   "days_over": -49
   },
   {
    "customer_id": 524,
    "name": "OMAKASE/Big Jay Tavern",
    "city": "Montgomery",
-   "days_over": -10
+   "days_over": -28
   },
   {
    "customer_id": 1535,
    "name": "The Belfry-Montgomery",
    "city": "Montgomery",
-   "days_over": -10
+   "days_over": -28
   },
   {
    "customer_id": 522,
    "name": "Snow Shoe Lodge-Montgomery",
    "city": "Montgomery Center",
-   "days_over": -31
+   "days_over": -49
   },
   {
    "customer_id": 523,
    "name": "The Inn-Montgomery",
    "city": "Montgomery Center",
-   "days_over": 64
+   "days_over": -49
   },
   {
    "customer_id": 1373,
@@ -2153,13 +1978,13 @@
    "customer_id": 1171,
    "name": "Hoagies-Newport",
    "city": "Newport",
-   "days_over": -2
+   "days_over": -20
   },
   {
    "customer_id": 1074,
    "name": "JumbleBite/Hilmers on Main",
    "city": "Newport",
-   "days_over": -30
+   "days_over": -48
   },
   {
    "customer_id": 533,
@@ -2351,7 +2176,7 @@
    "customer_id": 1447,
    "name": "BBB- add METAL barrel",
    "city": "Plainfield",
-   "days_over": -16
+   "days_over": -28
   },
   {
    "customer_id": 1544,
@@ -2399,7 +2224,7 @@
    "customer_id": 1533,
    "name": "BBB-Drop Barrel(s)^^^^^^",
    "city": "Plainfield",
-   "days_over": -336
+   "days_over": -365
   },
   {
    "customer_id": 1327,
@@ -2561,7 +2386,7 @@
    "customer_id": 834,
    "name": "Gifford Retirement (Morgan Orchard)",
    "city": "Randolph Center",
-   "days_over": -1
+   "days_over": -42
   },
   {
    "customer_id": 1058,
@@ -2801,7 +2626,7 @@
    "customer_id": 804,
    "name": "IRVING/EXIT 3 Jockey Hollow Rest area",
    "city": "South Royalton",
-   "days_over": 90
+   "days_over": -75
   },
   {
    "customer_id": 1106,
@@ -3539,7 +3364,7 @@
    "customer_id": 1555,
    "name": "Oak & Iron -White River",
    "city": "White River",
-   "days_over": -9
+   "days_over": -28
   },
   {
    "customer_id": 1416,

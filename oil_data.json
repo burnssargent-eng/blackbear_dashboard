@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-22T04:37:27-05:00",
+  "last_updated": "2026-12-23T01:57:12-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -34816,7 +34816,7 @@
     {
       "month": "2026-12",
       "geo_town": "Burlington",
-      "gallons": 3756,
+      "gallons": 3786,
       "city": "Burlington"
     },
     {
@@ -34845,6 +34845,12 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Eden",
+      "gallons": 100,
+      "city": "Eden"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Enosburgh",
       "gallons": 189,
       "city": "Enosburgh"
@@ -34854,6 +34860,12 @@
       "geo_town": "Essex Junction",
       "gallons": 370,
       "city": "Essex Junction"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Fairlee",
+      "gallons": 90,
+      "city": "Fairlee"
     },
     {
       "month": "2026-12",
@@ -34876,7 +34888,7 @@
     {
       "month": "2026-12",
       "geo_town": "Jay",
-      "gallons": 275,
+      "gallons": 470,
       "city": "Jay"
     },
     {
@@ -34906,7 +34918,7 @@
     {
       "month": "2026-12",
       "geo_town": "Montgomery",
-      "gallons": 210,
+      "gallons": 330,
       "city": "Montgomery"
     },
     {
@@ -34930,7 +34942,7 @@
     {
       "month": "2026-12",
       "geo_town": "Newport City",
-      "gallons": 495,
+      "gallons": 655,
       "city": "Newport City"
     },
     {
@@ -34953,9 +34965,21 @@
     },
     {
       "month": "2026-12",
+      "geo_town": "Randolph",
+      "gallons": 20,
+      "city": "Randolph"
+    },
+    {
+      "month": "2026-12",
       "geo_town": "Richmond",
       "gallons": 205,
       "city": "Richmond"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Royalton",
+      "gallons": 40,
+      "city": "Royalton"
     },
     {
       "month": "2026-12",
@@ -43003,7 +43027,7 @@
     {
       "month": "2026-12",
       "county": "Chittenden",
-      "gallons": 7000
+      "gallons": 7030
     },
     {
       "month": "2026-12",
@@ -43023,22 +43047,22 @@
     {
       "month": "2026-12",
       "county": "Lamoille",
-      "gallons": 1875
+      "gallons": 1975
     },
     {
       "month": "2026-12",
       "county": "Orange",
-      "gallons": 20
+      "gallons": 110
     },
     {
       "month": "2026-12",
       "county": "Orleans",
-      "gallons": 1599
+      "gallons": 2074
     },
     {
       "month": "2026-12",
       "county": "Out-of-State (NH)",
-      "gallons": 275
+      "gallons": 335
     },
     {
       "month": "2026-12",
@@ -43063,7 +43087,7 @@
     {
       "month": "2026-12",
       "county": "Windsor",
-      "gallons": 40
+      "gallons": 100
     }
   ],
   "yearly_totals": [
@@ -43113,13 +43137,13 @@
     },
     {
       "year": 2026,
-      "gallons": 282423
+      "gallons": 283238
     }
   ],
-  "all_time_total": 2201036,
-  "current_year_total": 282423,
-  "customer_count": 814,
-  "unmapped_total": 41455,
+  "all_time_total": 2201851,
+  "current_year_total": 283238,
+  "customer_count": 815,
+  "unmapped_total": 41515,
   "monthly_totals": [
     {
       "month": "2015-01",
@@ -43695,7 +43719,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 16736
+      "gallons": 17551
     }
   ],
   "monthly_by_region": [
@@ -54992,7 +55016,7 @@
     {
       "month": "2026-12",
       "region": "Burlington/South Burlington",
-      "gallons": 4381
+      "gallons": 4411
     },
     {
       "month": "2026-12",
@@ -55002,7 +55026,7 @@
     {
       "month": "2026-12",
       "region": "Central South",
-      "gallons": 165
+      "gallons": 225
     },
     {
       "month": "2026-12",
@@ -55017,7 +55041,7 @@
     {
       "month": "2026-12",
       "region": "North-Northeast",
-      "gallons": 1410
+      "gallons": 1985
     },
     {
       "month": "2026-12",
@@ -55037,7 +55061,7 @@
     {
       "month": "2026-12",
       "region": "Route 2 East/Route 5",
-      "gallons": 560
+      "gallons": 710
     },
     {
       "month": "2026-12",
@@ -55047,7 +55071,7 @@
     {
       "month": "2026-12",
       "region": "Ski Slopes",
-      "gallons": 550
+      "gallons": 725
     },
     {
       "month": "2026-12",
@@ -55067,7 +55091,7 @@
     {
       "month": "2026-12",
       "region": "Winter/Summer Combined",
-      "gallons": 550
+      "gallons": 725
     }
   ],
   "yearly_by_region": [
@@ -56059,7 +56083,7 @@
     {
       "year": 2026,
       "region": "Burlington/South Burlington",
-      "gallons": 53580
+      "gallons": 53610
     },
     {
       "year": 2026,
@@ -56069,7 +56093,7 @@
     {
       "year": 2026,
       "region": "Central South",
-      "gallons": 15930
+      "gallons": 15990
     },
     {
       "year": 2026,
@@ -56084,7 +56108,7 @@
     {
       "year": 2026,
       "region": "North-Northeast",
-      "gallons": 17452
+      "gallons": 18027
     },
     {
       "year": 2026,
@@ -56109,7 +56133,7 @@
     {
       "year": 2026,
       "region": "Route 2 East/Route 5",
-      "gallons": 12499
+      "gallons": 12649
     },
     {
       "year": 2026,
@@ -56119,7 +56143,7 @@
     {
       "year": 2026,
       "region": "Ski Slopes",
-      "gallons": 17745
+      "gallons": 17920
     },
     {
       "year": 2026,
@@ -56149,7 +56173,7 @@
     {
       "year": 2026,
       "region": "Winter/Summer Combined",
-      "gallons": 28555
+      "gallons": 28730
     }
   ],
   "region_names": [
@@ -56158,8 +56182,8 @@
     "Central",
     "Outer Burlington",
     "Perrigo",
-    "Northwest",
     "North-Northeast",
+    "Northwest",
     "Central South",
     "Route 7",
     "Route 15",
@@ -56200,25 +56224,25 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28428,
-  "out_of_state_total": 41455,
-  "active_customer_count": 538,
+  "collections_count": 28445,
+  "out_of_state_total": 41515,
+  "active_customer_count": 539,
   "projection": {
-    "latest_data_date": "2026-12-18",
+    "latest_data_date": "2026-12-22",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 282423,
+    "current_ytd": 283238,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
-    "previous_prorated_ytd": 261902.68,
-    "projected_current_year": 290958,
-    "percent_vs_previous_year": 0.078351
+    "previous_prorated_ytd": 264338.16,
+    "projected_current_year": 289110,
+    "percent_vs_previous_year": 0.071499
   },
   "region_stats": {
     "Burlington/South Burlington": {
-      "customers": 199,
-      "active": 81
+      "customers": 200,
+      "active": 82
     },
     "Central": {
       "customers": 103,
@@ -56373,10 +56397,10 @@
     },
     {
       "year": 2026,
-      "places_serviced": 489,
-      "gained": 53,
+      "places_serviced": 490,
+      "gained": 54,
       "lost": 10,
-      "net": 43
+      "net": 44
     }
   ],
   "dormant_cutoff": "2025-01-01",
@@ -56580,7 +56604,8 @@
       1502,
       1505,
       1510,
-      1529
+      1529,
+      1555
     ],
     "Central": [
       101,
@@ -57600,7 +57625,7 @@
     {
       "year": 2026,
       "active_jan1": 471,
-      "gained_new": 51,
+      "gained_new": 52,
       "gained_successor": 6,
       "lost": 2,
       "dropped": 0,
@@ -57610,7 +57635,7 @@
       "moved": 0,
       "unknown": 0,
       "moved_followed": 0,
-      "gained": 57,
+      "gained": 58,
       "ended": 12,
       "churn": 0.0042,
       "churn_high": 0.0042,
@@ -57637,6 +57662,6 @@
     "avg_gained_new": 57.0,
     "avg_gained_successor": 1.8,
     "median_years_served": 1.9,
-    "current_businesses": 516
+    "current_businesses": 517
   }
 }
