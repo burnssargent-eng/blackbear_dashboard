@@ -138,8 +138,9 @@ views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role 
                      Admin: My Route · Assign · Calendar + More. Office and manager: Assign · My Route · Calendar ·
                      Projections + More (Outgoing, Dashboard, Historical's three, Inactive, Schmutz, About).
                      Patrick: My Route · Outgoing · Dashboard · Customers; Greg: My Route · Outgoing; both + search, no More.
-                     Projected gallons: Stacey only on projections.html, the drivers nowhere (stop lines "(300) [28]", no
-                     route totals or truck %); the yearly forecast on Dashboard/Regions shows to all who open them.
+                     Projected gallons: a stop's own estimate shows Stacey only on projections.html, the drivers nowhere (stop lines
+                     "(300) [28]", nothing on Assign's or search's bars); My Route's route totals and truck % show to all
+                     (Sarge, 2026-12-23); the yearly forecast on Dashboard/Regions shows to all who open them.
                      Stats: Stacey's has averages and region only. "Earlier account" / "Also collected as" / "Now on"
                      under a customer's name: not for the drivers. Display only: each account keeps its own pickups and projection.
                      Patrick's Dashboard and Customers link on to regions, years, towns and former customers: those OPEN,
@@ -148,7 +149,7 @@ views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role 
                      dashboard top links), dash-search.js others; tests/ops_test.js checks all.
                      Maps links go through opsMapsUrl: Apple for Stacey and Patrick, Google for the rest. Call ▾ is
                      OPS_VIEWS calls matched by name to office_phones ("Towing" = LaRoche; everyone but Sarge).
-                     A later feature joins a role by a change to OPS_VIEWS; a new projected figure checks
+                     A later feature joins a role by a change to OPS_VIEWS; a new per-stop projected figure checks
                      opsShowProjections() first. "View as" (More, admin/office only; bbb-view-as, until Exit) previews
                      Stacey's, Patrick's or Greg's view; saves are real.
 ops-db.js            the shadow pages' database link. Signed in, a page's store comes from the database;

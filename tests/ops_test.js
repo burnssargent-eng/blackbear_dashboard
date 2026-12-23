@@ -411,6 +411,14 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   for (const f of ["ops-myroute.html", "ops-assign.html", "ops-search.js", "ops-customer.html"]) {
     ok(fs.readFileSync(f, "utf8").includes("opsShowProjections()"), `${f} checks opsShowProjections() before a projected figure`);
   }
+  // My Route's route totals show in every view; the stops' own estimates do not (Sarge, 2026-12-23).
+  const mr = fs.readFileSync("ops-myroute.html", "utf8");
+  const body = name => { const at = mr.indexOf(`function ${name}(`); return mr.slice(at, mr.indexOf("\n}\n", at)); };
+  for (const name of ["routeTotalHtml", "routeHtml", "renderDriver"]) {
+    ok(/formatWhole\((live|totals)\.projected\)/.test(body(name)) && !body(name).includes("opsShowProjections"),
+      `${name}: the route's projected total shows in every view`);
+  }
+  ok(body("addMatchesHtml").includes("opsShowProjections()"), "Add stop's matches keep a stop's estimate to the views that have it");
 }
 
 // ── Dashboard nav (dashboard-utils.js navHtml) ──
