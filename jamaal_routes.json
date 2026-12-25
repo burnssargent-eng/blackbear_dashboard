@@ -1,12 +1,20 @@
 {
- "scraped_at": "2026-12-24T12:00:25+00:00",
+ "scraped_at": "2026-12-25T06:57:27+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
    "route_id": 10,
    "name": "Route 7",
-   "assigned_capacity": 1,
+   "assigned_capacity": 141,
    "stops": [
+    {
+     "assignment_id": 25106,
+     "customer_id": 905,
+     "name": "Haystack Golf course",
+     "capacity": 140,
+     "days_over": 366,
+     "must_get": false
+    },
     {
      "assignment_id": 25101,
      "customer_id": 1560,
