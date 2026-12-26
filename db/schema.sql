@@ -709,6 +709,41 @@ select cron.schedule('morning-routes', '0 11,12 * * *', $cron$
   where extract(hour from now() at time zone 'America/New_York') = 7
 $cron$);
 
+-- Retries of the morning routes at 7:30 and 8:15am Vermont time (2026-12-20): Jamaal's
+-- site timed out from 7:00 to 7:12 that Sunday, through all of jamaal_routes.py's waits,
+-- and the next try was the next morning, so the drivers had yesterday's routes. Each
+-- retry passes retry=true, and refresh-routes.yml's "due" job skips it when a run today
+-- already succeeded, so on a good morning they start and stop in seconds. 8:15 still
+-- comes before most drivers leave (7:30-8:30). Routes a person edited on the site are
+-- kept, as at 7am. Same token and daylight-saving trick as above.
+-- To test: select public.dispatch_morning_routes_retry();
+create or replace function public.dispatch_morning_routes_retry()
+returns bigint
+language sql
+security definer
+set search_path = ''
+as $$
+  select net.http_post(
+    url := 'https://api.github.com/repos/burnssargent-eng/blackbear_dashboard/actions/workflows/refresh-routes.yml/dispatches',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                      where name = 'github_dispatch_token'),
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'blackbear-morning-routes-retry'),
+    body := '{"ref": "main", "inputs": {"retry": "true"}}'::jsonb);
+$$;
+revoke all on function public.dispatch_morning_routes_retry() from public, anon, authenticated;
+
+select cron.schedule('morning-routes-retry-730', '30 11,12 * * *', $cron$
+  select public.dispatch_morning_routes_retry()
+  where extract(hour from now() at time zone 'America/New_York') = 7
+$cron$);
+select cron.schedule('morning-routes-retry-815', '15 12,13 * * *', $cron$
+  select public.dispatch_morning_routes_retry()
+  where extract(hour from now() at time zone 'America/New_York') = 8
+$cron$);
+
 -- The nightly at 1:50am Vermont time (Sarge, 2026-12-10): GitHub started the
 -- nightly's own 07:00 UTC schedule 9-15 hours late. Same token and the same
 -- daylight-saving trick as the morning routes (fires at 05:50 and 06:50 UTC;

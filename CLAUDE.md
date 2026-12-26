@@ -43,7 +43,8 @@ supabase_sync.py ──> the shared database (Supabase; db/schema.sql). Nightly:
                      a sync_reports row on where routes and pickups differ. 'jamaal' rows and the site's own
                      'site' rows record the SAME pickups: never add them together; the pages read only 'site'.
                      Never writes a site pickup. Stops: --routes (refresh-routes.yml, started at 7am Vermont
-                     time by the database's pg_cron, since GitHub schedules ran hours late) sets every source-site
+                     time by the database's pg_cron, since GitHub schedules ran hours late; retries at 7:30 and 8:15 skip
+                     themselves once a run that day succeeded, 2026-12-20) sets every source-site
                      route to Jamaal's Today's Routes, EXCEPT a route a person edited on the site since the last 7am run
                      (activity_log; kept whole and listed in the report; Sarge, 2026-11-19). A kept route stays
                      kept on later mornings until Jamaal's stops for it change (the report records them) or a
