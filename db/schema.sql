@@ -20,7 +20,7 @@ create table if not exists public.people (
   added_at timestamptz not null default now()
 );
 
--- Roles (Sarge and Jim, 2026-12-15 and 2026-12-22): admin (Sarge), office (Jim, Erin), manager (Stacey),
+-- Roles (Sarge and Jim, 2026-12-15 and 2026-12-22): admin (Sarge), office (Jim, Erin), manager (SJ),
 -- driver (Patrick), driver_basic (Greg: fewer pages). What each sees is OPS_VIEWS in ops-common.js. The check above only applies to a
 -- new table; this swaps it on the existing one.
 alter table public.people drop constraint if exists people_role_check;
@@ -842,14 +842,14 @@ revoke all on public.customer_contacts from anon;
 grant select, insert, update, delete on public.customer_contacts to authenticated;
 
 -- The office's own numbers, for My Route's "Call ▾" and the Ops search's People
--- (Jim, Stacey, Sarge, Patrick): one row per
+-- (Jim, SJ, Sarge, Patrick): one row per
 -- person a driver may need to ring from the truck, in menu order. Added by hand
 -- in the SQL editor, never through the website or the repo (the site is public;
 -- these numbers live only here, behind the login). `name` is what the menu shows
 -- ("Call Jim"); a member signed in under the same name on `people` does not see
 -- their own. For example:
 --   insert into public.office_phones (name, phone, position, role) values
---     ('Jim', '+18025550100', 1, 'Owner'), ('Stacey', '+18025550101', 2, 'Manager')
+--     ('Jim', '+18025550100', 1, 'Owner'), ('SJ', '+18025550101', 2, 'Manager')
 --   on conflict (name) do update set phone = excluded.phone, position = excluded.position,
 --     role = excluded.role;
 -- `role` (Sarge, 2026-11-25) shows under the name in search: Owner, Manager, Ops & data, Driver.

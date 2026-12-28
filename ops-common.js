@@ -73,7 +73,7 @@ function opsDeviceRole() {
 }
 
 /**
- * What each role sees (Sarge and Jim, 2026-12-15): a gradual rollout, so the drivers and Stacey
+ * What each role sees (Sarge and Jim, 2026-12-15): a gradual rollout, so the drivers and SJ
  * start with the pages they use every day and no projected gallons per stop. A later rollout (projections
  * on the stop lines, Historicals, ...) is a change to this list, not to the pages.
  *   tabs         the header's links, in order
@@ -87,7 +87,7 @@ function opsDeviceRole() {
  *                Search lists only the role's tabs, not every page it may open.
  *   maps         "apple" or "google": where Maps and a customer's address open (opsMapsUrl)
  *   calls        My Route's "Call ▾", in order: names in office_phones ("Towing" is LaRoche Towing)
- * Jim, 2026-12-22: Stacey (manager) sees what he sees, a stop's projected gallons only on the Projections
+ * Jim, 2026-12-22: SJ (manager) sees what he sees, a stop's projected gallons only on the Projections
  * page; Patrick is 'driver'; Greg is 'driver_basic', the same with fewer pages. Patrick's Dashboard and
  * Customers pages link on to regions, years, towns and former customers, so those open too, but
  * no menu or search lists them (Sarge).
@@ -96,28 +96,28 @@ const OPS_BASIC_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-customer.
 const OPS_DRIVER_PAGES = [...OPS_BASIC_PAGES, "index.html", "customers.html", "region.html", "year.html", "town.html", "former.html"];
 const OPS_VIEWS = {
   admin:   { tabs: ["myroute", "assign", "calendar"], projections: true, stats: "full", accountLinks: true, pages: null,
-             maps: "google", calls: ["Stacey", "Jim", "Patrick", "Greg"],
+             maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg"],
              more: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"] },
   // Jim's order (2026-12-14): his tabs, and More's tiles; Erin sees the same.
   office:  { tabs: ["assign", "myroute", "calendar", "projections"], projections: true, stats: "full", accountLinks: true, pages: null,
-             maps: "google", calls: ["Stacey", "Jim", "Patrick", "Greg", "Towing"],
+             maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg", "Towing"],
              more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
   manager: { tabs: ["assign", "myroute", "calendar", "projections"], projections: false, stats: "actuals", accountLinks: true, pages: null,
              maps: "apple", calls: ["Jim", "Patrick", "Greg", "Towing"],
              more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
   driver:  { tabs: ["myroute", "outgoing", "dashboard", "customers"], projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
-             maps: "google", calls: ["Stacey", "Jim", "Greg", "Towing"], more: null },
+             maps: "google", calls: ["SJ", "Jim", "Greg", "Towing"], more: null },
   driver_basic: { tabs: ["myroute", "outgoing"], projections: false, stats: null, accountLinks: false, pages: OPS_BASIC_PAGES,
-             maps: "google", calls: ["Stacey", "Jim", "Patrick", "Towing"], more: null },
+             maps: "google", calls: ["SJ", "Jim", "Patrick", "Towing"], more: null },
 };
 
 /**
- * "View as" (Sarge, 2026-12-15): Sarge and Jim see Stacey's, Patrick's or Greg's view on their own login,
+ * "View as" (Sarge, 2026-12-15): Sarge and Jim see SJ's, Patrick's or Greg's view on their own login,
  * to try it before anyone else does. Kept on the device (bbb-view-as) until Exit; honoured only
  * for an admin or office login. Saves made meanwhile are real saves.
  */
 const OPS_VIEW_AS_KEY = "bbb-view-as";
-const OPS_PREVIEWS = { manager: "Stacey", driver: "Patrick", driver_basic: "Greg" };
+const OPS_PREVIEWS = { manager: "SJ", driver: "Patrick", driver_basic: "Greg" };
 function opsPreviewRole(real = opsDeviceRole()) {
   if (real !== "admin" && real !== "office") return null;
   try {
@@ -244,7 +244,7 @@ function opsBottomBarHeight() {
 
 /**
  * The header, by role (OPS_VIEWS): the role's tabs (the bottom bar on a phone) and search; the
- * office, admin and Stacey also get More with every other link; "View as" is the office's and
+ * office, admin and SJ also get More with every other link; "View as" is the office's and
  * admin's (Sarge, 2026-12-15). The drivers get no More, so the site does not overwhelm them. While previewing, a
  * one-line strip under the header says whose view it is, with Exit.
  */
@@ -710,7 +710,7 @@ const OPS_ROUTE_NAMES = { 2: "Route 2 East/Route 5", 3: "North-Northeast", 4: "S
 
 // Who can drive a route (Sarge, 2026-12-07), in the Driver… dropdown's order. route_drivers keeps the
 // name as text, so a new driver is one more name here; a saved name not listed still shows.
-const OPS_DRIVERS = ["Patrick", "Stacey", "Jim", "Greg"];
+const OPS_DRIVERS = ["Patrick", "SJ", "Jim", "Greg"];
 
 /**
  * The route dropdowns' order: the Assign Routes region filter's (ASSIGN_REGION_ORDER, Jim,
@@ -1240,7 +1240,7 @@ function searchRank(query, name) {
 function stopFiguresHtml(row, capacity) {
   const cap = capacity ?? (row && row.capacity) ?? null;
   const capText = cap === null ? "—" : formatNumber(cap);
-  // A view without projections (OPS_VIEWS: Stacey and the drivers, 2026-12-15; kept 2026-12-22): "(300) [28]",
+  // A view without projections (OPS_VIEWS: SJ and the drivers, 2026-12-15; kept 2026-12-22): "(300) [28]",
   // the capacity plain, the days kept, nothing else (Jim: start them simple).
   if (!opsShowProjections()) return `<span class="graytext">(${capText})</span>${daysBracketHtml(daysPast75(row))}`;
   const est = stopEstimate(row);

@@ -404,7 +404,7 @@ const opsDbSession = (async () => {
 
 /*
  * The office's numbers for My Route's Call menu (table office_phones), minus the person signed
- * in (kept while previewing someone else's view: Jim is on Stacey's list), as [{ name, phone }] in menu order. Kept on this device after each load, so the menu still
+ * in (kept while previewing someone else's view: Jim is on SJ's list), as [{ name, phone }] in menu order. Kept on this device after each load, so the menu still
  * works where the truck has no signal; [] when signed out or before the table exists.
  */
 const OPS_OFFICE_PHONES_KEY = "bbb-ops-office-phones";

@@ -134,7 +134,7 @@ const rows = {
     client_id: "c-old", theft: true, theft_note: "lock cut", entered_at: "2026-10-24T13:00:00Z" }],
   outgoing: [{ client_id: "o-old", day: today, kind: "stillage", truck: "mammabear", gallons: null }],
   trucks: [{ route_id: rid, day: "2026-10-20", truck: "babybird" }, { route_id: rid, day: "2026-10-23", truck: "mackdaddy" }],
-  drivers: [{ route_id: rid, day: "2026-10-23", driver: "Patrick" }, { route_id: rid, day: "2026-10-20", driver: "Stacey" }],
+  drivers: [{ route_id: rid, day: "2026-10-23", driver: "Patrick" }, { route_id: rid, day: "2026-10-20", driver: "SJ" }],
   oilLeft: [{ customer_id: route.stops[2].customer_id, checked_on: today, gallons_left: 30, route_id: rid }],
 };
 const shared = api.opsStoreFromRows(rows, snap, { my: { routeId: rid } });

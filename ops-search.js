@@ -352,7 +352,7 @@ function opsSearchGo(url) {
 /* ── People ─────────────────────────────────────────────── */
 
 /**
- * The office_phones list (Jim, Stacey, ...): name, role and number, read behind the
+ * The office_phones list (Jim, SJ, ...): name, role and number, read behind the
  * login like My Route's Call menu, the person signed in included. Kept in this
  * browser for offline; nothing without a sign-in. Before the role column exists
  * the roles are blank.

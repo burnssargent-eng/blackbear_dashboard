@@ -256,9 +256,9 @@ ok(/ops-hdr-tab active" aria-current="page"><span class="ops-hdr-long">Assign Ro
     "on Inactive, More is blue and its tile marked");
   ok(!/ops-tab-more active/.test(office) && !/ops-tab-more active/.test(api.opsNavHtml("projections", "office")),
     "on one of the tabs, More is not marked");
-  const stacey = api.opsNavHtml("assign", "manager");
-  ok(JSON.stringify(tabHrefs(stacey)) === JSON.stringify(tabHrefs(office)) && JSON.stringify(tileHrefs(stacey)) === JSON.stringify(tileHrefs(office)),
-    "Stacey: Jim's tabs and Jim's More tiles (Jim, 2026-12-22)");
+  const sj = api.opsNavHtml("assign", "manager");
+  ok(JSON.stringify(tabHrefs(sj)) === JSON.stringify(tabHrefs(office)) && JSON.stringify(tileHrefs(sj)) === JSON.stringify(tileHrefs(office)),
+    "SJ: Jim's tabs and Jim's More tiles (Jim, 2026-12-22)");
   for (const [role, want] of [["driver", ["ops-myroute.html", "ops-outgoing.html", "index.html", "customers.html"]],
     ["driver_basic", ["ops-myroute.html", "ops-outgoing.html"]]]) {
     const h = api.opsNavHtml("myroute", role);
@@ -309,16 +309,16 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   memory["bbb-gate-role"] = "driver";
   ok(!api.opsNavHtml("myroute").includes("data-ops-menu"), "the role kept on the device picks the driver header, no flash");
   delete memory["bbb-gate-role"];
-  memory["bbb-ops-shared-cache-v1"] = JSON.stringify({ user_id: "u", person: { name: "Stacey", role: "manager" }, store: {} });
+  memory["bbb-ops-shared-cache-v1"] = JSON.stringify({ user_id: "u", person: { name: "SJ", role: "manager" }, store: {} });
   ok(api.opsViewRole() === "manager", "before that, the device's copy of the rows says the role");
   delete memory["bbb-ops-shared-cache-v1"];
 
   // View as: Sarge and Jim only; the preview strip with Exit; a driver cannot preview anything.
   memory["bbb-gate-role"] = "office";
-  ok(/data-ops-view-as="manager"[^]*Stacey[^]*data-ops-view-as="driver"[^]*Patrick[^]*data-ops-view-as="driver_basic"[^]*Greg/.test(api.opsNavHtml("myroute")),
-    "office: View as Stacey, Patrick and Greg in the menu");
+  ok(/data-ops-view-as="manager"[^]*SJ[^]*data-ops-view-as="driver"[^]*Patrick[^]*data-ops-view-as="driver_basic"[^]*Greg/.test(api.opsNavHtml("myroute")),
+    "office: View as SJ, Patrick and Greg in the menu");
   memory["bbb-gate-role"] = "manager";
-  ok(!api.opsNavHtml("myroute").includes("data-ops-view-as"), "Stacey has More but no View as (Sarge, 2026-12-22)");
+  ok(!api.opsNavHtml("myroute").includes("data-ops-view-as"), "SJ has More but no View as (Sarge, 2026-12-22)");
   memory["bbb-gate-role"] = "office";
   memory["bbb-view-as"] = "driver";
   const pv = api.opsNavHtml("myroute");
@@ -332,7 +332,7 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   ok(api.opsViewRole() === "driver", "a driver cannot switch to another view");
   memory["bbb-gate-role"] = "admin";
   ok(api.opsViewRole() === "manager" && api.opsShowProjections() === false && api.opsPageAllowed("projections.html"),
-    "previewing Stacey: no projections, every page still opens");
+    "previewing SJ: no projections, every page still opens");
   delete memory["bbb-view-as"]; delete memory["bbb-gate-role"];
 
   // Pages: the drivers' lists are the same in site-gate.js, which sends them away from any other page.
@@ -358,7 +358,7 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   delete memory["bbb-view-as"]; delete memory["bbb-gate-role"];
   for (const page of ["projections.html", "schmootz.html", "about.html", "ops-assign.html", "ops-calendar.html", "ops-inactive.html", "planner.html"]) {
     ok(!api.opsPageAllowed(page, "driver") && !api.opsPageAllowed(page, "driver_basic") && api.opsPageAllowed(page, "manager"),
-      `${page}: closed to both drivers, open to Stacey`);
+      `${page}: closed to both drivers, open to SJ`);
   }
   for (const page of ["region.html?region=Central", "year.html", "town.html?town=Barre", "former.html"]) {
     ok(api.opsPageAllowed(page, "driver") && !api.opsPageSearchable(page, "driver") && !api.opsPageAllowed(page, "driver_basic") &&
@@ -374,9 +374,9 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
     ok(url.host === host && [...url.searchParams.values()].includes("1 Main St, Barre & Co"), `${role}: directions open ${host}`);
   }
   ok(api.opsMapsUrl("", "driver") === null, "no address, no maps link");
-  const phones = ["Jim", "Stacey", "Sarge", "Patrick", "Greg", "Towing"].map(name => ({ name, phone: "+18025550100" }));
-  for (const [role, want] of [["manager", "Jim,Patrick,Greg,Towing"], ["driver", "Stacey,Jim,Greg,Towing"], ["driver_basic", "Stacey,Jim,Patrick,Towing"],
-    ["office", "Stacey,Jim,Patrick,Greg,Towing"], ["admin", "Stacey,Jim,Patrick,Greg"]]) {
+  const phones = ["Jim", "SJ", "Sarge", "Patrick", "Greg", "Towing"].map(name => ({ name, phone: "+18025550100" }));
+  for (const [role, want] of [["manager", "Jim,Patrick,Greg,Towing"], ["driver", "SJ,Jim,Greg,Towing"], ["driver_basic", "SJ,Jim,Patrick,Towing"],
+    ["office", "SJ,Jim,Patrick,Greg,Towing"], ["admin", "SJ,Jim,Patrick,Greg"]]) {
     ok(api.opsCallList(phones, role).map(p => p.name).join() === want, `${role}: Call is ${want}`);
   }
   ok(api.opsCallList(phones.slice(0, 2), "driver").length === 2, "a name with no number yet is left out of Call");
@@ -384,14 +384,14 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
     ok(!/google\.com\/maps|maps\.apple/.test(fs.readFileSync(f, "utf8")), `${f}: every maps link goes through opsMapsUrl`);
   }
   ok(api.OPS_VIEWS.manager.stats === "actuals" && !api.OPS_VIEWS.driver.stats && !api.OPS_VIEWS.driver_basic.stats,
-    "Stats: Stacey's has averages only, the drivers have none");
+    "Stats: SJ's has averages only, the drivers have none");
   // Every page loads site-gate.js, so the redirect covers them all.
   for (const f of fs.readdirSync(".").filter(f => f.endsWith(".html") && !f.startsWith("ops-myroute-phone"))) {
     const h = fs.readFileSync(f, "utf8");
     if (/<script[^>]+src="(ops-common|dashboard-utils)\.js/.test(h)) ok(/src="site-gate\.js/.test(h), `${f} loads site-gate.js`);
   }
 
-  // Search: a driver finds only the driver's own tabs' pages; Stacey finds everything.
+  // Search: a driver finds only the driver's own tabs' pages; SJ finds everything.
   const search = fs.readFileSync("ops-search.js", "utf8");
   ok(/OPS_SEARCH_PAGES\.filter\(p => opsPageSearchable\(p\.href\)\)/.test(search) && /opsSearchPlaces\(customers, d\.index\)\.filter\(p => opsPageSearchable\(p\.href\)\)/.test(search) &&
     /OPS_SEARCH_ACTIONS\.filter\(a => !a\.href \|\| opsPageAllowed\(a\.href\)\)/.test(search),
@@ -406,7 +406,7 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   ok(full.includes("~") && !plain.includes("~") && !plain.includes("ops-fill") && /\(300\)<\/span> <span class="ops-days">\[-?\d+\]/.test(plain),
     "driver: stop figures are (capacity) [days], plain, no projected gallons");
   memory["bbb-gate-role"] = "manager";
-  ok(api.stopFiguresHtml(proj, 300) === plain, "Stacey: the same");
+  ok(api.stopFiguresHtml(proj, 300) === plain, "SJ: the same");
   delete memory["bbb-gate-role"];
   for (const f of ["ops-myroute.html", "ops-assign.html", "ops-search.js", "ops-customer.html"]) {
     ok(fs.readFileSync(f, "utf8").includes("opsShowProjections()"), `${f} checks opsShowProjections() before a projected figure`);
