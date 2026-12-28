@@ -510,12 +510,21 @@ body.ops-dragging .ops-undo { display: none; }
 
 /* Collecting page: one line per stop, so 10+ fit a phone screen. */
 .ops-line { border: 1px solid #dee2e6; border-radius: 6px; padding: 5px 8px; margin-bottom: 5px; cursor: pointer; }
-.ops-line.ops-done { background: #f1f8f3; border-color: #b7dfc4; }
+/* Collected: a green a glancing driver tells from an open stop (Sarge, 2026-12-28: "6x", the old
+   near-white #f1f8f3 six times as far from white). Its gallons are dark, and the colours inside keep
+   their meaning a shade darker: the page's own blue, red, purple and greys read poorly on this fill. */
+.ops-line.ops-done { background: #abd5b7; border-color: #279f4e; }
+.ops-done .ops-line-figs.text-success { color: #212529 !important; font-weight: 600; }
+.ops-done .ops-line-sub, .ops-done .graytext, .ops-done .text-muted { color: #3d444b !important; }
+.ops-done .ops-left-note, .ops-done .ops-auto-notes a { color: #083f91; }
+.ops-done .ops-today-note b { color: #59339d; }
+.ops-done .text-danger { color: #a30000 !important; }
 .ops-line.ops-current { border-color: #0d6efd; box-shadow: 0 0 0 1px #0d6efd; cursor: default; }
 .ops-line-head { display: flex; align-items: baseline; gap: 6px; }
 .ops-line-name { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 500; color: #212529;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-line-name.hotlist { color: #d00; }
+.ops-done .ops-line-name.hotlist { color: #a30000; }
 .ops-line-figs { flex: 0 0 auto; white-space: nowrap; font-size: 13px; }
 .ops-line-sub { font-size: 13px; color: #6c757d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-line-figs .ops-proj, .ops-line-figs .ops-days, .ops-line-figs .graytext, .ops-line-figs .ops-muted { font-size: 13px; }
