@@ -30,7 +30,7 @@
   const MORE_SETS = { admin: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"],
     office: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"],
     manager: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] };
-  const PREVIEWS = { manager: "Stacey", driver: "Patrick", driver_basic: "Greg" };
+  const PREVIEWS = { manager: "SJ", driver: "Patrick", driver_basic: "Greg" };
   const MORE_ITEMS = {
     outgoing: ["Outgoing", "ops-outgoing.html"], inactive: ["Inactive", "ops-inactive.html"], dashboard: ["Dashboard", "index.html"],
     projections: ["Projections", "projections.html"], schmootz: ["Schmutz", "schmootz.html"], about: ["About", "about.html"],

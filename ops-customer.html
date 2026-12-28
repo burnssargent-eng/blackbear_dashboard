@@ -29,12 +29,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=6572c569"></script>
 <script src="route-utils.js?v=a5286f95"></script>
-<script src="ops-common.js?v=75be9492"></script>
+<script src="ops-common.js?v=694861b5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=e6b221ad"></script>
-<script src="ops-db.js?v=e78e5844"></script>
+<script src="ops-db.js?v=795785f3"></script>
 <script src="ops-endings.js?v=e09a1b4b"></script>
-<script src="ops-search.js?v=edcf2042"></script>
+<script src="ops-search.js?v=6f11809d"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -578,7 +578,7 @@ function infoHtml(row, est, capacity, inactive) {
       ${editReadyCustomer() ? `<button type="button" class="btn btn-link ops-cp-edit" data-info-edit>✎ Edit info</button>` : ""}</div>
     <div class="ops-cp-line">${address}</div>
     <div class="ops-cp-line ops-cp-phones">${phones.length ? phones.join("") : `<span class="ops-cp-none">No phone</span>`}</div>
-    ${!stats ? "" /* no Stats for the drivers; Stacey's have nothing projected (Sarge, 2026-12-22) */
+    ${!stats ? "" /* no Stats for the drivers; SJ's have nothing projected (Sarge, 2026-12-22) */
       : `<button type="button" class="ops-cp-line ops-cp-stats-tog" data-stats-tog aria-expanded="${statsOpen}">Stats <span
       class="ops-cp-stats-arrow" aria-hidden="true">${statsOpen ? "▾" : "▸"}</span></button>`}
     ${statsOpen && stats ? `<div class="ops-cp-strip">${stats === "full" && opsShowProjections()

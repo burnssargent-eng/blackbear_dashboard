@@ -133,25 +133,25 @@ back-link.js         "← <page>" under a page's header, ONLY after one of the c
                      "← Assign Routes" and green "← Back to the dashboard" links went with it. A new page loads
                      it and joins PAGE_NAMES (tests/back_link_test.js).
 views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role is admin (Sarge), office (Jim, Erin),
-                     manager (Stacey), driver (Patrick) or driver_basic (Greg). OPS_VIEWS (ops-common.js) says what each
+                     manager (SJ; the same name in office_phones, route_drivers and any login's people.name), driver (Patrick) or driver_basic (Greg). OPS_VIEWS (ops-common.js) says what each
                      sees: tabs, More's tiles, projections, Stats, linked accounts, pages, maps app, Call ▾ order.
                      Admin: My Route · Assign · Calendar + More. Office and manager: Assign · My Route · Calendar ·
                      Projections + More (Outgoing, Dashboard, Historical's three, Inactive, Schmutz, About).
                      Patrick: My Route · Outgoing · Dashboard · Customers; Greg: My Route · Outgoing; both + search, no More.
-                     Projected gallons: a stop's own estimate shows Stacey only on projections.html, the drivers nowhere (stop lines
+                     Projected gallons: a stop's own estimate shows SJ only on projections.html, the drivers nowhere (stop lines
                      "(300) [28]", nothing on Assign's or search's bars); My Route's route totals and truck % show to all
                      (Sarge, 2026-12-23); the yearly forecast on Dashboard/Regions shows to all who open them.
-                     Stats: Stacey's has averages and region only. "Earlier account" / "Also collected as" / "Now on"
+                     Stats: SJ's has averages and region only. "Earlier account" / "Also collected as" / "Now on"
                      under a customer's name: not for the drivers. Display only: each account keeps its own pickups and projection.
                      Patrick's Dashboard and Customers link on to regions, years, towns and former customers: those OPEN,
                      but no menu or search lists them (opsPageSearchable = own tabs; opsPageAllowed = may open).
                      site-gate.js keeps copies (GATE_PAGES sends a driver elsewhere to My Route; GATE_NAV is Patrick's
                      dashboard top links), dash-search.js others; tests/ops_test.js checks all.
-                     Maps links go through opsMapsUrl: Apple for Stacey, Google for the rest (Patrick asked, 2026-12-23). Call ▾ is
+                     Maps links go through opsMapsUrl: Apple for SJ, Google for the rest (Patrick asked, 2026-12-23). Call ▾ is
                      OPS_VIEWS calls matched by name to office_phones ("Towing" = LaRoche; everyone but Sarge).
                      A later feature joins a role by a change to OPS_VIEWS; a new per-stop projected figure checks
                      opsShowProjections() first. "View as" (More, admin/office only; bbb-view-as, until Exit) previews
-                     Stacey's, Patrick's or Greg's view; saves are real.
+                     SJ's, Patrick's or Greg's view; saves are real.
 ops-db.js            the shadow pages' database link. Signed in, a page's store comes from the database;
                      saveStore diffs it against the last copy sent and queues the writes (kept in localStorage
                      until sent, so offline saves wait). Signed out, the page shows site-gate.js's card; only if
