@@ -915,3 +915,19 @@ pickup_date,customer_id,member_ids,customer,town,stage,status,section,previous_p
 2026-12-18,1408,1408,Donwoori-Winooski,Winooski,established,50/50 default,ranked,2026-12-02,2026-12-18,2026-12-18,2026-12-17,51.2,38.5,74.2,47.0,75,,-23.8,-31.7,-28.0
 2026-12-18,1538,1538,Sugar House Hotel,Winooski,limited data,limited data,limited data,2026-12-02,2026-12-18,2026-12-18,2026-12-17,26.8,16.1,42.6,29.5,25,,1.8,7.2,4.5
 2026-12-18,1547,1547,NEWEST DONWOORI,Winooski,limited data,limited data,limited data,2026-12-02,2026-12-18,2026-12-18,2026-12-17,5.2,3.1,11.8,0.0,15,,-9.8,-65.3,-15.0
+2026-12-22,522,522,Snow Shoe Lodge-Montgomery,Montgomery,established,50/50 default,ranked,2026-12-04,2026-12-22,2026-12-22,2026-12-17,41.8,30.9,52.7,33.2,40,,1.8,4.5,-6.8
+2026-12-22,523,523,The Inn-Montgomery,Montgomery,established,50/50 default,ranked,2026-08-31,2026-12-22,2026-12-22,2026-12-17,48.4,36.3,70.1,46.2,50,,-1.6,-3.2,-3.8
+2026-12-22,525,525,Black Lantern-Montgomery,Montgomery,established,50/50 default,ranked,2026-07-09,2026-12-22,2026-12-22,2026-12-17,50.3,37.7,73.1,46.6,20,,30.3,151.5,26.6
+2026-12-22,526,526,Jay Peak-waterslide,Jay,seasonal,seasonal open-ish,ranked,2026-12-04,2026-12-22,2026-12-22,2026-12-17,107.3,63.9,150.7,108.6,50,,57.3,114.6,58.6
+2026-12-22,527,527,Jay Peak- Hotel Jay -OutsideNow,Jay,seasonal holdout,semi-closer / call-driven,seasonal holdout,2026-08-31,2026-12-22,2026-12-22,2026-12-17,153.1,84.2,300.0,0.0,65,,88.1,135.5,-65.0
+2026-12-22,529,529,Jay Peak-Stateside (loading dock),Jay,closer in season,true closer,ranked,2026-12-04,2026-12-22,2026-12-22,2026-12-17,82.9,51.4,136.0,70.6,60,,22.9,38.2,10.6
+2026-12-22,530,530,Jay Village Inn,Jay,established,50/50 default,ranked,2026-12-04,2026-12-22,2026-12-22,2026-12-17,45.1,36.8,53.4,38.3,20,,25.1,125.5,18.3
+2026-12-22,804,804,IRVING/EXIT 3 Jockey Hollow Rest area,Royalton,established,50/50 default,ranked,2026-07-10,2026-12-22,2026-12-22,2026-12-17,38.7,29.0,56.1,56.9,40,,-1.3,-3.2,16.9
+2026-12-22,834,834,Gifford Retirement (Morgan Orchard),Randolph,established,50/50 default,ranked,2026-11-11,2026-12-22,2026-12-22,2026-12-17,31.0,23.3,45.0,29.9,20,,11.0,55.0,9.9
+2026-12-22,1171,1171,Hoagies-Newport,Newport City,established,50/50 default,ranked,2026-12-04,2026-12-22,2026-12-22,2026-12-17,204.7,143.2,266.1,215.2,160,,44.7,27.9,55.2
+2026-12-22,1268,1268,CRAVE—-Broken Hearts Burger,Fairlee,new,50/50 default,ranked,2026-11-17,2026-12-22,2026-12-22,2026-12-17,52.2,37.1,77.8,49.8,70,,-17.8,-25.4,-20.2
+2026-12-22,1276,1276,Lake Eden Country Store,Eden,established,50/50 default,ranked,2026-10-23,2026-12-22,2026-12-22,2026-12-17,44.7,33.5,64.8,45.6,40,,4.7,11.8,5.6
+2026-12-22,1304,1304,Lake Morley Resort,Fairlee,established,50/50 default,ranked,2026-11-17,2026-12-22,2026-12-22,2026-12-17,45.7,34.3,66.3,37.0,20,,25.7,128.5,17.0
+2026-12-22,1364,1364,Snake and Apple,Eden,established,50/50 default,ranked,2026-10-23,2026-12-22,2026-12-22,2026-12-17,68.0,51.0,98.6,74.8,60,,8.0,13.3,14.8
+2026-12-22,1484,1484,Sushiya-Hanover NH,Hanover,new,50/50 default,ranked,2026-10-26,2026-12-22,2026-12-22,2026-12-17,60.3,42.2,81.4,51.2,60,,0.3,0.5,-8.8
+2026-12-22,1535,1535,The Belfry-Montgomery,Montgomery,limited data,limited data,limited data,2026-12-04,2026-12-22,2026-12-22,2026-12-17,13.8,8.3,22.0,6.4,10,,3.8,38.0,-3.6

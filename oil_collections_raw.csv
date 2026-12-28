@@ -7206,6 +7206,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1407,Fox Market-East Montpelier,East Montpelier,Washington,2025-04-22,2025,2025-04,30,True,East Montpelier
 1407,Fox Market-East Montpelier,East Montpelier,Washington,2025-03-10,2025,2025-03,35,True,East Montpelier
 1549,Peck Farm Orchard,East Montpelier,Washington,2026-11-10,2026,2026-11,15,True,East Montpelier
+1364,Snake and Apple,Eden,Lamoille,2026-12-22,2026,2026-12,60,True,Eden
 1364,Snake and Apple,Eden,Lamoille,2026-10-23,2026,2026-10,75,True,Eden
 1364,Snake and Apple,Eden,Lamoille,2026-09-15,2026,2026-09,70,True,Eden
 1364,Snake and Apple,Eden,Lamoille,2026-08-31,2026,2026-08,30,True,Eden
@@ -7218,6 +7219,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1364,Snake and Apple,Eden,Lamoille,2025-06-17,2025,2025-06,80,True,Eden
 1364,Snake and Apple,Eden,Lamoille,2025-04-18,2025,2025-04,50,True,Eden
 1364,Snake and Apple,Eden,Lamoille,2024-12-28,2024,2024-12,55,True,Eden
+1276,Lake Eden Country Store,Eden Mills,Lamoille,2026-12-22,2026,2026-12,40,True,Eden
 1276,Lake Eden Country Store,Eden Mills,Lamoille,2026-10-23,2026,2026-10,30,True,Eden
 1276,Lake Eden Country Store,Eden Mills,Lamoille,2026-08-31,2026,2026-08,30,True,Eden
 1276,Lake Eden Country Store,Eden Mills,Lamoille,2026-07-09,2026,2026-07,50,True,Eden
@@ -7782,6 +7784,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1461,Arandas-Fairlee,Fairlee,Orange,2026-07-24,2026,2026-07,60,True,Fairlee
 1461,Arandas-Fairlee,Fairlee,Orange,2026-04-01,2026,2026-04,35,True,Fairlee
 1461,Arandas-Fairlee,Fairlee,Orange,2026-01-20,2026,2026-01,35,True,Fairlee
+1268,CRAVE—-Broken Hearts Burger,Fairlee,Orange,2026-12-22,2026,2026-12,70,True,Fairlee
 1268,CRAVE—-Broken Hearts Burger,Fairlee,Orange,2026-11-17,2026,2026-11,80,True,Fairlee
 1268,CRAVE—-Broken Hearts Burger,Fairlee,Orange,2026-10-06,2026,2026-10,40,True,Fairlee
 1268,CRAVE—-Broken Hearts Burger,Fairlee,Orange,2026-09-02,2026,2026-09,45,True,Fairlee
@@ -7818,6 +7821,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1305,Jan’s Fairlee Diner,Fairlee,Orange,2024-05-30,2024,2024-05,50,True,Fairlee
 1305,Jan’s Fairlee Diner,Fairlee,Orange,2024-03-12,2024,2024-03,50,True,Fairlee
 1305,Jan’s Fairlee Diner,Fairlee,Orange,2024-01-05,2024,2024-01,40,True,Fairlee
+1304,Lake Morley Resort,Fairlee,Orange,2026-12-22,2026,2026-12,20,True,Fairlee
 1304,Lake Morley Resort,Fairlee,Orange,2026-11-17,2026,2026-11,20,True,Fairlee
 1304,Lake Morley Resort,Fairlee,Orange,2026-10-06,2026,2026-10,60,True,Fairlee
 1304,Lake Morley Resort,Fairlee,Orange,2026-09-02,2026,2026-09,90,True,Fairlee
@@ -7909,6 +7913,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 550,Highland Lodge- Elsa,Greensboro,Caledonia,2023-01-24,2023,2023-01,25,True,Greensboro
 550,Highland Lodge- Elsa,Greensboro,Caledonia,2022-08-19,2022,2022-08,45,True,Greensboro
 550,Highland Lodge- Elsa,Greensboro,Caledonia,2021-08-29,2021,2021-08,65,True,Greensboro
+1484,Sushiya-Hanover NH,Hanover,Out-of-State (NH),2026-12-22,2026,2026-12,60,True,
 1484,Sushiya-Hanover NH,Hanover,Out-of-State (NH),2026-10-26,2026,2026-10,75,True,
 1484,Sushiya-Hanover NH,Hanover,Out-of-State (NH),2026-07-24,2026,2026-07,20,True,
 1484,Sushiya-Hanover NH,Hanover,Out-of-State (NH),2026-06-02,2026,2026-06,50,True,
@@ -8722,6 +8727,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 528,Jay Peak- Golf Course,Jay,Orleans,2016-07-07,2016,2016-07,50,True,Jay
 528,Jay Peak- Golf Course,Jay,Orleans,2016-05-29,2016,2016-05,50,True,Jay
 528,Jay Peak- Golf Course,Jay,Orleans,2015-08-17,2015,2015-08,80,True,Jay
+527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2026-12-22,2026,2026-12,65,True,Jay
 527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2026-08-31,2026,2026-08,25,True,Jay
 527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2026-05-11,2026,2026-05,120,True,Jay
 527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2026-04-13,2026,2026-04,300,True,Jay
@@ -8764,6 +8770,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2016-07-07,2016,2016-07,150,True,Jay
 527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2016-05-29,2016,2016-05,130,True,Jay
 527,Jay Peak- Hotel Jay -OutsideNow,Jay,Orleans,2015-08-17,2015,2015-08,219,True,Jay
+529,Jay Peak-Stateside (loading dock),Jay,Orleans,2026-12-22,2026,2026-12,60,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2026-12-04,2026,2026-12,80,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2026-04-13,2026,2026-04,180,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2026-02-25,2026,2026-02,130,True,Jay
@@ -8801,6 +8808,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2016-08-18,2016,2016-08,30,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2016-07-07,2016,2016-07,80,True,Jay
 529,Jay Peak-Stateside (loading dock),Jay,Orleans,2015-02-09,2015,2015-02,70,True,Jay
+526,Jay Peak-waterslide,Jay,Orleans,2026-12-22,2026,2026-12,50,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2026-12-04,2026,2026-12,110,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2026-10-23,2026,2026-10,125,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2026-10-20,2026,2026-10,190,True,Jay
@@ -8895,6 +8903,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 526,Jay Peak-waterslide,Jay,Orleans,2015-04-16,2015,2015-04,1000,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2015-04-07,2015,2015-04,250,True,Jay
 526,Jay Peak-waterslide,Jay,Orleans,2015-04-03,2015,2015-04,500,True,Jay
+530,Jay Village Inn,Jay,Orleans,2026-12-22,2026,2026-12,20,True,Jay
 530,Jay Village Inn,Jay,Orleans,2026-12-04,2026,2026-12,85,True,Jay
 530,Jay Village Inn,Jay,Orleans,2026-10-20,2026,2026-10,125,True,Jay
 530,Jay Village Inn,Jay,Orleans,2026-08-20,2026,2026-08,65,True,Jay
@@ -10256,6 +10265,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1357,Uncle Ronnie's Deli-Milton,Milton,Chittenden,2024-11-14,2024,2024-11,45,True,Milton
 1357,Uncle Ronnie's Deli-Milton,Milton,Chittenden,2024-09-09,2024,2024-09,75,True,Milton
 1540,Bernie’s -Montgomery,Montgomery,Orleans,2026-12-04,2026,2026-12,60,True,Montgomery
+525,Black Lantern-Montgomery,Montgomery,Orleans,2026-12-22,2026,2026-12,20,True,Montgomery
 525,Black Lantern-Montgomery,Montgomery,Orleans,2026-07-09,2026,2026-07,30,True,Montgomery
 525,Black Lantern-Montgomery,Montgomery,Orleans,2026-05-11,2026,2026-05,40,True,Montgomery
 525,Black Lantern-Montgomery,Montgomery,Orleans,2026-03-18,2026,2026-03,35,True,Montgomery
@@ -10346,8 +10356,10 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2015-09-28,2015,2015-09,60,True,Montgomery
 524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2015-04-07,2015,2015-04,20,True,Montgomery
 524,OMAKASE/Big Jay Tavern,Montgomery,Orleans,2015-02-09,2015,2015-02,27,True,Montgomery
+1535,The Belfry-Montgomery,Montgomery,Orleans,2026-12-22,2026,2026-12,10,True,Montgomery
 1535,The Belfry-Montgomery,Montgomery,Orleans,2026-12-04,2026,2026-12,15,True,Montgomery
 1535,The Belfry-Montgomery,Montgomery,Orleans,2026-10-23,2026,2026-10,40,True,Montgomery
+522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2026-12-22,2026,2026-12,40,True,Montgomery
 522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2026-12-04,2026,2026-12,80,True,Montgomery
 522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2026-10-23,2026,2026-10,115,True,Montgomery
 522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2026-08-31,2026,2026-08,90,True,Montgomery
@@ -10442,6 +10454,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2015-09-09,2015,2015-09,20,True,Montgomery
 522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2015-08-17,2015,2015-08,35,True,Montgomery
 522,Snow Shoe Lodge-Montgomery,Montgomery Center,Orleans,2015-05-12,2015,2015-05,25,True,Montgomery
+523,The Inn-Montgomery,Montgomery Center,Orleans,2026-12-22,2026,2026-12,50,True,Montgomery
 523,The Inn-Montgomery,Montgomery Center,Orleans,2026-08-31,2026,2026-08,15,True,Montgomery
 523,The Inn-Montgomery,Montgomery Center,Orleans,2026-07-09,2026,2026-07,25,True,Montgomery
 523,The Inn-Montgomery,Montgomery Center,Orleans,2026-05-11,2026,2026-05,10,True,Montgomery
@@ -12500,6 +12513,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 534,Dusit Thai,Newport,Orleans,2017-02-21,2017,2017-02,15,True,Newport City
 534,Dusit Thai,Newport,Orleans,2017-01-31,2017,2017-01,40,True,Newport City
 534,Dusit Thai,Newport,Orleans,2016-12-09,2016,2016-12,20,True,Newport City
+1171,Hoagies-Newport,Newport,Orleans,2026-12-22,2026,2026-12,160,True,Newport City
 1171,Hoagies-Newport,Newport,Orleans,2026-12-04,2026,2026-12,250,True,Newport City
 1171,Hoagies-Newport,Newport,Orleans,2026-11-12,2026,2026-11,280,True,Newport City
 1171,Hoagies-Newport,Newport,Orleans,2026-10-20,2026,2026-10,180,True,Newport City
@@ -13972,6 +13986,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1161,The NEW Forge-Randolph,Randolph,Windsor,2023-01-31,2023,2023-01,65,True,Randolph
 1161,The NEW Forge-Randolph,Randolph,Windsor,2022-11-28,2022,2022-11,50,True,Randolph
 1161,The NEW Forge-Randolph,Randolph,Windsor,2022-09-23,2022,2022-09,130,True,Randolph
+834,Gifford Retirement (Morgan Orchard),Randolph Center,Windsor,2026-12-22,2026,2026-12,20,True,Randolph
 834,Gifford Retirement (Morgan Orchard),Randolph Center,Windsor,2026-11-11,2026,2026-11,50,True,Randolph
 834,Gifford Retirement (Morgan Orchard),Randolph Center,Windsor,2026-09-04,2026,2026-09,25,True,Randolph
 834,Gifford Retirement (Morgan Orchard),Randolph Center,Windsor,2026-07-30,2026,2026-07,20,True,Randolph
@@ -15038,6 +15053,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1097,GrandmasGriddle/802 Pizza- south royalton,South Royalton,Windsor,2022-07-06,2022,2022-07,50,True,Royalton
 1097,GrandmasGriddle/802 Pizza- south royalton,South Royalton,Windsor,2022-04-28,2022,2022-04,40,True,Royalton
 1097,GrandmasGriddle/802 Pizza- south royalton,South Royalton,Windsor,2022-03-25,2022,2022-03,60,True,Royalton
+804,IRVING/EXIT 3 Jockey Hollow Rest area,South Royalton,Windsor,2026-12-22,2026,2026-12,40,True,Royalton
 804,IRVING/EXIT 3 Jockey Hollow Rest area,South Royalton,Windsor,2026-07-10,2026,2026-07,40,True,Royalton
 804,IRVING/EXIT 3 Jockey Hollow Rest area,South Royalton,Windsor,2026-04-02,2026,2026-04,35,True,Royalton
 804,IRVING/EXIT 3 Jockey Hollow Rest area,South Royalton,Windsor,2025-12-27,2025,2025-12,25,True,Royalton
@@ -21538,6 +21554,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 1369,The Karribean-West Lebanon,West Lebanon,Out-of-State (NH),2025-01-11,2025,2025-01,5,True,
 1369,The Karribean-West Lebanon,West Lebanon,Out-of-State (NH),2024-11-25,2024,2024-11,25,True,
 1369,The Karribean-West Lebanon,West Lebanon,Out-of-State (NH),2024-09-24,2024,2024-09,30,True,
+1555,Oak & Iron -White River,Burlington,Chittenden,2026-12-22,2026,2026-12,30,True,Burlington
 1416,Tata,Whiting,Addison,2026-04-30,2026,2026-04,380,True,Whiting
 1416,Tata,Whiting,Addison,2025-07-21,2025,2025-07,120,True,Whiting
 1416,Tata,Whiting,Addison,2025-05-15,2025,2025-05,300,True,Whiting

@@ -1180,7 +1180,8 @@ a.ops-undo-btn { display: inline-flex; align-items: center; text-decoration: non
     text-align: center; text-decoration: none; touch-action: manipulation; }
   .ops-more-tile svg { width: 24px; height: 24px; }
   .ops-more-tile.active { background: #e7f1ff; color: #0d6efd; font-weight: 600; }
-  .ops-more-views { display: flex; gap: 6px; margin-top: 8px; }
+  .ops-more-views { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .ops-more-views-label { flex: none; padding: 0 2px; color: #6c757d; font-size: 13px; }
   .ops-more-viewas { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
     padding: 0 6px; border: 1px solid #cfe2ff; border-radius: 10px; background: none; color: #0d6efd; font: inherit;
     font-size: 14px; white-space: nowrap; }

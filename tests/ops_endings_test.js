@@ -118,11 +118,11 @@ ok(/param\("inactive"\)/.test(cust) && /openClosing\(day\)/.test(cust) && /histo
   ok(/Also collected as:.*id=357/.test(links(358)) && !/Earlier account/.test(links(358)),
     "an account that ran alongside (UVM Waterman beside Davis) is 'Also collected as', not earlier");
   ok(links(423) === "", "an account with no linked one shows nothing");
-  // Back office only (Sarge, 2026-12-15): admin and office see it, Stacey and the drivers do not.
+  // Admin, office and Stacey (Sarge, 2026-12-22) see it; the drivers do not.
   const views = new Function(common + "\nreturn OPS_VIEWS;")();
   ok(views.admin.accountLinks === true && views.office.accountLinks === true &&
-    views.manager.accountLinks === false && views.driver.accountLinks === false,
-    "linked accounts show in the admin and office views only");
+    views.manager.accountLinks === true && views.driver.accountLinks === false && views.driver_basic.accountLinks === false,
+    "linked accounts show in the admin, office and Stacey's views only");
   ok(/if \(typeof opsShowAccountLinks === "function" && !opsShowAccountLinks\(\)\) return "";/.test(cust),
     "the customer page checks the view before drawing them");
 }

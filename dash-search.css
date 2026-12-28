@@ -183,12 +183,17 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
 
 /* ── The bottom tab bar on the dashboard pages (Sarge and Jim, 2026-12-15; dash-search.js tabBar) ──
    Under 1200px, as on the Ops pages (ops.css), in these pages' dark colours: frosted, under a lighter
-   line. More's tiles sit in a card just above it; with More, the page's own ☰ goes. While a phone's
+   line. More's tiles sit in a card just above it; the page's own ☰ goes. While a phone's
    keyboard is up the bar steps aside (html.dash-typing). */
 .dash-tabbar, .dash-more { display: none; }
+/* Previewing someone's view (dash-search.js previewStrip): the Ops pages' strip (ops.css .ops-preview). */
+.dash-preview { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; padding: 0 8px 0 12px;
+  background: #fff3cd; color: #664d03; font-size: 14px; white-space: nowrap; }
+.dash-preview .dash-preview-exit, .dash-preview .dash-preview-exit:hover { flex: none; height: 30px; margin: 0; padding: 0 12px;
+  border: 1px solid #c9a227; border-radius: 6px; background: #fff; color: #664d03; font: inherit; font-weight: 600; }
 @media (max-width: 1199.98px) {
   html.dash-tabbar-on body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); box-sizing: border-box; }
-  html.dash-more-on .dash-menu-btn { display: none !important; }
+  html.dash-tabbar-on .dash-menu-btn { display: none !important; }
   .dash-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1400;
     height: calc(58px + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom);
     border-top: 1px solid #6e7681; background: rgba(22, 27, 34, 0.82);
@@ -218,7 +223,8 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
     text-decoration: none; touch-action: manipulation; }
   .dash-more-tile svg { width: 24px; height: 24px; }
   .dash-more-tile.active { background: rgba(63, 185, 80, 0.18); color: #3fb950; font-weight: 600; }
-  .dash-more-views { display: flex; gap: 6px; margin-top: 8px; }
+  .dash-more-views { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .dash-more-views-label { flex: none; padding: 0 2px; color: #8b949e; font-size: 13px; }
   .dash-more .dash-more-viewas, .dash-more .dash-more-viewas:hover { flex: 1 1 0; display: flex; align-items: center;
     justify-content: center; gap: 6px; min-height: 40px; margin: 0; padding: 0 6px; border: 1px solid #1f6feb; border-radius: 10px;
     background: none; box-shadow: none; color: #3fb950; font: inherit; font-size: 14px; white-space: nowrap; }

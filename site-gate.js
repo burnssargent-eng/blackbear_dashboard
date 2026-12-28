@@ -33,7 +33,7 @@ function gateRemember(userId) {
   } catch (err) { /* private mode: every page just checks */ }
 }
 
-// The signed-in person's `people.role` ('admin' | 'office' | 'manager' | 'driver'), kept on this
+// The signed-in person's `people.role` ('admin' | 'office' | 'manager' | 'driver' | 'driver_basic'), kept on this
 // device so the Ops header draws the right view at once, with no flash of the full menu
 // (Sarge, 2026-12-07).
 const GATE_ROLE_KEY = "bbb-gate-role";
@@ -45,26 +45,42 @@ function gateRememberRole(role) {
   gateKeepToAllowedPages();
 }
 
-// The pages a driver may open (Sarge and Jim, 2026-12-15): the same list as ops-common.js's
-// OPS_DRIVER_PAGES (tests/ops_test.js checks they match). Any other page sends a driver, or
-// someone previewing the driver view ("View as", bbb-view-as), to My Route. A screen, not a lock.
+// The only pages Patrick ('driver') and Greg ('driver_basic') may open (Jim, 2026-12-22): the same
+// lists as OPS_VIEWS' pages in ops-common.js (tests/ops_test.js checks they match). Any other page
+// sends them, or someone previewing their view ("View as", bbb-view-as), to My Route. A screen, not a lock.
 const GATE_VIEW_AS_KEY = "bbb-view-as";
-const GATE_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-calendar.html", "ops-customer.html", "search-frame.html"];
+const GATE_PREVIEWS = ["manager", "driver", "driver_basic"];
+const GATE_PAGES = {
+  driver: ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html", "index.html", "customers.html", "region.html", "year.html", "town.html", "former.html"],
+  driver_basic: ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html"],
+};
+// The dashboard pages' top links for a driver who may open them: the driver's own tabs, no others.
+const GATE_NAV = {
+  driver: [["myroute", "My Route", "ops-myroute.html"], ["outgoing", "Outgoing", "ops-outgoing.html"],
+    ["dashboard", "Dashboard", "index.html"], ["customers", "Customers", "customers.html"]],
+};
+/** Those links as the dashboard nav's HTML, or "" for a view with the full nav. */
+function gateNavHtml(current) {
+  const links = GATE_NAV[gateViewRole()];
+  return links ? links.map(([key, label, href]) =>
+    `<a href="${href}"${key === current ? ' class="active"' : ""}>${label}</a>`).join("") : "";
+}
 
 /** The role whose view this device shows: a preview (admin or office only), else the person's own. */
 function gateViewRole() {
   try {
     const real = window.localStorage.getItem(GATE_ROLE_KEY);
     const as = window.localStorage.getItem(GATE_VIEW_AS_KEY);
-    if ((real === "admin" || real === "office") && (as === "manager" || as === "driver")) return as;
+    if ((real === "admin" || real === "office") && GATE_PREVIEWS.includes(as)) return as;
     return real;
   } catch (err) { return null; }
 }
 
 function gateKeepToAllowedPages() {
-  if (typeof window === "undefined" || !window.location || gateViewRole() !== "driver") return;
+  const pages = typeof window !== "undefined" && window.location ? GATE_PAGES[gateViewRole()] : null;
+  if (!pages) return;
   const file = window.location.pathname.split("/").pop() || "index.html";
-  if (!GATE_DRIVER_PAGES.includes(file)) window.location.replace("ops-myroute.html");
+  if (!pages.includes(file)) window.location.replace("ops-myroute.html");
 }
 gateKeepToAllowedPages();
 

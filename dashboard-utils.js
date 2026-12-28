@@ -639,6 +639,9 @@ function renderState(el, kind, message, detail) {
  * point somewhere real rather than a hardcoded value.
  */
 function navHtml(current, latestYear, defaultRegion) {
+  // A driver's own few links in place of all of them (site-gate.js; Jim, 2026-12-22).
+  const own = typeof gateNavHtml === "function" ? gateNavHtml(current) : "";
+  if (own) return own;
   const year = latestYear || new Date().getFullYear();
   const region = defaultRegion || "Burlington/South Burlington";
 

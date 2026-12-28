@@ -471,6 +471,15 @@
         max-width: 520px;
         padding: 12px 14px;
       }
+      /* Too little height for both at full size (fitVermont): the legend and the time card, compact. */
+      .map-short .map-legend { top: 8px; right: 8px; padding: 8px 10px; font-size: 11px; }
+      .map-short .legend-title { margin-bottom: 4px; }
+      .map-short .legend-item { margin-bottom: 2px; }
+      .map-short .legend-swatch { height: 12px; }
+      .map-short .time-controls { bottom: 20px; padding: 8px 10px; }
+      .map-short .month-label { font-size: 16px; margin-bottom: 4px; }
+      .map-short .slider-controls { flex-wrap: nowrap; gap: 6px; margin-top: 6px; }
+      .map-short .slider-controls button, .map-short .slider-controls select { padding: 6px 8px; white-space: nowrap; min-width: 0; }
     }
 
     @media (max-width: 520px) {
@@ -497,9 +506,9 @@
   </style>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="site-gate.js?v=415fd541" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=fdf64ed6">
-  <script src="dash-search.js?v=6fce9191" defer></script>
+  <script src="site-gate.js?v=e6b221ad" data-protect></script>
+  <link rel="stylesheet" href="dash-search.css?v=728e5884">
+  <script src="dash-search.js?v=94ae1a12" defer></script>
 </head>
 
 <body>
@@ -525,6 +534,11 @@
     <a href="ops-myroute.html" class="nav-ops">Ops</a>
     <a href="about.html">About</a>
     </nav>
+    <script>
+      // A driver's own few links in place of these, before the first paint (site-gate.js).
+      (own => { if (own) document.getElementById("main-nav").innerHTML = own; })(
+        typeof gateNavHtml === "function" ? gateNavHtml("dashboard") : "");
+    </script>
   </div>
   <img class="header-team" src="team.png" alt="The Black Bear Biodiesel team"
        onerror="this.style.display='none'">
@@ -882,6 +896,66 @@ L.tileLayer(
   }
 ).addTo(map);
 
+/**
+ * Size the map and frame Vermont clear of everything floating over it: the time-controls card (below),
+ * and on a phone the legend (top right) and the +/- buttons (top left). All measured, so it stays
+ * right if their contents change.
+ *
+ * A phone (Sarge, 2026-12-15): the four boxes, the map and its time card all on the first screen, the
+ * map taking what is left above the tab bar. Where that is too short for the legend to stand clear of
+ * the card, or for Vermont to be MAP_MIN_STATE px tall (Safari's toolbars showing, or the "Viewing
+ * as" bar), both boxes go compact (.map-short), and the map is never shorter than they need (Sarge, 2026-12-22).
+ */
+const MAP_MIN_STATE = 190;
+let fittedAt = null;   // the window's width and the map's top when Vermont was last framed
+function fitVermont() {
+  const panel = document.querySelector(".map-panel");
+  const card = document.querySelector(".time-controls");
+  const legend = document.querySelector(".map-legend");
+  const phone = window.matchMedia("(max-width: 860px)").matches;
+  const topOf = () => Math.round(panel.getBoundingClientRect().top + window.scrollY);
+  panel.classList.remove("map-short");
+  panel.style.height = "";
+  if (phone) {
+    const bar = document.querySelector(".dash-tabbar");
+    const left = Math.round(window.innerHeight - topOf() - (bar && bar.offsetHeight ? bar.offsetHeight : 58));
+    const needed = () => {
+      const under = card.offsetHeight + parseFloat(getComputedStyle(card).bottom);
+      return Math.ceil(under + Math.max(legend.offsetTop + legend.offsetHeight + 8, 12 + MAP_MIN_STATE + 12));
+    };
+    if (left < needed()) panel.classList.add("map-short");
+    panel.style.height = `${Math.max(left, needed())}px`;
+  }
+  // Leaflet caches the container's size: measure it again, or it fits Vermont to a stale box.
+  map.invalidateSize({ animate: false });
+  const bounds = geojsonLayer.getBounds();
+  const under = card.offsetHeight + (phone ? parseFloat(getComputedStyle(card).bottom) + 12 : 44);
+  map.setMinZoom(0);
+  map.setMaxBounds(null);
+  const snap = map.options.zoomSnap;
+  map.options.zoomSnap = 0.05;   // the fit uses all its room: quarter steps rounded Vermont down by up to 15%
+  // animate:false matters: getZoom() below would otherwise still report the OLD zoom, and
+  // setMinZoom would clamp the animation right back to where it started.
+  map.fitBounds(bounds, {
+    paddingTopLeft: [phone ? 50 : 12, 12],
+    paddingBottomRight: [phone ? legend.offsetWidth + 20 : 12, under],
+    animate: false
+  });
+  // The pan limit always takes in the fitted view: on a phone the whole view is wider than
+  // Vermont + MAP_MAX_BOUNDS_PAD, and Leaflet then re-centred the map, undoing the padding above.
+  map.setMaxBounds(bounds.pad(MAP_MAX_BOUNDS_PAD).extend(map.getBounds()));
+  map.setMinZoom(map.getZoom());
+  map.options.zoomSnap = snap;
+  fittedAt = { width: window.innerWidth, top: topOf() };
+}
+// Framed again when the phone turns (a new width; Safari's toolbars change only the height), or when
+// something above the map arrived after it was framed.
+window.addEventListener("resize", () => { if (fittedAt && window.innerWidth !== fittedAt.width) fitVermont(); });
+window.addEventListener("load", () => {
+  const panel = document.querySelector(".map-panel");
+  if (fittedAt && Math.round(panel.getBoundingClientRect().top + window.scrollY) !== fittedAt.top) fitVermont();
+});
+
 function buildLegend(bins) {
   const container = document.getElementById("legend-items");
 
@@ -971,11 +1045,11 @@ async function loadAll() {
   // Point the nav at real values from the data rather than hardcoding them.
   const latestYear = months.length ? months[months.length - 1].slice(0, 4) : "";
   if (latestYear) {
-    document.getElementById("nav-year").href = "year.html?year=" + latestYear;
+    if (document.getElementById("nav-year")) document.getElementById("nav-year").href = "year.html?year=" + latestYear;
   }
   const firstRegion = (allData.region_names || [])[0];
   if (firstRegion) {
-    document.getElementById("nav-region").href =
+    if (document.getElementById("nav-region")) document.getElementById("nav-region").href =
       "region.html?region=" + encodeURIComponent(firstRegion);
   }
 
@@ -1322,49 +1396,7 @@ function renderMap(idx) {
   // Frame Vermont once. Re-fitting on every render would throw away any pan or
   // zoom the moment the slider moved.
   if (!hasFitBounds) {
-    // Leaflet caches the container size. This first render happens while the
-    // page is still settling, so without re-measuring it fits Vermont to a
-    // stale (taller) box and the state ends up overflowing the panel.
-    map.invalidateSize();
-
-    const bounds = geojsonLayer.getBounds();
-    // Extra bottom padding keeps southern Vermont clear of the floating
-    // time-controls card, which sits over the lower middle of the map.
-    // animate:false matters. An animated fit applies its new zoom over the next
-    // few frames, so map.getZoom() below would still report the OLD zoom and
-    // setMinZoom would clamp the animation right back to where it started.
-    // Reserve exactly the height of the floating time-controls card plus a
-    // small gap, so the southern tip of Vermont lands just above it instead of
-    // dipping behind it. Measured at runtime so it stays correct if the card's
-    // contents change.
-    const controlsCard = document.querySelector(".time-controls");
-    const clearance = controlsCard ? controlsCard.offsetHeight + 44 : 110;
-    // A phone (Sarge, 2026-12-15): the four boxes, the map and its time card all on the first screen,
-    // the map taking what is left above the tab bar, and Vermont kept clear of the legend (top right)
-    // and the +/- buttons (top left), so it fills the space between the boxes and the card.
-    const phone = window.matchMedia("(max-width: 860px)").matches;
-    if (phone) {
-      const panel = document.querySelector(".map-panel");
-      const bar = document.querySelector(".dash-tabbar");
-      const barH = bar && bar.offsetHeight ? bar.offsetHeight : (window.innerWidth < 1200 ? 58 : 0);
-      const top = panel.getBoundingClientRect().top + window.scrollY;
-      panel.style.height = Math.max(320, Math.round(window.innerHeight - top - barH)) + "px";
-      map.invalidateSize();
-    }
-    const legend = document.querySelector(".map-legend");
-    const rightPad = phone && legend ? legend.offsetWidth + 20 : 12;
-    const leftPad = phone ? 50 : 12;
-
-    map.fitBounds(bounds, {
-      paddingTopLeft: [leftPad, 12],
-      paddingBottomRight: [rightPad, clearance],
-      animate: false
-    });
-
-    // The pan limit always takes in the fitted view: on a phone the whole view is wider than
-    // Vermont + MAP_MAX_BOUNDS_PAD, and Leaflet then re-centred the map, undoing the padding above.
-    map.setMaxBounds(bounds.pad(MAP_MAX_BOUNDS_PAD).extend(map.getBounds()));
-    map.setMinZoom(map.getZoom());
+    fitVermont();
     hasFitBounds = true;
   }
 

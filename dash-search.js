@@ -22,11 +22,15 @@
      pages. These pages do not load ops-common.js, so its lists and icons are copied here:
      tests/ops_test.js fails when TAB_SETS, MORE_SETS or the icons differ from OPS_VIEWS'. */
   const TAB_HREF = { myroute: ["My Route", "ops-myroute.html"], assign: ["Assign", "ops-assign.html"],
-    calendar: ["Calendar", "ops-calendar.html"], outgoing: ["Outgoing", "ops-outgoing.html"], projections: ["Projections", "projections.html"] };
+    calendar: ["Calendar", "ops-calendar.html"], outgoing: ["Outgoing", "ops-outgoing.html"], projections: ["Projections", "projections.html"],
+    dashboard: ["Dashboard", "index.html"], customers: ["Customers", "customers.html"] };
   const TAB_SETS = { admin: ["myroute", "assign", "calendar"], office: ["assign", "myroute", "calendar", "projections"],
-    manager: ["myroute", "outgoing", "calendar"], driver: ["myroute", "outgoing", "calendar"] };
+    manager: ["assign", "myroute", "calendar", "projections"], driver: ["myroute", "outgoing", "dashboard", "customers"],
+    driver_basic: ["myroute", "outgoing"] };
   const MORE_SETS = { admin: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"],
-    office: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] };
+    office: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"],
+    manager: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] };
+  const PREVIEWS = { manager: "Stacey", driver: "Patrick", driver_basic: "Greg" };
   const MORE_ITEMS = {
     outgoing: ["Outgoing", "ops-outgoing.html"], inactive: ["Inactive", "ops-inactive.html"], dashboard: ["Dashboard", "index.html"],
     projections: ["Projections", "projections.html"], schmootz: ["Schmutz", "schmootz.html"], about: ["About", "about.html"],
@@ -58,8 +62,8 @@
     return `<div class="dash-more-grid">${tiles.map(([label, href, icon]) =>
       `<a class="dash-more-tile${href === file ? " active" : ""}" href="${href}"${href === file ? ' aria-current="page"' : ""}>${
         svg(TAB_ICONS[icon])}<span>${label}</span></a>`).join("")}</div>${canPreview
-      ? `<div class="dash-more-views">${[["manager", "Stacey"], ["driver", "Patrick"]].map(([r, n]) =>
-        `<button type="button" class="dash-more-viewas" data-dash-view-as="${r}">${svg(TAB_ICONS.viewas)}<span>View as ${n}</span></button>`).join("")}</div>` : ""}`;
+      ? `<div class="dash-more-views"><span class="dash-more-views-label">View as</span>${Object.entries(PREVIEWS).map(([r, n]) =>
+        `<button type="button" class="dash-more-viewas" data-dash-view-as="${r}" aria-label="View as ${n}">${svg(TAB_ICONS.viewas)}<span>${n}</span></button>`).join("")}</div>` : ""}`;
   }
   function moreShow(open) {
     const sheet = document.querySelector(".dash-more");
@@ -69,6 +73,13 @@
     btn.setAttribute("aria-expanded", String(open));
     btn.classList.toggle("dash-more-open", open);
   }
+  /** While Sarge or Jim previews someone's view: whose it is, with Exit, above the title (Sarge, 2026-12-22). */
+  function previewStrip(name) {
+    const header = document.querySelector("header");
+    if (!header) return;
+    header.insertAdjacentHTML("beforebegin", `<div class="dash-preview" role="status"><span>Viewing as <b>${name}</b> · saves are real</span>
+      <button type="button" class="dash-preview-exit" data-dash-view-as="">Exit</button></div>`);
+  }
   function tabBar() {
     // Never inside the search frame (search-frame.html loads this file too), and only once.
     const file = window.location.pathname.split("/").pop() || "index.html";
@@ -77,7 +88,7 @@
     try {
       real = localStorage.getItem("bbb-gate-role") || "office";
       const as = localStorage.getItem("bbb-view-as");
-      role = (real === "admin" || real === "office") && (as === "manager" || as === "driver") ? as : real;
+      role = (real === "admin" || real === "office") && PREVIEWS[as] ? as : real;
     } catch (err) { real = role = "office"; }
     const keys = TAB_SETS[role] || TAB_SETS.office;
     const moreKeys = MORE_SETS[role] || null;
@@ -88,7 +99,7 @@
     bar.innerHTML = keys.map(k => {
       const [label, href] = TAB_HREF[k];
       const on = href === file;
-      return `<a href="${href}" class="dash-tab${on ? " active" : ""}"${on ? ' aria-current="page"' : ""}>${svg(TAB_ICONS[k])}<span>${label}</span></a>`;
+      return `<a href="${href}" class="dash-tab${on ? " active" : ""}"${on ? ' aria-current="page"' : ""}>${svg(TAB_ICONS[k] || TAB_ICONS[href])}<span>${label}</span></a>`;
     }).join("") + (moreKeys ? `<button type="button" class="dash-tab dash-tab-more${tabFiles.includes(file) ? "" : " active"}"
       data-dash-more aria-expanded="false">${svg(MENU_ICON, "2.2")}<span>More</span></button>` : "");
     document.body.appendChild(bar);
@@ -98,8 +109,8 @@
       sheet.hidden = true;
       sheet.innerHTML = moreHtml(moreKeys, file, role === real && (real === "admin" || real === "office"));
       document.body.appendChild(sheet);
-      document.documentElement.classList.add("dash-more-on");   // the page's own ☰ goes on a phone
     }
+    if (role !== real) previewStrip(PREVIEWS[role]);
     document.documentElement.classList.add("dash-tabbar-on");
     // Typing on a phone: the bar steps aside rather than float over the keyboard (as ops-common.js).
     const typing = el => !!(el && el.matches && el.matches('textarea, input:not([type="checkbox"]):not([type="radio"])' +
@@ -309,7 +320,9 @@
     if (moreBtn) { moreShow(document.querySelector(".dash-more").hidden); return; }
     const viewAs = e.target.closest("[data-dash-view-as]");
     if (viewAs) {
-      try { localStorage.setItem("bbb-view-as", viewAs.getAttribute("data-dash-view-as")); } catch (err) { /* ignore */ }
+      const as = viewAs.getAttribute("data-dash-view-as");
+      try { if (as) localStorage.setItem("bbb-view-as", as); else localStorage.removeItem("bbb-view-as"); } catch (err) { /* ignore */ }
+      if (!as) { window.location.reload(); return; }
       window.location.href = "ops-myroute.html";
       return;
     }
