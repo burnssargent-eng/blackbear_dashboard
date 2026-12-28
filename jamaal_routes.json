@@ -1,5 +1,5 @@
 {
- "scraped_at": "2026-12-28T12:00:29+00:00",
+ "scraped_at": "2026-12-28T23:07:46+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
@@ -38,6 +38,181 @@
      "capacity": 150,
      "days_over": 425,
      "must_get": true
+    }
+   ]
+  },
+  {
+   "route_id": 14,
+   "name": "Central Vt 2",
+   "assigned_capacity": 3410,
+   "stops": [
+    {
+     "assignment_id": 25139,
+     "customer_id": 151,
+     "name": "House of Tang",
+     "capacity": 200,
+     "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25142,
+     "customer_id": 131,
+     "name": "Namaste ~ 33%",
+     "capacity": 300,
+     "days_over": -6,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25148,
+     "customer_id": 130,
+     "name": "Three Penny Taproom 67%",
+     "capacity": 300,
+     "days_over": -6,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25140,
+     "customer_id": 1100,
+     "name": "Hugo’s ~",
+     "capacity": 150,
+     "days_over": -8,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25138,
+     "customer_id": 1315,
+     "name": "CHICOS MontP/The Filibuster Cafe",
+     "capacity": 55,
+     "days_over": 73,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25147,
+     "customer_id": 302,
+     "name": "Skinny Pancake-Montpelier",
+     "capacity": 150,
+     "days_over": -2,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25146,
+     "customer_id": 140,
+     "name": "Positive Pie 2-Montpelier",
+     "capacity": 150,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25144,
+     "customer_id": 169,
+     "name": "Oakes and Evelyn-33%",
+     "capacity": 150,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25145,
+     "customer_id": 145,
+     "name": "Pho Capital",
+     "capacity": 65,
+     "days_over": 10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25143,
+     "customer_id": 149,
+     "name": "National Life",
+     "capacity": 110,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25132,
+     "customer_id": 113,
+     "name": "Asia Gourmet-Barre",
+     "capacity": 150,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25141,
+     "customer_id": 143,
+     "name": "Julio's-67%",
+     "capacity": 150,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25151,
+     "customer_id": 163,
+     "name": "Shady's Deli",
+     "capacity": 100,
+     "days_over": -11,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25150,
+     "customer_id": 161,
+     "name": "GOOD MEASURE!!!!-(1980)",
+     "capacity": 1980,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25149,
+     "customer_id": 1390,
+     "name": "Folignos Pizza-Northfield",
+     "capacity": 150,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25136,
+     "customer_id": 107,
+     "name": "Exit 7, Berlin Rest Area-Maplewoods",
+     "capacity": 200,
+     "days_over": -9,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25137,
+     "customer_id": 147,
+     "name": "Buddy's Famous Burgers",
+     "capacity": 300,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25135,
+     "customer_id": 1401,
+     "name": "Tasty Bites",
+     "capacity": 90,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25134,
+     "customer_id": 112,
+     "name": "Mulligans-Barre",
+     "capacity": 200,
+     "days_over": -9,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25133,
+     "customer_id": 117,
+     "name": "Ladder 1-Barre",
+     "capacity": 90,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25152,
+     "customer_id": 158,
+     "name": "South Village Mobile (Convenience Plus)",
+     "capacity": 150,
+     "days_over": -24,
+     "must_get": false
     }
    ]
   },
@@ -82,176 +257,8 @@
   {
    "route_id": 4,
    "name": "Stowe/Wtbry/MRV",
-   "assigned_capacity": 4240,
+   "assigned_capacity": 550,
    "stops": [
-    {
-     "assignment_id": 25122,
-     "customer_id": 267,
-     "name": "Von Trapp Bierhall & Taproom",
-     "capacity": 150,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25130,
-     "customer_id": 1445,
-     "name": "Trapp Family Lodge",
-     "capacity": 110,
-     "days_over": -15,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25119,
-     "customer_id": 270,
-     "name": "Stowe Mountain-Spruce Peak",
-     "capacity": 300,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25113,
-     "customer_id": 278,
-     "name": "Matterhorn",
-     "capacity": 200,
-     "days_over": -15,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25131,
-     "customer_id": 265,
-     "name": "Topnotch (The Roost)",
-     "capacity": 150,
-     "days_over": -15,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25111,
-     "customer_id": 263,
-     "name": "Edson Hill Manor",
-     "capacity": 65,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25115,
-     "customer_id": 261,
-     "name": "Piecasso",
-     "capacity": 300,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25112,
-     "customer_id": 262,
-     "name": "Idletyme",
-     "capacity": 300,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25114,
-     "customer_id": 1361,
-     "name": "Outbound Stowe",
-     "capacity": 110,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25120,
-     "customer_id": 252,
-     "name": "The Bench",
-     "capacity": 195,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25109,
-     "customer_id": 273,
-     "name": "BARBERIAN-Skinny Pancake-Stowe McCarthy's",
-     "capacity": 150,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25118,
-     "customer_id": 249,
-     "name": "Rim Rock-Stowe",
-     "capacity": 150,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25108,
-     "customer_id": 287,
-     "name": "Backyard Tavern 50%",
-     "capacity": 200,
-     "days_over": -8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25117,
-     "customer_id": 248,
-     "name": "Ranch Camp 50%",
-     "capacity": 200,
-     "days_over": -8,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25110,
-     "customer_id": 247,
-     "name": "Doc Ponds",
-     "capacity": 300,
-     "days_over": -1,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25121,
-     "customer_id": 246,
-     "name": "The Stowe Inn Tavern",
-     "capacity": 150,
-     "days_over": 12,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25124,
-     "customer_id": 244,
-     "name": "Whip Bar & Grill at Green Mt Inn",
-     "capacity": 150,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25116,
-     "customer_id": 276,
-     "name": "RAJA- Umami",
-     "capacity": 100,
-     "days_over": 22,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25107,
-     "customer_id": 1372,
-     "name": "Arandas Mexican-Stowe",
-     "capacity": 100,
-     "days_over": -11,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25127,
-     "customer_id": 233,
-     "name": "Maxi's",
-     "capacity": 110,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25129,
-     "customer_id": 227,
-     "name": "The Reservoir-Waterbury",
-     "capacity": 200,
-     "days_over": -1,
-     "must_get": false
-    },
     {
      "assignment_id": 25128,
      "customer_id": 229,
@@ -2965,13 +2972,13 @@
    "customer_id": 287,
    "name": "Backyard Tavern 50%",
    "city": "Stowe",
-   "days_over": -8
+   "days_over": -21
   },
   {
    "customer_id": 273,
    "name": "BARBERIAN-Skinny Pancake-Stowe McCarthy's",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 1103,
@@ -2989,13 +2996,13 @@
    "customer_id": 247,
    "name": "Doc Ponds",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 263,
    "name": "Edson Hill Manor",
    "city": "Stowe",
-   "days_over": -2
+   "days_over": -28
   },
   {
    "customer_id": 1116,
@@ -3019,13 +3026,13 @@
    "customer_id": 262,
    "name": "Idletyme",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 278,
    "name": "Matterhorn",
    "city": "Stowe",
-   "days_over": -15
+   "days_over": -28
   },
   {
    "customer_id": 1361,
@@ -3037,25 +3044,25 @@
    "customer_id": 261,
    "name": "Piecasso",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 276,
    "name": "RAJA- Umami",
    "city": "Stowe",
-   "days_over": 22
+   "days_over": -67
   },
   {
    "customer_id": 248,
    "name": "Ranch Camp 50%",
    "city": "Stowe",
-   "days_over": -8
+   "days_over": -21
   },
   {
    "customer_id": 249,
    "name": "Rim Rock-Stowe",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 250,
@@ -3073,7 +3080,7 @@
    "customer_id": 270,
    "name": "Stowe Mountain-Spruce Peak",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 1262,
@@ -3109,31 +3116,31 @@
    "customer_id": 252,
    "name": "The Bench",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 246,
    "name": "The Stowe Inn Tavern",
    "city": "Stowe",
-   "days_over": 12
+   "days_over": -42
   },
   {
    "customer_id": 265,
    "name": "Topnotch (The Roost)",
    "city": "Stowe",
-   "days_over": -15
+   "days_over": -28
   },
   {
    "customer_id": 1445,
    "name": "Trapp Family Lodge",
    "city": "Stowe",
-   "days_over": -15
+   "days_over": -28
   },
   {
    "customer_id": 267,
    "name": "Von Trapp Bierhall & Taproom",
    "city": "Stowe",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 1518,
@@ -3145,7 +3152,7 @@
    "customer_id": 244,
    "name": "Whip Bar & Grill at Green Mt Inn",
    "city": "Stowe",
-   "days_over": -2
+   "days_over": -28
   },
   {
    "customer_id": 1162,
@@ -3469,7 +3476,7 @@
    "customer_id": 227,
    "name": "The Reservoir-Waterbury",
    "city": "Waterbury",
-   "days_over": -1
+   "days_over": -14
   },
   {
    "customer_id": 1076,
