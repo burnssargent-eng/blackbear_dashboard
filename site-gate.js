@@ -194,6 +194,7 @@ if (typeof document !== "undefined" && document.currentScript && document.curren
   const client = window.supabase
     ? window.supabase.createClient(GATE_DB_URL, GATE_DB_KEY, { auth: { persistSession: true } })
     : null;
+  window.gateClient = client;   // region.html reads the marks through it (marks.js)
   if (!client) unlock();   // the library did not load: the page stays as it always was
   else {
     (async () => {

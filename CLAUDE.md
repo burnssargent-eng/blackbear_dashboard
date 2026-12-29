@@ -120,6 +120,12 @@ takeover_check.py    the takeover dry run (takeover-dry-run.yml, after each nigh
                      --export-collections --since 2026-10-26), and reports the differences through yesterday
                      on the run's summary page. Fails only when the export or a build breaks.
 
+marks.js             Oil Left (with Tallow / Ice/Food) and thefts UNTIL THE NEXT PICKUP (Sarge, 2026-12-29): a line with the
+                     permanent Notes on My Route and the customer page (drawn, never written into customers.notes), and two
+                     regions, Tallow/Ice (most gallons first) and Theft (all, those with no pickup since first), last in
+                     Assign's region filter and on region.html. Lists of records, not places: in no region config, export or
+                     total. A pickup on a LATER day ends a mark; a code (0-3, 7) does not. Read from the database at any age
+                     (the store holds 60 days), never a published file. Est. stolen only where projections show.
 site-gate.js         the sign-in card in front of EVERY page (email + password, team list in `people`; one
                      sign-in per device until Sign out). Analytics pages load it with data-protect and stay
                      hidden until a member signs in. A screen, not a lock: the JSON files are still public.

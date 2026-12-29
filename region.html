@@ -9,7 +9,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="site-gate.js?v=e6b221ad" data-protect></script>
+  <script src="site-gate.js?v=990f5190" data-protect></script>
   <link rel="stylesheet" href="dash-search.css?v=728e5884">
   <script src="dash-search.js?v=793d2bde" defer></script>
 </head>
@@ -40,6 +40,7 @@
 </div>
 
 <script src="dashboard-utils.js?v=6572c569"></script>
+<script src="marks.js?v=366b00f0"></script>
 <script>
 /*
  * This page reads oil_data.json for the region aggregates, and the records in
@@ -101,13 +102,16 @@ async function init() {
   const named = data.region_names || [];
   const present = Array.from(new Set(monthlyRows.map(r => r.region)));
   const extras = present.filter(r => !named.includes(r)).sort();
-  const options = named.concat(extras);
+  // Tallow/Ice and Theft come last: lists of what drivers marked, not places (marks.js).
+  const options = named.concat(extras, MARK_REGIONS);
 
   const requested = getUrlParam("region");
   const match = options.find(r => r.toLowerCase() === requested.toLowerCase());
   const region = match || options[0];
 
   document.title = `${region} — Black Bear Analytics`;
+
+  if (MARK_REGIONS.includes(region)) { await renderMarks(page, region, options, named); return; }
 
   const monthly = monthlyRows.filter(r => r.region === region);
   const yearly = yearlyRows.filter(r => r.region === region);
@@ -144,6 +148,90 @@ async function init() {
   render(page, region, options, monthly, yearly, named,
          (data.region_stats || {})[region], regionDescription,
          (data.projection || {}).latest_data_date);
+}
+
+/**
+ * Tallow/Ice or Theft: the totals and the list. No charts and no history: the records began in
+ * October 2026. Read from the shared database, never a published file (theft notes are private).
+ */
+async function renderMarks(page, region, options, named) {
+  renderPageName(`${region} Region`);
+  const picker = `
+    <div class="controls">
+      <label for="region-select">Region</label>
+      <select id="region-select">
+        ${options.map(r => `<option value="${escapeHtml(r)}"${r === region ? " selected" : ""}>${escapeHtml(r)}${
+          named.includes(r) || MARK_REGIONS.includes(r) ? "" : " (unassigned)"}</option>`).join("")}
+      </select>
+      <div class="region-includes">
+        <span class="region-includes-label">Includes</span>
+        <span class="region-includes-list">${escapeHtml(MARK_REGION_TEXT[region])}</span>
+      </div>
+    </div>`;
+  let body;
+  try {
+    const index = new Map();
+    // The nightly's last pickup and town per customer; a shared barrel's members read its one row.
+    const rows = (await (await fetch(`oil_projections.json?v=${Date.now()}`)).json()).customers || [];
+    rows.forEach(c => index.set(c.id, c));
+    rows.forEach(c => (c.members || []).forEach(m => { if (!index.has(m.id)) index.set(m.id, c); }));
+    const { marks, customers } = await marksLoad(window.gateClient, index);
+    body = marksHtml(marks, region, id => {
+      const c = customers.get(id) || {}, row = index.get(id) || {};
+      return { name: c.site_name || c.name || `#${id}`, town: townLabel(c.site_town || row.town || c.city || "") };
+    });
+  } catch (err) {
+    body = `<div class="note">Could not load this list. Check the connection and reload.</div>`;
+  }
+  page.innerHTML = picker + body;
+  document.getElementById("region-select").addEventListener("change", function () {
+    window.location.href = `region.html?region=${encodeURIComponent(this.value)}`;
+  });
+}
+
+/** The totals and table(s) for Tallow/Ice or Theft; `who(id)` gives a customer's { name, town }. */
+function marksHtml(marks, region, who) {
+  const stat = (val, label, sub = "") => `<div class="stat"><div class="stat-val">${val}</div>
+    <div class="stat-label">${label}</div><div class="stat-sub">${sub}</div></div>`;
+  const table = (heads, rows) => `<div class="table-wrap"><table class="data-table">
+    <thead><tr>${heads.map(([h, cls]) => `<th${cls ? ` class="${cls}"` : ""}>${h}</th>`).join("")}</tr></thead>
+    <tbody>${rows.join("")}</tbody></table></div>`;
+  const customer = id => {
+    const w = who(id);
+    return `<td>${customerLink(id, w.name)}</td><td>${escapeHtml(w.town || "—")}</td>`;
+  };
+  const section = (title, html) => `<div class="section"><div class="section-title">${title}</div>${html}</div>`;
+
+  if (region === MARK_TALLOW) {
+    const t = marksTallow(marks);
+    return `<div class="stats-bar">
+        ${stat(formatNumber(t.gallons), "Gallons Left", t.blank ? `${t.blank} with no gallons entered` : "")}
+        ${stat(formatNumber(t.tallow), "Tallow Gallons")}
+        ${stat(formatNumber(t.ice), "Ice/Food Gallons")}
+        ${stat(formatNumber(t.rows.length), "Customers")}
+      </div>` + section("Customers, Most Gallons First", t.rows.length
+      ? table([["Customer"], ["Town"], ["Left"], ["Gallons", "num"], ["Seen", "num"]], t.rows.map(e =>
+        `<tr>${customer(e.customer_id)}<td>${markTags(e)}</td><td class="gal">${e.gallons == null ? "—" : formatNumber(e.gallons)}</td>
+          <td class="num">${escapeHtml(formatDate(e.date))}</td></tr>`))
+      : `<div class="note">No tallow or ice/food left in a barrel.</div>`);
+  }
+
+  const t = marksTheft(marks), est = marksShowEstimates();
+  const list = rows => table([["Customer"], ["Town"], ["Found", "num"], ["Collected", "num"],
+    ...(est ? [["Est. Stolen", "num"]] : []), ["Note"]], rows.map(e => {
+    const stolen = markStolen(e);
+    return `<tr>${customer(e.customer_id)}<td class="num">${escapeHtml(formatDate(e.date))}</td>
+      <td class="num">${markCollected(e)}</td>${est ? `<td class="gal">${stolen === null ? "—" : `~${formatNumber(stolen)}`}</td>` : ""}
+      <td>${escapeHtml(e.note)}</td></tr>`;
+  }));
+  return `<div class="stats-bar">
+      ${est ? stat(`~${formatNumber(t.stolen)}`, "Est. Gallons Stolen", t.unknown ? `${t.unknown} with no estimate` : "") : ""}
+      ${stat(formatNumber(t.count), "Thefts")}
+      ${stat(formatNumber(t.open.length), "No Pickup Since")}
+    </div>` + (t.count ? "" : `<div class="note">No thefts marked.</div>`)
+    + (t.open.length ? section("No Pickup Since", list(t.open)) : "")
+    + (t.past.length ? section("Picked Up Since", list(t.past)) : "")
+    + (est && t.count ? `<div class="section"><div class="note">Est. stolen is the projection on the day it was found, less what was collected.</div></div>` : "");
 }
 
 /**
@@ -245,7 +333,7 @@ function render(page, region, options, monthly, yearly, named, regionStats,
       <select id="region-select">
         ${options.map(r => `
           <option value="${escapeHtml(r)}"${r === region ? " selected" : ""}>
-            ${escapeHtml(r)}${named.includes(r) ? "" : " (unassigned)"}
+            ${escapeHtml(r)}${named.includes(r) || MARK_REGIONS.includes(r) ? "" : " (unassigned)"}
           </option>`).join("")}
       </select>
       ${regionDescription ? `

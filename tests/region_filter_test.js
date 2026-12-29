@@ -27,7 +27,7 @@ const document = {
 };
 
 /* ---- real source ---- */
-const utils = fs.readFileSync('dashboard-utils.js', 'utf8');
+const utils = fs.readFileSync('dashboard-utils.js', 'utf8') + '\n' + fs.readFileSync('marks.js', 'utf8');
 const html = fs.readFileSync('region.html', 'utf8');
 let script = html.slice(html.indexOf('<script>\n/*') + '<script>'.length, html.lastIndexOf('</script>'));
 script = script.replace(/\n\s*init\(\);\s*$/, '\n');   // don't auto-run the page

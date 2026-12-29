@@ -456,7 +456,7 @@ async function opsFetchRows() {
   const pickupCols = "customer_id,picked_on,gallons,route_id,client_id,theft,theft_note,entered_at";
   // A ticked task shows to the end of its day: two days back covers any time zone.
   const tasksSince = new Date(Date.now() - 2 * 86400000).toISOString();
-  const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers] = await Promise.all([
+  const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers, markLeft, markThefts] = await Promise.all([
     // site_name and removed_at arrive with db/schema.sql (2026-12-01); until it is pasted, without them.
     all(() => c.from("routes").select("id,name,sort,site_name,removed_at").order("id"), "routes")
       .catch(() => all(() => c.from("routes").select("id,name,sort").order("id"), "routes")),
@@ -492,8 +492,14 @@ async function opsFetchRows() {
       .or(`done_at.is.null,done_at.gte.${tasksSince}`).order("id"), "tasks").catch(() => []),
     // Who drives each route; none before the table exists (db/schema.sql, 2026-12-07).
     all(() => c.from("route_drivers").select("route_id,day,driver"), "drivers").catch(() => []),
+    // Oil Left and thefts of ANY age, read-only (marks.js): one with no pickup since stays in the
+    // Notes however old it is, past the store's own OPS_COLLECTION_DAYS.
+    all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,tallow,ice_food").order("id"), "marks").catch(() => []),
+    all(() => c.from("theft_log").select("customer_id,found_on,collected,theft_note,projected_gal,capacity").order("id"), "thefts")
+      .catch(() => []),
   ]);
-  return { routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers };
+  return { routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers,
+    marks: { left: markLeft, thefts: markThefts } };
 }
 
 /*
@@ -965,6 +971,28 @@ function opsDayBefore(iso) {
 }
 
 /**
+ * The marks (marks.js: Oil Left and thefts until the next pickup) as this page has them now: the
+ * store's own entries, unsent ones included, and the database's for the days before the store starts.
+ */
+function opsMarks(store, index) {
+  const since = opsStoreSince();
+  const db = marksFromRows((opsDb && opsDb.rows && opsDb.rows.marks) || {});
+  const frozen = new Map(db.thefts.map(t => [`${t.customer_id}|${t.date}`, t]));
+  const mine = (store.collections || []).filter(c => !c.extra);
+  const thefts = mine.filter(c => c.theft).map(c => {
+    const was = frozen.get(`${c.customer_id}|${c.date}`) || {};
+    const row = index && index.get(c.customer_id);
+    // Not back from the database yet: today's projection is what the save froze.
+    const now = c.date === todayIso() && row ? row.projected_gal ?? null : null;
+    return { customer_id: c.customer_id, date: c.date, gallons: c.gallons, note: c.theft.note || "",
+      projected: was.projected ?? now, capacity: was.capacity ?? ((row && row.capacity) || null) };
+  });
+  return marksBuild({ index, pickups: mine,
+    left: db.left.filter(e => e.date < since).concat(store.oilLeft || []),
+    thefts: db.thefts.filter(e => e.date < since).concat(thefts) });
+}
+
+/**
  * Today's note for a customer, or "". A note shows the day it is written and all of the next day
  * (Jim writes them the evening before a route), then clears; the newest wins. Checked on every
  * draw, so a page left open overnight drops it too.
@@ -1346,6 +1374,7 @@ async function opsRefresh() {
   // another device was dropped here, so an open route kept showing the old address.
   const details = r => (r && r.customers || []).map(c => [c.id, c.address, c.notes, c.phone, c.lat, c.lon, c.loc]);
   const sameNotes = JSON.stringify(rows.dailyNotes) === JSON.stringify(opsDb.rows && opsDb.rows.dailyNotes)
+    && JSON.stringify(rows.marks) === JSON.stringify(opsDb.rows && opsDb.rows.marks)
     && JSON.stringify(withTowns(rows)) === JSON.stringify(withTowns(opsDb.rows))
     && JSON.stringify(details(rows)) === JSON.stringify(details(opsDb.rows));
   if (sameNotes && opsSameShared(opsSharedPart(store), opsDb.synced)) return;   // nothing new: no redraw

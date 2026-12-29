@@ -94,6 +94,10 @@ html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom
 .ops-pick-two .ops-pick-name { flex: 1 1 0; }   /* the name shrinks; only the sub line wraps */
 .ops-pick-sub { flex: 0 0 100%; padding-left: 28px; margin-top: -4px; font-size: 13px; color: #6c757d;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Tallow/Ice and Theft (marks.js): what was marked, under the name, in Oil Left's blue and theft's red. */
+.ops-pick-sub.ops-mark-left { color: #0a58ca; }
+.ops-pick-sub.ops-mark-theft { color: #b02a37; }
+.ops-mark-sum { font-size: 14px; font-weight: 600; color: #212529; margin: 2px 0 4px; }
 .ops-pick-figs.ops-pick-status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ops-pick-figs .ops-proj, .ops-pick-figs .ops-days, .ops-pick-figs .graytext, .ops-pick-figs .ops-muted { font-size: 13px; }
 .ops-pick-page { flex: 0 0 auto; width: 36px; height: 32px; padding: 0; font-size: 16px;
