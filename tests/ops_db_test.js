@@ -608,6 +608,31 @@ ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device
      && api.opsDayBefore("2026-11-02") === "2026-11-01", "the day before crosses month and year ends");
   global.Date = RealDate;
 
+  // A customer added on the site (Sarge, 2026-12-29): its notes edit too, and the store's own copy of
+  // the customer follows, or the next Edit info save would send the old notes back.
+  {
+    const mine = () => ({ customer_id: -5, name: "The Barn", city: "Woodstock", notes: "old", phone: "" });
+    const store = { ...api.freshStore({ routes: [] }), shared: true, added: [mine()] };
+    notesSent.length = 0;
+    api.setDb({ client: { from: table }, queue: [], store, synced: api.opsSharedPart(store),
+      rows: { customers: [{ id: -5, notes: "old" }], dailyNotes: [] } });
+    await api.opsSaveNotes(-5, { notes: "new gate", today: "" }, { notes: "old", today: "" });
+    ok(notesSent.length === 1 && notesSent[0][2] === -5 && notesSent[0][3].notes === "new gate", "a site-added customer's notes save");
+    const diff = () => api.opsDiff(api.getDb().synced, api.opsSharedPart(store), { today: "2026-12-29" });
+    ok(diff().length === 0, "and queue nothing more");
+    store.added[0].phone = "802";
+    ok(diff().length === 1 && diff()[0].row.notes === "new gate", "a later Edit info save keeps the new notes");
+    notesSent.length = 0;
+    api.getDb().queue = [{ t: "customer", row: { id: -5, notes: "old" } }];
+    api.getDb().flushing = Promise.resolve();
+    const err = await api.opsSaveNotes(-5, { notes: "newer", today: "" }, { notes: "new gate", today: "" }).catch(e => e);
+    ok(err instanceof Error && /still being sent/.test(err.message) && !notesSent.length,
+      "while the customer itself waits to be sent, the save says so instead of being lost");
+    const page = fs.readFileSync("ops-customer.html", "utf8");
+    ok((page.match(/data-notes-edit>/g) || []).length === 2 && !/customer_id > 0[^`]*`<button[^`]*data-notes-edit/.test(page),
+      "the customer page offers ✎ Edit on Notes whoever added the customer");
+  }
+
   // Collected with: a one-off town's customer picked up on another town's run.
   notesSent.length = 0;
   api.setDb({ client: { from: table }, rows: { customers: [
