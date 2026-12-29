@@ -23,6 +23,12 @@ oil_scraper.py ──> oil_data.json          (aggregates: regions, towns, count
                └─> capacity_cache.csv     (capacity + site periodicity; --rescrape only)
                └─> oil_non_pickups.csv    (the 0-3 entries totals drop; --rescrape only)
 
+early_totals.csv ──(oil_scraper.py)──> oil_data.json early_totals   (Apr 2013 - Dec 2014 company totals by month, from
+                     the "2014 Gallons Collected" workbook; Sarge, 2026-12-29). Beside the totals, NEVER in them:
+                     all_time_total etc. stay the sum of the pickup records; index.html and year.html add it for
+                     display. 11,158 / 39,003; Jamaal's Yearly Totals page says 11,058 / 38,503 (2014: it is 500
+                     lower, the size of one entry, 8 Aug 2014; the 100 in 2013 is unexplained).
+
 export_schmootz.py ──> schmootz_data.json  (from data/Schmootz.xlsx, gitignored)
 
 analysis/build_projection_table.py ──> oil_projections.json  (beta pickup projections)

@@ -1342,6 +1342,28 @@ def check_reconciliation(report, data):
                     f"({mapped / total * 100:.1f}% of all gallons)")
 
 
+def check_early_totals(report, data):
+    """2013-14, from the owners' workbook: beside the totals, never in them."""
+    report.section("R1", "2013-14 totals (before the source site's records)")
+    early = data.get("early_totals")
+    if not early:
+        report.fail("early_totals is missing: the dashboard loses 2013 and 2014.")
+        return
+    by_year = {}
+    for r in early:
+        by_year[r["month"][:4]] = by_year.get(r["month"][:4], 0) + r["gallons"]
+    expected = {"2013": 11158, "2014": 39003}   # the workbook's own quarter totals, added up
+    if by_year == expected:
+        report.ok("2013 = 11,158 and 2014 = 39,003, the workbook's totals.")
+    else:
+        report.fail(f"early_totals by year is {by_year}, expected {expected}.")
+    overlap = {r["month"] for r in early} & {r["month"] for r in data.get("monthly_totals") or []}
+    if overlap:
+        report.fail(f"early_totals and monthly_totals both hold {sorted(overlap)}: counted twice.")
+    else:
+        report.ok("No month is in both early_totals and monthly_totals.")
+
+
 def check_regions(report, data):
     report.section("R2", "Region summaries (context only)")
 
@@ -1900,6 +1922,7 @@ def main():
     check_schmootz(report)
     check_schmootz_isolation(report, data)
     check_reconciliation(report, data)
+    check_early_totals(report, data)
     check_regions(report, data)
     check_region_taxonomy(report, data, coll)
 

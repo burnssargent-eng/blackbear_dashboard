@@ -35,6 +35,9 @@ DELAY_SEC    = 0.3
 
 # Per-record detail, written alongside the summary oil_data.json.
 COLLECTIONS_JSON = "oil_collections.json"
+# Company totals from before the source site's history starts (January 2015): month, gallons,
+# pickups, from the owners' "2014 Gallons Collected" workbook (Sarge, 2026-12-29).
+EARLY_TOTALS_CSV = "early_totals.csv"
 # The Ops pages' copy of the same pickups (ops-perf, 2026-11-30): the roster, and per customer
 # only [date, gallons, date, gallons, ...]. ~0.8 MB instead of ~5.7 MB, so a phone parses it fast.
 OPS_PICKUPS_JSON = "ops_pickups.json"
@@ -1896,6 +1899,8 @@ def export_json(df):
 
         # ── added in Phase 2 so future pages can be built from this file ──
         "monthly_totals":    records(monthly_totals),
+        # Before the source site's records: NOT in any total above (load_early_totals).
+        "early_totals":      load_early_totals(),
         "monthly_by_region": records(monthly_region),
         "yearly_by_region":  records(yearly_region),
         # The named regions, ordered by current-year gallons, highest first.
@@ -1954,6 +1959,17 @@ def export_json(df):
         json.dump(output, f, indent=2, default=str)
 
     print("Exported oil_data.json")
+
+
+def load_early_totals(path=EARLY_TOTALS_CSV):
+    """
+    April 2013 to December 2014, before the source site's records. Exported beside the other
+    totals, never inside them: monthly_totals, yearly_totals and all_time_total stay equal to the
+    sum of the pickup records, and nothing per customer, town or region (projections, retention,
+    seasonality) sees these months. The dashboard and year.html add them for display.
+    """
+    early = pd.read_csv(path)
+    return records(early[["month", "gallons", "pickups"]])
 
 
 def export_collections(df):
