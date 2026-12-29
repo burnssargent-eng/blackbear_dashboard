@@ -1,8 +1,10 @@
 #!/bin/bash
 #
 # Erin and Jim's Excel copies, every Monday at 9am on Sarge's Mac (Sarge, 2026-12-29; monthly and by
-# hand before). Builds ~/Downloads/BlackBear-data/<date>/ with export_workbooks.py, opens it in Finder
-# and shows a notification; dragging it into the shared Drive folder stays by hand. Nothing is uploaded.
+# hand before). Builds ~/Downloads/BlackBear-data/<date>/ with export_workbooks.py, then
+# updates the workbooks and photos in the shared "Black Bear data" Drive folder (drive_copy.py; needs the
+# Google Drive app signed in to Sarge's Gmail). If Drive is not there, it opens the folder in Finder to
+# drag in by hand, as before.
 #
 #   bash weekly_export.sh --install     put the job on this Mac (again after changing this file)
 #   bash weekly_export.sh --uninstall   take it off
@@ -73,5 +75,14 @@ if [ $CODE -ne 0 ] || [ -z "$DIR" ]; then
   echo "FAILED"; exit 1
 fi
 echo "ok: $DIR"
-notify "Ready: drag $(basename "$DIR") into the Black Bear data folder in Drive."
+pgrep -xq "Google Drive" || { open -ga "Google Drive" 2>/dev/null && sleep 20; }   # it does the uploading
+"$PY" "$TMP/site/drive_copy.py" "$DIR"
+DRIVE=$?
+if [ $DRIVE -eq 0 ]; then
+  notify "The Black Bear data folder in Drive is up to date."
+  exit 0
+fi
+notify "Drive was not updated. Drag $(basename "$DIR") into the Black Bear data folder yourself."
 open -R "$DIR" || echo "(could not open Finder)"
+echo "DRIVE NOT UPDATED"
+exit $DRIVE
