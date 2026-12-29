@@ -48,12 +48,16 @@ const harness = `
     label: (mode, months, sel) => periodLabel(mode, months, sel),
     esc: escapeHtml,
     agg: aggregateCustomers,
+    fromRoster: recordsFromRoster,
     byGallons: sortCustomersByGallons,
     byStatus: sortCustomersByStatusThenGallons,
     setMonths(m) { regionMonths = m; }
   };
 `;
 const api = new Function('document', utils + '\n' + script + '\n' + harness)(document);
+
+/* ---- as loadCollections serves them: names and towns from the roster ---- */
+api.fromRoster(coll);
 
 /* ---- fixtures ---- */
 function regionFixture(region) {
@@ -81,6 +85,18 @@ const REGIONS = ['Outer Burlington', 'Burlington/South Burlington', 'Central Sou
 let f0;
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('  FAIL ' + msg); } };
+
+/* ---- 0. A customer renamed on the site shows the new name everywhere ---- */
+{
+  const p = api.fromRoster({
+    customers: [{ customer_id: 1, name: 'New name', town: 'Barre City' }],
+    records: [{ customer_id: 1, name: 'Old name', city: 'Burlington', date: '2026-01-02', gallons: 50 },
+      { customer_id: 2, name: 'Not on the roster', city: 'Stowe', date: '2026-01-02', gallons: 5 }]
+  });
+  const [a, b] = api.agg(p.records);
+  ok(a.name === 'New name' && a.town === 'Barre City', 'a renamed customer shows its new name');
+  ok(b.name === 'Not on the roster' && b.town === 'Stowe', 'a record with no roster row keeps its own');
+}
 
 /* ---- 1. All Time must reproduce today's roster-derived list exactly ---- */
 console.log('1. All Time reproduces the pre-change list');
