@@ -619,6 +619,7 @@ ok(Object.values(sum.runs).reduce((a, b) => a + b, 0) === handRuns, `month run c
 ok(outApi.runLabels({ babybird: 1, mammabear: 2 }).join(" ") === "MB (2) BB (1)",
   "run labels follow the source site's style, in truck order");
 ok(outApi.TRUCKS.find(t => t.key === "newbiedoo").name === "Cub", "the new truck is Cub (key newbiedoo)");
+ok(outApi.TRUCKS.find(t => t.key === "newbiedoo").abbr === "Cub", "Cub is written Cub, never CU, where trucks are shortened");
 {
   // route_trucks' check must allow every truck the dropdown offers, or a choice is refused.
   const schema = fs.readFileSync("db/schema.sql", "utf8");
