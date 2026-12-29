@@ -37,6 +37,24 @@ const ok = (cond, msg) => {
 
 const snap = JSON.parse(fs.readFileSync("jamaal_routes.json", "utf8"));
 
+// ── Regions: a customer with no projection row is placed by its town (Sarge, 2026-12-29) ──
+{
+  const R = new Function("window", code + "\nreturn { opsTownRegion, opsRegionsOf, resolveTownInput, VT_TOWNS };")({});
+  const proj = JSON.parse(fs.readFileSync("oil_projections.json", "utf8"));
+  const at = t => R.opsTownRegion(proj, R.resolveTownInput(t).town);
+  ok(at("Woodstock") === "Central South" && at("Quechee") === "Central South" && at("Barre") === "Central"
+    && at("Hanover, NH") === "Route 2 East/Route 5" && at("Berlin, NH") === "Route 2 East/Route 5" && at("Berlin") === "Central",
+    "a new customer's town gives its region, villages and out of state too");
+  ok(R.VT_TOWNS.every(t => proj.region_order.includes(R.opsTownRegion(proj, t))) && at("Boston, MA") === proj.region_order[proj.region_order.length - 1],
+    "every town has a region, the catch-all when no other");
+  ok(R.opsTownRegion({}, "Woodstock") === "", "a file from before the export: none, no crash");
+  const off = proj.customers.filter(c => (c.regions || []).length
+    && [...c.regions].sort().join() !== [...R.opsRegionsOf(proj, c, null, c.town)].sort().join());
+  ok(!off.length, `customers with a projection row keep exactly its regions ${off.slice(0, 3).map(c => c.id)}`);
+  ok(R.opsRegionsOf(proj, null, { site_region: "South", site_themes: null }, "Woodstock").join() === "South,South/Ski Combined",
+    "a region set by hand beats the town's");
+}
+
 // ── Add Customer's Town pick-list ──
 {
   const geo = JSON.parse(fs.readFileSync("vermont_towns.geojson", "utf8"));

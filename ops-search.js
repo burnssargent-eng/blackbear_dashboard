@@ -254,7 +254,7 @@ function opsInactiveAccounts(hist, activeIds, store = null) {
 
 /** Marked inactive on the customer page (and no pickup since). */
 function opsSearchMarkedInactive(id, row) {
-  if (typeof opsSiteStatus !== "function" || id < 0) return false;
+  if (typeof opsSiteStatus !== "function") return false;
   const st = opsSiteStatus(id, (row && row.last_pickup) || "");
   return !!st && st.status === "inactive";
 }
@@ -275,8 +275,9 @@ function opsSearchCustomers(d, store) {
   });
   (store.added || []).filter(c => !isReplaced(store, c.customer_id)).forEach(c => {
     activeIds.add(c.customer_id);
-    out.push({ id: c.customer_id, name: c.name, town: townLabel(c.city || ""), row: d.index.get(c.customer_id) || null,
-      active: true, capacity: c.capacity ?? null, members: [], marked: false });
+    const row = d.index.get(c.customer_id) || null;
+    out.push({ id: c.customer_id, name: c.name, town: townLabel(c.city || ""), row,
+      active: true, capacity: c.capacity ?? null, members: [], marked: opsSearchMarkedInactive(c.customer_id, row) });
   });
   opsInactiveAccounts(d.hist, activeIds, store).forEach(c => out.push({ ...c, active: false, row: null,
     capacity: null, members: [], marked: false }));

@@ -481,7 +481,10 @@ def _site_town(customer_id):
         return None, None
     if not town:
         return None, None
-    return (None, town) if re.search(r", [A-Z]{2}$", town) else (town, None)
+    if re.search(r", [A-Z]{2}$", town):
+        return None, town
+    # The site accepts a bare "Barre" (one name for two towns): Barre City on the map.
+    return GEO_TOWN_NAME_MAP.get(town, town), None
 
 
 def site_name(customer_id, scraped):
@@ -880,7 +883,10 @@ def region_key(row):
         return town
     place = _out_of_state_place(row.get("customer_id"))
     if place:
-        return place
+        # REGION_TOWNS lists the source site's own out-of-state cities bare ("Hanover"); the
+        # site writes them "Hanover, NH". "Berlin, NH" stays whole: Berlin is a Vermont town too.
+        bare = place.rsplit(", ", 1)[0]
+        return bare if bare in OUT_OF_STATE_CITIES else place
     city = row.get("city")
     return city.strip() if isinstance(city, str) else ""
 
@@ -952,6 +958,20 @@ def region_sheet_names():
     """Region display name -> workbook sheet title, collision-free."""
     taken = set()
     return {name: excel_sheet_name(name, taken) for name in REGION_NAMES}
+
+
+def town_regions():
+    """
+    Town -> its geographic region, for a customer with no pickups yet (added on the site today):
+    it is in no export, so the Ops pages place it by town with this (Sarge, 2026-12-29). Built
+    from REGION_TOWNS, with the spellings GEO_TOWN_NAME_MAP folds in ("Barre", "Quechee").
+    A town not here is in no region: the catch-all.
+    """
+    out = {town: name for name, towns in REGION_TOWNS.items() for town in towns}
+    for alias, town in GEO_TOWN_NAME_MAP.items():
+        if town in out:
+            out.setdefault(alias, out[town])
+    return dict(sorted(out.items()))
 
 
 def region_descriptions():
@@ -1947,6 +1967,8 @@ def export_json(df):
         # What each region contains, for the "Includes:" line on region.html.
         # Built from REGION_TOWNS so the page cannot drift from the matchers.
         "region_descriptions": region_descriptions(),
+        # Town -> region, copied into oil_projections.json for the Ops pages.
+        "town_regions":      town_regions(),
         # Per-record detail lives in its own file so the homepage does not have
         # to download ~4.7 MB it never reads. Fetch it only when a page needs it.
         "collections_file":  COLLECTIONS_JSON,
