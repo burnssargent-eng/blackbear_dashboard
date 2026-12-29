@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=4bfc56d1">
+  <link rel="stylesheet" href="ops.css?v=bf6c7194">
 </head>
 
 <body>
@@ -29,12 +29,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=6572c569"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=76d5cbaa"></script>
+<script src="ops-common.js?v=49ebd538"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=990f5190"></script>
-<script src="marks.js?v=366b00f0"></script>
-<script src="ops-db.js?v=353662bb"></script>
-<script src="ops-search.js?v=ea0f16e7"></script>
+<script src="marks.js?v=6068fdc6"></script>
+<script src="ops-db.js?v=d4ef9125"></script>
+<script src="ops-search.js?v=33b0aaaf"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -669,6 +669,8 @@ let officePhones = [];    // [{ name, phone }]: the office numbers for Call ▾ 
 let callOpen = false;     // Call ▾'s menu is showing
 let taskOpen = null;      // client_id of the task showing its Note and Remove
 let taskNote = null;      // { id, text }: a task's note being edited
+let barrelOpen = null;    // customer id whose Barrel button is open: Dropped, Swapped, Replace
+let replaceNote = null;   // { id, text }: customer id whose Replace barrel note is being typed
 // The bar at the foot of the driver view, one at a time (the newest wins):
 //   { kind: "taskrm", task, timer }      a task just removed: Undo
 //   { kind: "two", customerId }          a typed 2 saved as a sign-up call: "Make it Empty"
@@ -811,9 +813,10 @@ function telHref(phone) {
 
 /**
  * The More block (Sarge, 2026-11-16, M1): a grid the full width of the stop, 39px buttons, no
- * gaps. Top: Note · Photo (dashed, with their icons) · Oil Left · Barrel drop, each column sized to
+ * gaps. Top: Note · Photo (dashed, with their icons) · Oil Left · Barrel, each column sized to
  * its words and stretched to fill. Under them, Call spans Note+Photo and Report Theft spans Oil
- * Left+Barrel drop. A button that does not apply (no phone, a barrel already dropped today, a theft
+ * Left+Barrel. Barrel opens a row right under the top one: Dropped · Swapped · Replace (Sarge,
+ * 2026-12-29), so nothing new lands under the finger and a second tap closes it. A button that does not apply (no phone, a barrel already dropped today, a theft
  * already saved) leaves its cell blank, so nothing shifts. Note never reads "Edit note": it would
  * not fit at 375px, and a saved note shows below the block anyway. Under More ▾ on every screen
  * (a computer too since Sarge, 2026-12-01: it used to show the block always and hide More ▾).
@@ -827,13 +830,19 @@ function actionBlockHtml(id, d, c, open) {
   const busy = photoAdd && photoAdd.id === id && !photoAdd.msg;
   const tel = telHref(d.phone);
   const dropped = tasksReady && todaysDrop(store, id);
+  const barrel = tasksReady && !dropped && barrelOpen === id;
   const gap = cls => `<span class="ops-act-gap ${cls}" aria-hidden="true"></span>`;
   if (!open) return "";
   return `<div class="ops-act-block">
       <button type="button" class="btn ops-act-tile" data-act="note-edit" data-id="${id}">${NOTE_ICON}Note</button>
       ${photosReady ? `<button type="button" class="btn ops-act-tile" data-act="photo-add" data-id="${id}"${busy ? " disabled" : ""}>${PHOTO_ICON}${busy ? "Adding…" : "Photo"}</button>` : gap("")}
       ${oilLeftReady ? `<button type="button" class="btn btn-outline-primary" data-act="left" data-id="${id}">Oil Left</button>` : gap("")}
-      ${tasksReady && !dropped ? `<button type="button" class="btn ops-drop-btn" data-act="drop" data-id="${id}">Barrel drop</button>` : gap("")}
+      ${tasksReady && !dropped ? `<button type="button" class="btn ops-drop-btn${barrel ? " ops-drop-on" : ""}" data-act="barrel" data-id="${id}" aria-expanded="${barrel}">Barrel</button>` : gap("")}
+      ${barrel ? `<div class="ops-barrel-row">
+        <button type="button" class="btn ops-drop-btn" data-act="drop" data-id="${id}">Dropped</button>
+        <button type="button" class="btn ops-drop-btn" data-act="swap" data-id="${id}">Swapped</button>
+        ${openReplace(store, id) ? "" : `<button type="button" class="btn ops-drop-btn" data-act="replace" data-id="${id}">Replace</button>`}
+      </div>` : ""}
       ${tel ? `<a class="btn ops-call-btn ops-act-left" href="${escapeHtml(tel)}" aria-label="Call the customer">${PHONE_ICON}Call Stop</a>` : gap("ops-act-left")}
       ${c && c.theft ? gap("ops-act-right")
         : `<button type="button" class="btn btn-danger ops-act-right" data-act="theft" data-id="${id}" aria-label="Report theft">Report Theft</button>`}
@@ -901,6 +910,26 @@ function addPhoto(id) {
   });
 }
 
+/**
+ * "Replace barrel · cracked · Edit note · Undo" on the stop, in the Barrel dropped note's style, on
+ * any route until a barrel is dropped or swapped there. The note is optional: its box shows after
+ * the tap, already saved without it, and is never focused for the driver.
+ */
+function replaceHtml(id, showing) {
+  const t = tasksReady ? openReplace(store, id) : null;
+  if (!t) return "";
+  const editing = showing && replaceNote && replaceNote.id === id;
+  const day = t.day < todayIso() ? `${markDay(t.day)} · ` : "";
+  const link = (act, text) => ` · <button type="button" class="btn btn-link p-0 ops-drop-undo" data-act="${act}" data-id="${id}">${text}</button>`;
+  return `<div class="ops-drop-note">${day}${escapeHtml(markReplaceText(editing ? {} : t))}${showing
+      ? `${editing ? "" : link("replace-note", t.note ? "Edit note" : "Add note")}${link("replace-undo", "Undo")}` : ""}</div>
+    ${editing ? `<div class="ops-replace-edit">
+      <input type="text" class="form-control" id="replace-note-${id}" maxlength="500" data-replace-note-draft
+        placeholder="Why? (optional)" aria-label="Why the barrel needs replacing (optional)" value="${escapeHtml(replaceNote.text)}">
+      <button type="button" class="btn btn-primary" data-act="replace-note-save" data-id="${id}">Save</button>
+    </div>` : ""}`;
+}
+
 /** One stop: its line, then (when it is the one showing) its control row or Oil Left or theft form, and More. */
 function stopHtml(l, k, c, showing) {
   const id = l.stop.customer_id;
@@ -940,7 +969,8 @@ function stopHtml(l, k, c, showing) {
     </div>
     ${cw ? `<div class="ops-line-sub">${escapeHtml(opsCollectedWithText(cw))}</div>` : ""}
     ${stopTasksHtml(id)}
-    ${drop ? `<div class="ops-drop-note">✓ Barrel dropped${showing
+    ${replaceHtml(id, showing)}
+    ${drop ? `<div class="ops-drop-note">✓ ${siteCodeText(drop)}${showing
       ? ` · <button type="button" class="btn btn-link p-0 ops-drop-undo" data-act="drop-undo" data-id="${id}">Undo</button>` : ""}</div>` : ""}
     ${theft && theft.note && !theftForm ? `<div class="ops-theft-note">${escapeHtml(theft.note)}</div>` : ""}
     ${left && !leftForm ? `<div class="ops-left-note">${oilLeftText(left)}</div>` : ""}
@@ -1135,9 +1165,9 @@ function capacityOf(id) {
   return (row && row.capacity) ?? (stop && stop.capacity) ?? (added && added.capacity) ?? null;
 }
 
-/** After a Barrel drop (button or ticked task): the Update capacity bar. Ignored, nothing changes. */
+/** After a barrel is dropped or swapped (button or ticked task): the Update capacity bar. Ignored, nothing changes. */
 function openCapBar(id) {
-  footBar = { kind: "cap", ids: barrelGroup(id), name: customerName(id), capacity: capacityOf(id),
+  footBar = { kind: "cap", drop: todaysDrop(store, id), ids: barrelGroup(id), name: customerName(id), capacity: capacityOf(id),
     editing: false, msg: "", busy: false, saved: null };
 }
 
@@ -1186,7 +1216,7 @@ function footBarHtml() {
         Projections use it from tonight.</span></div>`;
   return `<div class="ops-undo ops-undo-wrap ops-cap-bar" role="status">
       <div class="ops-cap-row">
-        <span class="ops-undo-text">Barrel dropped at ${escapeHtml(b.name)}.${b.capacity !== null
+        <span class="ops-undo-text">${b.drop ? siteCodeText(b.drop) : "Barrel dropped"} at ${escapeHtml(b.name)}.${b.capacity !== null
           ? `<br><span class="ops-cap-now">Capacity is ${formatNumber(b.capacity)} gal.</span>` : ""}</span>
         ${b.editing ? "" : `<button type="button" class="btn ops-undo-btn" data-act="cap-open">Update capacity</button>`}
       </div>
@@ -1356,11 +1386,48 @@ function onAct(b) {
       clearTodaysEntry(store, Number(d.id));
       activeId = Number(d.id);   // stays open, back in its route place
       break;
+    case "barrel":
+      barrelOpen = barrelOpen === Number(d.id) ? null : Number(d.id);
+      render();
+      return;
+    case "replace": {   // the barrel needs replacing: noted here, and the stop goes on Swap tote
+      const id = Number(d.id);
+      const stop = storeStops(store, store.my.routeId).find(s => s.customer_id === id);
+      if (!stop) return;
+      recordReplace(store, stop);
+      routeList = opsRouteList(data.snap, store);   // Swap tote may have just been made
+      replaceNote = { id, text: "" };
+      activeId = id;
+      openDetails = null;
+      barrelOpen = null;
+      break;
+    }
+    case "replace-undo":
+      clearReplace(store, Number(d.id));
+      replaceNote = null;
+      break;
+    case "replace-note": {
+      const t = openReplace(store, Number(d.id));
+      if (!t) return;
+      replaceNote = { id: Number(d.id), text: t.note || "" };
+      render();
+      return;
+    }
+    case "replace-note-save": {
+      const t = replaceNote && openReplace(store, replaceNote.id);
+      if (t) t.note = replaceNote.text.trim() || null;
+      replaceNote = null;
+      if (!t) { render(); return; }
+      break;
+    }
+    case "swap":     // the old barrel taken away: the same entry as a drop, in other words
     case "drop": {   // a barrel dropped here: recorded beside the stop, which stays open for gallons
       const id = Number(d.id);
       const stop = storeStops(store, store.my.routeId).find(s => s.customer_id === id);
       if (!stop) return;
-      recordDrop(store, stop, store.my.routeId);
+      recordDrop(store, stop, store.my.routeId, { swap: d.act === "swap" });
+      barrelOpen = null;
+      replaceNote = null;
       activeId = id;
       openDetails = null;
       openCapBar(id);
@@ -1468,6 +1535,7 @@ function onAct(b) {
     case "details": {
       const id = Number(d.id);
       openDetails = openDetails === id ? null : id;
+      barrelOpen = null;
       noteEdit = null;
       render();
       return;
@@ -1543,6 +1611,7 @@ function wire() {
       const other = taskOpen !== null || taskNote;
       if (id !== activeId || other) {
         activeId = id; openDetails = null; theftOpen = null; leftOpen = null; noteEdit = null;
+        barrelOpen = null; replaceNote = null;
         taskOpen = null; taskNote = null;
         render();
       }
@@ -1601,6 +1670,7 @@ function wire() {
     if (noteEdit && e.target.dataset && e.target.dataset.noteDraft !== undefined) { noteEdit.text = e.target.value; return; }
     if (noteEdit && e.target.dataset && e.target.dataset.todayDraft !== undefined) { noteEdit.today = e.target.value; return; }
     if (taskNote && e.target.dataset && e.target.dataset.taskNoteDraft !== undefined) { taskNote.text = e.target.value; return; }
+    if (replaceNote && e.target.dataset && e.target.dataset.replaceNoteDraft !== undefined) { replaceNote.text = e.target.value; return; }
     const id = e.target.dataset && e.target.dataset.addSearch;
     if (id === undefined) return;
     addSearch[id] = e.target.value;

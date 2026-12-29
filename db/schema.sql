@@ -283,6 +283,9 @@ create index if not exists collections_source_day_idx on public.collections (sou
 -- entry and closes it. The nightly files read only the gallons (3 = a code in
 -- oil_non_pickups.csv), so this changes nothing downstream.
 alter table public.collections add column if not exists extra boolean not null default false;
+-- `swap` (Sarge, 2026-12-29): that barrel was swapped for the old one (My Route's
+-- Barrel > Swapped), not an added one. Words only; the entry is the same 3.
+alter table public.collections add column if not exists swap boolean not null default false;
 
 -- Every insert, update and delete of a collection, appended by trigger. The
 -- site can read it but never write it, so the first account of a theft
@@ -468,6 +471,15 @@ create table if not exists public.route_tasks (
   updated_by     uuid,
   check (kind = 'task' and char_length(text) >= 1 or kind = 'barrel_drop' and customer_id is not null)
 );
+-- 'barrel_replace' (Sarge, 2026-12-29): My Route's Barrel > Replace, a barrel that
+-- needs replacing. On the Swap tote route, open until a barrel is dropped or
+-- swapped there; the pages show it at the stop and in the Swap tote region.
+alter table public.route_tasks drop constraint if exists route_tasks_kind_check;
+alter table public.route_tasks add constraint route_tasks_kind_check
+  check (kind in ('task', 'barrel_drop', 'barrel_replace'));
+alter table public.route_tasks drop constraint if exists route_tasks_check;
+alter table public.route_tasks add constraint route_tasks_check
+  check (kind = 'task' and char_length(text) >= 1 or kind <> 'task' and customer_id is not null);
 create index if not exists route_tasks_route_idx on public.route_tasks (route_id, position);
 drop trigger if exists route_tasks_stamp on public.route_tasks;
 create trigger route_tasks_stamp before update on public.route_tasks
@@ -770,6 +782,20 @@ $cron$);
 select cron.schedule('nightly-retry-615', '15 10,11 * * *', $cron$
   select public.dispatch_nightly_retry()
   where extract(hour from now() at time zone 'America/New_York') = 6
+$cron$);
+
+-- A swapped barrel's stop leaves Swap tote (Sarge, 2026-12-29). The page takes it off at
+-- once, except on Swap tote itself, where the driver keeps it for the day: this takes
+-- it off at 3am Vermont time, unless the barrel has been marked Replace again since.
+select cron.schedule('swap-tote-clear', '0 7,8 * * *', $cron$
+  delete from public.route_stops s using public.route_tasks t
+  where extract(hour from now() at time zone 'America/New_York') = 3
+    and t.kind = 'barrel_replace' and t.removed_at is null
+    and t.route_id = s.route_id and t.customer_id = s.customer_id
+    and (t.done_at at time zone 'America/New_York')::date
+        = (now() at time zone 'America/New_York')::date - 1
+    and not exists (select 1 from public.route_tasks o where o.kind = 'barrel_replace'
+      and o.customer_id = t.customer_id and o.done_at is null and o.removed_at is null)
 $cron$);
 
 -- Edits reach Projections in minutes (Sarge, 2026-12-10): a customer page save

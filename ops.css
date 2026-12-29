@@ -97,6 +97,7 @@ html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom
 /* Tallow/Ice and Theft (marks.js): what was marked, under the name, in Oil Left's blue and theft's red. */
 .ops-pick-sub.ops-mark-left { color: #0a58ca; }
 .ops-pick-sub.ops-mark-theft { color: #b02a37; }
+.ops-pick-sub.ops-mark-swap { color: #6f4e37; }
 .ops-mark-sum { font-size: 14px; font-weight: 600; color: #212529; margin: 2px 0 4px; }
 .ops-pick-figs.ops-pick-status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ops-pick-figs .ops-proj, .ops-pick-figs .ops-days, .ops-pick-figs .graytext, .ops-pick-figs .ops-muted { font-size: 13px; }
@@ -571,7 +572,14 @@ body.ops-dragging .ops-undo { display: none; }
 /* Barrel drop: brown, a colour no other control uses (green, gold, orange are % full; red is theft). */
 .ops-drop-btn { color: #6f4e37; background: #fff; border: 1px solid #6f4e37; }
 .ops-drop-btn:hover, .ops-drop-btn:focus { color: #4e3626; background: #f6efe9; border-color: #6f4e37; }
-.ops-drop-note { font-size: 13px; color: #6f4e37; }
+.ops-drop-btn.ops-drop-on, .ops-drop-btn.ops-drop-on:hover { color: #fff; background: #6f4e37; }
+/* Barrel opened: Dropped · Swapped · Replace, right under the row its button is in. */
+.ops-barrel-row { grid-column: 1 / -1; display: flex; gap: 6px; }
+.ops-barrel-row .btn { flex: 1 1 0; }
+.ops-replace-edit { display: flex; gap: 6px; margin: 4px 0 6px; max-width: 460px; cursor: default; }
+.ops-replace-edit input { flex: 1 1 auto; min-width: 0; height: 36px; font-size: 16px; }
+.ops-replace-edit .btn { height: 36px; padding: 0 12px; font-size: 14px; }
+.ops-drop-note { font-size: 13px; color: #6f4e37; overflow-wrap: anywhere; }
 .ops-drop-undo { font-size: 13px; color: #6f4e37; vertical-align: baseline; text-decoration: underline; }
 .ops-task-in { font-size: 13px; color: #495057; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A clear gap between Call and the note text and photos below it. */

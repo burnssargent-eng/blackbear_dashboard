@@ -182,10 +182,10 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
   });
 
   // `extra` (a barrel drop beside the day's entry) is sent only when set, so a pickup saves even
-  // before db/schema.sql adds the column.
+  // before db/schema.sql adds the column; `swap` (Barrel > Swapped) likewise.
   const values = c => ({ customer_id: c.customer_id, picked_on: c.date, gallons: c.gallons,
     route_id: c.route_id ?? null, theft: !!c.theft, theft_note: c.theft ? (c.theft.note || null) : null,
-    ...(c.extra ? { extra: true } : {}) });
+    ...(c.extra ? { extra: true } : {}), ...(c.swap ? { swap: true } : {}) });
   const prevColl = new Map((prev.collections || []).map(c => [c.client_id, c]));
   const nextColl = new Set();
   (next.collections || []).forEach(c => {
@@ -306,7 +306,7 @@ function opsStoreFromRows(rows, snap, keep = {}) {
       gallons: c.gallons,
       date: c.picked_on, route_id: c.route_id, assignment_id: null, client_id: c.client_id,
       ...(c.client_id ? {} : { noId: true }),
-      ...(c.extra ? { extra: true } : {}),
+      ...(c.extra ? { extra: true } : {}), ...(c.swap ? { swap: true } : {}),
       ...(c.theft ? { theft: { note: c.theft_note || "", recorded_at: c.entered_at, versions: [] } } : {}) })),
     oilLeft: (rows.oilLeft || []).map(e => ({ customer_id: e.customer_id, date: e.checked_on,
       gallons: e.gallons_left, route_id: e.route_id,
@@ -470,9 +470,11 @@ async function opsFetchRows() {
       .catch(() => all(() => c.from("customers").select(OPS_CUSTOMER_COLS).order("id"), "customers")),
     // Only this site's entries: the source site's history is in the database
     // too (source 'jamaal'), but the pages already show it from the nightly files.
-    // `extra` (barrel drops) only once db/schema.sql has added it.
-    all(() => c.from("collections").select(`${pickupCols},extra`)
+    // `extra` (barrel drops) and `swap` only once db/schema.sql has added them.
+    all(() => c.from("collections").select(`${pickupCols},extra,swap`)
       .eq("source", "site").gte("picked_on", since).order("id"), "pickups")
+      .catch(() => all(() => c.from("collections").select(`${pickupCols},extra`)
+        .eq("source", "site").gte("picked_on", since).order("id"), "pickups"))
       .catch(() => all(() => c.from("collections").select(pickupCols)
         .eq("source", "site").gte("picked_on", since).order("id"), "pickups")),
     all(() => c.from("outgoing").select("client_id,day,kind,truck,gallons").eq("source", "site").order("id"), "outgoing"),
@@ -798,12 +800,13 @@ async function opsSitePickups(customerId) {
   const cols = "client_id,picked_on,gallons,route_id,theft,theft_note,projected_gal,entered_at";
   const q = sel => opsDb.client.from("collections").select(sel)
     .eq("source", "site").eq("customer_id", customerId).order("picked_on", { ascending: false });
-  let { data, error } = await q(`${cols},extra`);
+  let { data, error } = await q(`${cols},extra,swap`);
+  if (error) ({ data, error } = await q(`${cols},extra`));   // before db/schema.sql adds `swap`
   if (error) ({ data, error } = await q(cols));   // before db/schema.sql adds `extra`
   if (error) return null;
   return data.map(r => ({ client_id: r.client_id, date: r.picked_on, gallons: r.gallons, route_id: r.route_id,
     theft: r.theft, theft_note: r.theft_note, projected_gal: r.projected_gal, entered_at: r.entered_at,
-    extra: !!r.extra }));
+    extra: !!r.extra, swap: !!r.swap }));
 }
 
 /** A customer's Oil Left checks of any age (signed in), newest first; null when they cannot be read. */
@@ -988,6 +991,8 @@ function opsMarks(store, index) {
       projected: was.projected ?? now, capacity: was.capacity ?? ((row && row.capacity) || null) };
   });
   return marksBuild({ index, pickups: mine,
+    replaces: (store.tasks || []).filter(t => t.kind === "barrel_replace" && !t.done_at && !t.removed_at)
+      .map(t => ({ customer_id: t.customer_id, date: t.day, note: t.note || "" })),
     left: db.left.filter(e => e.date < since).concat(store.oilLeft || []),
     thefts: db.thefts.filter(e => e.date < since).concat(thefts) });
 }
@@ -1448,7 +1453,7 @@ function opsFailedLabel(op) {
   switch (op.t) {
     case "pickup-new": return `Pickup · ${who(r.customer_id)} · ${day(r.picked_on)} · ${gal(r.gallons)}`;
     case "pickup-edit": return `Pickup change · ${who(r.customer_id)} · ${day(r.picked_on)} · ${gal(r.gallons)}`;
-    case "task-set": return `Task · ${r.kind === "barrel_drop" ? `Barrel drop · ${who(r.customer_id)}` : r.text}`;
+    case "task-set": return `Task · ${r.kind === "task" ? r.text : `${taskTitle(r)} · ${who(r.customer_id)}`}`;
     case "pickup-delete": return "Pickup deleted";
     case "left-set": return `Oil Left · ${who(r.customer_id)} · ${day(r.checked_on)}`
       + `${r.gallons_left == null ? "" : ` · ${r.gallons_left} gal`}${r.tallow ? " · tallow" : ""}${r.ice_food ? " · ice/food" : ""}`;
