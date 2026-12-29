@@ -13,7 +13,7 @@
   <title>Calendar (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=bf6c7194">
+  <link rel="stylesheet" href="ops.css?v=7c134083">
 </head>
 
 <body>
@@ -29,19 +29,22 @@
 <script src="ops-common.js?v=49ebd538"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=990f5190"></script>
-<script src="ops-db.js?v=d4ef9125"></script>
+<script src="ops-db.js?v=b9c28c64"></script>
 <script src="ops-search.js?v=33b0aaaf"></script>
 <script>
 /*
  * Calendar (shadow). The source site's month grid of gallons per day, with a
  * day's list of "Customer: gallons" under it, each name linking to its
- * customer page.
+ * customer page. The list is grouped by route and driver, each with its total,
+ * in the order the pickups were entered (Sarge, 2026-12-29): see dayGroups.
  *
  * One deliberate difference: the source site adds the 0-3 codes into a day's
  * total as if they were gallons. Here a day's total is gallons collected only
  * (EMPTY_QTYS, oil_scraper.py), and the codes are listed in the day as what
- * they mean. Gallons entered in this browser's shadow copy show separately,
- * in yellow, and are never mixed into the real totals.
+ * they mean. In the grid, gallons entered on this site show separately, in
+ * yellow, and are never mixed into the green totals. In the day's list a pickup
+ * both sites have is one line with the source site's gallons; one only this site
+ * has is on its route, marked, and the day's total says how much of it that is.
  */
 
 const NON_PICKUP_FILE = "oil_non_pickups.csv";
@@ -53,6 +56,10 @@ let latestDay = "";
 let store = null, snap = null;
 let anchor = "";            // "YYYY-MM-DD": the source site's startdate; its month is shown
 let day = "";               // selected "YYYY-MM-DD", or ""
+let olderDays = new Map();  // "YYYY-MM-DD" -> this site's entries, for days older than the store holds
+
+// The first day a pickup was entered with its route; before it there is nothing to group by.
+const FIRST_ROUTED_DAY = "2026-10-27";
 
 /* ── Data ───────────────────────────────────────────────── */
 
@@ -88,7 +95,84 @@ function monthTotal(ym) {
 
 /** Shadow-copy entries for a day (gallons above 3 count as collected). */
 function shadowEntries(date) {
-  return ((store && store.collections) || []).filter(c => c.date === date);
+  return olderDays.get(date) || ((store && store.collections) || []).filter(c => c.date === date);
+}
+
+/** A day the store no longer holds (60 days): its site entries from the database, then redraw. */
+async function loadOlderDay(date) {
+  if (!date || date < FIRST_ROUTED_DAY || date >= opsStoreSince() || olderDays.has(date)) return;
+  const rows = await opsSiteDay(date).catch(() => null);
+  if (!rows) return;   // signed out or offline: the day stays as the source site has it
+  olderDays.set(date, rows);
+  if (day === date) opsRedraw(render);
+}
+
+/** A route's name, including one since removed or hidden from the dropdowns. */
+function routeName(id) {
+  const listed = opsRouteList(snap, store).find(r => r.route_id === id);
+  if (listed) return listed.name;
+  const row = ((opsDb && opsDb.rows && opsDb.rows.routes) || []).find(r => r.id === id) || {};
+  return row.site_name || OPS_ROUTE_NAMES[id] || row.name || `Route ${id}`;
+}
+
+/** Who was picked to drive a route ON that day, or "": an earlier day's choice is not carried here. */
+function driverOn(id, date) {
+  const row = ((opsDb && opsDb.rows && opsDb.rows.drivers) || []).find(d => d.route_id === id && d.day === date);
+  return row ? row.driver : "";
+}
+
+/**
+ * A day's lines, one per pickup or code. The source site's records carry no route or time, so
+ * each takes both from this site's entry for the same customer that day (the one with the same
+ * gallons first). Its gallons stand where the two differ. An entry the source site lacks is a
+ * line of its own (`siteOnly` when the source site has that day at all).
+ */
+function dayLines(date) {
+  const site = shadowEntries(date).map((c, at) => ({ c, at, used: false }));
+  const real = byDay.get(date);
+  // A 0 is the source site's own entry when a customer is reactivated, not a person's: hidden.
+  const codes = (codesByDay.get(date) || []).filter(c => Number(c.qty) !== 0);
+  const lines = (real ? real.rows : []).map(r => ({ id: r.customer_id, name: r.name, qty: r.gallons, code: false }))
+    .concat(codes.map(c => ({ id: c.customer_id, name: names.get(c.customer_id), qty: Number(c.qty), code: true })));
+  const pair = fits => lines.forEach(l => {
+    if (l.site) return;
+    const e = site.find(x => !x.used && x.c.customer_id === l.id && fits(x.c, l));
+    if (e) { e.used = true; l.site = e; }
+  });
+  pair((c, l) => c.gallons === l.qty);
+  pair(c => !c.extra);
+  const covered = lines.length > 0;
+  lines.forEach(l => {
+    // A barrel dropped beside a pickup carries the route when the pickup itself was not entered here.
+    const at = l.site || site.find(x => x.c.customer_id === l.id);
+    Object.assign(l, { at: at ? at.at : null, route: at ? at.c.route_id : null,
+      text: !l.code ? formatNumber(l.qty) : l.site && l.site.c.extra ? siteCodeText(l.site.c) : sourceCodeText(l.qty) });
+  });
+  site.filter(x => !x.used).forEach(({ c, at }) => {
+    const code = !!c.extra || isCodeQty(c.gallons);
+    lines.push({ id: c.customer_id, name: c.name, qty: c.gallons, code, at, route: c.route_id, siteOnly: covered,
+      text: code ? siteCodeText(c) : formatNumber(c.gallons) });
+  });
+  return lines;
+}
+
+/**
+ * A day's lines by route: the route entered first comes first, its lines in the order they were
+ * entered. Pickups with no route recorded are last, A to Z; a route is never guessed.
+ */
+function dayGroups(date) {
+  const groups = new Map();
+  dayLines(date).forEach(l => {
+    const key = l.route ?? null;
+    if (!groups.has(key)) groups.set(key, { route: key, lines: [], gallons: 0 });
+    const g = groups.get(key);
+    g.lines.push(l);
+    if (!l.code) g.gallons += l.qty;
+  });
+  groups.forEach(g => g.lines.sort(g.route === null
+    ? (a, b) => String(a.name || "").localeCompare(String(b.name || "")) : (a, b) => a.at - b.at));
+  return [...groups.values()].sort((a, b) =>
+    (a.route === null) - (b.route === null) || a.lines[0].at - b.lines[0].at);
 }
 
 /** Every month from this one back to the first with daily data, newest first. */
@@ -128,23 +212,28 @@ function nameHtml(id, name) {
 
 function dayHtml(date) {
   if (!date) return "";
-  const real = byDay.get(date);
-  // A 0 is the source site's own entry when a customer is reactivated, not a person's: hidden.
-  const codes = (codesByDay.get(date) || []).filter(c => Number(c.qty) !== 0);
-  const shadow = shadowEntries(date);
-  const rows = real ? real.rows.slice().sort((a, b) => a.name.localeCompare(b.name)) : [];
+  const groups = dayGroups(date);
+  const lines = groups.flatMap(g => g.lines);
+  const sum = list => list.reduce((s, l) => s + (l.code ? 0 : l.qty), 0);
+  const siteOnly = sum(lines.filter(l => l.siteOnly));
+  const only = opsShared() ? "only on this site" : "only in this browser, not real";
+  const lineHtml = l => `<li${l.code ? ' class="cal-quiet"' : ""}>${nameHtml(l.id, l.name)}: ${l.text}` +
+    `${l.siteOnly ? ` <span class="cal-site">(${only})</span>` : ""}</li>`;
+  // A day with no route at all (every day before 2026-10-27) is one plain list, with no header over it.
+  const headed = groups.some(g => g.route !== null);
+  const headHtml = g => {
+    const driver = g.route === null ? "" : driverOn(g.route, date);
+    return `<h4 class="cal-route">${escapeHtml(g.route === null ? "No route recorded" : routeName(g.route))}` +
+      `${driver ? ` · ${escapeHtml(driver)}` : ""}</h4>`;
+  };
   return `
     <h3 class="cal-dayhead" id="day">Collections for ${escapeHtml(formatDate(date))}</h3>
-    ${rows.length ? `<ul class="cal-list">${rows.map(r =>
-      `<li>${nameHtml(r.customer_id, r.name)}: ${formatNumber(r.gallons)}</li>`).join("")}</ul>
-      <div class="fw-bold">Total: ${formatNumber(real.gallons)}</div>`
-      : `<div class="text-muted">No gallons recorded${date > latestDay ? " yet: the data runs through " + escapeHtml(formatDate(latestDay)) : ""}.</div>`}
-    ${codes.length ? `<div class="mt-3 cal-quiet">Not gallons:</div>
-      <ul class="cal-list cal-quiet">${codes.map(c =>
-        `<li>${nameHtml(c.customer_id, names.get(c.customer_id))}: ${sourceCodeText(Number(c.qty))}</li>`).join("")}</ul>` : ""}
-    ${shadow.length ? `<div class="mt-3 cal-site">${opsShared() ? "Entered on this site:" : "Entered in this browser (shadow copy, not real):"}</div>
-      <ul class="cal-list">${shadow.map(c =>
-        `<li>${nameHtml(c.customer_id, c.name)}: ${isCodeQty(c.gallons) ? siteCodeText(c) : c.gallons}</li>`).join("")}</ul>` : ""}`;
+    ${groups.map(g => `${headed ? headHtml(g) : ""}
+      <ul class="cal-list">${g.lines.map(lineHtml).join("")}</ul>
+      ${headed && g.lines.some(l => !l.code) ? `<div class="cal-route-total">Total: ${formatNumber(g.gallons)} gal</div>` : ""}`).join("")}
+    ${!lines.length ? `<div class="text-muted">No gallons recorded${date > latestDay ? " yet: the data runs through " + escapeHtml(formatDate(latestDay)) : ""}.</div>`
+      : `<div class="cal-daytotal">${headed ? "Day total" : "Total"}: ${formatNumber(sum(lines))} gal` +
+        `${siteOnly ? ` <span class="cal-site">(${formatNumber(siteOnly)} ${only})</span>` : ""}</div>`}`;
 }
 
 /** "Total: 17,761 gal · Nov 2025: 20,186 gal", as My Route writes its total. */
@@ -179,6 +268,7 @@ function pick(date) {
   anchor = shiftAnchor(`${date.slice(0, 7)}-${anchor.slice(8)}`, 0);
   setUrl();
   render();
+  loadOlderDay(day);
   const el = document.getElementById("day");
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -212,7 +302,7 @@ async function init() {
     return;
   }
   try {
-    store = await opsOpenStore(snap, { instant: true, onRemote: s => { store = s; snap = opsData.snap; fillNames(); render(); } });
+    store = await opsOpenStore(snap, { instant: true, onRemote: s => { store = s; snap = opsData.snap; fillNames(); render(); loadOlderDay(day); } });
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
@@ -247,6 +337,7 @@ async function init() {
     }
   });
   render();
+  loadOlderDay(day);
 }
 
 init();

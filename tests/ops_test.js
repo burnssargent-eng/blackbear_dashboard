@@ -558,7 +558,11 @@ const calScript = calHtml.slice(calHtml.indexOf("<script>\n/*") + 8, calHtml.las
   .replace(/\n\s*init\(\);\s*$/, "\n");
 const cal = new Function("window", "document", code + "\n" + calScript + `
   return { indexCollections, opsPickupRecords, parseNonPickups, set(b) { byDay = b; }, monthTotal, shiftMonth, gridHtml,
-    shiftAnchor, anchorLabel, monthOptions, setStore(s) { store = s; } };`)(
+    shiftAnchor, anchorLabel, monthOptions, setStore(s) { store = s; }, dayGroups, dayHtml,
+    setDay(d, rows, codes, siteRows, drivers, sn) {
+      byDay = rows.length ? new Map([[d, { gallons: rows.reduce((s, r) => s + r.gallons, 0), rows }]]) : new Map();
+      codesByDay = new Map([[d, codes]]); store = { collections: siteRows.map(c => ({ date: d, ...c })) };
+      snap = sn; latestDay = d; opsDb = { person: {}, rows: { drivers, routes: [] } }; } };`)(
   window, { getElementById: () => ({}) });
 const coll = JSON.parse(fs.readFileSync("oil_collections.json", "utf8")).records;
 const days = cal.indexCollections(coll);
@@ -597,6 +601,38 @@ ok(cells % 7 === 0 && cells >= 28, "a month grid fills whole weeks");
   ok(empty && new RegExp(`data-day="${empty}"`).test(cal.gridHtml("2026-02")),
     "a day with only a site-entered code can be opened");
   cal.setStore(null);
+}
+{
+  // A day by route and driver (Sarge, 2026-12-29).
+  const D = "2026-12-28", sn = { routes: [], route_names: [{ route_id: 4, name: "MamaBear" }, { route_id: 14, name: "C" }] };
+  const J = (customer_id, name, gallons) => ({ customer_id, name, gallons });
+  const S = (customer_id, name, gallons, route_id, more = {}) => ({ customer_id, name, gallons, route_id, ...more });
+  const shape = () => JSON.stringify(cal.dayGroups(D).map(g => [g.route, g.gallons, g.lines.map(l => `${l.name}:${l.text}`)]));
+  cal.setDay(D, [J(1, "Alder", 30), J(2, "Birch", 70), J(3, "Cedar", 160), J(4, "Zinnia", 50), J(5, "Dogwood", 20)],
+    [{ customer_id: 6, qty: 1 }, { customer_id: 7, qty: 0 }],
+    [S(5, "Dogwood", 20, 14), S(3, "Cedar", 10, 4), S(2, "Birch", 70, 4), S(1, "Alder", 3, 4, { extra: true }), S(6, "Elm", 1, 4), S(8, "Fir", 40, 4)],
+    [{ route_id: 4, day: D, driver: "Greg" }, { route_id: 14, day: "2026-12-20", driver: "Jim" }], sn);
+  const got = cal.dayGroups(D);
+  ok(got.map(g => g.route).join() === "14,4,", "the route entered first is first; pickups with no route are last");
+  ok(got[1].lines.map(l => l.id).join() === "3,2,1,1,6,8", "a route's lines are in the order entered, not A to Z");
+  ok(got[1].gallons === 160 + 70 + 30 + 40, "the source site's gallons stand where the two differ; codes and barrels are in no total");
+  ok(got[2].lines.length === 1 && got[2].lines[0].id === 4 && !shape().includes("Sign-up"), "a pickup not entered here is under no route; a 0 stays hidden");
+  const html = cal.dayHtml(D);
+  ok(html.includes("Stowe/Waterbury · Greg</h4>") && html.includes("Central</h4>") && html.includes("No route recorded</h4>"),
+    "headers carry the route and the driver picked that day; an earlier day's driver is not carried");
+  ok(/Day total: 370 gal <span class="cal-site">\(40 only on|Day total: 370 gal <span class="cal-site">\(40 only in/.test(html), "the day's total says what only this site has");
+  ok((html.match(/Total: [\d,]+ gal/g) || []).join() === "Total: 20 gal,Total: 300 gal,Total: 50 gal", "each route has its total");
+  cal.setDay(D, [J(2, "Birch", 70), J(1, "Alder", 30)], [], [], [], sn);
+  const plain = cal.dayHtml(D);
+  ok(!plain.includes("cal-route") && plain.indexOf("Alder") < plain.indexOf("Birch") && plain.includes(">Total: 100 gal"),
+    "a day with no routes is the plain A to Z list");
+  cal.setDay(D, [], [], [S(2, "Birch", 70, 4), S(1, "Alder", 30, 4)], [], sn);
+  ok(!cal.dayHtml(D).includes("cal-site") && cal.dayHtml(D).includes("Day total: 100 gal"), "today, before the nightly: site entries, unmarked");
+  // The committed days: every pickup once, and the day's own total.
+  cal.set(days);
+  cal.setStore(null);
+  ok([...days.keys()].slice(-200).every(d => { const g = cal.dayGroups(d); return g.reduce((s, x) => s + x.gallons, 0) === days.get(d).gallons; }),
+    "grouping never changes a day's gallons");
 }
 
 // ── Outgoing ──

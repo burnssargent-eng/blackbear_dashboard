@@ -809,6 +809,17 @@ async function opsSitePickups(customerId) {
     extra: !!r.extra, swap: !!r.swap }));
 }
 
+/** Every pickup entered on this site for one day, any age, as the store holds them and in the order entered; null when signed out. */
+async function opsSiteDay(date) {
+  if (!opsDb || !opsDb.person) return null;
+  const { data, error } = await opsDb.client.from("collections")
+    .select("id,customer_id,gallons,route_id,extra,swap").eq("source", "site").eq("picked_on", date).order("id");
+  if (error) return null;
+  const names = new Map(((opsDb.rows && opsDb.rows.customers) || []).map(c => [c.id, c.site_name || c.name]));
+  return data.map(r => ({ customer_id: r.customer_id, name: names.get(r.customer_id) || `#${r.customer_id}`,
+    gallons: r.gallons, date, route_id: r.route_id, ...(r.extra ? { extra: true } : {}), ...(r.swap ? { swap: true } : {}) }));
+}
+
 /** A customer's Oil Left checks of any age (signed in), newest first; null when they cannot be read. */
 async function opsSiteOilLeft(customerId) {
   if (!opsDb || !opsDb.person) return null;
