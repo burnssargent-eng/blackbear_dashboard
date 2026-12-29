@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-29T01:57:12-05:00",
+  "last_updated": "2026-12-29T14:36:52-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -3723,6 +3723,12 @@
     },
     {
       "month": "2017-03",
+      "geo_town": "Derby",
+      "gallons": 1120,
+      "city": "Derby"
+    },
+    {
+      "month": "2017-03",
       "geo_town": "Essex Junction",
       "gallons": 130,
       "city": "Essex Junction"
@@ -5685,6 +5691,12 @@
     },
     {
       "month": "2018-01",
+      "geo_town": "Stratton",
+      "gallons": 340,
+      "city": "Stratton"
+    },
+    {
+      "month": "2018-01",
       "geo_town": "Waitsfield",
       "gallons": 50,
       "city": "Waitsfield"
@@ -5877,6 +5889,12 @@
     },
     {
       "month": "2018-02",
+      "geo_town": "Stratton",
+      "gallons": 900,
+      "city": "Stratton"
+    },
+    {
+      "month": "2018-02",
       "geo_town": "Waitsfield",
       "gallons": 450,
       "city": "Waitsfield"
@@ -6066,6 +6084,12 @@
       "geo_town": "Stowe",
       "gallons": 1250,
       "city": "Stowe"
+    },
+    {
+      "month": "2018-03",
+      "geo_town": "Stratton",
+      "gallons": 150,
+      "city": "Stratton"
     },
     {
       "month": "2018-03",
@@ -6309,6 +6333,12 @@
     },
     {
       "month": "2018-04",
+      "geo_town": "Stratton",
+      "gallons": 550,
+      "city": "Stratton"
+    },
+    {
+      "month": "2018-04",
       "geo_town": "Vergennes",
       "gallons": 70,
       "city": "Vergennes"
@@ -6546,6 +6576,12 @@
       "geo_town": "Stowe",
       "gallons": 1015,
       "city": "Stowe"
+    },
+    {
+      "month": "2018-05",
+      "geo_town": "Stratton",
+      "gallons": 125,
+      "city": "Stratton"
     },
     {
       "month": "2018-05",
@@ -7353,6 +7389,12 @@
     },
     {
       "month": "2018-09",
+      "geo_town": "Stratton",
+      "gallons": 325,
+      "city": "Stratton"
+    },
+    {
+      "month": "2018-09",
       "geo_town": "Tunbridge",
       "gallons": 290,
       "city": "Tunbridge"
@@ -7845,6 +7887,12 @@
     },
     {
       "month": "2018-11",
+      "geo_town": "Stratton",
+      "gallons": 300,
+      "city": "Stratton"
+    },
+    {
+      "month": "2018-11",
       "geo_town": "Vergennes",
       "gallons": 100,
       "city": "Vergennes"
@@ -8073,6 +8121,12 @@
     },
     {
       "month": "2018-12",
+      "geo_town": "Stratton",
+      "gallons": 825,
+      "city": "Stratton"
+    },
+    {
+      "month": "2018-12",
       "geo_town": "Vergennes",
       "gallons": 75,
       "city": "Vergennes"
@@ -8280,6 +8334,12 @@
       "geo_town": "Stowe",
       "gallons": 1270,
       "city": "Stowe"
+    },
+    {
+      "month": "2019-01",
+      "geo_town": "Stratton",
+      "gallons": 975,
+      "city": "Stratton"
     },
     {
       "month": "2019-01",
@@ -8517,6 +8577,12 @@
     },
     {
       "month": "2019-02",
+      "geo_town": "Stratton",
+      "gallons": 775,
+      "city": "Stratton"
+    },
+    {
+      "month": "2019-02",
       "geo_town": "Vergennes",
       "gallons": 150,
       "city": "Vergennes"
@@ -8712,6 +8778,12 @@
       "geo_town": "Stowe",
       "gallons": 1715,
       "city": "Stowe"
+    },
+    {
+      "month": "2019-03",
+      "geo_town": "Stratton",
+      "gallons": 450,
+      "city": "Stratton"
     },
     {
       "month": "2019-03",
@@ -8967,6 +9039,12 @@
     },
     {
       "month": "2019-04",
+      "geo_town": "Stratton",
+      "gallons": 150,
+      "city": "Stratton"
+    },
+    {
+      "month": "2019-04",
       "geo_town": "Vergennes",
       "gallons": 110,
       "city": "Vergennes"
@@ -9198,6 +9276,12 @@
       "geo_town": "Stowe",
       "gallons": 2190,
       "city": "Stowe"
+    },
+    {
+      "month": "2019-05",
+      "geo_town": "Stratton",
+      "gallons": 500,
+      "city": "Stratton"
     },
     {
       "month": "2019-05",
@@ -10311,6 +10395,12 @@
     },
     {
       "month": "2019-10",
+      "geo_town": "Stratton",
+      "gallons": 475,
+      "city": "Stratton"
+    },
+    {
+      "month": "2019-10",
       "geo_town": "Vergennes",
       "gallons": 135,
       "city": "Vergennes"
@@ -10683,6 +10773,12 @@
     },
     {
       "month": "2019-12",
+      "geo_town": "Stratton",
+      "gallons": 250,
+      "city": "Stratton"
+    },
+    {
+      "month": "2019-12",
       "geo_town": "Waterbury",
       "gallons": 650,
       "city": "Waterbury"
@@ -10924,7 +11020,7 @@
     {
       "month": "2020-01",
       "geo_town": "Stratton",
-      "gallons": 100,
+      "gallons": 1150,
       "city": "Stratton"
     },
     {
@@ -11112,6 +11208,12 @@
       "geo_town": "Stowe",
       "gallons": 2330,
       "city": "Stowe"
+    },
+    {
+      "month": "2020-02",
+      "geo_town": "Stratton",
+      "gallons": 400,
+      "city": "Stratton"
     },
     {
       "month": "2020-02",
@@ -11350,7 +11452,7 @@
     {
       "month": "2020-03",
       "geo_town": "Stratton",
-      "gallons": 75,
+      "gallons": 650,
       "city": "Stratton"
     },
     {
@@ -11574,6 +11676,12 @@
       "geo_town": "Stowe",
       "gallons": 805,
       "city": "Stowe"
+    },
+    {
+      "month": "2020-04",
+      "geo_town": "Stratton",
+      "gallons": 850,
+      "city": "Stratton"
     },
     {
       "month": "2020-04",
@@ -12654,6 +12762,12 @@
       "geo_town": "Stowe",
       "gallons": 2525,
       "city": "Stowe"
+    },
+    {
+      "month": "2020-10",
+      "geo_town": "Stratton",
+      "gallons": 110,
+      "city": "Stratton"
     },
     {
       "month": "2020-10",
@@ -36107,7 +36221,7 @@
     {
       "month": "2017-03",
       "county": "Orleans",
-      "gallons": 1653
+      "gallons": 2773
     },
     {
       "month": "2017-03",
@@ -36617,7 +36731,7 @@
     {
       "month": "2018-01",
       "county": "Windham",
-      "gallons": 750
+      "gallons": 1090
     },
     {
       "month": "2018-01",
@@ -36682,7 +36796,7 @@
     {
       "month": "2018-02",
       "county": "Windham",
-      "gallons": 775
+      "gallons": 1675
     },
     {
       "month": "2018-02",
@@ -36742,7 +36856,7 @@
     {
       "month": "2018-03",
       "county": "Windham",
-      "gallons": 300
+      "gallons": 450
     },
     {
       "month": "2018-03",
@@ -36797,7 +36911,7 @@
     {
       "month": "2018-04",
       "county": "Windham",
-      "gallons": 450
+      "gallons": 1000
     },
     {
       "month": "2018-04",
@@ -36853,6 +36967,11 @@
       "month": "2018-05",
       "county": "Washington",
       "gallons": 2517
+    },
+    {
+      "month": "2018-05",
+      "county": "Windham",
+      "gallons": 125
     },
     {
       "month": "2018-05",
@@ -37061,6 +37180,11 @@
     },
     {
       "month": "2018-09",
+      "county": "Windham",
+      "gallons": 325
+    },
+    {
+      "month": "2018-09",
       "county": "Windsor",
       "gallons": 885
     },
@@ -37162,7 +37286,7 @@
     {
       "month": "2018-11",
       "county": "Windham",
-      "gallons": 200
+      "gallons": 500
     },
     {
       "month": "2018-11",
@@ -37222,7 +37346,7 @@
     {
       "month": "2018-12",
       "county": "Windham",
-      "gallons": 375
+      "gallons": 1200
     },
     {
       "month": "2018-12",
@@ -37267,7 +37391,7 @@
     {
       "month": "2019-01",
       "county": "Out-of-State (NH)",
-      "gallons": 215
+      "gallons": 265
     },
     {
       "month": "2019-01",
@@ -37282,7 +37406,7 @@
     {
       "month": "2019-01",
       "county": "Windham",
-      "gallons": 575
+      "gallons": 1550
     },
     {
       "month": "2019-01",
@@ -37332,7 +37456,7 @@
     {
       "month": "2019-02",
       "county": "Windham",
-      "gallons": 800
+      "gallons": 1575
     },
     {
       "month": "2019-02",
@@ -37378,6 +37502,11 @@
       "month": "2019-03",
       "county": "Washington",
       "gallons": 3400
+    },
+    {
+      "month": "2019-03",
+      "county": "Windham",
+      "gallons": 450
     },
     {
       "month": "2019-03",
@@ -37427,7 +37556,7 @@
     {
       "month": "2019-04",
       "county": "Windham",
-      "gallons": 750
+      "gallons": 900
     },
     {
       "month": "2019-04",
@@ -37467,7 +37596,7 @@
     {
       "month": "2019-05",
       "county": "Out-of-State (NH)",
-      "gallons": 600
+      "gallons": 750
     },
     {
       "month": "2019-05",
@@ -37478,6 +37607,11 @@
       "month": "2019-05",
       "county": "Washington",
       "gallons": 4050
+    },
+    {
+      "month": "2019-05",
+      "county": "Windham",
+      "gallons": 500
     },
     {
       "month": "2019-05",
@@ -37612,7 +37746,7 @@
     {
       "month": "2019-08",
       "county": "Out-of-State (NH)",
-      "gallons": 500
+      "gallons": 775
     },
     {
       "month": "2019-08",
@@ -37717,7 +37851,7 @@
     {
       "month": "2019-10",
       "county": "Out-of-State (NH)",
-      "gallons": 715
+      "gallons": 940
     },
     {
       "month": "2019-10",
@@ -37727,7 +37861,7 @@
     {
       "month": "2019-10",
       "county": "Windham",
-      "gallons": 250
+      "gallons": 725
     },
     {
       "month": "2019-10",
@@ -37762,7 +37896,7 @@
     {
       "month": "2019-11",
       "county": "Out-of-State (NH)",
-      "gallons": 425
+      "gallons": 525
     },
     {
       "month": "2019-11",
@@ -37822,7 +37956,7 @@
     {
       "month": "2019-12",
       "county": "Windham",
-      "gallons": 700
+      "gallons": 950
     },
     {
       "month": "2019-12",
@@ -37877,7 +38011,7 @@
     {
       "month": "2020-01",
       "county": "Windham",
-      "gallons": 100
+      "gallons": 1150
     },
     {
       "month": "2020-01",
@@ -37927,7 +38061,7 @@
     {
       "month": "2020-02",
       "county": "Windham",
-      "gallons": 825
+      "gallons": 1225
     },
     {
       "month": "2020-02",
@@ -37987,7 +38121,7 @@
     {
       "month": "2020-03",
       "county": "Windham",
-      "gallons": 1000
+      "gallons": 1575
     },
     {
       "month": "2020-03",
@@ -38043,6 +38177,11 @@
       "month": "2020-04",
       "county": "Washington",
       "gallons": 2190
+    },
+    {
+      "month": "2020-04",
+      "county": "Windham",
+      "gallons": 850
     },
     {
       "month": "2020-04",
@@ -38323,6 +38462,11 @@
       "month": "2020-10",
       "county": "Washington",
       "gallons": 2090
+    },
+    {
+      "month": "2020-10",
+      "county": "Windham",
+      "gallons": 110
     },
     {
       "month": "2020-10",
@@ -43101,19 +43245,19 @@
     },
     {
       "year": 2017,
-      "gallons": 115969
+      "gallons": 117089
     },
     {
       "year": 2018,
-      "gallons": 161333
+      "gallons": 164848
     },
     {
       "year": 2019,
-      "gallons": 176032
+      "gallons": 180407
     },
     {
       "year": 2020,
-      "gallons": 146561
+      "gallons": 149546
     },
     {
       "year": 2021,
@@ -43140,10 +43284,10 @@
       "gallons": 284423
     }
   ],
-  "all_time_total": 2203036,
+  "all_time_total": 2215031,
   "current_year_total": 284423,
-  "customer_count": 815,
-  "unmapped_total": 41515,
+  "customer_count": 823,
+  "unmapped_total": 42315,
   "monthly_totals": [
     {
       "month": "2015-01",
@@ -43251,7 +43395,7 @@
     },
     {
       "month": "2017-03",
-      "gallons": 8471
+      "gallons": 9591
     },
     {
       "month": "2017-04",
@@ -43291,23 +43435,23 @@
     },
     {
       "month": "2018-01",
-      "gallons": 8568
+      "gallons": 8908
     },
     {
       "month": "2018-02",
-      "gallons": 11377
+      "gallons": 12277
     },
     {
       "month": "2018-03",
-      "gallons": 13755
+      "gallons": 13905
     },
     {
       "month": "2018-04",
-      "gallons": 15131
+      "gallons": 15681
     },
     {
       "month": "2018-05",
-      "gallons": 14730
+      "gallons": 14855
     },
     {
       "month": "2018-06",
@@ -43323,7 +43467,7 @@
     },
     {
       "month": "2018-09",
-      "gallons": 12785
+      "gallons": 13110
     },
     {
       "month": "2018-10",
@@ -43331,31 +43475,31 @@
     },
     {
       "month": "2018-11",
-      "gallons": 12160
+      "gallons": 12460
     },
     {
       "month": "2018-12",
-      "gallons": 12983
+      "gallons": 13808
     },
     {
       "month": "2019-01",
-      "gallons": 11689
+      "gallons": 12714
     },
     {
       "month": "2019-02",
-      "gallons": 14564
+      "gallons": 15339
     },
     {
       "month": "2019-03",
-      "gallons": 15290
+      "gallons": 15740
     },
     {
       "month": "2019-04",
-      "gallons": 14760
+      "gallons": 14910
     },
     {
       "month": "2019-05",
-      "gallons": 17060
+      "gallons": 17710
     },
     {
       "month": "2019-06",
@@ -43367,7 +43511,7 @@
     },
     {
       "month": "2019-08",
-      "gallons": 12257
+      "gallons": 12532
     },
     {
       "month": "2019-09",
@@ -43375,31 +43519,31 @@
     },
     {
       "month": "2019-10",
-      "gallons": 17125
+      "gallons": 17825
     },
     {
       "month": "2019-11",
-      "gallons": 14217
+      "gallons": 14317
     },
     {
       "month": "2019-12",
-      "gallons": 13660
+      "gallons": 13910
     },
     {
       "month": "2020-01",
-      "gallons": 13706
+      "gallons": 14756
     },
     {
       "month": "2020-02",
-      "gallons": 12776
+      "gallons": 13176
     },
     {
       "month": "2020-03",
-      "gallons": 14345
+      "gallons": 14920
     },
     {
       "month": "2020-04",
-      "gallons": 15526
+      "gallons": 16376
     },
     {
       "month": "2020-05",
@@ -43423,7 +43567,7 @@
     },
     {
       "month": "2020-10",
-      "gallons": 12670
+      "gallons": 12780
     },
     {
       "month": "2020-11",
@@ -45473,7 +45617,7 @@
     {
       "month": "2017-03",
       "region": "North-Northeast",
-      "gallons": 1653
+      "gallons": 2773
     },
     {
       "month": "2017-03",
@@ -46253,12 +46397,12 @@
     {
       "month": "2018-01",
       "region": "South/Ski Combined",
-      "gallons": 1153
+      "gallons": 1493
     },
     {
       "month": "2018-01",
       "region": "Southern Ski Slopes",
-      "gallons": 903
+      "gallons": 1243
     },
     {
       "month": "2018-01",
@@ -46333,12 +46477,12 @@
     {
       "month": "2018-02",
       "region": "South/Ski Combined",
-      "gallons": 1000
+      "gallons": 1900
     },
     {
       "month": "2018-02",
       "region": "Southern Ski Slopes",
-      "gallons": 875
+      "gallons": 1775
     },
     {
       "month": "2018-02",
@@ -46413,12 +46557,12 @@
     {
       "month": "2018-03",
       "region": "South/Ski Combined",
-      "gallons": 540
+      "gallons": 690
     },
     {
       "month": "2018-03",
       "region": "Southern Ski Slopes",
-      "gallons": 390
+      "gallons": 540
     },
     {
       "month": "2018-03",
@@ -46488,12 +46632,12 @@
     {
       "month": "2018-04",
       "region": "South/Ski Combined",
-      "gallons": 470
+      "gallons": 1020
     },
     {
       "month": "2018-04",
       "region": "Southern Ski Slopes",
-      "gallons": 470
+      "gallons": 1020
     },
     {
       "month": "2018-04",
@@ -46578,12 +46722,12 @@
     {
       "month": "2018-05",
       "region": "South/Ski Combined",
-      "gallons": 575
+      "gallons": 700
     },
     {
       "month": "2018-05",
       "region": "Southern Ski Slopes",
-      "gallons": 375
+      "gallons": 500
     },
     {
       "month": "2018-05",
@@ -46888,12 +47032,12 @@
     {
       "month": "2018-09",
       "region": "South/Ski Combined",
-      "gallons": 380
+      "gallons": 705
     },
     {
       "month": "2018-09",
       "region": "Southern Ski Slopes",
-      "gallons": 130
+      "gallons": 455
     },
     {
       "month": "2018-09",
@@ -47058,12 +47202,12 @@
     {
       "month": "2018-11",
       "region": "South/Ski Combined",
-      "gallons": 200
+      "gallons": 500
     },
     {
       "month": "2018-11",
       "region": "Southern Ski Slopes",
-      "gallons": 200
+      "gallons": 500
     },
     {
       "month": "2018-11",
@@ -47143,12 +47287,12 @@
     {
       "month": "2018-12",
       "region": "South/Ski Combined",
-      "gallons": 525
+      "gallons": 1350
     },
     {
       "month": "2018-12",
       "region": "Southern Ski Slopes",
-      "gallons": 375
+      "gallons": 1200
     },
     {
       "month": "2018-12",
@@ -47179,6 +47323,11 @@
       "month": "2019-01",
       "region": "Central South",
       "gallons": 630
+    },
+    {
+      "month": "2019-01",
+      "region": "Falcor",
+      "gallons": 50
     },
     {
       "month": "2019-01",
@@ -47233,12 +47382,12 @@
     {
       "month": "2019-01",
       "region": "South/Ski Combined",
-      "gallons": 675
+      "gallons": 1650
     },
     {
       "month": "2019-01",
       "region": "Southern Ski Slopes",
-      "gallons": 575
+      "gallons": 1550
     },
     {
       "month": "2019-01",
@@ -47318,12 +47467,12 @@
     {
       "month": "2019-02",
       "region": "South/Ski Combined",
-      "gallons": 1040
+      "gallons": 1815
     },
     {
       "month": "2019-02",
       "region": "Southern Ski Slopes",
-      "gallons": 1040
+      "gallons": 1815
     },
     {
       "month": "2019-02",
@@ -47398,12 +47547,12 @@
     {
       "month": "2019-03",
       "region": "South/Ski Combined",
-      "gallons": 300
+      "gallons": 750
     },
     {
       "month": "2019-03",
       "region": "Southern Ski Slopes",
-      "gallons": 150
+      "gallons": 600
     },
     {
       "month": "2019-03",
@@ -47483,12 +47632,12 @@
     {
       "month": "2019-04",
       "region": "South/Ski Combined",
-      "gallons": 875
+      "gallons": 1025
     },
     {
       "month": "2019-04",
       "region": "Southern Ski Slopes",
-      "gallons": 875
+      "gallons": 1025
     },
     {
       "month": "2019-04",
@@ -47519,6 +47668,11 @@
       "month": "2019-05",
       "region": "Central South",
       "gallons": 930
+    },
+    {
+      "month": "2019-05",
+      "region": "Falcor",
+      "gallons": 150
     },
     {
       "month": "2019-05",
@@ -47568,12 +47722,12 @@
     {
       "month": "2019-05",
       "region": "South/Ski Combined",
-      "gallons": 300
+      "gallons": 800
     },
     {
       "month": "2019-05",
       "region": "Southern Ski Slopes",
-      "gallons": 125
+      "gallons": 625
     },
     {
       "month": "2019-05",
@@ -47777,6 +47931,11 @@
     },
     {
       "month": "2019-08",
+      "region": "Falcor",
+      "gallons": 275
+    },
+    {
+      "month": "2019-08",
       "region": "MRV",
       "gallons": 670
     },
@@ -47947,6 +48106,11 @@
     },
     {
       "month": "2019-10",
+      "region": "Falcor",
+      "gallons": 225
+    },
+    {
+      "month": "2019-10",
       "region": "MRV",
       "gallons": 470
     },
@@ -47993,12 +48157,12 @@
     {
       "month": "2019-10",
       "region": "South/Ski Combined",
-      "gallons": 250
+      "gallons": 725
     },
     {
       "month": "2019-10",
       "region": "Southern Ski Slopes",
-      "gallons": 250
+      "gallons": 725
     },
     {
       "month": "2019-10",
@@ -48029,6 +48193,11 @@
       "month": "2019-11",
       "region": "Central South",
       "gallons": 850
+    },
+    {
+      "month": "2019-11",
+      "region": "Falcor",
+      "gallons": 100
     },
     {
       "month": "2019-11",
@@ -48143,12 +48312,12 @@
     {
       "month": "2019-12",
       "region": "South/Ski Combined",
-      "gallons": 830
+      "gallons": 1080
     },
     {
       "month": "2019-12",
       "region": "Southern Ski Slopes",
-      "gallons": 830
+      "gallons": 1080
     },
     {
       "month": "2019-12",
@@ -48233,12 +48402,12 @@
     {
       "month": "2020-01",
       "region": "South/Ski Combined",
-      "gallons": 405
+      "gallons": 1455
     },
     {
       "month": "2020-01",
       "region": "Southern Ski Slopes",
-      "gallons": 275
+      "gallons": 1325
     },
     {
       "month": "2020-01",
@@ -48308,12 +48477,12 @@
     {
       "month": "2020-02",
       "region": "South/Ski Combined",
-      "gallons": 825
+      "gallons": 1225
     },
     {
       "month": "2020-02",
       "region": "Southern Ski Slopes",
-      "gallons": 825
+      "gallons": 1225
     },
     {
       "month": "2020-02",
@@ -48393,12 +48562,12 @@
     {
       "month": "2020-03",
       "region": "South/Ski Combined",
-      "gallons": 1415
+      "gallons": 1990
     },
     {
       "month": "2020-03",
       "region": "Southern Ski Slopes",
-      "gallons": 1415
+      "gallons": 1990
     },
     {
       "month": "2020-03",
@@ -48478,7 +48647,12 @@
     {
       "month": "2020-04",
       "region": "South/Ski Combined",
-      "gallons": 175
+      "gallons": 1025
+    },
+    {
+      "month": "2020-04",
+      "region": "Southern Ski Slopes",
+      "gallons": 850
     },
     {
       "month": "2020-04",
@@ -48923,12 +49097,12 @@
     {
       "month": "2020-10",
       "region": "South/Ski Combined",
-      "gallons": 490
+      "gallons": 600
     },
     {
       "month": "2020-10",
       "region": "Southern Ski Slopes",
-      "gallons": 315
+      "gallons": 425
     },
     {
       "month": "2020-10",
@@ -55390,7 +55564,7 @@
     {
       "year": 2017,
       "region": "North-Northeast",
-      "gallons": 7433
+      "gallons": 8553
     },
     {
       "year": 2017,
@@ -55525,12 +55699,12 @@
     {
       "year": 2018,
       "region": "South/Ski Combined",
-      "gallons": 5563
+      "gallons": 9078
     },
     {
       "year": 2018,
       "region": "Southern Ski Slopes",
-      "gallons": 4038
+      "gallons": 7553
     },
     {
       "year": 2018,
@@ -55561,6 +55735,11 @@
       "year": 2019,
       "region": "Central South",
       "gallons": 11025
+    },
+    {
+      "year": 2019,
+      "region": "Falcor",
+      "gallons": 800
     },
     {
       "year": 2019,
@@ -55615,12 +55794,12 @@
     {
       "year": 2019,
       "region": "South/Ski Combined",
-      "gallons": 5510
+      "gallons": 9085
     },
     {
       "year": 2019,
       "region": "Southern Ski Slopes",
-      "gallons": 4510
+      "gallons": 8085
     },
     {
       "year": 2019,
@@ -55705,12 +55884,12 @@
     {
       "year": 2020,
       "region": "South/Ski Combined",
-      "gallons": 4850
+      "gallons": 7835
     },
     {
       "year": 2020,
       "region": "Southern Ski Slopes",
-      "gallons": 3900
+      "gallons": 6885
     },
     {
       "year": 2020,
@@ -56331,8 +56510,8 @@
     "Falcor": "customers not assigned to a named region"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28462,
-  "out_of_state_total": 41515,
+  "collections_count": 28521,
+  "out_of_state_total": 42315,
   "active_customer_count": 539,
   "projection": {
     "latest_data_date": "2026-12-28",
@@ -56360,7 +56539,7 @@
       "active": 42
     },
     "Falcor": {
-      "customers": 2,
+      "customers": 3,
       "active": 2
     },
     "MRV": {
@@ -56368,7 +56547,7 @@
       "active": 27
     },
     "North-Northeast": {
-      "customers": 39,
+      "customers": 40,
       "active": 35
     },
     "Northwest": {
@@ -56404,11 +56583,11 @@
       "active": 17
     },
     "South/Ski Combined": {
-      "customers": 44,
+      "customers": 50,
       "active": 31
     },
     "Southern Ski Slopes": {
-      "customers": 23,
+      "customers": 29,
       "active": 14
     },
     "Stowe/Waterbury": {
@@ -56441,31 +56620,31 @@
     },
     {
       "year": 2017,
-      "places_serviced": 215,
-      "gained": 52,
-      "lost": 18,
+      "places_serviced": 216,
+      "gained": 53,
+      "lost": 19,
       "net": 34
     },
     {
       "year": 2018,
-      "places_serviced": 288,
-      "gained": 100,
+      "places_serviced": 293,
+      "gained": 105,
       "lost": 35,
-      "net": 65
+      "net": 70
     },
     {
       "year": 2019,
-      "places_serviced": 299,
-      "gained": 56,
-      "lost": 32,
-      "net": 24
+      "places_serviced": 306,
+      "gained": 58,
+      "lost": 35,
+      "net": 23
     },
     {
       "year": 2020,
-      "places_serviced": 292,
+      "places_serviced": 296,
       "gained": 42,
-      "lost": 32,
-      "net": 10
+      "lost": 36,
+      "net": 6
     },
     {
       "year": 2021,
@@ -56877,6 +57056,7 @@
       1486
     ],
     "Falcor": [
+      619,
       1095,
       1490
     ],
@@ -56926,6 +57106,7 @@
       529,
       530,
       531,
+      532,
       533,
       534,
       536,
@@ -57303,7 +57484,13 @@
       911,
       912,
       913,
+      916,
+      917,
+      918,
+      919,
+      920,
       921,
+      922,
       934,
       1054,
       1055,
@@ -57345,7 +57532,13 @@
       911,
       912,
       913,
+      916,
+      917,
+      918,
+      919,
+      920,
       921,
+      922,
       934,
       1079,
       1169,
@@ -57552,7 +57745,7 @@
     {
       "year": 2017,
       "active_jan1": 176,
-      "gained_new": 49,
+      "gained_new": 50,
       "gained_successor": 0,
       "lost": 0,
       "dropped": 0,
@@ -57560,19 +57753,19 @@
       "closed": 15,
       "changed_hands": 1,
       "moved": 0,
-      "unknown": 0,
+      "unknown": 1,
       "moved_followed": 0,
-      "gained": 49,
-      "ended": 17,
+      "gained": 50,
+      "ended": 18,
       "churn": 0.0,
-      "churn_high": 0.0,
+      "churn_high": 0.0057,
       "history_start": false,
       "partial": false
     },
     {
       "year": 2018,
       "active_jan1": 208,
-      "gained_new": 94,
+      "gained_new": 99,
       "gained_successor": 3,
       "lost": 3,
       "dropped": 0,
@@ -57582,7 +57775,7 @@
       "moved": 0,
       "unknown": 0,
       "moved_followed": 0,
-      "gained": 97,
+      "gained": 102,
       "ended": 28,
       "churn": 0.0144,
       "churn_high": 0.0144,
@@ -57591,8 +57784,8 @@
     },
     {
       "year": 2019,
-      "active_jan1": 277,
-      "gained_new": 48,
+      "active_jan1": 282,
+      "gained_new": 50,
       "gained_successor": 0,
       "lost": 2,
       "dropped": 0,
@@ -57600,18 +57793,18 @@
       "closed": 22,
       "changed_hands": 1,
       "moved": 0,
-      "unknown": 0,
+      "unknown": 3,
       "moved_followed": 0,
-      "gained": 48,
-      "ended": 26,
-      "churn": 0.0072,
-      "churn_high": 0.0072,
+      "gained": 50,
+      "ended": 29,
+      "churn": 0.0071,
+      "churn_high": 0.0177,
       "history_start": false,
       "partial": false
     },
     {
       "year": 2020,
-      "active_jan1": 299,
+      "active_jan1": 303,
       "gained_new": 39,
       "gained_successor": 0,
       "lost": 7,
@@ -57620,12 +57813,12 @@
       "closed": 20,
       "changed_hands": 0,
       "moved": 0,
-      "unknown": 0,
+      "unknown": 4,
       "moved_followed": 2,
       "gained": 39,
-      "ended": 29,
-      "churn": 0.0234,
-      "churn_high": 0.0234,
+      "ended": 33,
+      "churn": 0.0231,
+      "churn_high": 0.0363,
       "history_start": false,
       "partial": false
     },
@@ -57756,17 +57949,17 @@
       2025
     ],
     "avg_churn": 0.0082,
-    "avg_churn_high": 0.0085,
+    "avg_churn_high": 0.0114,
     "lost_total": 27,
     "dropped_total": 6,
     "idle_total": 11,
-    "unknown_total": 0,
-    "ended_total": 263,
+    "unknown_total": 8,
+    "ended_total": 271,
     "site_retention": 0.1193,
     "site_handovers": 26,
     "site_closures": 218,
-    "avg_gained": 58.8,
-    "avg_gained_new": 57.0,
+    "avg_gained": 59.6,
+    "avg_gained_new": 57.8,
     "avg_gained_successor": 1.8,
     "median_years_served": 1.9,
     "current_businesses": 517
