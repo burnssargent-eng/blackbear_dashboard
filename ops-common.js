@@ -88,26 +88,28 @@ function opsDeviceRole() {
  *   maps         "apple" or "google": where Maps and a customer's address open (opsMapsUrl)
  *   calls        My Route's "Call ▾", in order: names in office_phones ("Towing" is LaRoche Towing)
  * Jim, 2026-12-22: SJ (manager) sees what he sees, a stop's projected gallons only on the Projections
- * page; Patrick is 'driver'; Greg is 'driver_basic', the same with fewer pages. Patrick's Dashboard and
- * Customers pages link on to regions, years, towns and former customers, so those open too, but
- * no menu or search lists them (Sarge).
+ * page. Patrick is 'driver', Greg 'driver_basic': since 2026-12-29 (Sarge, Jim) the same tabs and pages,
+ * two roles only for their Call lists. The Dashboard links on to regions, years and towns, so those
+ * open too, but no menu or search lists them (Sarge).
+ *   routes       "go": My Route's list is bars that open the active route, with nothing to change
+ *                (opsRoutesGoOnly); left out: each route unfolds to its stops, crew and ⋯ menu
+ *   emptyRoutes  true: My Route also lists the routes with no stops (Sarge and Jim only, 2026-12-29)
  */
-const OPS_BASIC_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html"];
-const OPS_DRIVER_PAGES = [...OPS_BASIC_PAGES, "index.html", "customers.html", "region.html", "year.html", "town.html", "former.html"];
+const OPS_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html", "index.html", "region.html", "year.html", "town.html"];
 const OPS_VIEWS = {
-  admin:   { tabs: ["myroute", "assign", "calendar"], projections: true, stats: "full", accountLinks: true, pages: null,
+  admin:   { tabs: ["myroute", "assign", "calendar"], emptyRoutes: true, projections: true, stats: "full", accountLinks: true, pages: null,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg"],
              more: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"] },
   // Jim's order (2026-12-14): his tabs, and More's tiles; Erin sees the same.
-  office:  { tabs: ["assign", "myroute", "calendar", "projections"], projections: true, stats: "full", accountLinks: true, pages: null,
+  office:  { tabs: ["assign", "myroute", "calendar", "projections"], emptyRoutes: true, projections: true, stats: "full", accountLinks: true, pages: null,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg", "Towing"],
              more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
   manager: { tabs: ["assign", "myroute", "calendar", "projections"], projections: false, stats: "actuals", accountLinks: true, pages: null,
              maps: "apple", calls: ["Jim", "Patrick", "Greg", "Towing"],
              more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
-  driver:  { tabs: ["myroute", "outgoing", "dashboard", "customers"], projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
+  driver:  { tabs: ["myroute", "outgoing", "dashboard"], routes: "go", projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
              maps: "google", calls: ["SJ", "Jim", "Greg", "Towing"], more: null },
-  driver_basic: { tabs: ["myroute", "outgoing"], projections: false, stats: null, accountLinks: false, pages: OPS_BASIC_PAGES,
+  driver_basic: { tabs: ["myroute", "outgoing", "dashboard"], routes: "go", projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Towing"], more: null },
 };
 
@@ -140,6 +142,16 @@ function opsView(role = opsViewRole()) {
 /** Whether a stop's projected gallons show on the Ops pages in this view (My Route's route totals always do). */
 function opsShowProjections() {
   return opsView().projections;
+}
+
+/** Whether My Route's list only opens the active route (the drivers): no crew pickers, ⋯, dragging or removing (Sarge, 2026-12-29). */
+function opsRoutesGoOnly() {
+  return opsView().routes === "go";
+}
+
+/** Whether My Route lists the routes with no stops: Sarge and Jim only (Sarge, 2026-12-29). */
+function opsShowEmptyRoutes() {
+  return !!opsView().emptyRoutes;
 }
 
 /** Whether this view shows a customer's linked accounts ("Earlier account", "Now on"): the back office only (Sarge, 2026-12-15). */

@@ -9,9 +9,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="site-gate.js?v=990f5190" data-protect></script>
+  <script src="site-gate.js?v=aedb8b69" data-protect></script>
   <link rel="stylesheet" href="dash-search.css?v=728e5884">
-  <script src="dash-search.js?v=793d2bde" defer></script>
+  <script src="dash-search.js?v=ca03d639" defer></script>
 </head>
 
 <body>
@@ -115,7 +115,9 @@ function yearBusinesses(hist, year) {
   };
 }
 
-const bizLink = b => `<a href="former.html?b=${encodeURIComponent(b.id)}">${escapeHtml(b.name)}</a>`;
+// The drivers' views have no former-customer pages (site-gate.js): the name stays as text.
+const formerOpens = typeof gatePageAllowed !== "function" || gatePageAllowed("former.html");
+const bizLink = b => !formerOpens ? escapeHtml(b.name) : `<a href="former.html?b=${encodeURIComponent(b.id)}">${escapeHtml(b.name)}</a>`;
 
 /** Every year's retention row, the shown year highlighted. */
 function retentionTableHtml(rowsByYear, year) {
@@ -321,7 +323,7 @@ function render(page, rows, year, availableYears, hist, retention, data) {
       <div class="section-title">Customers Gained and Ended, Every Year</div>
       <div class="section-caption">Counted in businesses, not accounts: when a new owner takes over a
         barrel, the old business is a handover and the new one a successor, never a loss.
-        <a href="former.html">Former customers</a> lists every ending.</div>
+        ${formerOpens ? `<a href="former.html">Former customers</a> lists every ending.` : ""}</div>
       ${retentionTableHtml(retention, year)}
     </div>
 

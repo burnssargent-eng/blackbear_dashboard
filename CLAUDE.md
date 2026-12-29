@@ -165,15 +165,19 @@ views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role 
                      sees: tabs, More's tiles, projections, Stats, linked accounts, pages, maps app, Call ▾ order.
                      Admin: My Route · Assign · Calendar + More. Office and manager: Assign · My Route · Calendar ·
                      Projections + More (Outgoing, Dashboard, Historical's three, Inactive, Schmutz, About).
-                     Patrick: My Route · Outgoing · Dashboard · Customers; Greg: My Route · Outgoing; both + search, no More.
+                     Patrick and Greg (the same since 2026-12-29): My Route · Outgoing · Dashboard + search, no More.
+                     Their My Route list (routes: "go", opsRoutesGoOnly) is the same bars without the ›: a tap opens the active route, no
+                     unfolding, crew pickers, ⋯, dragging or removing. The active route is everyone's.
+                     Routes with no stops are on My Route's list for admin and office only (emptyRoutes, opsShowEmptyRoutes).
+                     So the office must set a route's driver, or the Calendar shows none.
                      Projected gallons: a stop's own estimate shows SJ only on projections.html, the drivers nowhere (stop lines
                      "(300) [28]", nothing on Assign's or search's bars); My Route's route totals and truck % show to all
                      (Sarge, 2026-12-23); the yearly forecast on Dashboard/Regions shows to all who open them.
                      Stats: SJ's has averages and region only. "Earlier account" / "Also collected as" / "Now on"
                      under a customer's name: not for the drivers. Display only: each account keeps its own pickups and projection.
-                     Patrick's Dashboard and Customers link on to regions, years, towns and former customers: those OPEN,
+                     The drivers' Dashboard links on to regions, years and towns: those OPEN (former customers do not),
                      but no menu or search lists them (opsPageSearchable = own tabs; opsPageAllowed = may open).
-                     site-gate.js keeps copies (GATE_PAGES sends a driver elsewhere to My Route; GATE_NAV is Patrick's
+                     site-gate.js keeps copies (GATE_PAGES sends a driver elsewhere to My Route; GATE_NAV is the drivers'
                      dashboard top links), dash-search.js others; tests/ops_test.js checks all.
                      Maps links go through opsMapsUrl: Apple for SJ, Google for the rest (Patrick asked, 2026-12-23). Call ▾ is
                      OPS_VIEWS calls matched by name to office_phones ("Towing" = LaRoche; everyone but Sarge).
