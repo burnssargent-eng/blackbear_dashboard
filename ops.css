@@ -464,6 +464,10 @@ body.ops-dragging .ops-undo { display: none; }
 /* The day under the grid: the month title's size, so the page has one heading size. */
 .cal-dayhead { font-size: 20px; font-weight: 600; color: #212529; margin: 24px 0 8px; }
 /* Codes and site entries in a day: the list's own size, only the colour sets them apart. */
+/* A day's list by route (Sarge, 2026-12-29): header, stops, that route's total; the day's total last. */
+.cal-route { font-size: 16px; font-weight: 600; color: #212529; margin: 16px 0 4px; }
+.cal-route-total { font-weight: 600; }
+.cal-daytotal { font-weight: 700; margin-top: 16px; }
 .cal-quiet { color: #6c757d; }
 .cal-site { color: #b35c00; }
 

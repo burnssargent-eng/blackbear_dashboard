@@ -135,6 +135,12 @@ Barrel (My Route)    (Sarge, 2026-12-29) More ▾'s Barrel button opens Dropped 
                      region. Dropped or Swapped there closes it, an oil pickup does not. The stop leaves Swap tote at once,
                      or at 3am if Swap tote is the route being driven (pg_cron `swap-tote-clear`). A stop taken off the
                      route by hand stays in the region.
+Calendar day list    (Sarge, 2026-12-29) grouped by route · driver, each with its total, in the order ENTERED on the site
+                     (dayGroups, ops-calendar.html). The source site's pickups have no route or time: each takes both from
+                     this site's entry for that customer and day, and keeps its own gallons where they differ. No route:
+                     "No route recorded", last, A to Z, never guessed; a day with none is the plain list. The driver shows
+                     only when picked that day (route_drivers), never carried forward. Days past the store's 60 are read
+                     on opening (opsSiteDay). The grid's green/yellow figures are unchanged.
 site-gate.js         the sign-in card in front of EVERY page (email + password, team list in `people`; one
                      sign-in per device until Sign out). Analytics pages load it with data-protect and stay
                      hidden until a member signs in. A screen, not a lock: the JSON files are still public.
