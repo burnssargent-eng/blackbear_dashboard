@@ -27,7 +27,7 @@ const api = new Function("window", code + `
     recordOilLeft, todaysOilLeft, clearOilLeft, collectionLines, daysBracketHtml,
     resolveTownInput, VT_TOWNS, OUT_OF_STATE_TOWNS, TOWN_ALIASES, SPLIT_TOWNS, TOWN_CHOICES,
     stopFiguresHtml, projectionBadgeText, daysPast75,
-    typedEntry, codeText, sourceCodeText, entryText, isCodeQty, CLOSING_QTY, todaysDrop, recordDrop, clearDrop, clearTodaysEntry,
+    typedEntry, codeText, sourceCodeText, entryText, isCodeQty, CLOSING_QTY, todaysDrop, recordDrop, clearDrop, siteCodeText, openReplace, recordReplace, clearReplace, clearTodaysEntry,
     routeTasks, addTask, setTaskDone, setTaskRemoved, taskCarriedLabel, taskTitle, todayIso, localDay };`)(window);
 
 let fails = 0;
@@ -826,6 +826,34 @@ ok(api.daysBracketHtml(28.4).includes("[28]") && api.daysBracketHtml(90).include
   api.recordCollection(s, b, 3);
   ok(api.todaysCollection(s, b.customer_id).gallons === 3 && api.todaysDrop(s, b.customer_id) === null,
     "a typed 3 is the stop's own entry (it closes the stop), not a drop");
+
+  // Barrel > Replace
+  {
+    const st = api.freshStore(snap);
+    const on = (id, c) => api.storeStops(st, id).filter(x => x.customer_id === c.customer_id).length;
+    const f = api.recordReplace(st, a);
+    const swapId = f.route_id;
+    ok(st.newRoutes.length === 1 && st.newRoutes[0].name === "Swap tote" && on(swapId, a) === 1 && on(r.route_id, a) === 1,
+      "Replace makes Swap tote if missing, puts the customer on it, and leaves the route being driven alone");
+    ok(api.recordReplace(st, a) === f && on(swapId, a) === 1 && api.routeTasks(st, swapId).length === 0,
+      "a second Replace is the same one, and it is not in the Tasks block");
+    api.recordCollection(st, a, 50);
+    ok(api.openReplace(st, a.customer_id) === f, "an oil pickup does not close it");
+    const sw = api.recordDrop(st, a, r.route_id, { swap: true });
+    ok(sw.gallons === 3 && sw.extra && api.siteCodeText(sw) === "Barrel swapped" && api.siteCodeText(drop) === "Barrel dropped",
+      "Swapped is the same entry as Dropped, in its own words");
+    ok(!api.openReplace(st, a.customer_id) && f.done_at && on(swapId, a) === 0, "Swapped closes it and takes the stop off Swap tote");
+    api.clearDrop(st, sw.client_id);
+    ok(api.openReplace(st, a.customer_id) === f && on(swapId, a) === 1, "undoing the swap opens it again, back on Swap tote");
+    api.recordDrop(st, a, swapId);
+    ok(!api.openReplace(st, a.customer_id) && on(swapId, a) === 1, "Dropped closes it too; driving Swap tote itself, the stop stays for the day");
+    api.assignToRoute(st, swapId, [b], false);
+    api.recordReplace(st, b); api.clearReplace(st, b.customer_id);
+    ok(!api.openReplace(st, b.customer_id) && on(swapId, b) === 1, "Undo leaves a stop that was on Swap tote before");
+    const c = snap.routes.flatMap(x => x.stops).find(x => ![a, b].some(y => y.customer_id === x.customer_id));
+    const g = api.recordReplace(st, c); api.clearReplace(st, c.customer_id);
+    ok(g.removed_at && on(swapId, c) === 0 && st.newRoutes.length === 1, "Undo takes off a stop Replace put there");
+  }
 
   // Tasks
   const t1 = api.addTask(s, { routeId: r.route_id, text: "  Load cones " });

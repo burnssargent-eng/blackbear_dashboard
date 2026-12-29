@@ -305,7 +305,7 @@ function opsSearchPlaces(customers, index) {
   return [
     ...[...towns].map(([town, n]) => ({ label: town, sub: `Town · ${n} customer${n === 1 ? "" : "s"}`,
       href: `town.html?town=${encodeURIComponent(town)}` })),
-    ...[...regions].sort().concat(["Tallow/Ice", "Theft"]).map(r => ({ label: r, sub: "Region", href: `region.html?region=${encodeURIComponent(r)}` })),
+    ...[...regions].sort().concat(["Tallow/Ice", "Theft", "Swap tote"]).map(r => ({ label: r, sub: "Region", href: `region.html?region=${encodeURIComponent(r)}` })),
   ];
 }
 

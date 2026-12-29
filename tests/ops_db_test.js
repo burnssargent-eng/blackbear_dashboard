@@ -28,7 +28,7 @@ const api = new Function("window", "const document = { getElementById: () => nul
     takeOverCustomer, undoTakeOver, isReplaced, opsPredecessors,
     opsApplySiteEdits, opsSaveCustomer, opsPhoneStored, opsCustomerDbRow, opsSiteStatus, opsSaveStatus,
     opsRetryFailed, opsDismissFailed, opsFailedLabel, opsFailedPanelHtml, opsStatusText, opsDbBannerHtml, OPS_FAILED_KEY,
-    addTask, setTaskDone, setTaskRemoved, recordDrop, opsTaskRow,
+    addTask, setTaskDone, setTaskRemoved, recordDrop, recordReplace, opsTaskRow,
     opsRefresh, opsDbSave, opsListen, opsFetchRows };`)(window);
 
 let fails = 0;
@@ -189,6 +189,21 @@ ok(shared.nextId < -1000000000 && shared.nextId > -2147483648, "new ids start at
   const pick = ops[0].row;
   ok(pick.extra === true && pick.gallons === 3 && pick.client_id === t.drop_client_id, "the drop is sent as an extra 3");
   ok(ops.find(o => o.t === "task-set" && o.row.client_id === "t-old").row.removed_at, "Remove sends removed_at, never a delete");
+  {
+    const st = api.opsSharedPart(base);
+    st.nextId = -5;
+    const who = route.stops.find(x => !st.collections.some(c => c.customer_id === x.customer_id));
+    api.recordReplace(st, who);
+    const sent = api.opsDiff(prev, st, { today });
+    ok(sent.map(o => o.t).join() === "route-new,route-stops,task-set" && sent[2].row.kind === "barrel_replace",
+      `Replace sends the route, its stop, then the flag (${sent.map(o => o.t).join()})`);
+    const mid = JSON.parse(JSON.stringify(st));
+    api.recordDrop(st, who, rid, { swap: true });
+    const after = api.opsDiff(mid, st, { today });
+    ok(after.find(o => o.t === "pickup-new").row.swap === true && after.find(o => o.t === "task-set").row.done_at
+      && after.find(o => o.t === "route-stops").remove.includes(who.customer_id), "Swapped sends the swap, closes the flag and takes the stop off");
+    ok(!("swap" in pick), "a plain drop is sent without `swap`");
+  }
   const plainPick = api.opsDiff(api.opsSharedPart(api.freshStore(snap)), (() => {
     const st = api.freshStore(snap); api.recordCollection(st, route.stops[0], 80); api.opsEnsureClientIds(st, makeId); return api.opsSharedPart(st);
   })(), { today })[0].row;

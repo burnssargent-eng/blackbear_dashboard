@@ -126,6 +126,14 @@ marks.js             Oil Left (with Tallow / Ice/Food) and thefts UNTIL THE NEXT
                      Assign's region filter and on region.html. Lists of records, not places: in no region config, export or
                      total. A pickup on a LATER day ends a mark; a code (0-3, 7) does not. Read from the database at any age
                      (the store holds 60 days), never a published file. Est. stolen only where projections show.
+                     A third region, Swap tote (longest waiting first): every open Replace, below.
+Barrel (My Route)    (Sarge, 2026-12-29) More ▾'s Barrel button opens Dropped · Swapped · Replace. Dropped and Swapped save the
+                     same 3 beside the day (`extra`; `collections.swap` only picks the words, siteCodeText). Replace is a
+                     route task of kind 'barrel_replace' on the Swap tote route (made if missing), never in the Tasks block:
+                     "Replace barrel · why" on the stop, on any route, with Undo; the customer joins Swap tote's stops and
+                     region. Dropped or Swapped there closes it, an oil pickup does not. The stop leaves Swap tote at once,
+                     or at 3am if Swap tote is the route being driven (pg_cron `swap-tote-clear`). A stop taken off the
+                     route by hand stays in the region.
 site-gate.js         the sign-in card in front of EVERY page (email + password, team list in `people`; one
                      sign-in per device until Sign out). Analytics pages load it with data-protect and stay
                      hidden until a member signs in. A screen, not a lock: the JSON files are still public.

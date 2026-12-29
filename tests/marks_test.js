@@ -11,7 +11,7 @@ const ok = (cond, msg) => {
   if (!cond) { fails++; console.log("  FAIL " + msg); } else console.log("  ok   " + msg);
 };
 
-const names = `marksBuild, marksNotesHtml, marksTallow, marksTheft, marksSummary, markStolen, markIsPickup, marksLoad, marksFromRows`;
+const names = `marksBuild, marksNotesHtml, marksTallow, marksTheft, marksSummary, markStolen, markIsPickup, marksReplaceHtml, marksLoad, marksFromRows`;
 const load = role => new Function("window", "gateViewRole", read("dashboard-utils.js") + "\n" + read("marks.js") + `\nreturn { ${names} };`)({}, () => role);
 const m = load("office");
 const L = (customer_id, date, gallons, tags = {}) => ({ customer_id, date, gallons, ...tags });
@@ -64,6 +64,14 @@ ok(s.stolen === 282, "the total adds the known estimates only");
 ok(m.marksSummary(th, "Theft") === "~282 gal stolen · 5 thefts · 1 with no estimate", "its totals line");
 ["manager", "driver", null].forEach(role => ok(!/~|estimate/.test(load(role).marksSummary(th, "Theft")), `no estimate for ${role || "an unknown role"}`));
 
+// ── Swap tote ──
+const sw = m.marksBuild({ replaces: [{ customer_id: 2, date: "2026-12-20", note: "" }, { customer_id: 1, date: "2026-12-05", note: "cracked <lid>" },
+  { customer_id: 2, date: "2026-12-22", note: "again" }], pickups: [L(1, "2026-12-28", 60)] });
+ok(JSON.stringify([...sw.openSwap.keys()]) === "[1,2]", "barrels to replace, longest waiting first, one line per customer; a pickup does not end one");
+ok(m.marksSummary(sw, "Swap tote") === "2 barrels to replace", "its totals line");
+ok(m.marksReplaceHtml(sw, 1).includes("12/5 · Replace barrel · cracked &lt;lid&gt;") && m.marksReplaceHtml(sw, 9) === "", "the customer page's line, escaped");
+ok(m.marksNotesHtml(sw, 1) === "", "not in My Route's Notes: the stop says it");
+
 // ── The dashboard page draws them ──
 {
   const html = read("region.html");
@@ -77,6 +85,8 @@ ok(m.marksSummary(th, "Theft") === "~282 gal stolen · 5 thefts · 1 with no est
   ok(/Est\. Stolen/.test(theft) && theft.includes("~107") && !/undefined|NaN/.test(theft), "Theft tables with the estimate for the office");
   ok(!/Stolen|~/.test(page("manager")(th, "Theft", who)), "and without it for SJ");
   ok(/No thefts marked/.test(page("office")(m.marksBuild({}), "Theft", who)), "an empty region says so");
+  const swap = page("driver")(sw, "Swap tote", who);
+  ok((swap.match(/<tr>/g) || []).length === 3 && swap.includes("cracked &lt;lid&gt;") && !/undefined|NaN/.test(swap), "Swap tote table: a heading and two customers");
 }
 
 // ── Loaded from the database ──
@@ -85,15 +95,17 @@ ok(m.marksSummary(th, "Theft") === "~282 gal stolen · 5 thefts · 1 with no est
   const tables = {
     oil_left: [{ customer_id: 1, checked_on: "2026-10-30", gallons_left: 100, tallow: true, ice_food: false }],
     theft_log: [{ customer_id: 2, found_on: "2026-11-18", collected: 0, theft_note: null, projected_gal: "39", capacity: 100 }],
+    route_tasks: [{ customer_id: 1, day: "2026-12-29", note: null }],
     collections: [{ customer_id: 2, picked_on: "2026-12-14", gallons: 55 }],
     customers: [{ id: 1, name: "A", city: "Barre" }, { id: 2, name: "B", city: "Stowe" }],
   };
   const client = { from: table => { asked.push(table);
-    const q = { select: () => q, order: () => q, eq: () => q, in: () => q, gte: () => q, range: async () => ({ data: tables[table], error: null }) };
+    const q = { select: () => q, order: () => q, eq: () => q, is: () => q, in: () => q, gte: () => q, range: async () => ({ data: tables[table], error: null }) };
     return q; } };
   const got = await m.marksLoad(client, new Map());
   ok(got.marks.openLeft.get(1).gallons === 100 && !got.marks.openTheft.has(2) && got.customers.get(2).name === "B",
     "marksLoad: readings, thefts, later pickups and names");
+  ok(got.marks.openSwap.get(1).date === "2026-12-29", "marksLoad: the barrels to replace");
   ok(!/insert\(|update\(|upsert\(|delete\(/.test(read("marks.js")), "marks.js only reads");
 
   // ── Every page that uses the marks loads the file, before ops-db.js ──

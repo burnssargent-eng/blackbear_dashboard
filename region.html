@@ -40,7 +40,7 @@
 </div>
 
 <script src="dashboard-utils.js?v=6572c569"></script>
-<script src="marks.js?v=366b00f0"></script>
+<script src="marks.js?v=6068fdc6"></script>
 <script>
 /*
  * This page reads oil_data.json for the region aggregates, and the records in
@@ -102,7 +102,7 @@ async function init() {
   const named = data.region_names || [];
   const present = Array.from(new Set(monthlyRows.map(r => r.region)));
   const extras = present.filter(r => !named.includes(r)).sort();
-  // Tallow/Ice and Theft come last: lists of what drivers marked, not places (marks.js).
+  // Tallow/Ice, Theft and Swap tote come last: lists of what drivers marked, not places (marks.js).
   const options = named.concat(extras, MARK_REGIONS);
 
   const requested = getUrlParam("region");
@@ -151,7 +151,7 @@ async function init() {
 }
 
 /**
- * Tallow/Ice or Theft: the totals and the list. No charts and no history: the records began in
+ * Tallow/Ice, Theft or Swap tote: the totals and the list. No charts and no history: the records began in
  * October 2026. Read from the shared database, never a published file (theft notes are private).
  */
 async function renderMarks(page, region, options, named) {
@@ -189,7 +189,7 @@ async function renderMarks(page, region, options, named) {
   });
 }
 
-/** The totals and table(s) for Tallow/Ice or Theft; `who(id)` gives a customer's { name, town }. */
+/** The totals and table(s) for Tallow/Ice, Theft or Swap tote; `who(id)` gives a customer's { name, town }. */
 function marksHtml(marks, region, who) {
   const stat = (val, label, sub = "") => `<div class="stat"><div class="stat-val">${val}</div>
     <div class="stat-label">${label}</div><div class="stat-sub">${sub}</div></div>`;
@@ -214,6 +214,15 @@ function marksHtml(marks, region, who) {
         `<tr>${customer(e.customer_id)}<td>${markTags(e)}</td><td class="gal">${e.gallons == null ? "—" : formatNumber(e.gallons)}</td>
           <td class="num">${escapeHtml(formatDate(e.date))}</td></tr>`))
       : `<div class="note">No tallow or ice/food left in a barrel.</div>`);
+  }
+
+  if (region === MARK_SWAP) {
+    const rows = [...marks.openSwap.values()];
+    return `<div class="stats-bar">${stat(formatNumber(rows.length), "Barrels to Replace")}</div>`
+      + section("Longest Waiting First", rows.length
+        ? table([["Customer"], ["Town"], ["Marked", "num"], ["Note"]], rows.map(e =>
+          `<tr>${customer(e.customer_id)}<td class="num">${escapeHtml(formatDate(e.date))}</td><td>${escapeHtml(e.note)}</td></tr>`))
+        : `<div class="note">No barrels to replace.</div>`);
   }
 
   const t = marksTheft(marks), est = marksShowEstimates();

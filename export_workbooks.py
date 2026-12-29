@@ -221,7 +221,7 @@ def entry_words(row):
     if g == CLOSING_QTY:
         return "Closing"
     if src == "site" and g == 3 and row.get("extra"):
-        return "Barrel drop (beside the day's entry)"
+        return f"Barrel {'swap' if row.get('swap') else 'drop'} (beside the day's entry)"
     return (JAMAAL_CODES if src == "jamaal" else SITE_CODES)[g]
 
 

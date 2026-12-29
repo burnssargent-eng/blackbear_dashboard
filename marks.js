@@ -6,8 +6,10 @@
  *               Drawn, never written into customers.notes: it goes by itself.
  *   Tallow/Ice  a region of every customer whose open reading has a tag, most gallons first.
  *   Theft       a region of every theft marked on the site, those with no pickup since first.
+ *   Swap tote   a region of every barrel a driver marked Replace, longest waiting first. Not until
+ *               the next pickup: until a barrel is Dropped or Swapped there (ops-common.js).
  *
- * Both regions are lists of records, not places: they are in no region config, export or total.
+ * The regions are lists of records, not places: they are in no region config, export or total.
  * They come from the shared database (theft notes are private), so never from a published file.
  * Loaded by the Ops pages (the store) and region.html (marksLoad); the rules are only here.
  *
@@ -18,10 +20,12 @@
 
 const MARK_TALLOW = "Tallow/Ice";
 const MARK_THEFT = "Theft";
-const MARK_REGIONS = [MARK_TALLOW, MARK_THEFT];
+const MARK_SWAP = "Swap tote";
+const MARK_REGIONS = [MARK_TALLOW, MARK_THEFT, MARK_SWAP];
 const MARK_REGION_TEXT = {
   [MARK_TALLOW]: "Customers with tallow or ice/food left in the barrel, until their next pickup",
   [MARK_THEFT]: "Every theft marked on the site",
+  [MARK_SWAP]: "Barrels marked Replace, until one is dropped or swapped there",
 };
 
 const markIsPickup = gallons => gallons > 3 && gallons !== 7;   // isCodeQty's codes (ops-common.js)
@@ -37,10 +41,11 @@ function markDay(date) {
  * The marks, from:
  *   left     [{ customer_id, date, gallons|null, tallow, ice_food }]
  *   thefts   [{ customer_id, date, gallons, note, projected|null, capacity|null }]
+ *   replaces [{ customer_id, date, note }], the open ones only
  *   pickups  [{ customer_id, date, gallons }], this site's
  *   index    the projection rows by customer id: the nightly's last pickup (a shared barrel's too)
  */
-function marksBuild({ left = [], thefts = [], pickups = [], index = null }) {
+function marksBuild({ left = [], thefts = [], replaces = [], pickups = [], index = null }) {
   const last = new Map();
   pickups.forEach(p => {
     if (markIsPickup(p.gallons) && p.date > (last.get(p.customer_id) || "")) last.set(p.customer_id, p.date);
@@ -62,7 +67,22 @@ function marksBuild({ left = [], thefts = [], pickups = [], index = null }) {
   });
   const openTheft = new Map();
   lastTheft.forEach((e, id) => { if (!pickedAfter(id, e.date)) openTheft.set(id, e); });
-  return { openLeft, openTheft, lastTheft, thefts };
+  // Two phones can each mark one before they sync: one line per customer, the first.
+  const openSwap = new Map();
+  replaces.slice().sort((a, b) => a.date.localeCompare(b.date) || a.customer_id - b.customer_id)
+    .forEach(e => { if (!openSwap.has(e.customer_id)) openSwap.set(e.customer_id, e); });
+  return { openLeft, openTheft, lastTheft, thefts, openSwap };
+}
+
+/** "Replace barrel · cracked" */
+function markReplaceText(e) {
+  return `Replace barrel${e.note ? ` · ${e.note}` : ""}`;
+}
+
+/** The customer page's line for a barrel to replace, "" for none (My Route says it on the stop itself). */
+function marksReplaceHtml(marks, id) {
+  const e = marks.openSwap.get(id);
+  return e ? `<div class="ops-drop-note">${markDay(e.date)} · ${escapeHtml(markReplaceText(e))}</div>` : "";
 }
 
 /** "Oil left: 25 gal · Ice/Food", "Oil left · Tallow" */
@@ -129,6 +149,7 @@ const markPlural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** A region's totals on one line (a phone's width), as text; the list below says how many customers. */
 function marksSummary(marks, region) {
+  if (region === MARK_SWAP) return `${markPlural(marks.openSwap.size, "barrel")} to replace`;
   if (region === MARK_TALLOW) {
     const t = marksTallow(marks);
     return [`${markGal(t.gallons)} gal left`, `Tallow ${markGal(t.tallow)}`, `Ice/Food ${markGal(t.ice)}`, t.blank ? `${t.blank} not measured` : ""].filter(Boolean).join(" · ");
@@ -139,12 +160,13 @@ function marksSummary(marks, region) {
 }
 
 /** Database rows as marksBuild's records. */
-function marksFromRows({ left = [], thefts = [] }) {
+function marksFromRows({ left = [], thefts = [], replaces = [] }) {
   return {
     left: left.map(r => ({ customer_id: r.customer_id, date: r.checked_on, gallons: r.gallons_left,
       tallow: !!r.tallow, ice_food: !!r.ice_food })),
     thefts: thefts.map(r => ({ customer_id: r.customer_id, date: r.found_on, gallons: r.collected, note: r.theft_note || "",
       projected: r.projected_gal, capacity: r.capacity })),
+    replaces: replaces.map(r => ({ customer_id: r.customer_id, date: r.day, note: r.note || "" })),
   };
 }
 
@@ -164,20 +186,22 @@ async function marksAll(query) {
 
 /** For a dashboard page: the marks and their customers' names and towns, straight from the database. */
 async function marksLoad(client, index) {
-  const [left, thefts] = await Promise.all([
+  const [left, thefts, replaces] = await Promise.all([
     marksAll(() => client.from("oil_left").select(MARK_LEFT_COLS).order("id")),
     marksAll(() => client.from("theft_log").select(MARK_THEFT_COLS).order("id")),
+    marksAll(() => client.from("route_tasks").select("customer_id,day,note").eq("kind", "barrel_replace")
+      .is("done_at", null).is("removed_at", null).order("id")),
   ]);
-  const ids = [...new Set([...left, ...thefts].map(r => r.customer_id))];
+  const ids = [...new Set([...left, ...thefts, ...replaces].map(r => r.customer_id))];
   if (!ids.length) return { marks: marksBuild({}), customers: new Map() };
-  const since = [...left.map(r => r.checked_on), ...thefts.map(r => r.found_on)].sort()[0];
+  const since = [...left.map(r => r.checked_on), ...thefts.map(r => r.found_on), ...replaces.map(r => r.day)].sort()[0];
   const [pickups, customers] = await Promise.all([
     marksAll(() => client.from("collections").select("customer_id,picked_on,gallons").eq("source", "site")
       .in("customer_id", ids).gte("picked_on", since).order("id")),
     marksAll(() => client.from("customers").select("id,name,city,site_name,site_town").in("id", ids).order("id")),
   ]);
   return {
-    marks: marksBuild({ ...marksFromRows({ left, thefts }), index,
+    marks: marksBuild({ ...marksFromRows({ left, thefts, replaces }), index,
       pickups: pickups.map(p => ({ customer_id: p.customer_id, date: p.picked_on, gallons: p.gallons })) }),
     customers: new Map(customers.map(c => [c.id, c])),
   };

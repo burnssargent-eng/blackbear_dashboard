@@ -1430,23 +1430,87 @@ function todaysDrop(store, customerId) {
   return store.collections.find(c => c.date === today && c.customer_id === customerId && c.extra) || null;
 }
 
-/** Record a barrel drop today (once: a second press or task returns the first). Returns the entry. */
-function recordDrop(store, customer, routeId = null) {
+/**
+ * Record a barrel drop today (once: a second press or task returns the first). Returns the entry.
+ * `swap`: the old barrel left with the truck (Barrel > Swapped); the same 3, in other words. Either
+ * one closes an open Replace there and takes the stop off Swap tote, unless that is the route being
+ * driven: there it stays for the day, and the database takes it off overnight (db/schema.sql).
+ */
+function recordDrop(store, customer, routeId = null, { swap = false, now = new Date() } = {}) {
   const had = todaysDrop(store, customer.customer_id);
   if (had) return had;
   const onRoute = routeId !== null && storeStops(store, routeId).some(s => s.customer_id === customer.customer_id);
   const entry = { customer_id: customer.customer_id, name: customer.name, gallons: 3, date: todayIso(),
-    extra: true, route_id: onRoute ? Number(routeId) : null, assignment_id: null, client_id: newClientId() };
+    extra: true, ...(swap ? { swap: true } : {}), route_id: onRoute ? Number(routeId) : null,
+    assignment_id: null, client_id: newClientId() };
   store.collections.push(entry);
+  const replace = openReplace(store, customer.customer_id);
+  if (replace) {
+    Object.assign(replace, { done_at: now.toISOString(), drop_client_id: entry.client_id });
+    if (String(routeId) !== String(replace.route_id)) takeOffRoute(store, replace.route_id, customer.customer_id);
+  }
   return entry;
 }
 
-/** Take back a barrel drop by its entry id (Undo, or unticking its task); a task that made it is unticked too. */
+/**
+ * Take back a barrel drop by its entry id (Undo, or unticking its task); a task that made it is
+ * unticked too, and a Replace it closed is open again, back on Swap tote.
+ */
 function clearDrop(store, clientId) {
+  const entry = store.collections.find(c => c.extra && c.client_id === clientId);
   store.collections = store.collections.filter(c => !(c.extra && c.client_id === clientId));
   (store.tasks || []).forEach(t => {
-    if (t.drop_client_id === clientId) Object.assign(t, { drop_client_id: null, done_at: null, done_by: null });
+    if (t.drop_client_id !== clientId) return;
+    Object.assign(t, { drop_client_id: null, done_at: null, done_by: null });
+    if (t.kind === "barrel_replace" && entry) assignToRoute(store, t.route_id, [entry], false);
   });
+}
+
+/** A site entry's code in words: a barrel beside the day says which it was, the rest as codeText. */
+function siteCodeText(entry) {
+  return entry.extra ? (entry.swap ? "Barrel swapped" : "Barrel dropped") : codeText(entry.gallons);
+}
+
+/* ── Replace barrel ─────────────────────────────────────── */
+
+/*
+ * Barrel > Replace on My Route (Sarge, 2026-12-29): the barrel there needs replacing. Kept as a
+ * route task of its own kind ('barrel_replace') on the Swap tote route, open until a barrel is
+ * Dropped or Swapped there (recordDrop) or Undo. The customer goes on that route as a stop, and the
+ * Swap tote region (marks.js) lists every open one. Shown at the stop, never in the Tasks block.
+ * An oil pickup does not close it: the bad barrel is still there.
+ */
+const SWAP_ROUTE = "Swap tote";
+
+/** The customer's open Replace, or null. */
+function openReplace(store, customerId) {
+  return (store.tasks || []).find(t => t.kind === "barrel_replace" && t.customer_id === customerId
+    && !t.done_at && !t.removed_at) || null;
+}
+
+/** Take one customer off a route. */
+function takeOffRoute(store, routeId, customerId) {
+  store.routes[routeId] = storeStops(store, routeId).filter(s => s.customer_id !== customerId);
+}
+
+/** Flag a barrel for replacing (once) and put the customer at the end of Swap tote, made if missing. */
+function recordReplace(store, customer) {
+  const had = openReplace(store, customer.customer_id);
+  if (had) return had;
+  const route = (store.newRoutes || []).find(r => String(r.name).trim().toLowerCase() === SWAP_ROUTE.toLowerCase());
+  const routeId = route ? route.route_id : createRoute(store, SWAP_ROUTE);
+  const added = assignToRoute(store, routeId, [customer], false);
+  const task = addTask(store, { routeId, kind: "barrel_replace", customerId: customer.customer_id });
+  task.position = added ? 1 : 0;   // 0: the stop was on Swap tote already, so Undo leaves it there
+  return task;
+}
+
+/** Undo for recordReplace: the flag off, and the stop off Swap tote if Replace put it there. */
+function clearReplace(store, customerId) {
+  const task = openReplace(store, customerId);
+  if (!task) return;
+  setTaskRemoved(store, task.client_id, true);
+  if (task.position) takeOffRoute(store, task.route_id, customerId);
 }
 
 /* ── Route tasks ────────────────────────────────────────── */
@@ -1454,8 +1518,8 @@ function clearDrop(store, clientId) {
 /*
  * Checklist rows on a route that are not oil pickups (Sarge, 2026-11-14): "Load cones", "Pick up
  * fittings at Shop", or a Barrel drop at a customer. Shown at the top of My Route, never in a route
- * total. A task is { client_id, route_id, day (written), position, kind ('task' | 'barrel_drop'),
- * text, customer_id, note, done_at, done_by, drop_client_id, removed_at }: route_tasks in the
+ * total. A task is { client_id, route_id, day (written), position, kind ('task' | 'barrel_drop' |
+ * 'barrel_replace', which is not listed with them: see Replace barrel), text, customer_id, note, done_at, done_by, drop_client_id, removed_at }: route_tasks in the
  * database (db/schema.sql), store.tasks here. An unticked task carries over until ticked or
  * removed; a ticked one shows until the end of the day it was ticked.
  */
@@ -1468,7 +1532,7 @@ function localDay(iso) {
 
 /** The tasks showing on a route today, in the order they were added. */
 function routeTasks(store, routeId, today = todayIso()) {
-  return (store.tasks || []).filter(t => String(t.route_id) === String(routeId) && !t.removed_at
+  return (store.tasks || []).filter(t => String(t.route_id) === String(routeId) && !t.removed_at && t.kind !== "barrel_replace"
     && (!t.done_at || localDay(t.done_at) === today))
     .sort((a, b) => a.position - b.position);
 }
@@ -1516,9 +1580,9 @@ function taskCarriedLabel(task, today = todayIso()) {
     : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-/** A task's words: its text, or "Barrel drop". */
+/** A task's words: its text, "Barrel drop" or "Replace barrel". */
 function taskTitle(task) {
-  return task.kind === "barrel_drop" ? "Barrel drop" : task.text;
+  return { barrel_drop: "Barrel drop", barrel_replace: "Replace barrel" }[task.kind] || task.text;
 }
 
 /**
@@ -1703,7 +1767,7 @@ function collectionLines(history, siteRows) {
   const lines = history.filter(h => !siteDays.has(h.date) && !(h.code && h.gallons === 0))
     .map(h => ({ ...h, site: false }))
     .concat(siteRows.map(r => ({ date: r.date, gallons: r.gallons, code: isCodeQty(r.gallons), site: true,
-      client_id: r.client_id, theft: !!r.theft, theft_note: r.theft_note || "", extra: !!r.extra })));
+      client_id: r.client_id, theft: !!r.theft, theft_note: r.theft_note || "", extra: !!r.extra, swap: !!r.swap })));
   // A closing 7 is the day's last entry, so it lists above the day's others (Sarge, 2026-11-20).
   const closing = l => (l.code && l.gallons === CLOSING_QTY ? 0 : 1);
   return lines.sort((a, b) => b.date.localeCompare(a.date) || closing(a) - closing(b));
