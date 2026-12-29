@@ -113,8 +113,9 @@ supabase_backup.py ──> the PRIVATE repo burnssargent-eng/blackbear-backup (b
                      A new table in db/schema.sql must join TABLES there (its test fails until it does).
 export_workbooks.py  Erin and Jim's master Excel copies (Sarge, 2026-12-16; they have no GitHub): Pickups,
                      Customers, Schmutz + a Photos folder, from that private backup, into
-                     ~/Downloads/BlackBear-data/<date>/ (refuses any git repo). Run by hand monthly and on
-                     request; the folder goes to a Drive folder shared with them only. PRIVATE output.
+                     ~/Downloads/BlackBear-data/<date>/ (refuses any git repo). Weekly since 2026-12-29:
+                     weekly_export.sh, a job on Sarge's Mac (Mondays 9am; --install), builds it and opens it in Finder;
+                     Sarge drags the folder to a Drive folder shared with them only. Also on request. PRIVATE output.
 takeover_check.py    the takeover dry run (takeover-dry-run.yml, after each nightly; commits nothing): builds
                      the dashboard from the scrape and, in a copy, from the site (supabase_sync.py
                      --export-collections --since 2026-10-26), and reports the differences through yesterday
