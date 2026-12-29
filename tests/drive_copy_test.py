@@ -64,6 +64,17 @@ with tempfile.TemporaryDirectory() as t:
     assert code == 0 and "example.com" not in said
     assert run(exp, "--into", os.path.join(t, "nowhere"))[0] == 3
 
+    # Workbooks kept in a folder inside (Sarge's "2026-12-17 Data") are updated there, not doubled.
+    nested = os.path.join(t, "nested")
+    for w in d.WORKBOOKS:
+        put(os.path.join(nested, "2026-12-17 Data", w), "old")
+    assert d.update(exp, nested) == (3, 2, 0)
+    assert sorted(os.listdir(nested)) == ["2026-12-17 Data", "Photos"]
+    assert read(os.path.join(nested, "2026-12-17 Data", d.WORKBOOKS[2])) == "new " + d.WORKBOOKS[2]
+    put(os.path.join(nested, "another", d.WORKBOOKS[2]), "copy")
+    code, said = run(exp, "--into", nested)
+    assert code == 1 and "2 folders" in said, "two copies: say so, guess nothing"
+
     # A broken export leaves last week's copies alone.
     put(os.path.join(exp, d.WORKBOOKS[1]), "")
     put(os.path.join(exp, d.WORKBOOKS[0]), "newer")

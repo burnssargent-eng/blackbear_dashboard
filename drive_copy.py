@@ -8,7 +8,7 @@ weekly_export.sh after the export.
 
 Google Drive for desktop shows Drive as a folder on the Mac and uploads what
 changes there, so this only copies files. The three workbooks are written over
-the same files each week, so a link or bookmark keeps working and the old
+the same files each week, wherever they sit (the folder itself or one folder inside it), so a link or bookmark keeps working and the old
 version stays in Drive's version history; a photo is copied once. Nothing in
 Drive is ever deleted, moved or renamed, and the shared folder is never
 created: a missing one means the wrong account, and a new one would not be
@@ -41,14 +41,27 @@ def shared_folder(home=None):
     return found[0]
 
 
+def workbook_path(into, name):
+    """Where the folder already keeps this workbook: its top, else the one folder inside that has it."""
+    top = os.path.join(into, name)
+    if os.path.exists(top):
+        return top
+    inside = [os.path.join(into, d, name) for d in sorted(os.listdir(into))
+              if d != "Photos" and os.path.exists(os.path.join(into, d, name))]
+    if len(inside) > 1:
+        raise ValueError(f"{name} is in {len(inside)} folders; keep one so it is clear which to update")
+    return inside[0] if inside else top
+
+
 def update(export, into):
     """Copy the export into the folder. Returns (workbooks written, photos added, photos already there)."""
     missing = [w for w in WORKBOOKS if not os.path.getsize(os.path.join(export, w))]
     if missing:
         raise ValueError(f"empty workbook(s): {missing}")
-    for name in WORKBOOKS:
+    targets = {name: workbook_path(into, name) for name in WORKBOOKS}   # all found before any is written
+    for name, target in targets.items():
         # copyfile writes into the existing file, so Drive keeps the same file and its link.
-        shutil.copyfile(os.path.join(export, name), os.path.join(into, name))
+        shutil.copyfile(os.path.join(export, name), target)
     added = same = 0
     photos = os.path.join(export, "Photos")
     for root, _, files in os.walk(photos):
