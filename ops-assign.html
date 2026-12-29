@@ -154,6 +154,15 @@ function markLines(marks) {
 
 let marked = null;   // markLines() for the list being drawn
 
+/**
+ * By name as the source site orders them: capitals or not, "The ..." under T, and symbols after
+ * the letters, so "^^^Move 150 ..." stays under the customer it is about.
+ */
+function byName(a, b) {
+  const x = String(a.name || "").toUpperCase(), y = String(b.name || "").toUpperCase();
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
 function visibleRows() {
   const q = view.search.toLowerCase();
   let rows = customerRows().filter(r =>
@@ -161,10 +170,11 @@ function visibleRows() {
     (!view.region || (marked ? marked.has(r.customer_id) : r.regions.includes(view.region))))
     .map(r => (isInactive(r) ? { ...r, inactive: true, groupTown: "Inactive" } : r));
   if (view.sort === "town") {
-    // Towns in order, a town's customers in the site's order; while searching,
-    // names that start with the text come first within each town. Inactive last.
+    // Towns in order, a town's customers by name (byName: one added on the site sits in its place,
+    // not last; Sarge, 2026-12-29); while searching, names that start with the text come first
+    // within each town. Inactive last.
     return rows.slice().sort((a, b) => !!a.inactive - !!b.inactive || !a.groupTown - !b.groupTown ||
-      a.groupTown.localeCompare(b.groupTown) || searchRank(q, a.name) - searchRank(q, b.name));
+      a.groupTown.localeCompare(b.groupTown) || searchRank(q, a.name) - searchRank(q, b.name) || byName(a, b));
   }
   if (view.sort === "marks") return rows.sort((a, b) => marked.get(a.customer_id).rank - marked.get(b.customer_id).rank);
   const rank = r => urgencyRank.get(r.row && r.row.id) ?? Infinity;
