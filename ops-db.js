@@ -1031,12 +1031,23 @@ async function opsSaveNotes(id, now, was) {
   return opsDirectWrite(async () => {
     const c = opsDb && opsDb.client;
     if (!c) throw new Error("sign in to edit notes");
+    // A customer added on the site whose own row is still waiting to be sent: the update would match
+    // nothing, or that row would land after it with the old notes.
+    if (id < 0 && opsDb.queue && opsDb.queue.some(op => op.t === "customer" && op.row.id === id)) {
+      opsFlush();
+      throw new Error("this customer is still being sent; try again in a moment");
+    }
     const notes = now.notes.trim(), today = now.today.trim(), day = todayIso();
     if (notes !== (was.notes || "").trim()) {
       const { error } = await c.from("customers").update({ notes: notes || null }).eq("id", id);
       if (error) throw new Error(error.message);
       const row = opsDb.rows && opsDb.rows.customers && opsDb.rows.customers.find(r => r.id === id);
       if (row) row.notes = notes;
+      // One added on the site is also in the store, and is sent whole on an Edit info save: both
+      // copies take the new notes, or that save would put the old ones back.
+      [opsDb.store, opsDb.synced].forEach(st =>
+        ((st && st.added) || []).forEach(a => { if (a.customer_id === id) a.notes = notes; }));
+      if (id < 0 && opsDb.store && opsDb.user) opsCacheStore(opsDb.store);
     }
     if (today !== (was.today || "").trim()) {
       // Write today's first, then clear older ones, so a failed save never loses the note.
