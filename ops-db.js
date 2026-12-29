@@ -1031,23 +1031,12 @@ async function opsSaveNotes(id, now, was) {
   return opsDirectWrite(async () => {
     const c = opsDb && opsDb.client;
     if (!c) throw new Error("sign in to edit notes");
-    // A customer added on the site whose own row is still waiting to be sent: the update would match
-    // nothing, or that row would land after it with the old notes.
-    if (id < 0 && opsDb.queue && opsDb.queue.some(op => op.t === "customer" && op.row.id === id)) {
-      opsFlush();
-      throw new Error("this customer is still being sent; try again in a moment");
-    }
+    opsNeedsSent(id);
     const notes = now.notes.trim(), today = now.today.trim(), day = todayIso();
     if (notes !== (was.notes || "").trim()) {
       const { error } = await c.from("customers").update({ notes: notes || null }).eq("id", id);
       if (error) throw new Error(error.message);
-      const row = opsDb.rows && opsDb.rows.customers && opsDb.rows.customers.find(r => r.id === id);
-      if (row) row.notes = notes;
-      // One added on the site is also in the store, and is sent whole on an Edit info save: both
-      // copies take the new notes, or that save would put the old ones back.
-      [opsDb.store, opsDb.synced].forEach(st =>
-        ((st && st.added) || []).forEach(a => { if (a.customer_id === id) a.notes = notes; }));
-      if (id < 0 && opsDb.store && opsDb.user) opsCacheStore(opsDb.store);
+      opsPatchCustomer(id, { notes });
     }
     if (today !== (was.today || "").trim()) {
       // Write today's first, then clear older ones, so a failed save never loses the note.
@@ -1087,11 +1076,11 @@ async function opsSaveCollectedWith(id, town) {
   return opsDirectWrite(async () => {
     const c = opsDb && opsDb.client;
     if (!c) throw new Error("sign in to change this");
+    opsNeedsSent(id);
     const value = String(town || "").trim() || null;
     const { error } = await c.from("customers").update({ collected_with_town: value }).eq("id", id);
     if (error) throw new Error(error.message);
-    const row = opsDb.rows && opsDb.rows.customers && opsDb.rows.customers.find(r => r.id === id);
-    if (row) row.collected_with_town = value;
+    opsPatchCustomer(id, { collected_with_town: value });
   });
 }
 
@@ -1104,7 +1093,7 @@ async function opsSaveCollectedWith(id, town) {
  * value is kept beside each (_jamaal_name, ...) so clearing an edit restores it.
  */
 function opsApplySiteEdits(snap, index, customers) {
-  const by = new Map((customers || []).filter(c => c.id > 0).map(c => [c.id, c]));
+  const by = new Map((customers || []).map(c => [c.id, c]));
   const fix = (obj, key, value) => {
     const orig = `_jamaal_${key}`;
     if (!(orig in obj)) obj[orig] = obj[key];
@@ -1121,8 +1110,9 @@ function opsApplySiteEdits(snap, index, customers) {
   if (index) by.forEach((c, id) => {
     const row = index.get(id);
     if (!row || row.id !== id || row.members) return;   // a shared barrel's row keeps its group name
-    fix(row, "name", c.site_name);
-    fix(row, "town", c.site_town);
+    // One added on the site has no source site: its own name and town are the site's.
+    fix(row, "name", c.site_name || (id < 0 ? c.name : null));
+    fix(row, "town", c.site_town || (id < 0 ? c.city : null));
     // A status marked since the projections were built shows at once; after
     // that the nightly's row says it (and knows when a closed season reopens).
     const fresh = c.site_status && c.site_status !== "open" && c.site_status_since
@@ -1160,18 +1150,60 @@ async function opsSaveStatus(id, status, since) {
   return opsDirectWrite(async () => {
     const c = opsDb && opsDb.client;
     if (!c) throw new Error("sign in to change this");
+    opsNeedsSent(id);
     const up = { site_status: status || null, site_status_since: status ? since : null };
     const { error } = await c.from("customers").update(up).eq("id", id);
     if (error) throw new Error(error.message);
-    const k = opsDb.rows && opsDb.rows.customers ? opsDb.rows.customers.findIndex(r => r.id === id) : -1;
-    if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], ...up };
+    opsPatchCustomer(id, up);
     opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
   });
 }
 
-/** This customer's database row, or null. */
+/**
+ * This customer's database row, or null. One added on the site and not read back yet stands in
+ * from the store, with nothing edited, so the customer page offers every field from the start.
+ */
 function opsCustomerDbRow(id) {
-  return (opsDb && opsDb.rows && (opsDb.rows.customers || []).find(r => r.id === id)) || null;
+  if (!opsDb || !opsDb.rows) return null;
+  const row = (opsDb.rows.customers || []).find(r => r.id === id);
+  if (row || !(id < 0)) return row || null;
+  const c = ((opsDb.store && opsDb.store.added) || []).find(a => a.customer_id === id);
+  return c ? { site_name: null, site_town: null, site_capacity: null, site_region: null, site_themes: null,
+    site_status: null, site_status_since: null, site_model: null, site_season: null, ...opsCustomerRow(c) } : null;
+}
+
+/**
+ * Throws while a customer added on the site is still waiting to be sent: an update would match no
+ * row, or the waiting row would land after it with the old values. Starts the send.
+ */
+function opsNeedsSent(id) {
+  if (id < 0 && opsDb.queue && opsDb.queue.some(op => op.t === "customer" && op.row.id === id)) {
+    opsFlush();
+    throw new Error("this customer is still being sent; try again in a moment");
+  }
+}
+
+/**
+ * Put saved columns (`up`) into this device's copies of a customer. One added on the site is also
+ * in the store, which is sent whole (opsCustomerRow) when it changes: the store and the copy last
+ * sent both follow, or a later save would put the old values back.
+ */
+function opsPatchCustomer(id, up) {
+  const rows = opsDb.rows && opsDb.rows.customers;
+  if (rows) {
+    const k = rows.findIndex(r => r.id === id);
+    if (k >= 0) rows[k] = { ...rows[k], ...up };
+    else if (opsCustomerDbRow(id)) rows.push({ ...opsCustomerDbRow(id), ...up });
+  }
+  if (!(id < 0)) return;
+  const own = { name: "name", city: "city", address: "address", capacity: "capacity", phone: "phone",
+    notes: "notes", collected_with_town: "collected_with" };
+  const text = new Set(["city", "address", "phone", "notes"]);
+  [opsDb.store, opsDb.synced].forEach(st => ((st && st.added) || []).forEach(a => {
+    if (a.customer_id !== id) return;
+    Object.entries(own).forEach(([col, key]) => { if (col in up) a[key] = text.has(col) ? up[col] || "" : up[col]; });
+  }));
+  if (opsDb.store && opsDb.user) opsCacheStore(opsDb.store);
 }
 
 /** "(802) 555-0100" or "802-555-0100" as +18025550100; anything not 10 digits as typed. */
@@ -1182,19 +1214,21 @@ function opsPhoneStored(text) {
 }
 
 /**
- * Save the customer page's edit form for a source-site customer (id > 0).
+ * Save the customer page's edit form, whoever added the customer.
  * `now` and `opened` hold name, town, capacity, address, phone and
  * collected_with: now and as the form opened. A name, town or capacity is only
  * touched when it was changed: set to the source site's own value (the row's
  * name, city, capacity, which the nightly keeps writing) it empties the site_
  * column, so the source site is followed again; anything else is kept as the
  * site's edit. An address change empties `loc`: the nightly moves the pin.
- * Throws when not saved.
+ * One added on the site (id < 0) has no source site to follow: its own name,
+ * city and capacity change. Throws when not saved.
  */
 async function opsSaveCustomer(id, now, opened) {
   return opsDirectWrite(async () => {
     const c = opsDb && opsDb.client;
     if (!c) throw new Error("sign in to edit");
+    opsNeedsSent(id);
     const row = opsCustomerDbRow(id) || {};
     const up = {};
     const set = (col, value) => { if ((row[col] ?? null) !== value) up[col] = value; };
@@ -1202,6 +1236,7 @@ async function opsSaveCustomer(id, now, opened) {
       .forEach(([field, col, theirs]) => {
         if (now[field] === opened[field]) return;
         const v = now[field];
+        if (id < 0) { set(theirs, v === "" ? null : v); return; }
         set(col, v === "" || v === null || v === (row[theirs] ?? null) ? null : v);
       });
     if (now.region !== undefined && now.region !== opened.region) set("site_region", now.region || null);
@@ -1223,11 +1258,8 @@ async function opsSaveCustomer(id, now, opened) {
     if (!Object.keys(up).length) return row;
     const { error } = await c.from("customers").update(up).eq("id", id);
     if (error) throw new Error(error.message);
-    if (opsDb.rows && opsDb.rows.customers) {
-      const k = opsDb.rows.customers.findIndex(r => r.id === id);
-      if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], ...up };
-      opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows.customers);
-    }
+    opsPatchCustomer(id, up);
+    opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
     return { ...row, ...up };
   });
 }
@@ -1272,6 +1304,7 @@ async function opsContactsSave(id, now, was) {
   return opsDirectWrite(async () => {
     const c = opsDb && opsDb.client;
     if (!c) throw new Error("sign in to edit");
+    opsNeedsSent(id);
     const keep = new Set(now.filter(p => p.id).map(p => p.id));
     for (const p of now) {
       const value = opsPhoneStored(p.value), label = (p.label || "").trim() || null;

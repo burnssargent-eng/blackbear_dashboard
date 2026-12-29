@@ -1106,6 +1106,40 @@ function resolveTownInput(text) {
   return { error: `"${raw}" is not a Vermont town. Pick one from the list (a village goes under its town), or write "Town, NH" for out of state.` };
 }
 
+/**
+ * The geographic region of a town, by the scraper's own rules (oil_projections.json's
+ * town_regions, from REGION_TOWNS): "Central South" for Woodstock, the catch-all for a town in no
+ * region, "" with no town or a file from before the export. "Hanover, NH" is listed bare; a name
+ * that is a Vermont town too ("Berlin, NH") is only ever matched whole.
+ */
+function opsTownRegion(projections, town) {
+  const map = projections && projections.town_regions;
+  const name = String(town || "").trim();
+  if (!map || !name) return "";
+  const bare = name.replace(/, [A-Z]{2}$/, "");
+  const order = projections.region_order || [];
+  return map[name] || (bare !== name && !VT_TOWNS.includes(bare) && map[bare]) || order[order.length - 1] || "";
+}
+
+/**
+ * A customer's regions on the Ops pages. Its projection row lists them; a customer with no row
+ * yet (no pickup: added today) is placed by its town, so it is never in no region (Sarge,
+ * 2026-12-29, the Barn at Peacefield). A region or themes set on the customer page (`db`, its
+ * database row) count at once, without waiting for the rebuild.
+ */
+function opsRegionsOf(projections, row, db, town) {
+  const themes = ["Ski Slopes", "Summer Snack Stops"];
+  const combined = ["South/Ski Combined", "Winter/Summer Combined"];
+  const listed = row && row.regions && row.regions.length ? row.regions
+    : [opsTownRegion(projections, town)].filter(Boolean);
+  const isGeo = r => !themes.includes(r) && !combined.includes(r);
+  const geo = db && db.site_region ? [db.site_region] : listed.filter(isGeo);
+  const th = db && db.site_themes ? themes.filter(t => db.site_themes.includes(t)) : listed.filter(r => themes.includes(r));
+  return [...geo, ...th,
+    ...(geo.some(r => r === "South" || r === "Southern Ski Slopes") ? [combined[0]] : []),
+    ...(th.length ? [combined[1]] : [])];
+}
+
 /** A route made in the shadow copy (Assign Routes' "New Route…"); its id is negative. */
 function createRoute(store, name = "New route") {
   const id = store.nextId--;

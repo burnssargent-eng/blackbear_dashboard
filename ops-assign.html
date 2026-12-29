@@ -27,12 +27,12 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=6572c569"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=49ebd538"></script>
+<script src="ops-common.js?v=6e6af8e2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=990f5190"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=3e375976"></script>
-<script src="ops-search.js?v=33b0aaaf"></script>
+<script src="ops-db.js?v=2df5b03d"></script>
+<script src="ops-search.js?v=103841b1"></script>
 <script>
 /*
  * Assign Routes (shadow). The source site's list of active customers, one
@@ -106,7 +106,8 @@ function buildCustomerRows() {
     const town = townLabel((row && row.town) || r.city || "");
     // Collected with another town's run: listed under that town in Town view.
     const cw = cwReady ? opsCollectedWith(r.customer_id) : null;
-    return { ...r, row, capacity: row && row.capacity != null ? row.capacity : (r.capacity ?? null),
+    const db = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(r.customer_id) : null;
+    return { ...r, row, regions: opsRegionsOf(data.projections, row, db, (row && row.town) || r.city), capacity: row && row.capacity != null ? row.capacity : (r.capacity ?? null),
       town, cw: cw && { town: townLabel(cw.town) || town, with: townLabel(cw.with) },
       groupTown: (cw && townLabel(cw.with)) || town };
   });
@@ -120,7 +121,7 @@ let urgencyRank = new Map();
  * Town view under "Inactive", left out of ~Oil unless searched for.
  */
 function isInactive(r) {
-  if (typeof opsSiteStatus !== "function" || r.customer_id < 0) return false;
+  if (typeof opsSiteStatus !== "function") return false;
   const today = todaysCollection(store, r.customer_id);
   const last = today && !isCodeQty(today.gallons) ? today.date : (r.row && r.row.last_pickup) || "";
   const st = opsSiteStatus(r.customer_id, last);
@@ -157,7 +158,7 @@ function visibleRows() {
   const q = view.search.toLowerCase();
   let rows = customerRows().filter(r =>
     matchesNameSearch(q, [r.name, r.town, r.groupTown, ...((r.row && r.row.members) || []).map(m => m.name)]) &&
-    (!view.region || (marked ? marked.has(r.customer_id) : r.row && (r.row.regions || []).includes(view.region))))
+    (!view.region || (marked ? marked.has(r.customer_id) : r.regions.includes(view.region))))
     .map(r => (isInactive(r) ? { ...r, inactive: true, groupTown: "Inactive" } : r));
   if (view.sort === "town") {
     // Towns in order, a town's customers in the site's order; while searching,
@@ -707,7 +708,8 @@ function buildShell() {
     const r = resolveTownInput(townInput.value);
     if (r.town) townInput.value = r.town;
     townInput.setCustomValidity(r.error || "");
-    townHint.textContent = r.error || r.note || "";
+    const region = r.town ? opsTownRegion(data.projections, r.town) : "";
+    townHint.textContent = r.error || [r.note, region && `Region: ${region}`].filter(Boolean).join(" ");
     townHint.classList.toggle("ops-town-error", !!r.error);
     return !r.error;
   };
