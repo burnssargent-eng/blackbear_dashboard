@@ -28461,3 +28461,62 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 362,Wooden Spoon Bistro,Burlington,Chittenden,2015-02-12,2015,2015-02,40,False,Burlington
 925,WRJ Ice rink,Burlington,Windsor,2020-01-31,2020,2020-01,50,False,Hartford
 1005,Wt Mt Biodiesel,Burlington,Chittenden,2016-06-17,2016,2016-06,5200,False,Burlington
+532,Jed's Sugarhouse,Derby,Orleans,2017-03-21,2017,2017-03,1120,False,Derby
+619,Wal-mart,Burlington,Out-of-State (NH),2019-11-27,2019,2019-11,100,False,
+619,Wal-mart,Burlington,Out-of-State (NH),2019-10-28,2019,2019-10,225,False,
+619,Wal-mart,Burlington,Out-of-State (NH),2019-08-15,2019,2019-08,275,False,
+619,Wal-mart,Burlington,Out-of-State (NH),2019-05-17,2019,2019-05,150,False,
+619,Wal-mart,Burlington,Out-of-State (NH),2019-01-07,2019,2019-01,50,False,
+916,Stratton Mulligans,Stratton,Windham,2019-03-12,2019,2019-03,125,False,Stratton
+916,Stratton Mulligans,Stratton,Windham,2019-02-13,2019,2019-02,175,False,Stratton
+916,Stratton Mulligans,Stratton,Windham,2019-01-25,2019,2019-01,100,False,Stratton
+916,Stratton Mulligans,Stratton,Windham,2019-01-12,2019,2019-01,75,False,Stratton
+916,Stratton Mulligans,Stratton,Windham,2018-12-19,2018,2018-12,250,False,Stratton
+916,Stratton Mulligans,Stratton,Windham,2018-04-25,2018,2018-04,250,False,Stratton
+916,Stratton Mulligans,Stratton,Windham,2018-02-20,2018,2018-02,200,False,Stratton
+916,Stratton Mulligans,Stratton,Windham,2018-02-08,2018,2018-02,250,False,Stratton
+916,Stratton Mulligans,Stratton,Windham,2018-01-12,2018,2018-01,50,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2020-10-21,2020,2020-10,110,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2020-04-08,2020,2020-04,300,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2020-03-09,2020,2020-03,350,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2020-02-21,2020,2020-02,175,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2020-02-12,2020,2020-02,225,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2020-01-31,2020,2020-01,225,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2020-01-10,2020,2020-01,250,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2019-12-21,2019,2019-12,250,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2019-05-07,2019,2019-05,375,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2019-03-12,2019,2019-03,225,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2019-02-26,2019,2019-02,300,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2019-02-13,2019,2019-02,300,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2019-01-25,2019,2019-01,250,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2019-01-12,2019,2019-01,450,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-12-19,2018,2018-12,275,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-12-07,2018,2018-12,150,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-11-08,2018,2018-11,100,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-09-01,2018,2018-09,25,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-05-10,2018,2018-05,125,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-04-25,2018,2018-04,300,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-03-20,2018,2018-03,150,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-02-20,2018,2018-02,200,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-02-02,2018,2018-02,250,False,Stratton
+917,Stratton Base Lodge,Stratton,Windham,2018-01-12,2018,2018-01,250,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2020-04-08,2020,2020-04,50,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2020-03-09,2020,2020-03,225,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2020-01-31,2020,2020-01,125,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2020-01-10,2020,2020-01,250,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2019-10-11,2019,2019-10,125,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2019-05-07,2019,2019-05,125,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2019-03-12,2019,2019-03,100,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2019-01-25,2019,2019-01,100,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2018-12-19,2018,2018-12,50,False,Stratton
+918,Stratton Mt Cluc,Stratton,Windham,2018-12-07,2018,2018-12,100,False,Stratton
+919,Bear Lodge,Stratton,Windham,2020-04-08,2020,2020-04,225,False,Stratton
+919,Bear Lodge,Stratton,Windham,2020-01-10,2020,2020-01,100,False,Stratton
+919,Bear Lodge,Stratton,Windham,2019-10-11,2019,2019-10,150,False,Stratton
+920,Golf Course,Stratton,Windham,2019-10-11,2019,2019-10,200,False,Stratton
+920,Golf Course,Stratton,Windham,2018-11-08,2018,2018-11,200,False,Stratton
+922,Sun Bowl,Stratton,Windham,2020-04-08,2020,2020-04,275,False,Stratton
+922,Sun Bowl,Stratton,Windham,2020-01-31,2020,2020-01,100,False,Stratton
+922,Sun Bowl,Stratton,Windham,2019-04-09,2019,2019-04,150,False,Stratton
+922,Sun Bowl,Stratton,Windham,2018-09-01,2018,2018-09,300,False,Stratton
+922,Sun Bowl,Stratton,Windham,2018-01-12,2018,2018-01,40,False,Stratton

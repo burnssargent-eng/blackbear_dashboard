@@ -407,6 +407,29 @@ CITY_TOWN_BY_CUSTOMER = {
     1009: "Richford",
     1000: "Montpelier",
     1010: "Groton",
+    # The accounts on neither of the source site's lists (UNLISTED_CUSTOMERS).
+    532:  "Derby",
+    916:  "Stratton",
+    917:  "Stratton",
+    918:  "Stratton",
+    919:  "Stratton",
+    920:  "Stratton",
+    922:  "Stratton",
+}
+
+# Old accounts the source site still holds, pickups and all, but shows on neither
+# its Assign list nor its inactive list, so the scrape never met them (found
+# 2026-12-29 against its customers.php; Sarge: import them). scrape_all reads
+# their pages as inactive customers. Id -> name on the source site.
+UNLISTED_CUSTOMERS = {
+    532: "Jed's Sugarhouse",
+    619: "Wal-mart",
+    916: "Stratton Mulligans",
+    917: "Stratton Base Lodge",
+    918: "Stratton Mt Cluc",
+    919: "Bear Lodge",
+    920: "Golf Course",
+    922: "Sun Bowl",
 }
 
 # Customers the source site lists in Burlington who are out of state. They take
@@ -416,6 +439,7 @@ OUT_OF_STATE_BY_CUSTOMER = {
     1506: "Berlin, NH",         # NH State Penitentiary
     1281: "Lancaster, NH",      # Lancaster NH Oil
     926:  "Northumberland, NH", # Speedway 51, Groveton
+    619:  "Woodsville, NH",     # Wal-mart, one of UNLISTED_CUSTOMERS
 }
 
 
@@ -1049,6 +1073,12 @@ def parse_customers(soup):
     return customers
 
 
+def unlisted_customers(listed_ids):
+    """UNLISTED_CUSTOMERS as list rows, minus any the source site has listed again."""
+    return [{"customer_id": cid, "name": name, "city": CITY_TOWN_BY_CUSTOMER.get(cid, "")}
+            for cid, name in UNLISTED_CUSTOMERS.items() if cid not in listed_ids]
+
+
 def normalize_space(text):
     return re.sub(r"\s+", " ", text or "").strip()
 
@@ -1270,6 +1300,7 @@ def scrape_all():
     print(f"   {len(inactive_only)} inactive-only customers to add.")
 
     customers = active + inactive_only
+    customers += unlisted_customers({c["customer_id"] for c in customers})
     check_customer_lists(active, customers)
 
     # Stamp the source-site status onto each customer so it reaches the records
