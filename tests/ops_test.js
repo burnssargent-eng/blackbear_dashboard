@@ -55,6 +55,19 @@ const snap = JSON.parse(fs.readFileSync("jamaal_routes.json", "utf8"));
     "a region set by hand beats the town's");
 }
 
+// ── Assign: a town's customers by name, ones added on the site in their place (Sarge, 2026-12-29) ──
+{
+  const page = fs.readFileSync("ops-assign.html", "utf8");
+  const byName = new Function(page.slice(page.indexOf("function byName(")).split(/\n}\n/)[0] + "\n}\nreturn byName;")();
+  const towns = {};
+  JSON.parse(fs.readFileSync("jamaal_routes.json", "utf8")).assign_list.forEach(a => (towns[a.city] = towns[a.city] || []).push(a));
+  const moved = Object.keys(towns).filter(t => towns[t].some((a, k) => k && byName(towns[t][k - 1], a) > 0));
+  ok(!moved.length, `the source site's own order within a town stands ${moved}`);
+  const w = [...towns.Woodstock, { name: "The Barn at Peacefield" }].sort(byName).map(a => a.name);
+  ok(w.indexOf("The Barn at Peacefield") === w.indexOf("White Cottage") - 1, "a customer added on the site sits by name, not last");
+  ok(/searchRank\(q, b\.name\) \|\| byName\(a, b\)/.test(page), "the Town view sorts by it");
+}
+
 // ── Add Customer's Town pick-list ──
 {
   const geo = JSON.parse(fs.readFileSync("vermont_towns.geojson", "utf8"));
