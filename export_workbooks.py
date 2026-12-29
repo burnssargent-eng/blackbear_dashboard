@@ -2,7 +2,7 @@
 """
 The master Excel copies for Erin and Jim (Sarge, 2026-12-16): every record of
 the business in three workbooks they can open without GitHub, plus a folder of
-the customer photos. Run monthly, and whenever asked; the folder then goes to
+the customer photos. Run weekly (weekly_export.sh, Mondays), and whenever asked; the folder then goes to
 the Google Drive folder shared with them only.
 
     python3 export_workbooks.py                  # fresh copy of the private backup
