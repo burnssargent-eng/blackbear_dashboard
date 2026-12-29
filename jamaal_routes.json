@@ -1,5 +1,5 @@
 {
- "scraped_at": "2026-12-28T23:08:26+00:00",
+ "scraped_at": "2026-12-29T06:57:20+00:00",
  "source": "routes_assigned.php, assign_routes.php",
  "routes": [
   {
@@ -44,7 +44,7 @@
   {
    "route_id": 14,
    "name": "Central Vt 2",
-   "assigned_capacity": 3410,
+   "assigned_capacity": 3685,
    "stops": [
     {
      "assignment_id": 25139,
@@ -52,6 +52,38 @@
      "name": "House of Tang",
      "capacity": 200,
      "days_over": -7,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25137,
+     "customer_id": 147,
+     "name": "Buddy's Famous Burgers",
+     "capacity": 300,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25146,
+     "customer_id": 140,
+     "name": "Positive Pie 2-Montpelier",
+     "capacity": 150,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25140,
+     "customer_id": 1100,
+     "name": "Hugo’s ~",
+     "capacity": 150,
+     "days_over": -8,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25147,
+     "customer_id": 302,
+     "name": "Skinny Pancake-Montpelier",
+     "capacity": 150,
+     "days_over": -2,
      "must_get": false
     },
     {
@@ -71,14 +103,6 @@
      "must_get": false
     },
     {
-     "assignment_id": 25140,
-     "customer_id": 1100,
-     "name": "Hugo’s ~",
-     "capacity": 150,
-     "days_over": -8,
-     "must_get": false
-    },
-    {
      "assignment_id": 25138,
      "customer_id": 1315,
      "name": "CHICOS MontP/The Filibuster Cafe",
@@ -87,25 +111,17 @@
      "must_get": false
     },
     {
-     "assignment_id": 25147,
-     "customer_id": 302,
-     "name": "Skinny Pancake-Montpelier",
-     "capacity": 150,
-     "days_over": -2,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25146,
-     "customer_id": 140,
-     "name": "Positive Pie 2-Montpelier",
-     "capacity": 150,
-     "days_over": -10,
-     "must_get": false
-    },
-    {
      "assignment_id": 25144,
      "customer_id": 169,
      "name": "Oakes and Evelyn-33%",
+     "capacity": 150,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25141,
+     "customer_id": 143,
+     "name": "Julio's-67%",
      "capacity": 150,
      "days_over": -4,
      "must_get": false
@@ -127,19 +143,11 @@
      "must_get": false
     },
     {
-     "assignment_id": 25132,
-     "customer_id": 113,
-     "name": "Asia Gourmet-Barre",
-     "capacity": 150,
-     "days_over": -4,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25141,
-     "customer_id": 143,
-     "name": "Julio's-67%",
-     "capacity": 150,
-     "days_over": -4,
+     "assignment_id": 25153,
+     "customer_id": 1419,
+     "name": "THE STIC// old RUSTIC-Northfield",
+     "capacity": 275,
+     "days_over": 10,
      "must_get": false
     },
     {
@@ -167,6 +175,14 @@
      "must_get": false
     },
     {
+     "assignment_id": 25152,
+     "customer_id": 158,
+     "name": "South Village Mobile (Convenience Plus)",
+     "capacity": 150,
+     "days_over": -24,
+     "must_get": false
+    },
+    {
      "assignment_id": 25136,
      "customer_id": 107,
      "name": "Exit 7, Berlin Rest Area-Maplewoods",
@@ -175,18 +191,10 @@
      "must_get": false
     },
     {
-     "assignment_id": 25137,
-     "customer_id": 147,
-     "name": "Buddy's Famous Burgers",
-     "capacity": 300,
-     "days_over": -4,
-     "must_get": false
-    },
-    {
-     "assignment_id": 25135,
-     "customer_id": 1401,
-     "name": "Tasty Bites",
-     "capacity": 90,
+     "assignment_id": 25132,
+     "customer_id": 113,
+     "name": "Asia Gourmet-Barre",
+     "capacity": 150,
      "days_over": -4,
      "must_get": false
     },
@@ -199,19 +207,19 @@
      "must_get": false
     },
     {
-     "assignment_id": 25133,
-     "customer_id": 117,
-     "name": "Ladder 1-Barre",
+     "assignment_id": 25135,
+     "customer_id": 1401,
+     "name": "Tasty Bites",
      "capacity": 90,
      "days_over": -4,
      "must_get": false
     },
     {
-     "assignment_id": 25152,
-     "customer_id": 158,
-     "name": "South Village Mobile (Convenience Plus)",
-     "capacity": 150,
-     "days_over": -24,
+     "assignment_id": 25133,
+     "customer_id": 117,
+     "name": "Ladder 1-Barre",
+     "capacity": 90,
+     "days_over": -4,
      "must_get": false
     }
    ]
@@ -281,6 +289,173 @@
      "name": "Gallus-Waterbury",
      "capacity": 150,
      "days_over": -15,
+     "must_get": false
+    }
+   ]
+  },
+  {
+   "route_id": 7,
+   "name": "Burlington",
+   "assigned_capacity": 3260,
+   "stops": [
+    {
+     "assignment_id": 25164,
+     "customer_id": 1037,
+     "name": "Hen of the Wood - 50%",
+     "capacity": 200,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25173,
+     "customer_id": 1350,
+     "name": "Switchback",
+     "capacity": 200,
+     "days_over": -4,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25172,
+     "customer_id": 328,
+     "name": "Sweetwaters 2.0!!!- 50%",
+     "capacity": 300,
+     "days_over": -8,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25171,
+     "customer_id": 444,
+     "name": "Skinny Pancake-Burlington LakeFront8741",
+     "capacity": 150,
+     "days_over": -8,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25170,
+     "customer_id": 1092,
+     "name": "Saigon Kitchen-NorthAveBurlington",
+     "capacity": 110,
+     "days_over": 117,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25169,
+     "customer_id": 327,
+     "name": "RiRa's 40%",
+     "capacity": 300,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25168,
+     "customer_id": 323,
+     "name": "Pascolo 50% with Henrys",
+     "capacity": 150,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25167,
+     "customer_id": 1338,
+     "name": "Ken’s Pizza",
+     "capacity": 55,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25166,
+     "customer_id": 304,
+     "name": "Hotel Vermont - 50%",
+     "capacity": 200,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25165,
+     "customer_id": 322,
+     "name": "Henrys Diner-50%",
+     "capacity": 150,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25154,
+     "customer_id": 1070,
+     "name": "Burlington Beer Co",
+     "capacity": 200,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25163,
+     "customer_id": 352,
+     "name": "Great Northern",
+     "capacity": 150,
+     "days_over": -5,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25162,
+     "customer_id": 1336,
+     "name": "Frankie’s/Old Penny Cluse",
+     "capacity": 100,
+     "days_over": -10,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25159,
+     "customer_id": 1091,
+     "name": "Farmers and Foragers 2027/Cafe Hot",
+     "capacity": 150,
+     "days_over": 26,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25161,
+     "customer_id": 1381,
+     "name": "Fire and Gold-North Winooski Ave - 100%",
+     "capacity": 100,
+     "days_over": -17,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25160,
+     "customer_id": 325,
+     "name": "Farmhouse",
+     "capacity": 300,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25158,
+     "customer_id": 1202,
+     "name": "DOMA/Paradiso Hifi",
+     "capacity": 45,
+     "days_over": 18,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25157,
+     "customer_id": 332,
+     "name": "Daily Planet-65270",
+     "capacity": 100,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25156,
+     "customer_id": 1306,
+     "name": "Crispy Burger- Jason (Volcano)",
+     "capacity": 150,
+     "days_over": -3,
+     "must_get": false
+    },
+    {
+     "assignment_id": 25155,
+     "customer_id": 321,
+     "name": "BURLS/El Cortijo-Burlington",
+     "capacity": 150,
+     "days_over": -3,
      "must_get": false
     }
    ]

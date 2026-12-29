@@ -1,5 +1,5 @@
 {
- "data_last_updated": "2026-12-28T18:07:40-05:00",
+ "data_last_updated": "2026-12-29T01:57:12-05:00",
  "latest_pickup": "2026-12-28",
  "summary": [
   {
@@ -10,10 +10,10 @@
    "scored": 82,
    "not_projected": 0,
    "projected_total": 5467.5,
-   "actual_total": 5023,
-   "net_error": 444.5,
-   "wape": 28.0,
-   "bias": 8.8,
+   "actual_total": 5028.0,
+   "net_error": 439.5,
+   "wape": 28.1,
+   "bias": 8.7,
    "median_miss": 11.0
   },
   {
@@ -22,10 +22,10 @@
    "scored": 32,
    "not_projected": 0,
    "projected_total": 2152.4,
-   "actual_total": 1970,
-   "net_error": 182.4,
-   "wape": 28.0,
-   "bias": 9.3,
+   "actual_total": 1975.0,
+   "net_error": 177.4,
+   "wape": 28.2,
+   "bias": 9.0,
    "median_miss": 10.2
   },
   {
@@ -34,8 +34,8 @@
    "scored": 302,
    "not_projected": 7,
    "projected_total": 20109.9,
-   "actual_total": 18691.0,
-   "net_error": 1418.9,
+   "actual_total": 18696.0,
+   "net_error": 1413.9,
    "wape": 28.3,
    "bias": 7.6,
    "median_miss": 11.0
@@ -46,8 +46,8 @@
    "scored": 892,
    "not_projected": 55,
    "projected_total": 63748.1,
-   "actual_total": 62074.0,
-   "net_error": 1674.1,
+   "actual_total": 62079.0,
+   "net_error": 1669.1,
    "wape": 29.3,
    "bias": 2.7,
    "median_miss": 12.7
@@ -125,10 +125,10 @@
    "scored": 48,
    "not_projected": 0,
    "projected_total": 4473.7,
-   "actual_total": 4305.0,
-   "net_error": 168.7,
-   "wape": 25.3,
-   "bias": 3.9,
+   "actual_total": 4310.0,
+   "net_error": 163.7,
+   "wape": 25.4,
+   "bias": 3.8,
    "median_miss": 9.2
   },
   {
@@ -168,10 +168,10 @@
    "scored": 16,
    "not_projected": 0,
    "projected_total": 1064.4,
-   "actual_total": 1185,
-   "net_error": -120.6,
-   "wape": 17.5,
-   "bias": -10.2,
+   "actual_total": 1190.0,
+   "net_error": -125.6,
+   "wape": 17.8,
+   "bias": -10.6,
    "median_miss": 9.2,
    "rows": [
     {
@@ -320,9 +320,9 @@
      "projected": 132.9,
      "range_low": 85.7,
      "range_high": 180.1,
-     "actual": 160,
-     "error": -27.1,
-     "pct_error": -16.9
+     "actual": 165.0,
+     "error": -32.1,
+     "pct_error": -19.5
     },
     {
      "id": 252,
