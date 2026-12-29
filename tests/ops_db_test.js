@@ -628,6 +628,30 @@ ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device
     const err = await api.opsSaveNotes(-5, { notes: "newer", today: "" }, { notes: "new gate", today: "" }).catch(e => e);
     ok(err instanceof Error && /still being sent/.test(err.message) && !notesSent.length,
       "while the customer itself waits to be sent, the save says so instead of being lost");
+    // Everything else on the page saves on its row too (the Barn at Peacefield, 2026-12-29).
+    api.getDb().queue = [];
+    const was = { name: "The Barn", town: "Woodstock", capacity: null, address: "", phone: "802", collected_with: "", region: "", themes: [], model: "", season: "" };
+    await api.opsSaveCustomer(-5, { ...was, name: "The Barn 2", town: "Pomfret", capacity: 110, address: "1 A St",
+      region: "Central", themes: ["Ski Slopes"], model: "will_call" }, was);
+    const sent = notesSent[notesSent.length - 1][3];
+    ok(sent.name === "The Barn 2" && sent.city === "Pomfret" && sent.capacity === 110 && sent.loc === null
+      && sent.site_region === "Central" && sent.site_themes[0] === "Ski Slopes" && sent.site_model === "will_call"
+      && !("site_name" in sent) && !("site_town" in sent) && !("site_capacity" in sent),
+      "a site-added customer saves region, themes and type like any other, and its own name, town and capacity");
+    ok(store.added[0].name === "The Barn 2" && store.added[0].city === "Pomfret" && diff().length === 0
+      && api.opsCustomerDbRow(-5).site_region === "Central", "the page's copies follow and nothing is sent twice");
+    await api.opsSaveStatus(-5, "inactive", "2026-12-29");
+    ok(api.opsSiteStatus(-5).status === "inactive", "and it can be marked inactive");
+    store.added.push({ customer_id: -6, name: "Just Added", city: "Barre" });
+    const fresh = api.opsCustomerDbRow(-6);
+    ok(fresh && fresh.name === "Just Added" && "site_model" in fresh && api.opsCustomerDbRow(-7) === null,
+      "one not read back yet still has a row, so its page offers every field");
+    // The guard: no page may offer a site-added customer (negative id) less than the rest.
+    const second = /\b(?:id|customer_id) *(?:>=?|<=) *0\b/;
+    ["ops-customer.html", "ops-assign.html", "ops-inactive.html", "ops-search.js"].forEach(f => {
+      const bad = fs.readFileSync(f, "utf8").split("\n").filter(l => second.test(l) && !/siteHistory/.test(l));
+      ok(!bad.length, `${f} holds nothing back from a customer added on the site ${bad[0] || ""}`);
+    });
     const page = fs.readFileSync("ops-customer.html", "utf8");
     ok((page.match(/data-notes-edit>/g) || []).length === 2 && !/customer_id > 0[^`]*`<button[^`]*data-notes-edit/.test(page),
       "the customer page offers ✎ Edit on Notes whoever added the customer");

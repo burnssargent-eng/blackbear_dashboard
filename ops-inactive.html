@@ -26,12 +26,12 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=6572c569"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=fe1f137f"></script>
+<script src="ops-common.js?v=2875c7ab"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=aedb8b69"></script>
-<script src="ops-db.js?v=3e375976"></script>
+<script src="ops-db.js?v=2df5b03d"></script>
 <script src="ops-endings.js?v=e09a1b4b"></script>
-<script src="ops-search.js?v=33b0aaaf"></script>
+<script src="ops-search.js?v=103841b1"></script>
 <script>
 /*
  * Inactive Accounts (Sarge, 2026-11-20): the source site's Inactive list. Every
@@ -57,9 +57,11 @@ const INACTIVE_LABELS = { ...END_REASON_LABELS, [MARKED]: "Marked inactive here"
 
 /** Every inactive account, one row each. */
 function inactiveRows() {
-  const activeIds = new Set((data.snap.assign_list || []).map(a => a.customer_id));
+  // The Assign list and the customers added on the site.
+  const active = [...(data.snap.assign_list || []), ...(store.added || [])];
+  const activeIds = new Set(active.map(a => a.customer_id));
   const rows = opsInactiveAccounts(hist, activeIds, store).map(r => ({ ...r, kind: r.ended }));
-  (data.snap.assign_list || []).forEach(a => {
+  active.forEach(a => {
     const row = data.index.get(a.customer_id) || null;
     if (isReplaced(store, a.customer_id) || !opsSearchMarkedInactive(a.customer_id, row)) return;
     rows.push({ id: a.customer_id, name: a.name || (row && row.name) || `#${a.customer_id}`,
@@ -95,7 +97,7 @@ function visible(rows) {
 }
 
 function rowHtml(r) {
-  const canAsk = r.needs && opsEndings !== null && r.id > 0;
+  const canAsk = r.needs && opsEndings !== null;
   // An old account whose business carries on elsewhere names the account it is on now.
   const label = r.next && (r.kind === "moved" || r.kind === "continued") ? `Now #${r.next}` : INACTIVE_LABELS[r.kind] || r.kind;
   const chip = canAsk ? "" : `<span class="ops-chip ops-chip-end-${r.kind === MARKED ? "marked" : r.kind}">${escapeHtml(label)}</span>`;

@@ -29,13 +29,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=6572c569"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=fe1f137f"></script>
+<script src="ops-common.js?v=2875c7ab"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=aedb8b69"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=3e375976"></script>
+<script src="ops-db.js?v=2df5b03d"></script>
 <script src="ops-endings.js?v=e09a1b4b"></script>
-<script src="ops-search.js?v=33b0aaaf"></script>
+<script src="ops-search.js?v=103841b1"></script>
 <script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
@@ -489,7 +489,7 @@ function homeHtml(row, today, capacity, left) {
 
     ${details.lat != null ? `<div id="map" class="ops-map ops-map-small mb-1"></div>
       ${details.loc === "town" ? `<div class="ops-muted mb-3">Pin is the town centre; the street address did not match.</div>` : ""}`
-      : details.address && customer.customer_id > 0 ? `<div class="ops-muted mb-3">The map pin moves to a new address overnight.</div>` : ""}`;
+      : details.address ? `<div class="ops-muted mb-3">The map pin moves to a new address overnight.</div>` : ""}`;
 }
 
 /** Oil Left, as on My Route: gallons a driver saw left in the barrel and did not collect. */
@@ -534,7 +534,7 @@ function shownTown() {
   return (row && row.id === customer.customer_id && row.town) || customer.city || "";
 }
 
-/** Edit is offered signed in (source-site customers) or for a customer added on the site. */
+/** Edit is offered signed in, whoever added the customer; signed out, for one kept in this browser. */
 function editReadyCustomer() {
   if (customer.viewOnly) return false;
   return customer.customer_id < 0 || (typeof opsSaveCustomer === "function" && !!opsCustomerDbRow(customer.customer_id));
@@ -549,7 +549,7 @@ function editReadyCustomer() {
  * when the routes line went too: drivers need the address and phone first).
  */
 function infoHtml(row, est, capacity, inactive) {
-  const st = !customer.viewOnly && statusReady && customer.customer_id > 0 && opsCustomerDbRow(customer.customer_id) ? (siteStatus() || {}).status || "open" : null;
+  const st = !customer.viewOnly && statusReady && opsCustomerDbRow(customer.customer_id) ? (siteStatus() || {}).status || "open" : null;
   const ended = customer.viewOnly ? endedAs(customer.customer_id) : null;
   const type = typeWords(row);
   const chips = [
@@ -617,7 +617,7 @@ function endingName(id) {
 /** The inactive band's reason and its Why? / Change button (not while the registry already says). */
 function endingBandHtml() {
   const id = customer.customer_id;
-  if (typeof opsEndings === "undefined" || opsEndings === null || id <= 0) return { text: "", button: "" };
+  if (typeof opsEndings === "undefined" || opsEndings === null) return { text: "", button: "" };
   const e = opsEndingOf(id, lastPickupIso());
   const ruled = customer.viewOnly && !e && endedAs(id) !== "unknown";
   return { text: e ? ` · ${escapeHtml(opsEndingText(e, endingName))}` : "",
@@ -640,7 +640,7 @@ function endingCardHtml() {
 function openInfoEdit() {
   const opened = infoValues();
   infoEdit = { now: { ...opened }, opened, phones: contacts.map(p => ({ ...p, value: phoneShown(p.value) })),
-    phonesWas: customer.customer_id > 0 && typeof opsContactsSave === "function" ? contacts : null,
+    phonesWas: contactsReady() ? contacts : null,
     status: { choice: null, since: todayIso() }, busy: false, msg: "", townMsg: "", townErr: false,
     ending: opsEndingState(typeof opsEndingOf === "function" ? opsEndingOf(customer.customer_id, lastPickupIso()) : null, endingName) };
 }
@@ -654,12 +654,12 @@ function openClosing(day) {
   const id = customer.customer_id;
   const since = /^\d{4}-\d{2}-\d{2}$/.test(day || "") && day <= todayIso() ? day : todayIso();
   const st = siteStatus();
-  const canMark = !customer.viewOnly && statusReady && id > 0 && opsCustomerDbRow(id) && !(st && st.status === "inactive");
+  const canMark = !customer.viewOnly && statusReady && opsCustomerDbRow(id) && !(st && st.status === "inactive");
   tab = "home";
   if (canMark) {
     openInfoEdit();
     infoEdit.status = { choice: "inactive", since };
-  } else if (id > 0 && typeof opsEndings !== "undefined" && opsEndings !== null) {
+  } else if (typeof opsEndings !== "undefined" && opsEndings !== null) {
     endEdit = { ...opsEndingState(opsEndingOf(id, lastPickupIso()), endingName), busy: false, msg: "" };
   } else {
     return false;
@@ -681,7 +681,7 @@ function phoneShown(phone) {
 function infoValues() {
   const id = customer.customer_id;
   const cw = cwReady ? opsCollectedWith(id) : null;
-  if (id < 0) {
+  if (id < 0 && !opsCustomerDbRow(id)) {   // no database: kept in this browser
     const added = store.added.find(c => c.customer_id === id) || {};
     return { name: added.name || "", town: added.city || "", capacity: added.capacity ?? null,
       address: added.address || "", phone: added.phone ? phoneShown(added.phone) : "",
@@ -693,7 +693,7 @@ function infoValues() {
     name: customer.name || "",
     town: shownTown(),
     capacity: db.site_capacity ?? db.capacity ?? (row && row.capacity) ?? (siteFigures && siteFigures.capacity) ?? null,
-    address: details.address || "",
+    address: (id < 0 ? db.address : details.address) || "",   // an added one's details line has its town too
     phone: customer.phone ? phoneShown(customer.phone) : "",
     collected_with: cw ? cw.with : "",
     region: db.site_region || "",
@@ -725,7 +725,7 @@ function infoFormHtml() {
     </div>
     <div id="ie-town-hint" class="small ${n.townErr ? "text-danger" : "ops-muted"}" aria-live="polite">${escapeHtml(n.townMsg)}</div>
     <div class="ops-muted">Group w/: listed under that town on Assign, for a one-off town picked up on its run.</div>
-    ${customer.customer_id > 0 ? regionFieldHtml() : ""}
+    ${opsCustomerDbRow(customer.customer_id) ? regionFieldHtml() : ""}
     ${modelFieldHtml()}
     ${field("capacity", "Capacity (gal)", 'type="number" inputmode="numeric" min="0"')}
     <div class="ops-cp-field">Phones
@@ -737,7 +737,7 @@ function infoFormHtml() {
         <input class="form-control ops-cp-phone-label" data-ie-phone="${k}" data-ie-part="label" aria-label="Whose phone" placeholder="label" value="${escapeHtml(p.label || "")}">
         <button type="button" class="btn ops-cp-x" data-ie-remove="${k}" aria-label="Remove this phone">✕</button>
       </div>`).join("")}
-      ${customer.customer_id > 0 && typeof opsContactsSave === "function"
+      ${contactsReady()
         ? `<button type="button" class="btn ops-cp-addphone" data-ie-add>+ Add phone</button>` : ""}
     </div>
     ${n.msg ? `<div class="text-danger small">${escapeHtml(n.msg)}</div>` : ""}
@@ -748,7 +748,10 @@ function infoFormHtml() {
   </form>`;
 }
 
-/** Save the edit form: a site-added customer through the store, a source-site one to the database. */
+/** Other phones need the database: every signed-in customer page. */
+const contactsReady = () => typeof opsContactsSave === "function" && !!opsCustomerDbRow(customer.customer_id);
+
+/** Save the edit form to the database, whoever added the customer (no database: to this browser's copy). */
 async function saveInfo() {
   const n = infoEdit;
   const v = { ...n.now, name: n.now.name.trim(), address: n.now.address.trim(), phone: n.now.phone.trim() };
@@ -767,7 +770,7 @@ async function saveInfo() {
     n.msg = "Pick the months a seasonal customer opens and closes."; render(); return;
   }
   const id = customer.customer_id;
-  if (id < 0) {
+  if (id < 0 && !opsCustomerDbRow(id)) {
     const c = store.added.find(x => x.customer_id === id);
     Object.assign(c, { name: v.name, address: v.address, city: v.town, capacity: v.capacity,
       phone: v.phone, collected_with: v.collected_with || null });
@@ -800,7 +803,7 @@ async function saveInfo() {
 
 const MODEL_TEXT = { will_call: "Will-call", seasonal: "Seasonal", event: "Event-driven" };
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const modelReady = () => customer.customer_id > 0 && !!opsCustomerDbRow(customer.customer_id)
+const modelReady = () => !!opsCustomerDbRow(customer.customer_id)
   && "site_model" in opsCustomerDbRow(customer.customer_id);
 
 /** "Seasonal · May–Oct" for a type set here, else "". */
@@ -879,7 +882,7 @@ function lastPickupIso() {
 
 /** The status marked on this page that still stands, or null (open). */
 function siteStatus() {
-  return statusReady && customer.customer_id > 0 ? opsSiteStatus(customer.customer_id, lastPickupIso()) : null;
+  return statusReady ? opsSiteStatus(customer.customer_id, lastPickupIso()) : null;
 }
 
 /** The band under the name for a closed or inactive customer, with the one button that reverses it. */
@@ -898,7 +901,7 @@ function statusBandHtml() {
 
 /** The Edit form's Status: the moves that make sense from here, and Since once one is picked. */
 function statusFieldHtml() {
-  if (!statusReady || customer.customer_id < 0 || !opsCustomerDbRow(customer.customer_id)) return "";
+  if (!statusReady || !opsCustomerDbRow(customer.customer_id)) return "";
   const n = infoEdit.status;
   const st = siteStatus();
   const key = st ? st.status : "";
@@ -926,17 +929,15 @@ async function setStatus(value, since) {
     .then(render).catch(err => { flash = escapeHtml(err.message); render(); }) };
 }
 
-/** This customer's regions: [geographic, themes], site edits first, else the projection row's. */
+/** This customer's regions: [geographic, themes], site edits first, else the projection row's, else its town's. */
 function shownRegions() {
   const id = customer.customer_id;
-  const db = id > 0 && typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
-  const row = data.index.get(id);
-  const listed = (row && row.id === id && row.regions) ||
-    (customer.viewOnly ? Object.keys(regionCustomers).filter(r => (regionCustomers[r] || []).includes(id)) : []);
-  const geo = db && db.site_region ? [db.site_region]
-    : listed.filter(r => !themeRegions.includes(r));
-  const themes = db && db.site_themes ? db.site_themes : listed.filter(r => SITE_THEMES.includes(r));
-  return [geo, themes];
+  const db = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
+  const own = data.index.get(id);
+  const row = own && own.id === id ? own
+    : customer.viewOnly ? { regions: Object.keys(regionCustomers).filter(r => (regionCustomers[r] || []).includes(id)) } : null;
+  const all = opsRegionsOf(data.projections, row, db, shownTown());
+  return [all.filter(r => !themeRegions.includes(r)), all.filter(r => SITE_THEMES.includes(r))];
 }
 
 /** The geographic regions Change can pick. */
@@ -1083,7 +1084,7 @@ function render() {
   window.bbBackLabel = customer.name || "";   // what back-link.js names this page on the next one
   const row = data.index.get(id) || null;
   const today = todaysCollection(store, id);
-  const db = id > 0 && typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
+  const db = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
   const capacity = (db && db.site_capacity != null ? db.site_capacity : null) ?? ((row && row.capacity) || (siteFigures && siteFigures.capacity));
   const tabLink = (key, label) => `<li class="nav-item"><button type="button" class="nav-link${tab === key ? " active" : ""}"
     data-tab="${key}">${label}</button></li>`;
@@ -1178,7 +1179,8 @@ async function init() {
     store = await opsOpenStore(data.snap, { index: data.index, instant: true, onRemote: s => {
       store = s;
       // Fresh rows refill the shared details: an address or note changed elsewhere shows here too.
-      if (id >= 0 && allDetails[String(id)]) details = allDetails[String(id)];
+      if (allDetails[String(id)]) details = allDetails[String(id)];
+      if (id < 0) applyCustomer(id);   // its name, town and capacity come from the store
       render(); loadSiteOld(); loadLeftOld();
     } });
   } catch (err) {
@@ -1493,7 +1495,7 @@ async function init() {
   requestAnimationFrame(() => setTimeout(() => opsPageMark("on screen"), 0));
   loadSiteOld();
   loadLeftOld();
-  if (id > 0 && typeof opsContactsLoad === "function") opsContactsLoad(id).then(list => {
+  if (typeof opsContactsLoad === "function") opsContactsLoad(id).then(list => {
     contacts = list;
     if (list.length && !infoEdit) opsRedraw(render);
   });

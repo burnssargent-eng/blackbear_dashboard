@@ -119,9 +119,10 @@ supabase_backup.py ──> the PRIVATE repo burnssargent-eng/blackbear-backup (b
                      A new table in db/schema.sql must join TABLES there (its test fails until it does).
 export_workbooks.py  Erin and Jim's master Excel copies (Sarge, 2026-12-16; they have no GitHub): Pickups,
                      Customers, Schmutz + a Photos folder, from that private backup, into
-                     ~/Downloads/BlackBear-data/<date>/ (refuses any git repo). Weekly since 2026-12-29:
-                     weekly_export.sh, a job on Sarge's Mac (Mondays 9am; --install), builds it and opens it in Finder;
-                     Sarge drags the folder to a Drive folder shared with them only. Also on request. PRIVATE output.
+                     a folder outside every git repo. Weekly since 2026-12-29 (fetches only what is new; full copy every 60 days):
+                     weekly_export.sh, a job on Sarge's Mac (Mondays 9am; --install), builds it, then
+                     drive_copy.py writes over the workbooks in the Drive folder "Black Bear data", shared with them
+                     only (Google Drive app, Sarge's Gmail; never deletes there). Also on request. PRIVATE output.
 takeover_check.py    the takeover dry run (takeover-dry-run.yml, after each nightly; commits nothing): builds
                      the dashboard from the scrape and, in a copy, from the site (supabase_sync.py
                      --export-collections --since 2026-10-26), and reports the differences through yesterday
@@ -592,6 +593,14 @@ place, else the city); the projection builder copies it into
 `oil_projections.json`, which is where the Ops pages and the planner read a
 customer's town (falling back to the source site's Assign-list city for a
 customer with no projection row).
+
+**A customer added on the site (negative id) is a full customer** (Sarge, 2026-12-29, the Barn at
+Peacefield: no Region field, in no region). Every page offers it what any other gets; never gate a
+feature on `id > 0` (`tests/ops_db_test.js` fails if one does). Its edits save to the same row
+(`opsSaveCustomer`; its own `name`/`city`/`capacity`, since there is no source site to follow), and
+`opsPatchCustomer` keeps the store's copy in step. With no pickup it has no projection row, so
+`opsRegionsOf` (ops-common.js) places it by town from `town_regions` (`REGION_TOWNS`, exported in
+`oil_data.json` and `oil_projections.json`). Ask that function for a customer's regions, not `row.regions`.
 
 **Barre is one town in labels, two on the map.** `townLabel()`
 (`dashboard-utils.js`, inline copy in `index.html`) shows Barre City and Barre

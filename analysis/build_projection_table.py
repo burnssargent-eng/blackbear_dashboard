@@ -2614,6 +2614,8 @@ def write_json(rows, asof):
         "comeback_hold_days": COMEBACK_HOLD_DAYS,
         "section_order": SECTION_ORDER,
         "region_order": list(oil_data.get("region_names", [])) + [oil_data.get("other_region", "Other")],
+        # Town -> region: where the Ops pages put a customer that has no row here yet.
+        "town_regions": oil_data.get("town_regions", {}),
         "customers": customers,
     }
     # One customer per line: compact, and a nightly diff reads row by row.
