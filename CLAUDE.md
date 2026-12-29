@@ -119,7 +119,7 @@ supabase_backup.py ──> the PRIVATE repo burnssargent-eng/blackbear-backup (b
                      A new table in db/schema.sql must join TABLES there (its test fails until it does).
 export_workbooks.py  Erin and Jim's master Excel copies (Sarge, 2026-12-16; they have no GitHub): Pickups,
                      Customers, Schmutz + a Photos folder, from that private backup, into
-                     ~/Downloads/BlackBear-data/<date>/ (refuses any git repo). Weekly since 2026-12-29:
+                     a folder outside every git repo. Weekly since 2026-12-29 (fetches only what is new; full copy every 60 days):
                      weekly_export.sh, a job on Sarge's Mac (Mondays 9am; --install), builds it, then
                      drive_copy.py writes over the workbooks in the Drive folder "Black Bear data", shared with them
                      only (Google Drive app, Sarge's Gmail; never deletes there). Also on request. PRIVATE output.
