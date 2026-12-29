@@ -25,8 +25,8 @@
     calendar: ["Calendar", "ops-calendar.html"], outgoing: ["Outgoing", "ops-outgoing.html"], projections: ["Projections", "projections.html"],
     dashboard: ["Dashboard", "index.html"], customers: ["Customers", "customers.html"] };
   const TAB_SETS = { admin: ["myroute", "assign", "calendar"], office: ["assign", "myroute", "calendar", "projections"],
-    manager: ["assign", "myroute", "calendar", "projections"], driver: ["myroute", "outgoing", "dashboard", "customers"],
-    driver_basic: ["myroute", "outgoing"] };
+    manager: ["assign", "myroute", "calendar", "projections"], driver: ["myroute", "outgoing", "dashboard"],
+    driver_basic: ["myroute", "outgoing", "dashboard"] };
   const MORE_SETS = { admin: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"],
     office: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"],
     manager: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] };

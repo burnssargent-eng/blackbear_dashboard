@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=7c134083">
+  <link rel="stylesheet" href="ops.css?v=d7763ef5">
 </head>
 
 <body>
@@ -29,9 +29,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=6572c569"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=49ebd538"></script>
+<script src="ops-common.js?v=f083613f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=990f5190"></script>
+<script src="site-gate.js?v=aedb8b69"></script>
 <script src="marks.js?v=6068fdc6"></script>
 <script src="ops-db.js?v=3e375976"></script>
 <script src="ops-search.js?v=33b0aaaf"></script>
@@ -270,6 +270,23 @@ function pickHtml(kind, id, blank, names, current) {
           </select>`;
 }
 
+/**
+ * A route in a driver's list (Sarge, 2026-12-29): one bar that opens the active route, nothing to unfold,
+ * set or change. A route with no stops has nothing to open; its tasks, if any, show under it.
+ */
+function routeGoHtml(route, sum, hasStops) {
+  const id = route.route_id;
+  const inside = `<span class="ops-row-main">
+        <span class="ops-route-name">${escapeHtml(route.name)}</span>
+        <span class="ops-go-sub"><span class="ops-route-sum">${sum}</span>${crewHtml(id)}</span>
+      </span>`;
+  return hasStops
+    ? `<button type="button" class="ops-route ops-route-go" data-route-box="${id}" data-act="set" data-route="${id}">
+      ${inside}<span class="ops-go" aria-hidden="true">Go ›</span></button>`
+    : `<div class="ops-route" data-route-box="${id}"><div class="ops-route-go">${inside}</div>
+      ${listTasksHtml(id, true)}</div>`;
+}
+
 function routeHtml(route) {
   const stops = storeStops(store, route.route_id);
   const { totals, lines } = routeSummary(stops, data.index);
@@ -280,6 +297,7 @@ function routeHtml(route) {
   const sum = `${stops.length} stop${stops.length === 1 ? "" : "s"}${openTasks
     ? ` · ${openTasks} task${openTasks === 1 ? "" : "s"}` : ""}${stops.length
     ? ` · ~${formatWhole(live.projected)} gal` : ""}`;
+  if (opsRoutesGoOnly()) return routeGoHtml(route, sum, stops.length > 0);
   // While its name is being typed the route is a plain box, not a <details>:
   // keys typed in a <summary> can fold it.
   const isNaming = naming && naming.route === id;
@@ -372,7 +390,8 @@ function renderList() {
   const html = `
     <h2 class="ops-page-title mb-2">My Route <button type="button" class="btn ops-help-tog" id="help-tog" aria-expanded="${helpOpen}"
       aria-controls="help-text" aria-label="How to use this page">${helpOpen ? "▾" : "▸"}</button></h2>
-    <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>Open a route to see and change its stops; hold a stop to drag it (tap several to tick them, then hold one to drag them together), swipe it right to remove it; Set My Route to start entering gallons.
+    <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>${opsRoutesGoOnly() ? "Tap a route to open it and start entering gallons."
+      : "Open a route to see and change its stops; hold a stop to drag it (tap several to tick them, then hold one to drag them together), swipe it right to remove it; Set My Route to start entering gallons."}
       Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.</div>
     <div class="ops-route-list">${withStops.map(routeHtml).join("")}</div>
     ${empty.length ? `<div class="ops-muted mt-3 mb-1">Routes with no stops</div>
@@ -755,6 +774,8 @@ function renderDriver() {
  * look of back-link.js's "← <page>" link (a button in behaviour); then the route name, Compact, Call ▾.
  */
 function driveHeadHtml(route) {
+  // A driver's list has no crew pickers, so the route says whose it is (Sarge, 2026-12-29).
+  const crew = opsRoutesGoOnly() ? crewHtml(route.route_id) : "";
   return `
     <div class="mb-2"><a href="ops-myroute.html" class="ops-all-routes" data-act="change">← All routes</a></div>
     <div class="d-flex align-items-center gap-2 mb-2">
@@ -762,7 +783,8 @@ function driveHeadHtml(route) {
       <label class="form-check-label text-nowrap small"><input type="checkbox" class="form-check-input" id="compact"
         ${compact ? "checked" : ""}> Compact</label>
       ${callMenuHtml()}
-    </div>`;
+    </div>${crew ? `
+    <div class="ops-drive-crew">${crew}</div>` : ""}`;
 }
 
 function mapsUrl(id) {
@@ -1088,7 +1110,7 @@ function taskHtml(t) {
  * A route's tasks in the route list (Sarge, 2026-11-15): one line each above the stops, ✕ at the
  * left as on a stop card (Undo after). No box to tick: tasks are ticked on the route being driven.
  */
-function listTasksHtml(routeId) {
+function listTasksHtml(routeId, viewOnly = false) {
   if (!tasksReady) return "";
   const list = routeTasks(store, routeId);
   if (!list.length) return "";
@@ -1098,8 +1120,8 @@ function listTasksHtml(routeId) {
       const who = t.customer_id !== null && t.customer_id !== undefined
         ? `<span class="ops-task-at">at ${escapeHtml(customerName(t.customer_id))}</span>` : "";
       return `<div class="ops-card ops-list-task${t.done_at ? " ops-task-done" : ""}">
-        <button type="button" class="btn ops-plain-btn ops-card-x" data-act="task-remove" data-task-id="${escapeHtml(t.client_id)}"
-          aria-label="Remove ${escapeHtml(taskTitle(t))}">✕</button>
+        ${viewOnly ? "" : `<button type="button" class="btn ops-plain-btn ops-card-x" data-act="task-remove" data-task-id="${escapeHtml(t.client_id)}"
+          aria-label="Remove ${escapeHtml(taskTitle(t))}">✕</button>`}
         <div class="ops-card-main">
           <div class="ops-task-line"><span class="ops-task-text">${escapeHtml(taskTitle(t))}</span>${who}</div>
           ${t.note ? `<div class="ops-task-note">${escapeHtml(t.note)}</div>` : ""}
@@ -1107,7 +1129,7 @@ function listTasksHtml(routeId) {
         ${t.done_at ? `<span class="ops-task-tag">done</span>` : from ? `<span class="ops-task-tag">from ${escapeHtml(from)}</span>` : ""}
       </div>`;
     }).join("")}
-    <div class="ops-task-cap mt-2">Stops</div>`;
+    ${viewOnly ? "" : `<div class="ops-task-cap mt-2">Stops</div>`}`;
 }
 
 /** The Tasks block at the top of the route (nothing when the route has none). */
@@ -1723,7 +1745,10 @@ async function init() {
   const asked = routeList.find(r => String(r.route_id) === getUrlParam("route"));
   if (asked && !made) {
     if (!store.my || String(store.my.routeId) !== String(asked.route_id)) {
-      store.my = null;
+      // A driver's list has nothing to unfold: the route opens as the active one.
+      const go = opsRoutesGoOnly() && storeStops(store, asked.route_id).length;
+      store.my = go ? { routeId: asked.route_id } : null;
+      if (go) saveStore(store);
       openRoutes.add(asked.route_id);
     }
     history.replaceState(null, "", "ops-myroute.html");

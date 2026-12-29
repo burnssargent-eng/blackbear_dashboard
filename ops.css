@@ -247,6 +247,17 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .ops-route-ctl .ops-route-more { margin-right: 7px; }
 .ops-route-ctl .ops-route-more-btn { width: 36px; height: 32px; }
 .ops-crew { flex: 0 0 auto; font-weight: 500; }
+/* A driver's route list (Sarge, 2026-12-29): the whole bar is the button that opens the active route. */
+.ops-route-go { width: 100%; min-height: 52px; padding: 6px 12px; display: flex; gap: 8px; align-items: center;
+  text-align: left; color: inherit; font: inherit; border-width: 0 0 1px; touch-action: manipulation; }
+button.ops-route-go { cursor: pointer; }
+button.ops-route-go:active { background: #e9ecef; }
+.ops-go { flex: 0 0 auto; padding: 5px 10px; border-radius: 6px; background: #0d6efd; color: #fff;
+  font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+/* The crew sits after the total, so a long route name keeps its line; it wraps under the total if it must. */
+.ops-go-sub { display: flex; flex-wrap: wrap; gap: 3px 5px; align-items: center; }
+.ops-go-sub .ops-crew { font-size: 11px; padding: 3px 6px; }
+.ops-drive-crew { display: flex; gap: 6px; margin: -2px 0 8px; }
 /* The ⋯ menu (Sarge, 2026-12-01): top right of an open route, beside its ›; Clear route, Rename,
    Remove route. Shown only while the route is open, so a closed list stays plain. */
 .ops-route-more { position: relative; flex: 0 0 auto; }
