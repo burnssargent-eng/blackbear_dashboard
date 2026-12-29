@@ -22,7 +22,7 @@ const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js"]
 const api = new Function("window", code + `
   return { freshStore, loadStore, saveStore, storeStops, assignToRoute, opsRouteList, OPS_ROUTE_NAMES,
     addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, OPS_ROUTE_ORDER, storeRoutesByCustomer, buildIndex, opsNavHtml, OPS_NAV, opsView, OPS_TAB_ICONS, opsBottomBarHeight,
-    OPS_VIEWS, OPS_NAV_BY_KEY, opsViewRole, opsPageAllowed, opsPageSearchable, opsMapsUrl, opsCallList, opsShowProjections, opsRoutesGoOnly,
+    OPS_VIEWS, OPS_NAV_BY_KEY, opsViewRole, opsPageAllowed, opsPageSearchable, opsMapsUrl, opsCallList, opsShowProjections, opsRoutesGoOnly, opsShowEmptyRoutes,
     recordCollection, todaysCollection, liveRouteTotals, routeSummary, recordTheft, theftGallonsText,
     recordOilLeft, todaysOilLeft, clearOilLeft, collectionLines, daysBracketHtml,
     resolveTownInput, VT_TOWNS, OUT_OF_STATE_TOWNS, TOWN_ALIASES, SPLIT_TOWNS, TOWN_CHOICES,
@@ -420,17 +420,17 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   {
     const page = fs.readFileSync("ops-myroute.html", "utf8");
     const fn = name => { const at = page.indexOf(`function ${name}(`); return page.slice(at, page.indexOf("\n}\n", at) + 2); };
-    const go = new Function("escapeHtml", "crewHtml", "listTasksHtml", `${fn("routeGoHtml")}; return routeGoHtml;`)(
-      t => String(t), () => "<i>Patrick</i>", (id, viewOnly) => (viewOnly ? "TASKS" : "EDITABLE"));
-    const bar = go({ route_id: 14, name: "Central" }, "11 stops · ~700 gal", true);
-    ok(/^<button[^>]*data-act="set" data-route="14"/.test(bar) && bar.includes("11 stops · ~700 gal") && bar.includes("Patrick") && bar.includes("Go ›"),
-      "a driver's route bar: total, crew and Go, the whole bar opening the active route");
-    ok(!/<details|<select|route-menu|data-drag|data-add-search/.test(bar), "with no unfolding, pickers, menu or stops to move");
-    const none = go({ route_id: 5, name: "Northwest" }, "0 stops", false);
-    ok(!none.includes("data-act") && none.includes("TASKS"), "a route with no stops does not open; its tasks show, view only");
+    const go = new Function("escapeHtml", "crewHtml", `${fn("routeGoHtml")}; return routeGoHtml;`)(
+      t => String(t), () => "<i>Patrick</i>");
+    const bar = go({ route_id: 14, name: "Central" }, "11 stops · ~700 gal");
+    ok(/^<button[^>]*data-act="set" data-route="14"/.test(bar) && bar.includes("11 stops · ~700 gal") && bar.includes("Patrick"),
+      "a driver's route bar: total and crew, the whole bar opening the active route");
+    ok(!/›|Go|<details|<select|route-menu|data-drag|data-add-search/.test(bar), "with no unfolding, pickers, menu or stops to move");
     for (const [role, want] of [["driver", true], ["driver_basic", true], ["manager", false], ["office", false], ["admin", false]]) {
       memory["bbb-gate-role"] = role;
       ok(api.opsRoutesGoOnly() === want, `${role}: route list ${want ? "only opens the active route" : "unfolds as before"}`);
+      const empties = role === "admin" || role === "office";
+      ok(api.opsShowEmptyRoutes() === empties, `${role}: routes with no stops are ${empties ? "listed" : "left out"}`);
     }
     delete memory["bbb-gate-role"];
   }

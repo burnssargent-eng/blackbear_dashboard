@@ -93,14 +93,15 @@ function opsDeviceRole() {
  * open too, but no menu or search lists them (Sarge).
  *   routes       "go": My Route's list is bars that open the active route, with nothing to change
  *                (opsRoutesGoOnly); left out: each route unfolds to its stops, crew and ⋯ menu
+ *   emptyRoutes  true: My Route also lists the routes with no stops (Sarge and Jim only, 2026-12-29)
  */
 const OPS_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html", "index.html", "region.html", "year.html", "town.html"];
 const OPS_VIEWS = {
-  admin:   { tabs: ["myroute", "assign", "calendar"], projections: true, stats: "full", accountLinks: true, pages: null,
+  admin:   { tabs: ["myroute", "assign", "calendar"], emptyRoutes: true, projections: true, stats: "full", accountLinks: true, pages: null,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg"],
              more: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"] },
   // Jim's order (2026-12-14): his tabs, and More's tiles; Erin sees the same.
-  office:  { tabs: ["assign", "myroute", "calendar", "projections"], projections: true, stats: "full", accountLinks: true, pages: null,
+  office:  { tabs: ["assign", "myroute", "calendar", "projections"], emptyRoutes: true, projections: true, stats: "full", accountLinks: true, pages: null,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg", "Towing"],
              more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
   manager: { tabs: ["assign", "myroute", "calendar", "projections"], projections: false, stats: "actuals", accountLinks: true, pages: null,
@@ -146,6 +147,11 @@ function opsShowProjections() {
 /** Whether My Route's list only opens the active route (the drivers): no crew pickers, ⋯, dragging or removing (Sarge, 2026-12-29). */
 function opsRoutesGoOnly() {
   return opsView().routes === "go";
+}
+
+/** Whether My Route lists the routes with no stops: Sarge and Jim only (Sarge, 2026-12-29). */
+function opsShowEmptyRoutes() {
+  return !!opsView().emptyRoutes;
 }
 
 /** Whether this view shows a customer's linked accounts ("Earlier account", "Now on"): the back office only (Sarge, 2026-12-15). */

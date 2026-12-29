@@ -165,8 +165,9 @@ views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role 
                      Admin: My Route · Assign · Calendar + More. Office and manager: Assign · My Route · Calendar ·
                      Projections + More (Outgoing, Dashboard, Historical's three, Inactive, Schmutz, About).
                      Patrick and Greg (the same since 2026-12-29): My Route · Outgoing · Dashboard + search, no More.
-                     Their My Route list (routes: "go", opsRoutesGoOnly) is plain bars: a tap opens the active route, no
-                     unfolding, crew pickers, ⋯, dragging or removing; the active route shows driver and truck under its name.
+                     Their My Route list (routes: "go", opsRoutesGoOnly) is the same bars without the ›: a tap opens the active route, no
+                     unfolding, crew pickers, ⋯, dragging or removing. The active route is everyone's.
+                     Routes with no stops are on My Route's list for admin and office only (emptyRoutes, opsShowEmptyRoutes).
                      So the office must set a route's driver, or the Calendar shows none.
                      Projected gallons: a stop's own estimate shows SJ only on projections.html, the drivers nowhere (stop lines
                      "(300) [28]", nothing on Assign's or search's bars); My Route's route totals and truck % show to all
