@@ -13,7 +13,7 @@
   <title>Assign Routes (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=9b5a2aee">
+  <link rel="stylesheet" href="ops.css?v=4bfc56d1">
 </head>
 
 <body>
@@ -29,9 +29,10 @@
 <script src="route-utils.js?v=706b607d"></script>
 <script src="ops-common.js?v=76d5cbaa"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=e6b221ad"></script>
-<script src="ops-db.js?v=795785f3"></script>
-<script src="ops-search.js?v=6f11809d"></script>
+<script src="site-gate.js?v=990f5190"></script>
+<script src="marks.js?v=366b00f0"></script>
+<script src="ops-db.js?v=353662bb"></script>
+<script src="ops-search.js?v=ea0f16e7"></script>
 <script>
 /*
  * Assign Routes (shadow). The source site's list of active customers, one
@@ -70,6 +71,8 @@ const ASSIGN_REGION_ORDER = [
   "North-Northeast",
   "Falcor",
 ];
+// Tallow/Ice and Theft (marks.js, Sarge 2026-12-29) follow the regions: lists of what drivers marked,
+// in their own order until Town or ~Oil is tapped (view.sort "marks"), with the totals on top.
 let view = { search: "", region: "", sort: "town", route: "", mustGet: false, newName: "" };
 let groups = [];          // the town groups last drawn, for Select all
 let flash = "";
@@ -124,11 +127,34 @@ function isInactive(r) {
   return !!st && st.status === "inactive";
 }
 
+/** Tallow/Ice or Theft: customer id -> { rank, group, text, theft }, in the region's own order; null for a real region. */
+function markLines(marks) {
+  const out = new Map();
+  if (view.region === MARK_TALLOW) {
+    marksTallow(marks).rows.forEach((e, i) => out.set(e.customer_id, { rank: i, group: "Most gallons first",
+      text: `${markDay(e.date)} · ${markLeftText(e)}` }));
+  } else if (view.region === MARK_THEFT) {
+    const t = marksTheft(marks);
+    [...t.open, ...t.past].forEach((e, i) => {
+      const was = out.get(e.customer_id);
+      if (was) { was.times++; return; }   // one line per customer: the latest theft, and how many
+      const stolen = marksShowEstimates() ? markStolen(e) : null;
+      out.set(e.customer_id, { rank: i, times: 1, theft: true, group: t.open.includes(e) ? "No pickup since" : "Picked up since",
+        text: `${markDay(e.date)} · Theft · ${markCollected(e)}${stolen === null ? "" : ` · ~${formatWhole(stolen)} gal stolen`}${
+          e.note ? ` · ${e.note}` : ""}` });
+    });
+    out.forEach(l => { if (l.times > 1) l.text = `${l.times} thefts · ${l.text}`; });
+  } else return null;
+  return out;
+}
+
+let marked = null;   // markLines() for the list being drawn
+
 function visibleRows() {
   const q = view.search.toLowerCase();
   let rows = customerRows().filter(r =>
     matchesNameSearch(q, [r.name, r.town, r.groupTown, ...((r.row && r.row.members) || []).map(m => m.name)]) &&
-    (!view.region || (r.row && (r.row.regions || []).includes(view.region))))
+    (!view.region || (marked ? marked.has(r.customer_id) : r.row && (r.row.regions || []).includes(view.region))))
     .map(r => (isInactive(r) ? { ...r, inactive: true, groupTown: "Inactive" } : r));
   if (view.sort === "town") {
     // Towns in order, a town's customers in the site's order; while searching,
@@ -136,6 +162,7 @@ function visibleRows() {
     return rows.slice().sort((a, b) => !!a.inactive - !!b.inactive || !a.groupTown - !b.groupTown ||
       a.groupTown.localeCompare(b.groupTown) || searchRank(q, a.name) - searchRank(q, b.name));
   }
+  if (view.sort === "marks") return rows.sort((a, b) => marked.get(a.customer_id).rank - marked.get(b.customer_id).rank);
   const rank = r => urgencyRank.get(r.row && r.row.id) ?? Infinity;
   return rows.filter(r => !r.inactive || q)
     .sort((a, b) => searchRank(q, a.name) - searchRank(q, b.name) || rank(a) - rank(b));
@@ -154,7 +181,9 @@ const asStop = r => ({ customer_id: r.customer_id, name: r.name, capacity: r.cap
 function cardHtml(r, onRoutes, k = "") {
   const on = onRoutes.get(r.customer_id) || [];
   const sel = picked.has(r.customer_id);
-  const twoLine = view.sort === "town" && r.cw && !r.inactive;
+  const mark = marked && marked.get(r.customer_id);
+  const cwLine = view.sort === "town" && r.cw && !r.inactive;
+  const twoLine = cwLine || mark;
   const place = r.cw ? opsCollectedWithText(r.cw) : r.town;
   const name = `<span class="ops-pick-name">${escapeHtml(r.name || `(no name) #${r.customer_id}`)}${on.length
       ? `<span class="ops-on-dot" title="On ${escapeHtml(on.join(", "))}" aria-label="On ${escapeHtml(on.join(", "))}"></span>` : ""}${
@@ -167,7 +196,8 @@ function cardHtml(r, onRoutes, k = "") {
     <span class="ops-pick-figs${stopEstimate(r.row).kind === "projected" ? "" : " ops-pick-status"}">${stopFiguresHtml(r.row, r.capacity)}</span>
     <a class="btn ops-plain-btn ops-pick-page" href="ops-customer.html?id=${r.customer_id}&from=assign"
       aria-label="Customer page for ${escapeHtml(r.name)}">›</a>
-    ${twoLine ? `<span class="ops-pick-sub">${escapeHtml(place)}</span>` : ""}
+    ${cwLine ? `<span class="ops-pick-sub">${escapeHtml(place)}</span>` : ""}
+    ${mark ? `<span class="ops-pick-sub ${mark.theft ? "ops-mark-theft" : "ops-mark-left"}">${escapeHtml(mark.text)}</span>` : ""}
   </div>`;
 }
 
@@ -187,14 +217,24 @@ function townHeadHtml(g, k) {
  */
 let drawnList = null;   // { keys, html } as last drawn
 function renderList() {
+  const marks = MARK_REGIONS.includes(view.region) ? opsMarks(store, data.index) : null;
+  marked = marks && markLines(marks);
   const rows = visibleRows();
   const onRoutes = storeRoutesByCustomer(store, routeList, data.index);
   const parts = [];   // [key, html]
   groups = [];
-  if (view.sort === "town") {
+  if (marks) {
+    // The totals are the whole region's, as on the dashboard; an account not on this page is counted out loud.
+    const listed = new Set(customerRows().map(r => r.customer_id));
+    const off = [...marked.keys()].filter(id => !listed.has(id)).length;
+    parts.push(["sum", `<div class="ops-mark-sum">${escapeHtml(marksSummary(marks, view.region))}${
+      off ? ` · ${off} not on Assign (inactive)` : ""}</div>`]);
+  }
+  if (view.sort === "town" || view.sort === "marks") {
+    const groupOf = r => (view.sort === "marks" ? marked.get(r.customer_id).group : r.groupTown);
     rows.forEach(r => {
       const last = groups[groups.length - 1];
-      if (last && last.town === r.groupTown) last.rows.push(r); else groups.push({ town: r.groupTown, rows: [r] });
+      if (last && last.town === groupOf(r)) last.rows.push(r); else groups.push({ town: groupOf(r), rows: [r] });
     });
     groups.forEach((g, k) => {
       parts.push([`t:${k}:${g.town}`, townHeadHtml(g, k)]);
@@ -203,7 +243,8 @@ function renderList() {
   } else {
     rows.forEach(r => parts.push([`c:${r.customer_id}`, cardHtml(r, onRoutes)]));
   }
-  if (!parts.length) parts.push(["none", `<div class="text-muted">No customers match.</div>`]);
+  if (!rows.length) parts.push(["none", `<div class="text-muted">${!marks || view.search ? "No customers match."
+    : view.region === MARK_TALLOW ? "No tallow or ice/food left in a barrel." : "No thefts marked."}</div>`]);
   const list = document.getElementById("list");
   const keys = parts.map(p => p[0]).join("\n");
   if (drawnList && drawnList.keys === keys && list.children.length === parts.length) {
@@ -537,7 +578,7 @@ function buildShell() {
       </div>
       <select id="region" class="form-select ops-ctl" aria-label="Region">
         <option value="">All regions</option>
-        ${regions.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("")}
+        ${regions.concat(MARK_REGIONS).map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("")}
       </select>
     </div>
     <div class="ops-muted mb-1" id="count"></div>
@@ -562,7 +603,14 @@ function buildShell() {
     document.getElementById("add-city-hint").textContent = "";
   });
   document.getElementById("search").addEventListener("input", e => { view.search = e.target.value.trim(); renderList(); });
-  document.getElementById("region").addEventListener("change", e => { view.region = e.target.value; renderList(); });
+  document.getElementById("region").addEventListener("change", e => {
+    view.region = e.target.value;
+    // Tallow/Ice and Theft open in their own order; a real region goes back to Town.
+    if (MARK_REGIONS.includes(view.region)) view.sort = "marks";
+    else if (view.sort === "marks") view.sort = "town";
+    page.querySelectorAll("[data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === view.sort)));
+    renderList();
+  });
   document.getElementById("shared-search").addEventListener("input", e => { sharedSearch = e.target.value; drawShared(); });
   document.getElementById("take-search").addEventListener("input", e => { takeSearch = e.target.value; drawTake(); });
   page.addEventListener("click", e => {

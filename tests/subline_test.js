@@ -8,7 +8,7 @@ function mkEl(i){const e={id:i,style:{},dataset:{},innerHTML:'',textContent:'',c
  querySelector(){return mkEl('q')},addEventListener(){},getContext(){return{}}};return e;}
 const els={};const document={getElementById:i=>(els[i]=els[i]||mkEl(i)),createElement:t=>mkEl('_'+t)};
 global.Chart=function(){return{}};
-const utils=fs.readFileSync('dashboard-utils.js','utf8');
+const utils=fs.readFileSync('dashboard-utils.js','utf8')+'\n'+fs.readFileSync('marks.js','utf8');
 const html=fs.readFileSync('region.html','utf8');
 const st=html.lastIndexOf('<script>')+8;
 const script=html.slice(st,html.lastIndexOf('</script>')).replace(/\n\s*init\(\);\s*$/,'\n');
