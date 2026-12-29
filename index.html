@@ -626,7 +626,8 @@
 
     <div class="tab-content" id="tab-totals">
       <div class="tab-caption">
-        Whole-history totals. These do not follow the period selector.
+        Whole-history totals. These do not follow the period selector. 2013 (from April) and 2014
+        are company totals only, so the town and county lists start in 2015.
       </div>
 
       <div class="chart-title">Totals by Month</div>
@@ -680,6 +681,7 @@ let monthlyByCounty = {};
 let monthlyByRegion = {};
 let monthlyTotals = {};
 let yearlyTotals = {};
+let earlyMonths = [];     // 2013-14: company totals only, so in no map, town or region
 let hasFitBounds = false;
 
 // Town names in oil_data.json are already normalized to official GeoJSON town
@@ -1025,6 +1027,16 @@ async function loadAll() {
     monthlyTotals[row.month] = Number(row.gallons || 0);
   });
 
+  // April 2013 to December 2014, from before the source site's records (early_totals.csv).
+  // Added for display only; `months` (the map's slider) still starts in 2015.
+  (allData.early_totals || []).forEach(row => {
+    earlyMonths.push(row.month);
+    monthlyTotals[row.month] = Number(row.gallons || 0);
+    const y = row.month.slice(0, 4);
+    yearlyTotals[y] = (yearlyTotals[y] || 0) + Number(row.gallons || 0);
+  });
+  const earlySum = key => (allData.early_totals || []).reduce((t, r) => t + Number(r[key] || 0), 0);
+
   months = Object.keys(monthlyByTown).sort();
 
   const slider = document.getElementById("month-slider");
@@ -1032,7 +1044,7 @@ async function loadAll() {
   slider.value = Math.max(months.length - 1, 0);
   currentIdx = Math.max(months.length - 1, 0);
 
-  document.getElementById("stat-alltime").textContent = formatNumber(allData.all_time_total);
+  document.getElementById("stat-alltime").textContent = formatNumber(allData.all_time_total + earlySum("gallons"));
   document.getElementById("stat-year").textContent = formatNumber(allData.current_year_total);
   document.getElementById("stat-customers").textContent = formatNumber(allData.customer_count);
   document.getElementById("last-updated").textContent =
@@ -1040,7 +1052,7 @@ async function loadAll() {
 
   renderProjection(allData.projection);
   renderActiveCustomers(allData.active_customer_count);
-  renderAllTimePickups(allData.collections_count);
+  renderAllTimePickups(allData.collections_count == null ? null : allData.collections_count + earlySum("pickups"));
 
   // Point the nav at real values from the data rather than hardcoding them.
   const latestYear = months.length ? months[months.length - 1].slice(0, 4) : "";
@@ -1130,7 +1142,7 @@ function renderActiveCustomers(count) {
  *
  * collections_count is len(df) after EMPTY_QTYS is applied, so it is the count
  * of QUALIFYING pickups — the same set of records the gallons above are summed
- * from. Quantities 0-3 are already excluded; 4 is counted as a real 4-gallon
+ * from (2013-14 add the workbook's own count). Quantities 0-3 are already excluded; 4 is counted as a real 4-gallon
  * pickup.
  */
 function renderAllTimePickups(count) {
@@ -1330,7 +1342,8 @@ function renderMap(idx) {
 
   document.getElementById("month-label").textContent = periodLabel(mode, idx);
   document.getElementById("stat-month").textContent =
-    formatNumber(periodTotal(periodMonths));
+    // The all-time modes match the All-Time card; the map itself has no towns before 2015.
+    formatNumber(periodTotal(mode.startsWith("alltime") ? earlyMonths.concat(periodMonths) : periodMonths));
   // Wrapped in .stat-sub-value so it reads as white and bold, matching the
   // numbers after "Pickups:" and "Active:" on the neighbouring cards. This card
   // has no "Label:" prefix — the period name is itself the value.
@@ -1438,7 +1451,8 @@ function renderRankedList(id, entries, hrefOf) {
 }
 
 function buildCharts() {
-  const monthLabels = months.map(m => {
+  const chartMonths = earlyMonths.concat(months);
+  const monthLabels = chartMonths.map(m => {
     const [y, mo] = m.split("-");
     return new Date(y, Number(mo) - 1).toLocaleString("default", {
       month: "short",
@@ -1448,7 +1462,7 @@ function buildCharts() {
 
   // The whole business's month, as the stat cards and the yearly chart use: a sum of the
   // town rows left out out-of-state and unmapped gallons (review 2026-12-16).
-  const monthTotals = months.map(m =>
+  const monthTotals = chartMonths.map(m =>
     m in monthlyTotals
       ? Number(monthlyTotals[m]) || 0
       : Object.values(monthlyByTown[m] || {}).reduce((a, b) => a + b, 0)

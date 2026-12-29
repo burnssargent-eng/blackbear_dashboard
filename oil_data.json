@@ -43866,6 +43866,113 @@
       "gallons": 18736
     }
   ],
+  "early_totals": [
+    {
+      "month": "2013-04",
+      "gallons": 360,
+      "pickups": 3
+    },
+    {
+      "month": "2013-05",
+      "gallons": 271,
+      "pickups": 14
+    },
+    {
+      "month": "2013-06",
+      "gallons": 886,
+      "pickups": 30
+    },
+    {
+      "month": "2013-07",
+      "gallons": 1133,
+      "pickups": 42
+    },
+    {
+      "month": "2013-08",
+      "gallons": 1751,
+      "pickups": 56
+    },
+    {
+      "month": "2013-09",
+      "gallons": 1149,
+      "pickups": 44
+    },
+    {
+      "month": "2013-10",
+      "gallons": 1957,
+      "pickups": 61
+    },
+    {
+      "month": "2013-11",
+      "gallons": 1776,
+      "pickups": 52
+    },
+    {
+      "month": "2013-12",
+      "gallons": 1875,
+      "pickups": 59
+    },
+    {
+      "month": "2014-01",
+      "gallons": 1851,
+      "pickups": 53
+    },
+    {
+      "month": "2014-02",
+      "gallons": 2322,
+      "pickups": 61
+    },
+    {
+      "month": "2014-03",
+      "gallons": 1500,
+      "pickups": 48
+    },
+    {
+      "month": "2014-04",
+      "gallons": 3535,
+      "pickups": 73
+    },
+    {
+      "month": "2014-05",
+      "gallons": 3532,
+      "pickups": 73
+    },
+    {
+      "month": "2014-06",
+      "gallons": 2634,
+      "pickups": 64
+    },
+    {
+      "month": "2014-07",
+      "gallons": 4630,
+      "pickups": 116
+    },
+    {
+      "month": "2014-08",
+      "gallons": 4228,
+      "pickups": 102
+    },
+    {
+      "month": "2014-09",
+      "gallons": 4133,
+      "pickups": 110
+    },
+    {
+      "month": "2014-10",
+      "gallons": 4793,
+      "pickups": 130
+    },
+    {
+      "month": "2014-11",
+      "gallons": 2984,
+      "pickups": 88
+    },
+    {
+      "month": "2014-12",
+      "gallons": 2861,
+      "pickups": 83
+    }
+  ],
   "monthly_by_region": [
     {
       "month": "2015-01",

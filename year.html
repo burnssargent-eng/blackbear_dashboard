@@ -61,7 +61,9 @@ async function init() {
   renderNav("year", data);
   renderLastUpdated(data);
 
-  const availableYears = Array.from(new Set(records.map(r => Number(r.year))))
+  const early = data.early_totals || [];
+  const earlyYears = early.map(r => Number(r.month.slice(0, 4)));
+  const availableYears = Array.from(new Set(earlyYears.concat(records.map(r => Number(r.year)))))
     .filter(Number.isFinite)
     .sort((a, b) => a - b);
 
@@ -77,6 +79,11 @@ async function init() {
     : availableYears[availableYears.length - 1];
 
   document.title = `${year} — Black Bear Analytics`;
+
+  if (earlyYears.includes(year)) {
+    renderEarlyYear(page, early.filter(r => Number(r.month.slice(0, 4)) === year), year, availableYears);
+    return;
+  }
 
   const rows = records.filter(r => Number(r.year) === year);
 
@@ -135,6 +142,84 @@ function retentionTableHtml(rowsByYear, year) {
     </tbody></table></div>`;
 }
 
+/** The ◀ year ▶ row, shared by both kinds of year. */
+function yearControlsHtml(year, availableYears) {
+  const idx = availableYears.indexOf(year);
+  const prev = idx > 0 ? availableYears[idx - 1] : null;
+  const next = idx < availableYears.length - 1 ? availableYears[idx + 1] : null;
+  return `
+    <div class="controls yr-controls">
+      <label for="year-select">Year</label>
+      <button id="btn-prev"${prev ? "" : " disabled"}>◀ ${prev || ""}</button>
+      <select id="year-select">
+        ${availableYears.map(y =>
+          `<option value="${y}"${y === year ? " selected" : ""}>${y}</option>`).join("")}
+      </select>
+      <button id="btn-next"${next ? "" : " disabled"}>${next || ""} ▶</button>
+    </div>`;
+}
+
+function wireYearControls(year, availableYears) {
+  const idx = availableYears.indexOf(year);
+  const go = y => { window.location.href = `year.html?year=${y}`; };
+  document.getElementById("year-select").addEventListener("change", function () { go(this.value); });
+  if (idx > 0) document.getElementById("btn-prev").addEventListener("click", () => go(availableYears[idx - 1]));
+  if (idx < availableYears.length - 1) {
+    document.getElementById("btn-next").addEventListener("click", () => go(availableYears[idx + 1]));
+  }
+}
+
+/** 2013 and 2014: company totals by month (early_totals.csv), no customers or towns. */
+function renderEarlyYear(page, months, year, availableYears) {
+  renderPageName(`${year} Oil Collection`);
+  const total = key => months.reduce((t, r) => t + Number(r[key] || 0), 0);
+
+  page.innerHTML = `
+    <div class="page-subtitle">
+      ${escapeHtml(formatMonth(months[0].month))} – ${escapeHtml(formatMonth(months[months.length - 1].month))}
+    </div>
+    ${yearControlsHtml(year, availableYears)}
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-val">${formatNumber(total("gallons"))}</div>
+        <div class="stat-label">Total Gallons</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">${formatNumber(total("pickups"))}</div>
+        <div class="stat-label">Pickups</div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:12px">Company totals from the original collection spreadsheet${
+      months[0].month.endsWith("-01") ? "" : `, which starts in ${escapeHtml(formatMonth(months[0].month))}`}.
+      Customer, town and region figures start in 2015.</div>
+    <div class="section">
+      <div class="chart-title">Monthly Gallons — ${year}</div>
+      <div class="chart-container"><canvas id="chart-monthly"></canvas></div>
+    </div>
+    <div class="section">
+      <div class="section-title">Monthly Totals</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Month</th><th class="num">Gallons</th><th class="num">Pickups</th></tr></thead>
+          <tbody>
+            ${months.map(r => `
+              <tr>
+                <td>${escapeHtml(formatMonth(r.month))}</td>
+                <td class="gal">${formatNumber(r.gallons)}</td>
+                <td class="num">${formatNumber(r.pickups)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  new Chart(
+    document.getElementById("chart-monthly"),
+    barChartConfig(months.map(r => formatMonth(r.month)), months.map(r => r.gallons))
+  );
+  wireYearControls(year, availableYears);
+}
+
 function render(page, rows, year, availableYears, hist, retention, data) {
   renderPageName(`${year} Oil Collection`);
 
@@ -148,24 +233,12 @@ function render(page, rows, year, availableYears, hist, retention, data) {
   const townEntries = sortedEntries(townTotals);
   const dates = rows.map(r => r.date).sort();
 
-  const idx = availableYears.indexOf(year);
-  const prev = idx > 0 ? availableYears[idx - 1] : null;
-  const next = idx < availableYears.length - 1 ? availableYears[idx + 1] : null;
-
   page.innerHTML = `
     <div class="page-subtitle">
       ${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])}
     </div>
 
-    <div class="controls yr-controls">
-      <label for="year-select">Year</label>
-      <button id="btn-prev"${prev ? "" : " disabled"}>◀ ${prev || ""}</button>
-      <select id="year-select">
-        ${availableYears.map(y =>
-          `<option value="${y}"${y === year ? " selected" : ""}>${y}</option>`).join("")}
-      </select>
-      <button id="btn-next"${next ? "" : " disabled"}>${next || ""} ▶</button>
-    </div>
+    ${yearControlsHtml(year, availableYears)}
 
     <div class="stats-bar">
       <div class="stat">
@@ -325,10 +398,7 @@ function render(page, rows, year, availableYears, hist, retention, data) {
     barChartConfig(chartTowns.map(e => e[0]), chartTowns.map(e => e[1]), true)
   );
 
-  const go = y => { window.location.href = `year.html?year=${y}`; };
-  document.getElementById("year-select").addEventListener("change", function () { go(this.value); });
-  if (prev) document.getElementById("btn-prev").addEventListener("click", () => go(prev));
-  if (next) document.getElementById("btn-next").addEventListener("click", () => go(next));
+  wireYearControls(year, availableYears);
 }
 
 init();
