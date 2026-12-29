@@ -590,6 +590,14 @@ place, else the city); the projection builder copies it into
 customer's town (falling back to the source site's Assign-list city for a
 customer with no projection row).
 
+**A customer added on the site (negative id) is a full customer** (Sarge, 2026-12-29, the Barn at
+Peacefield: no Region field, in no region). Every page offers it what any other gets; never gate a
+feature on `id > 0` (`tests/ops_db_test.js` fails if one does). Its edits save to the same row
+(`opsSaveCustomer`; its own `name`/`city`/`capacity`, since there is no source site to follow), and
+`opsPatchCustomer` keeps the store's copy in step. With no pickup it has no projection row, so
+`opsRegionsOf` (ops-common.js) places it by town from `town_regions` (`REGION_TOWNS`, exported in
+`oil_data.json` and `oil_projections.json`). Ask that function for a customer's regions, not `row.regions`.
+
 **Barre is one town in labels, two on the map.** `townLabel()`
 (`dashboard-utils.js`, inline copy in `index.html`) shows Barre City and Barre
 Town as "Barre" in every town list and label; `town.html?town=Barre` covers
