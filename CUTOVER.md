@@ -6,27 +6,38 @@ Prepared 2026-11-15 on the branch `cutover`, held until the day.
 
 ## Ready when
 
-- [ ] **14 days in a row of MATCH** in the takeover dry run (Actions >
-      Takeover Dry Run > latest run > summary): every pickup, code and task
-      entered on the site the same day as in Jamaal, weekends included.
-- [ ] Every driver signs in on their own phone, and someone besides Sarge can
-      add a user and reset a password (Supabase > Authentication > Users).
-- [ ] Field tests on real phones: offline save (airplane mode, 3 pickups,
-      close the browser, reopen with signal: all 3 arrive); two phones on one
-      stop; two phones editing one route; a pickup after 8pm lands on the right
-      day; what a driver's 0 means.
-- [ ] The task feature is in use, so to-dos no longer live as "BBB-..." customers.
-- [ ] Who enters the shop pump-out (BBB- Pump oil @ Shop, 1078).
-- [ ] Supabase usage checked (Project Settings > Usage): database under 500 MB,
-      photo storage under 1 GB on the free plan.
-- [ ] The nightly, the backup and the dry run all green the week before.
+Updated 2026-12-29 from the checklist call (Jim, Stacey, Sarge). Pickups are no
+longer entered in Jamaal: from 2026-12-30 every stop is logged on the site only.
+So the 14 days of MATCH are dropped (they needed entry in both places), and the
+switch happens as soon as this branch is up to date and tested.
+
+- [ ] This branch brought up to date with `main` and re-tested.
+- [ ] The 20 test entries from Dec 5, 28 and 29 deleted from the site (Sarge
+      said yes; not done yet). Otherwise they count as real pickups.
+- [ ] Patrick and Greg have logins and each has signed in on their own phone.
+      Sarge handles all logins; no backup person, by choice.
+- [ ] A last copy of Jamaal's data taken before its account is cancelled.
+- [ ] The nightly and the backup green that morning.
+- [x] Dec 16, 18, 22 and 28 filled in on the site from Jamaal (75 pickups added,
+      3 amounts corrected, 2026-12-29).
+- [x] Field tests on real phones: offline save, two phones on one stop, two
+      phones editing one route, a pickup after 8pm (Sarge, 2026-12-29).
+- [x] 0, 1 and DNC all mean the barrel was empty; the site already saves them so.
+- [x] The shop pump-out (BBB- Pump oil @ Shop, 1078): whoever pumps it logs it.
+- [x] To-dos kept as "BBB-..." customers stay for now; made site tasks later.
+- [x] Supabase usage: database 25 MB of 500 MB, files 73 MB of 1 GB.
+
+Until the switch, new pickups are missing from the dashboard and projections
+(the nightly still reads Jamaal), and the 7am reset still copies Jamaal's
+routes over any route not edited on the site.
 
 ## On the day
 
-Pick a morning when the dry run reads MATCH through yesterday. The steps take
-about 30 minutes; nothing changes for drivers until step 6.
+The first morning the list above is done; Sarge gives the final yes. The steps
+take about 30 minutes; nothing changes for drivers.
 
-1. **Last check.** The latest Takeover Dry Run reads MATCH.
+1. **Last check.** The list above is done. The Takeover Dry Run no longer tells
+   us anything after 2026-12-29: nobody enters in Jamaal.
 2. **Merge the `cutover` branch** (Claude: bring it up to date with `main`,
    re-run the tests, PR, merge). This changes the nightly, removes the 7am
    route workflow and the dry run, and exports site-added customers'
@@ -47,8 +58,8 @@ about 30 minutes; nothing changes for drivers until step 6.
    - every step green, and "Report failed steps" says no failures;
    - "Export site collections" says `Site collections since 2026-10-26: N pickup(s)`;
    - the dashboard and My Route show yesterday's pickups.
-6. **Tell Jim and the drivers:** enter everything on the site only. Keep the
-   Jamaal login, read-only, for at least a month (see Going back).
+6. **Tell Jim it worked.** He may cancel Jamaal within days (his call); ask him
+   to wait for this step, because Going back needs it.
 
 ## The morning after
 
@@ -73,6 +84,8 @@ about 30 minutes; nothing changes for drivers until step 6.
   stay in the repo, unused, for going back.
 
 ## Going back
+
+Possible only while the Jamaal account still exists.
 
 Only if the site cannot be used for entry, or the nightly cannot build from it
 and a fix is not quick. The backup repo (`blackbear-backup`) holds every
