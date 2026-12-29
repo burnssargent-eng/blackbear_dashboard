@@ -714,13 +714,13 @@ const OPS_DRIVERS = ["Patrick", "SJ", "Jim", "Greg"];
 
 /**
  * The route dropdowns' order: the Assign Routes region filter's (ASSIGN_REGION_ORDER, Jim,
- * 2026-12-20), then Drop tote and Pickup tote. Central, Stowe/Waterbury, MRV, Route 15, Route 2
+ * 2026-12-20), then Drop tote, Pickup tote and Swap tote (made on the site; Sarge, 2026-12-29). Central, Stowe/Waterbury, MRV, Route 15, Route 2
  * East/Route 5, Burlington/South Burlington, Outer Burlington, Northwest, Route 7, Central South,
  * South, North-Northeast, Falcor. A number is a source-site route id; a name is a route made on
  * the site (its id is random), matched by name, so a renamed one drops to the end. A route not
  * listed (one made later) goes at the end.
  */
-const OPS_ROUTE_ORDER = [14, 4, "MRV", "Route 15", 2, 7, 6, 5, 10, 12, 11, 3, 1, 15, 9];
+const OPS_ROUTE_ORDER = [14, 4, "MRV", "Route 15", 2, 7, 6, 5, 10, 12, 11, 3, 1, 15, 9, "Swap tote"];
 
 /**
  * Source-site routes left out of the route dropdowns (Jim, 2026-12-20): no region of their own,

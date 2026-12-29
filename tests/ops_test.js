@@ -195,7 +195,7 @@ ok(!(route in store.routeNames), "a blank name takes a source-site route back to
   const filter = JSON.parse(html.match(/const ASSIGN_REGION_ORDER = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
   const routeNames = { 10: "Route 7", 1: "Falcor", ...api.OPS_ROUTE_NAMES };
   const names = api.OPS_ROUTE_ORDER.map(x => typeof x === "number" ? routeNames[x] : x);
-  const want = filter.filter(r => r !== "South/Ski Combined").concat(["Drop tote", "Pickup tote"]);
+  const want = filter.filter(r => r !== "South/Ski Combined").concat(["Drop tote", "Pickup tote", "Swap tote"]);
   ok(JSON.stringify(names) === JSON.stringify(want),
     `the route order is the region filter's, then the totes (${names.join(", ")})`);
   // HOT LIST (8) and E. Rt. 9/NH (13) are hidden while empty, and show with a stop.

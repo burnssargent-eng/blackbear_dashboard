@@ -244,7 +244,7 @@ route names          our own names for source-site routes: OPS_ROUTE_NAMES (ops-
                      (supabase_sync.py), tests/ops_test.js checks they match. Route 4 is "Stowe/Waterbury"
                      (Jim, 2026-11-30; the source site's "MamaBear" / "Stowe/Wtbry/MRV" stay as aliases).
                      Since 2026-12-20 (Jim) every route carries a region name and the dropdowns list exactly
-                     the Assign region filter (minus South/Ski Combined), then Drop tote, Pickup tote, "+ Add
+                     the Assign region filter (minus South/Ski Combined), then Drop tote, Pickup tote, Swap tote (site-made, 2026-12-29), "+ Add
                      Route…": 14 Central, 2 Route 2 East/Route 5, 7 Burlington/South Burlington, 6 Outer
                      Burlington, 5 Northwest, 12 Central South, 11 South, 3 North-Northeast (picked from the
                      stops' regions, Oct-Dec 2026). OPS_ROUTE_HIDDEN (8 HOT LIST, 13 E. Rt. 9/NH) is out
