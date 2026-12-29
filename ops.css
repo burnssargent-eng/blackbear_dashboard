@@ -247,6 +247,11 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .ops-route-ctl .ops-route-more { margin-right: 7px; }
 .ops-route-ctl .ops-route-more-btn { width: 36px; height: 32px; }
 .ops-crew { flex: 0 0 auto; font-weight: 500; }
+/* A driver's route list (Sarge, 2026-12-29): the same bar as a closed route, without its ›; the whole bar is
+   the button that opens the active route, grey while pressed. */
+.ops-route-go { width: 100%; min-height: 46px; padding: 6px 12px; display: flex; gap: 8px; align-items: center;
+  text-align: left; color: inherit; font: inherit; border-width: 0 0 1px; cursor: pointer; touch-action: manipulation; }
+.ops-route-go:active { background: #e9ecef; }
 /* The ⋯ menu (Sarge, 2026-12-01): top right of an open route, beside its ›; Clear route, Rename,
    Remove route. Shown only while the route is open, so a closed list stays plain. */
 .ops-route-more { position: relative; flex: 0 0 auto; }

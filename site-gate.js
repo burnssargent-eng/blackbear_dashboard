@@ -51,14 +51,18 @@ function gateRememberRole(role) {
 const GATE_VIEW_AS_KEY = "bbb-view-as";
 const GATE_PREVIEWS = ["manager", "driver", "driver_basic"];
 const GATE_PAGES = {
-  driver: ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html", "index.html", "customers.html", "region.html", "year.html", "town.html", "former.html"],
-  driver_basic: ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html"],
+  driver: ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html", "index.html", "region.html", "year.html", "town.html"],
+  driver_basic: ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html", "index.html", "region.html", "year.html", "town.html"],
 };
-// The dashboard pages' top links for a driver who may open them: the driver's own tabs, no others.
-const GATE_NAV = {
-  driver: [["myroute", "My Route", "ops-myroute.html"], ["outgoing", "Outgoing", "ops-outgoing.html"],
-    ["dashboard", "Dashboard", "index.html"], ["customers", "Customers", "customers.html"]],
-};
+/** Whether this device's view may open a page (a file name); the dashboard pages leave a link to any other as text. */
+function gatePageAllowed(file) {
+  const pages = GATE_PAGES[gateViewRole()];
+  return !pages || pages.includes(file);
+}
+// The dashboard pages' top links for a driver: the driver's own tabs, no others.
+const GATE_DRIVER_NAV = [["myroute", "My Route", "ops-myroute.html"], ["outgoing", "Outgoing", "ops-outgoing.html"],
+  ["dashboard", "Dashboard", "index.html"]];
+const GATE_NAV = { driver: GATE_DRIVER_NAV, driver_basic: GATE_DRIVER_NAV };
 /** Those links as the dashboard nav's HTML, or "" for a view with the full nav. */
 function gateNavHtml(current) {
   const links = GATE_NAV[gateViewRole()];
