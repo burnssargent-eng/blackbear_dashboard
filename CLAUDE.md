@@ -74,8 +74,9 @@ supabase_sync.py ──> the shared database (Supabase; db/schema.sql). Nightly:
                      route to Jamaal's Today's Routes, EXCEPT a route a person edited on the site since the last 7am run
                      (activity_log; kept whole and listed in the report; Sarge, 2026-11-19). A kept route stays
                      kept on later mornings until Jamaal's stops for it change (the report records them) or a
-                     person releases it (refresh-routes.yml's "release" box); Sarge, 2026-12-14. --seed
-                     (supabase-seed.yml, by hand, once) also copies the assigned routes into an EMPTY route_stops, with the full notes from a fresh jamaal_customers.py --refresh.
+                     person releases it (refresh-routes.yml's "release" box); Sarge, 2026-12-14.
+                     The first fill (--seed, supabase-seed.yml) was deleted 2026-12-30: run now, it would have put
+                     Jamaal's names, capacities, notes and active flags over the site's own.
                      --sweep (Sundays, after the sync; jamaal_customers.py --sweep reads every page first): address,
                      notes and phone edits made in Jamaal later follow into the database only while ours still matches
                      Jamaal's old value (`jamaal_address`/`_notes`/`_phone`); an edit made here is kept and listed in
@@ -219,6 +220,11 @@ ops-db.js            the shadow pages' database link. Signed in, a page's store 
                      the library fails to load does it fall back to the browser copy. ?debug shows a sync log.
                      A route's stops go as what that device changed (`route-stops`: taken off, put on, moved),
                      never the whole list, so a stop another phone added meanwhile survives (2026-12-02).
+                     Each queued change carries `by`, who made it (Sarge, 2026-12-30): opsDb.queue is the signed-in
+                     person's, opsDb.held anyone else's on this phone, kept until they sign in again or someone taps
+                     Send now under the banner (never their shifts). Sign out keeps unsent and refused changes. Always
+                     write them with opsKeepQueue(), never opsDb.queue alone, or the held ones are lost.
+                     A cleared driver or truck is a row with "" for that day, never a missing row (the latest row shows).
 
 about.html           how the site works and the whole projection model: data flow, architecture, the codes,
                      every classification and variable, and the modelling log (Sarge, 2026-11-30). PUBLIC

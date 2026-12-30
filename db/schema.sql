@@ -209,7 +209,9 @@ create table if not exists public.route_trucks (
 -- Tundy, a pickup truck with no tank (Jim, 2026-12-07). The check is replaced, so pasting adds it.
 alter table public.route_trucks drop constraint if exists route_trucks_truck_check;
 alter table public.route_trucks add constraint route_trucks_truck_check
-  check (truck in ('mammabear', 'mackdaddy', 'babybird', 'newbiedoo', 'tundy'));
+  check (truck in ('mammabear', 'mackdaddy', 'babybird', 'newbiedoo', 'tundy', ''));
+-- '' (Sarge, 2026-12-30): the truck was cleared that day. A row, not a missing one, or the
+-- latest choice from an earlier day came back. The same for a driver below.
 
 -- Who drives a route on a given day (Sarge, 2026-12-07), as route_trucks: the page shows the
 -- latest choice until it is changed. The names are the page's list (OPS_DRIVERS, ops-common.js),
@@ -222,6 +224,9 @@ create table if not exists public.route_drivers (
   set_at   timestamptz not null default now(),
   primary key (route_id, day)
 );
+alter table public.route_drivers drop constraint if exists route_drivers_driver_check;
+alter table public.route_drivers add constraint route_drivers_driver_check
+  check (char_length(driver) <= 40);
 
 -- Gallons entered on this site. 0-3 are codes (0/1 empty, 2 sign-up call,
 -- 3 barrel delivery), stored as typed; totals leave them out, as everywhere.
@@ -895,14 +900,18 @@ $cron$);
 
 -- A swapped barrel's stop leaves Swap tote (Sarge, 2026-12-29). The page takes it off at
 -- once, except on Swap tote itself, where the driver keeps it for the day: this takes
--- it off at 3am Vermont time, unless the barrel has been marked Replace again since.
+-- it off at 3am Vermont time, unless the barrel has been marked Replace again since. Any
+-- swap before today, not only yesterday's: one saved with no signal can arrive days late
+-- (Sarge, 2026-12-30). A stop put on after the swap stays: `updated_at` is set when a stop
+-- goes on a route, and moving it does not change it.
 select cron.schedule('swap-tote-clear', '0 7,8 * * *', $cron$
   delete from public.route_stops s using public.route_tasks t
   where extract(hour from now() at time zone 'America/New_York') = 3
     and t.kind = 'barrel_replace' and t.removed_at is null
     and t.route_id = s.route_id and t.customer_id = s.customer_id
     and (t.done_at at time zone 'America/New_York')::date
-        = (now() at time zone 'America/New_York')::date - 1
+        < (now() at time zone 'America/New_York')::date
+    and s.updated_at < t.done_at
     and not exists (select 1 from public.route_tasks o where o.kind = 'barrel_replace'
       and o.customer_id = t.customer_id and o.done_at is null and o.removed_at is null)
 $cron$);
@@ -914,6 +923,9 @@ $cron$);
 -- the nightly. Only a signed-in person's save starts it (auth.uid()):
 -- the nightly's own writes (secret key) never do. A burst of saves makes one
 -- rebuild: GitHub keeps one waiting run and replaces it with the newest.
+-- A customer added on the site (negative id) keeps its name, town and capacity in
+-- name, city and capacity, so those count for it too (Sarge, 2026-12-30); for the
+-- rest they are the source site's.
 -- A failed call never blocks the save (pg_net sends after the commit).
 -- To see the replies: select status_code, left(content, 200) from net._http_response order by created desc limit 5;
 create or replace function public.dispatch_edit_rebuild()
@@ -942,7 +954,8 @@ drop trigger if exists customers_edit_rebuild on public.customers;
 create trigger customers_edit_rebuild
   after update of site_name, site_town, site_capacity, site_region, site_themes,
                   site_status, site_status_since, site_model, site_season,
-                  end_reason, end_detail, end_next, end_set_on
+                  end_reason, end_detail, end_next, end_set_on,
+                  name, city, capacity
   on public.customers
   for each row
   when ((old.site_name, old.site_town, old.site_capacity, old.site_region, old.site_themes,
@@ -951,7 +964,9 @@ create trigger customers_edit_rebuild
         is distinct from
         (new.site_name, new.site_town, new.site_capacity, new.site_region, new.site_themes,
          new.site_status, new.site_status_since, new.site_model, new.site_season,
-         new.end_reason, new.end_detail, new.end_next, new.end_set_on))
+         new.end_reason, new.end_detail, new.end_next, new.end_set_on)
+        or (new.id < 0 and (old.name, old.city, old.capacity)
+                           is distinct from (new.name, new.city, new.capacity)))
   execute function public.dispatch_edit_rebuild();
 
 -- The day's pickups reach the dashboard and Projections within the half hour (Sarge, 2026-12-30):

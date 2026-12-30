@@ -98,9 +98,9 @@ files are fetched again between tries, and that a file fixed by a later try pass
 
 `supabase_sync_test.py` is Python, so `run_all.js` does not run it: run it with
 `python3 tests/supabase_sync_test.py`. It runs `supabase_sync.py` against the
-committed data files and a stand-in database (no network, no key): the seed
-copies every customer and the assigned routes in order, a second seed never
-writes over the site's routes, the nightly never overwrites notes or writes
+committed data files and a stand-in database (no network, no key): the first
+sync copies every customer and no stops, nothing can run the old first fill
+(`--seed`) again, the nightly never overwrites notes or writes
 stops, the route and pickup comparisons, and the details export (codes cut
 from the details file, full notes kept apart, site-made customers left out; an
 empty database exports nothing and a missing details file stops the sync), and the source site's history: one row per pickup and code with keys

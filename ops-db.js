@@ -6,7 +6,8 @@
  * database instead of this browser, and every saveStore() sends what changed:
  * the store is compared with the copy last sent, so the pages edit it exactly
  * as before. Changes wait in a queue kept on the device until they are sent,
- * so a save in a dead zone goes out once there is signal. Changes made by
+ * so a save in a dead zone goes out once there is signal, under the name of the
+ * person who made it (opsSplitQueue). Changes made by
  * anyone else arrive live and the page redraws.
  *
  * Not signed in, a page shows only the sign-in screen (email and password;
@@ -400,6 +401,36 @@ function opsReadChanges(key) {
 const opsDebugOn = typeof location !== "undefined" && /[?&]debug\b/.test(location.search);
 const opsDebugStart = Date.now();
 const opsDebugLines = [];
+/*
+ * Whose unsent changes are whose (Sarge, 2026-12-30). Each queued change carries `by`, the person who
+ * made it. All wait under one key on the device, but a page sends only the signed-in person's
+ * (opsDb.queue); anyone else's (opsDb.held) stay until that person signs in here again, or until
+ * whoever is signed in taps Send now (opsSendHeld). Nothing is dropped, and nothing goes out under
+ * another name unasked. A change with no `by` was queued by a page from before this: it belongs to the
+ * last person this device kept a copy for, else to whoever is signed in, as it was sent then.
+ */
+function opsSplitQueue(user, person) {
+  const cache = opsReadJson(OPS_CACHE_KEY, null);
+  const me = { id: user.id, name: (person && person.name) || "" };
+  const last = cache && cache.user_id && cache.user_id !== me.id
+    ? { id: cache.user_id, name: (cache.person && cache.person.name) || "" } : me;
+  const all = opsReadChanges(OPS_QUEUE_KEY).map(op => (op.by && op.by.id ? op : { ...op, by: last }));
+  const split = { queue: all.filter(op => op.by.id === me.id), held: all.filter(op => op.by.id !== me.id) };
+  // The names go on at once: opening the page replaces the copy that says who `last` was.
+  if (all.length) opsWriteJson(OPS_QUEUE_KEY, [...split.held, ...split.queue]);
+  return split;
+}
+/** Everything unsent, back on the device in one write: the others' changes, then this person's. */
+function opsKeepQueue() {
+  opsWriteJson(OPS_QUEUE_KEY, [...(opsDb.held || []), ...opsDb.queue]);
+}
+/** Changes as queued by the signed-in person. */
+function opsByMe(ops) {
+  return ops.map(op => ({ ...op, by: { id: opsDb.user ? opsDb.user.id : null, name: opsDb.person.name || "" } }));
+}
+/** A shift is its owner's to send: the database refuses it from anyone but the office. */
+function opsOwnersOnly(op) { return op.t === "time-new" || op.t === "time-edit"; }
+
 function opsLog(...parts) {
   if (!opsDebugOn) return;
   const line = `${((Date.now() - opsDebugStart) / 1000).toFixed(1).padStart(6)}s  ${parts.join(" ")}`;
@@ -597,7 +628,7 @@ function opsPrefetchRows() {
   if (!opsRowsEarly) opsRowsEarly = (async () => {
     const session = await opsDbSession;
     if (!opsDbClient || !session || !session.person || session.offline) return null;
-    if (opsReadChanges(OPS_QUEUE_KEY).length) return null;
+    if (opsReadChanges(OPS_QUEUE_KEY).some(op => !op.by || op.by.id === session.user.id)) return null;
     return opsFetchRows();
   })().catch(() => null);
   return opsRowsEarly;
@@ -620,7 +651,7 @@ async function opsOpenStore(snap, { index = null, onRemote = null, instant = fal
   const cache = opsReadJson(OPS_CACHE_KEY, null);
   const mine = cache && cache.user_id === session.user.id ? cache : null;
   opsDb = { client: opsDbClient, user: session.user, person: session.person, snap, index, onRemote,
-    queue: opsReadChanges(OPS_QUEUE_KEY), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null, store: null,
+    ...opsSplitQueue(session.user, session.person), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null, store: null,
     rows: null, flushing: null, refreshWanted: false };
   await opsFlush();
   let store;
@@ -666,7 +697,7 @@ function opsNewDay() {
 function opsPageShown(ev) {
   if (!ev.persisted || !opsDb || !opsDb.person) return;
   const cache = opsReadJson(OPS_CACHE_KEY, null);
-  const moved = JSON.stringify(opsReadChanges(OPS_QUEUE_KEY)) !== JSON.stringify(opsDb.queue) ||
+  const moved = JSON.stringify(opsReadChanges(OPS_QUEUE_KEY)) !== JSON.stringify([...(opsDb.held || []), ...opsDb.queue]) ||
     !cache || cache.user_id !== opsDb.user.id || !opsDb.store ||
     !opsSameShared(opsSharedPart(cache.store), opsSharedPart(opsDb.store));
   if (moved) window.location.reload();
@@ -747,7 +778,7 @@ function opsInstantStore(snap, index, onRemote) {
   if (!uid || !kept || kept.user_id !== uid || !kept.rows || !kept.rows.customers ||
       !cache || cache.user_id !== uid || !cache.store || !cache.person) return null;
   opsDb = { client: opsDbClient, user: { id: uid }, person: cache.person, snap, index, onRemote,
-    queue: opsReadChanges(OPS_QUEUE_KEY), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null,
+    ...opsSplitQueue({ id: uid }, cache.person), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null,
     store: cache.store, rows: kept.rows, flushing: null, refreshWanted: false, stale: true, filesChanged: false,
     instantRead: opsFreshRead() };
   opsApplySiteEdits(snap, index, kept.rows.customers);
@@ -907,8 +938,8 @@ function opsDbSave(store) {
   opsCacheStore(store);
   if (ops.length) {
     opsWriteGen++;
-    opsDb.queue.push(...ops);
-    opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
+    opsDb.queue.push(...opsByMe(ops));
+    opsKeepQueue();
     opsFlush();
   }
   opsShowStatus();
@@ -922,8 +953,8 @@ function opsDbSave(store) {
 function opsQueueOps(ops) {
   if (!opsDb || !opsDb.person) return false;
   opsWriteGen++;
-  opsDb.queue.push(...ops);
-  opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
+  opsDb.queue.push(...opsByMe(ops));
+  opsKeepQueue();
   opsFlush();
   opsShowStatus();
   return true;
@@ -971,6 +1002,9 @@ async function opsSiteOilLeft(customerId) {
   return data.map(r => ({ customer_id: customerId, date: r.checked_on, gallons: r.gallons_left, route_id: r.route_id,
     ...(r.tallow ? { tallow: true } : {}), ...(r.ice_food ? { ice_food: true } : {}) }));
 }
+
+/** Whether the database refused a blank driver or truck: its check is from before db/schema.sql of 2026-12-30. */
+function opsBlankRefused(res) { return !!res.error && res.error.code === "23514"; }
 
 /**
  * One write. Returns "ok", "retry" (no signal: keep it), "stuck" (the server answered with an
@@ -1075,14 +1109,22 @@ async function opsSend(op) {
         { onConflict: "route_id,day" });
       break;
     case "task-set": res = await c.from("route_tasks").upsert(op.row, { onConflict: "client_id" }); break;
+    // Cleared: a blank is the day's choice ("" since 2026-12-30). Deleting the row brought back an earlier
+    // day's. A database whose check still refuses a blank gets the delete, as before.
     case "truck-clear":
-      res = await c.from("route_trucks").delete().eq("route_id", op.route_id).eq("day", op.day); break;
+      res = await c.from("route_trucks").upsert({ route_id: op.route_id, day: op.day, truck: "" },
+        { onConflict: "route_id,day" });
+      if (opsBlankRefused(res)) res = await c.from("route_trucks").delete().eq("route_id", op.route_id).eq("day", op.day);
+      break;
     case "driver":
       res = await c.from("route_drivers").upsert({ route_id: op.route_id, day: op.day, driver: op.driver },
         { onConflict: "route_id,day" });
       break;
     case "driver-clear":
-      res = await c.from("route_drivers").delete().eq("route_id", op.route_id).eq("day", op.day); break;
+      res = await c.from("route_drivers").upsert({ route_id: op.route_id, day: op.day, driver: "" },
+        { onConflict: "route_id,day" });
+      if (opsBlankRefused(res)) res = await c.from("route_drivers").delete().eq("route_id", op.route_id).eq("day", op.day);
+      break;
     default: opsDb.lastRefusal = `unknown change "${op.t}"`; return "failed";
   }
   if (res.error) opsLog("send error", op.t, "status", res.status, String(res.error.message || "").slice(0, 120));
@@ -1115,6 +1157,10 @@ async function opsDbAnswers() {
 function opsFlush() {
   if (!opsDb || !opsDb.person) return Promise.resolve();
   if (opsDb.flushing) { opsLog("flush: one already running"); return opsDb.flushing; }
+  // Someone else has signed in since this page opened (another tab): its changes would go out under their
+  // name. They stay on the device, for opsSplitQueue to hold.
+  const now = opsDb.user && opsKeptUserId();
+  if (now && now !== opsDb.user.id) { opsLog("flush: someone else is signed in"); return Promise.resolve(); }
   opsLog("flush start, queue", opsDb.queue.length);
   // The busy mark is cleared in .finally, never inside the run: a run with
   // nothing to send finishes before the assignment below, and clearing it
@@ -1130,7 +1176,7 @@ function opsFlush() {
       if (result === "stuck") {
         const head = opsDb.queue[0];
         head.tries = (head.tries || 0) + 1;
-        opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
+        opsKeepQueue();
         result = head.tries >= OPS_STUCK_TRIES && await opsDbAnswers() ? "failed" : "retry";
       }
       opsLog("send", opsDb.queue[0].t, "->", result, `(queue ${opsDb.queue.length})`);
@@ -1146,7 +1192,7 @@ function opsFlush() {
         // opening reads fresh rows anyway.
         if (opsDb.synced && !opsDb.stale) opsDb.refreshWanted = true;
       }
-      opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
+      opsKeepQueue();
       if (op.t === "route-stops" && result !== "failed") opsPhotosAhead((op.set || []).map(s => s.customer_id));
     }
   };
@@ -1718,6 +1764,7 @@ function opsFailedLabel(op) {
     case "route-remove": return `Route removed · route ${op.id}`;
     case "customer": return `Customer · ${r.name || `#${r.id}`}`;
     case "truck": case "truck-clear": return `Truck · route ${op.route_id} · ${day(op.day)}`;
+    case "driver": case "driver-clear": return `Driver · route ${op.route_id} · ${day(op.day)}`;
     default: return op.t;
   }
 }
@@ -1745,8 +1792,8 @@ function opsRetryFailed(i) {
   if (!opsDb || !opsDb.failed[i]) return Promise.resolve();
   const [f] = opsDb.failed.splice(i, 1);
   opsWriteGen++;
-  opsDb.queue.push(f.op);
-  opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
+  opsDb.queue.push(...opsByMe([f.op]));
+  opsKeepQueue();
   opsWriteJson(OPS_FAILED_KEY, opsDb.failed);
   opsShowStatus();
   return opsFlush().then(() => { if (typeof opsRefresh === "function" && opsDb.onRemote) opsRefresh(); });
@@ -1758,6 +1805,35 @@ function opsDismissFailed(i) {
   opsDb.failed.splice(i, 1);
   opsWriteJson(OPS_FAILED_KEY, opsDb.failed);
   opsShowStatus();
+}
+
+/** Under the banner: another person's unsent changes on this phone, and Send now; "" when none. */
+function opsHeldHtml() {
+  const held = (opsDb && opsDb.held) || [];
+  if (!held.length) return "";
+  const names = list => [...new Set(list.map(op => op.by.name || "someone else"))].join(" and ");
+  const mine = held.filter(op => !opsOwnersOnly(op)), shifts = held.filter(opsOwnersOnly);
+  return `<div class="ops-signin px-3 py-1" data-ops-held>
+    ${mine.length ? `<div class="d-flex align-items-center gap-2 py-1"><span class="flex-grow-1"><strong>${mine.length} unsent from ${escapeHtml(names(mine))}.</strong>
+      Sent when they sign in here, or now under your name.</span>
+      <button type="button" class="btn btn-sm btn-dark flex-shrink-0 text-nowrap" data-ops-held-send>Send now</button></div>` : ""}
+    ${shifts.length ? `<div class="py-1"><strong>${shifts.length} time clock ${shifts.length === 1 ? "change" : "changes"} from ${escapeHtml(names(shifts))}.</strong>
+      Sent when they sign in here.</div>` : ""}
+  </div>`;
+}
+
+/** Send now: the others' changes go out as this person's, all but their shifts. */
+function opsSendHeld() {
+  if (!opsDb || !opsDb.person) return Promise.resolve();
+  const go = (opsDb.held || []).filter(op => !opsOwnersOnly(op));
+  if (!go.length) return Promise.resolve();
+  opsWriteGen++;
+  opsDb.held = opsDb.held.filter(opsOwnersOnly);
+  // They are older than anything waiting here, but the change being sent now keeps its place at the front.
+  opsDb.queue.splice(opsDb.flushing ? 1 : 0, 0, ...opsByMe(go));
+  opsKeepQueue();
+  opsShowStatus();
+  return opsFlush().then(() => { if (opsDb.onRemote) return opsRefresh(); });
 }
 
 /** The shared-mode banner, or null when the page is on this browser's copy. */
@@ -1774,7 +1850,7 @@ function opsDbBannerHtml() {
         ${opsDebugOn && opsDb.failed.length ? "" : "hidden"}>Review</button></span>
     <button type="button" class="btn btn-sm btn-outline-dark py-0" data-ops-password>Password</button>
     <button type="button" class="btn btn-sm btn-outline-dark py-0" data-ops-signout>Sign out</button>
-  </div>`;
+  </div>${opsHeldHtml()}`;
 }
 
 /** Sign-out and change-password clicks in the green banner (signing in is site-gate.js's card). */
@@ -1787,6 +1863,11 @@ function opsWireSignIn(container) {
       const open = container.querySelector("[data-ops-failed-panel]");
       if (open) open.remove();
       else container.insertAdjacentHTML("beforeend", opsFailedPanelHtml());
+    } else if (e.target.closest("[data-ops-held-send]")) {
+      const send = opsSendHeld();
+      const row = container.querySelector("[data-ops-held]");
+      if (row) row.outerHTML = opsHeldHtml();
+      await send;
     } else if (retry) {
       retry.disabled = true;
       opsRetryFailed(Number(retry.dataset.opsFailedRetry));
@@ -1807,10 +1888,11 @@ function opsWireSignIn(container) {
       opsFocus(container.querySelector("[data-ops-password-form] input"));
     } else if (e.target.closest("[data-ops-signout]")) {
       const unsent = opsDb ? (opsDb.queue || []).length : 0;
-      if (unsent && !window.confirm(`${unsent} change(s) have not been saved yet. Sign out and lose them?`)) return;
+      if (unsent && !window.confirm(`${unsent} change(s) not sent yet. They stay on this phone and go when you sign in here again. Sign out?`)) return;
       await opsDbClient.auth.signOut();
       gateRemember(null);
-      [OPS_QUEUE_KEY, OPS_FAILED_KEY, OPS_CACHE_KEY, OPS_ROWS_KEY, OPS_TIME_KEY, OPS_LATE_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
+      // Not the unsent or refused changes: each carries its person's name (opsSplitQueue).
+      [OPS_CACHE_KEY, OPS_ROWS_KEY, OPS_TIME_KEY, OPS_LATE_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
       window.location.reload();
     }
   });
