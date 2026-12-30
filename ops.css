@@ -1046,10 +1046,9 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-s-panel { display: flex; flex-direction: column; max-height: 75vh; background: #fff;
   border-bottom: 1px solid #dee2e6; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18); }
 .ops-s-panel > .ops-s-results { flex: 0 1 auto; min-height: 0; }
-/* The strip ends where the search box ends (Sarge, 2026-12-15): 6px above it, nothing below. */
-.ops-s-top { display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px 0; background: #f8f9fa; flex: 0 0 auto; }
-/* Drawn over the list, so the focused box's blue ring (4px outside it) shows whole: under the list its
-   lower edge was cut off (Sarge, 2026-12-15). */
+/* 6px above the search box; below it just the focused box's ring, 4px (Sarge, 2026-12-30). */
+.ops-s-top { display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px 4px; background: #f8f9fa; flex: 0 0 auto; }
+/* Drawn over the list, so nothing in it can cover the ring's lower edge (Sarge, 2026-12-15). */
 .ops-s-top { position: relative; z-index: 3; }
 .ops-s-top .form-control { height: 44px; font-size: 16px; }
 .ops-s-back { width: 44px; height: 44px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
