@@ -432,7 +432,6 @@ body.ops-dragging .ops-undo { display: none; }
 .cal-event { margin-top: 5px; border-radius: 4px; color: #fff; text-align: center;
   font-size: 15px; font-weight: bold; line-height: 24px; overflow: hidden; }
 .cal-green { background-color: #198754; }
-.cal-yellow { background-color: #f7c30d; }
 .cal-list { list-style: disc; padding-left: 1.4em; margin-bottom: 4px; }
 
 /* Phones keep the source site's 100px days and 16px totals; only the day names
@@ -534,7 +533,6 @@ body.ops-dragging .ops-undo { display: none; }
 .cal-route-total { font-weight: 600; }
 .cal-daytotal { font-weight: 700; margin-top: 16px; }
 .cal-quiet { color: #6c757d; }
-.cal-site { color: #b35c00; }
 
 
 /* Map pins: numbered red dots, green once collected today. */

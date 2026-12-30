@@ -612,12 +612,13 @@ const calHtml = fs.readFileSync("ops-calendar.html", "utf8");
 const calScript = calHtml.slice(calHtml.indexOf("<script>\n/*") + 8, calHtml.lastIndexOf("</script>"))
   .replace(/\n\s*init\(\);\s*$/, "\n");
 const cal = new Function("window", "document", code + "\n" + calScript + `
-  return { indexCollections, opsPickupRecords, parseNonPickups, set(b) { byDay = b; }, monthTotal, shiftMonth, gridHtml,
+  opsStoreSince = () => "2026-10-31";
+  return { signOut() { opsDb = null; }, dayGallons, indexCollections, opsPickupRecords, parseNonPickups, set(b) { byDay = b; }, monthTotal, shiftMonth, gridHtml,
     shiftAnchor, anchorLabel, monthOptions, setStore(s) { store = s; }, dayGroups, dayHtml,
     setDay(d, rows, codes, siteRows, drivers, sn) {
       byDay = rows.length ? new Map([[d, { gallons: rows.reduce((s, r) => s + r.gallons, 0), rows }]]) : new Map();
       codesByDay = new Map([[d, codes]]); store = { collections: siteRows.map(c => ({ date: d, ...c })) };
-      snap = sn; latestDay = d; opsDb = { person: {}, rows: { drivers, routes: [] } }; } };`)(
+      snap = sn; opsDb = { person: {}, rows: { drivers, routes: [] } }; } };`)(
   window, { getElementById: () => ({}) });
 // A record keeps the source site's name; the roster has the site's (a customer renamed on its page).
 const collFile = JSON.parse(fs.readFileSync("oil_collections.json", "utf8"));
@@ -666,26 +667,35 @@ ok(cells % 7 === 0 && cells >= 28, "a month grid fills whole weeks");
   const J = (customer_id, name, gallons) => ({ customer_id, name, gallons });
   const S = (customer_id, name, gallons, route_id, more = {}) => ({ customer_id, name, gallons, route_id, ...more });
   const shape = () => JSON.stringify(cal.dayGroups(D).map(g => [g.route, g.gallons, g.lines.map(l => `${l.name}:${l.text}`)]));
-  cal.setDay(D, [J(1, "Alder", 30), J(2, "Birch", 70), J(3, "Cedar", 160), J(4, "Zinnia", 50), J(5, "Dogwood", 20)],
+  // The nightly file has yesterday's version: Cedar since corrected 10 -> 160, Zinnia deleted, Fir added.
+  cal.setDay(D, [J(1, "Alder", 30), J(2, "Birch", 70), J(3, "Cedar", 10), J(4, "Zinnia", 50), J(5, "Dogwood", 20)],
     [{ customer_id: 6, qty: 1 }, { customer_id: 7, qty: 0 }],
-    [S(5, "Dogwood", 20, 14), S(3, "Cedar", 10, 4), S(2, "Birch", 70, 4), S(1, "Alder", 3, 4, { extra: true }), S(6, "Elm", 1, 4), S(8, "Fir", 40, 4)],
+    [S(5, "Dogwood", 20, 14), S(3, "Cedar", 160, 4), S(2, "Birch", 70, 4), S(1, "Alder", 3, 4, { extra: true }), S(1, "Alder", 30, 4),
+      S(6, "Elm", 1, 4), S(8, "Fir", 40, 4), S(9, "Hazel", 25, null)],
     [{ route_id: 4, day: D, driver: "Greg" }, { route_id: 14, day: "2026-12-20", driver: "Jim" }], sn);
   const got = cal.dayGroups(D);
   ok(got.map(g => g.route).join() === "14,4,", "the route entered first is first; pickups with no route are last");
   ok(got[1].lines.map(l => l.id).join() === "3,2,1,1,6,8", "a route's lines are in the order entered, not A to Z");
-  ok(got[1].gallons === 160 + 70 + 30 + 40, "the source site's gallons stand where the two differ; codes and barrels are in no total");
-  ok(got[2].lines.length === 1 && got[2].lines[0].id === 4 && !shape().includes("Sign-up"), "a pickup not entered here is under no route; a 0 stays hidden");
+  ok(got[1].gallons === 160 + 70 + 30 + 40, "codes and barrels are in no total");
+  ok(!shape().includes("Zinnia") && shape().includes("Cedar:160"), "a pickup deleted or corrected since the nightly shows as it stands now");
   const html = cal.dayHtml(D);
   ok(html.includes("Stowe/Waterbury · Greg</h4>") && html.includes("Central</h4>") && html.includes("No route recorded</h4>"),
     "headers carry the route and the driver picked that day; an earlier day's driver is not carried");
-  ok(/Day total: 370 gal <span class="cal-site">\(40 only on|Day total: 370 gal <span class="cal-site">\(40 only in/.test(html), "the day's total says what only this site has");
-  ok((html.match(/Total: [\d,]+ gal/g) || []).join() === "Total: 20 gal,Total: 300 gal,Total: 50 gal", "each route has its total");
-  cal.setDay(D, [J(2, "Birch", 70), J(1, "Alder", 30)], [], [], [], sn);
-  const plain = cal.dayHtml(D);
-  ok(!plain.includes("cal-route") && plain.indexOf("Alder") < plain.indexOf("Birch") && plain.includes(">Total: 100 gal"),
-    "a day with no routes is the plain A to Z list");
+  ok(html.includes("Day total: 345 gal</div>") && !/only (on|in) this/.test(html), "the day's total is live, with no \"only on this site\" note");
+  ok((html.match(/Total: [\d,]+ gal/g) || []).join() === "Total: 20 gal,Total: 300 gal,Total: 25 gal", "each route has its total");
+  const grid = cal.gridHtml("2026-12");
+  ok((grid.match(/cal-event/g) || []).length === 1 && grid.includes('<div class="cal-event cal-green">345</div>') && !grid.includes("cal-yellow"),
+    "the grid has one green box a day, the same figure as the day's list");
+  ok(cal.monthTotal("2026-12") === 345, "the month's total is its green boxes added up");
   cal.setDay(D, [], [], [S(2, "Birch", 70, 4), S(1, "Alder", 30, 4)], [], sn);
-  ok(!cal.dayHtml(D).includes("cal-site") && cal.dayHtml(D).includes("Day total: 100 gal"), "today, before the nightly: site entries, unmarked");
+  ok(cal.dayHtml(D).includes("Day total: 100 gal") && cal.gridHtml("2026-12").includes('cal-green">100<'), "today, before the nightly, is green already");
+  // A day the store does not hold is the nightly file's.
+  const OLD = "2026-10-20";
+  cal.setDay(OLD, [J(2, "Birch", 70), J(1, "Alder", 30)], [], [], [], sn);
+  const plain = cal.dayHtml(OLD);
+  ok(!plain.includes("cal-route") && plain.indexOf("Alder") < plain.indexOf("Birch") && plain.includes(">Total: 100 gal") && cal.dayGallons(OLD) === 100,
+    "a day with no routes is the plain A to Z list");
+  cal.signOut();
   // The committed days: every pickup once, and the day's own total.
   cal.set(days);
   cal.setStore(null);
@@ -698,7 +708,7 @@ const outHtml = fs.readFileSync("ops-outgoing.html", "utf8");
 const outScript = outHtml.slice(outHtml.indexOf("<script>\n/*") + 8, outHtml.lastIndexOf("</script>"))
   .replace(/\n\s*init\(\);\s*$/, "\n");
 const outApi = new Function("window", "document", code + "\n" + outScript + `
-  return { set(o) { outgoing = o; }, monthSummary, runLabels, gridHtml, TRUCKS };`)(
+  return { setStore(s) { store = s; }, dayHtml, set(o) { outgoing = o; }, monthSummary, runLabels, gridHtml, TRUCKS };`)(
   window, { getElementById: () => ({}) });
 const outData = JSON.parse(fs.readFileSync("outgoing.json", "utf8"));
 outApi.set(outData);
@@ -721,6 +731,20 @@ ok(outApi.TRUCKS.find(t => t.key === "newbiedoo").abbr === "Cub", "Cub is writte
   const allowed = checks.length ? checks[checks.length - 1][1] : "";
   const missing = outApi.TRUCKS.filter(t => !allowed.includes(`'${t.key}'`)).map(t => t.key);
   ok(checks.length && !missing.length, `route_trucks' check allows every truck${missing.length ? ` (missing: ${missing})` : ""}`);
+}
+{
+  // One log, all green: a run on both sites shows once, and only what this site adds has a Remove.
+  const D = "2026-12-11", e = (id, more) => ({ id, date: D, ...more });
+  outApi.set({ days: { [D]: { stillage: { mammabear: 1, babybird: 1 }, schmutz: [600] } } });
+  outApi.setStore({ outgoing: [e("a", { kind: "stillage", truck: "mammabear" }), e("b", { kind: "stillage", truck: "mammabear" }),
+    e("c", { kind: "schmutz", gallons: 600 }), e("d", { kind: "schmutz", gallons: 500 })] });
+  const grid = outApi.gridHtml("2026-12"), m = outApi.monthSummary("2026-12"), list = outApi.dayHtml(D);
+  ok((grid.match(/cal-green">[^<]+/g) || []).map(x => x.slice(11)).join() === "MB (2),BB (1),600,500" && !grid.includes("cal-yellow"),
+    "Outgoing's grid is one green log, a run in both once");
+  ok(m.runs.mammabear === 2 && m.runs.babybird === 1 && m.schmutz === 1100, "Outgoing's month total matches its grid");
+  ok((list.match(/data-remove="(\w)"/g) || []).join() === 'data-remove="b",data-remove="d"', "only an entry the source site lacks can be removed");
+  outApi.set(outData);
+  outApi.setStore(null);
 }
 const outCells = (outApi.gridHtml(outMonth).match(/class="cal-day(?!s)/g) || []).length;
 ok(outCells % 7 === 0, "the outgoing report grid fills whole weeks");
