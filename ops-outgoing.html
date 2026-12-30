@@ -13,7 +13,7 @@
   <title>Outgoing (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=4b1524b8">
+  <link rel="stylesheet" href="ops.css?v=357469e5">
 </head>
 
 <body>
@@ -27,10 +27,10 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=ce56e5b0"></script>
+<script src="ops-common.js?v=950e577d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
-<script src="ops-db.js?v=44c716c2"></script>
+<script src="ops-db.js?v=60ad932a"></script>
 <script src="ops-search.js?v=11245e26"></script>
 <script>
 /*
@@ -42,6 +42,9 @@
  * Shop -> Gebbie block). Barr Hill -> Gebbie is kept by Erin in a separate
  * spreadsheet and never logged here. Neither is ever part of collection totals.
  *
+ * Barr Hill Tanks, at the top (Jim, 2026-12-30): how full the big and small stillage tanks are, by eye,
+ * as % and ~gallons. A logged run never lowers a level (Sarge: the next reading does); runs since are only listed.
+ *
  * History is outgoing.json, the source site's log, frozen at the cutover
  * (2026-12-30); since then runs are logged here only. The page shows one log
  * (Sarge, 2026-12-30: all green): a run in both shows once, see dayLog.
@@ -49,10 +52,15 @@
 
 const OUTGOING_FILE = "outgoing.json";
 const FIRST_MONTH = "2021-07";
+const TANKS = [["big", "Big"], ["small", "Small"]];
+// Gallons each tank holds (Sarge, 2026-12-30).
+const TANK_SIZES = { big: 2500, small: 2000 };
+const TANK_HISTORY = 10;
 
 let outgoing = null;   // outgoing.json
 let store = null, snap = null;
 let anchor = "", day = "", flash = "";
+let tankDraft = null, tankHistory = false;   // the open Update form's boxes as typed; History open
 
 const truckByKey = key => TRUCKS.find(t => t.key === key) || { name: key, abbr: key.slice(0, 2).toUpperCase() };
 
@@ -108,7 +116,80 @@ function runLabels(stillage) {
   return keys.filter(k => stillage[k]).map(k => `${truckByKey(k).abbr} (${stillage[k]})`);
 }
 
+/** The tank readings, newest first. */
+function tankReadings() {
+  return ((store && store.tanks) || []).slice().sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** "2 Mack Daddy runs, 1 Cub run": the runs logged here after a reading, "" when none. */
+function runsSince(at) {
+  const runs = runsOf(((store && store.outgoing) || []).filter(e => e.at && e.at > at));
+  return Object.entries(runs).map(([k, n]) => `${n} ${truckByKey(k).name} run${n === 1 ? "" : "s"}`).join(", ");
+}
+
+/** Gallons as shown: to the nearest 50, since a level is judged by eye. */
+const roundTank = n => Math.round(n / 50) * 50;
+
+/**
+ * The open form after one box changed: the other box of that tank follows (Sarge, 2026-12-30: type % or
+ * gallons). Only the % is saved; a whole % is within 13 gal, so gallons typed to the nearest 50 show back as typed.
+ */
+function tankTyped(draft, name, value) {
+  const k = name.replace(/Gal$/, ""), size = TANK_SIZES[k], next = { ...draft, [name]: value };
+  if (name === k) {
+    const p = tankPct(value);
+    next[`${k}Gal`] = p === null ? "" : String(roundTank(size * p / 100));
+  } else {
+    const p = String(value).trim() === "" ? null : tankPct(100 * Number(value) / size);
+    next[k] = p === null ? "" : String(p);
+  }
+  return next;
+}
+
+/** A typed % as a whole number 0-100, or null. */
+function tankPct(typed) {
+  const n = Number(typed);
+  return String(typed).trim() !== "" && Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n) : null;
+}
+
 /* ── Rendering ──────────────────────────────────────────── */
+
+/** "Today 7:40 AM", "Mon, Dec 28, 7:40 AM"; the year only when it is not this one. */
+function tankWhen(at) {
+  const d = new Date(at), now = new Date();
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return `Today ${time}`;
+  return `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric",
+    ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) })}, ${time}`;
+}
+
+function tanksHtml() {
+  const list = tankReadings(), last = list[0];
+  const gal = n => `~${formatNumber(roundTank(n))} gal`;
+  const level = p => (p >= 100 ? "full" : p >= 75 ? "due" : "ok");
+  const since = last ? runsSince(last.at) : "";
+  const total = last ? TANKS.reduce((n, [k]) => n + TANK_SIZES[k] * last[k] / 100, 0) : 0;
+  return `
+    <div class="ops-tanks-head"><h3>Barr Hill Tanks</h3>
+      ${tankDraft ? `<button type="button" class="btn btn-outline-secondary" data-tank="cancel">Cancel</button>`
+        : `<button type="button" class="btn btn-outline-primary" data-tank="edit">Update</button>`}</div>
+    ${TANKS.map(([k, name]) => `<div class="ops-tank-row"><strong>${name}</strong><span>${
+      last ? `${last[k]}% · ${gal(TANK_SIZES[k] * last[k] / 100)}` : "–"}</span></div>
+      <div class="ops-tank-bar"><div class="ops-tank-${level(last ? last[k] : 0)}" style="width:${last ? last[k] : 0}%"></div></div>`).join("")}
+    ${tankDraft ? `<form id="tanks" class="ops-tank-form" autocomplete="off">
+      ${TANKS.map(([k, name]) => `<div class="ops-tank-line"><span class="ops-tank-name">${name}</span>
+        <input type="number" inputmode="numeric" min="0" max="100" step="1" required class="form-control ops-tank-pct"
+          id="tank-${k}" name="${k}" aria-label="${name} % full" value="${escapeHtml(tankDraft[k])}"><span>%</span>
+        <input type="number" inputmode="numeric" min="0" max="${TANK_SIZES[k]}" step="1" class="form-control ops-tank-gal"
+          id="tank-${k}-gal" name="${k}Gal" aria-label="${name} gallons" value="${escapeHtml(tankDraft[`${k}Gal`])}"><span>gal</span></div>`).join("")}
+      <button class="btn btn-success">Save</button></form>` : ""}
+    ${last ? `<div class="ops-tank-total">Total ${gal(total)} · ${Math.round(100 * total / (TANK_SIZES.big + TANK_SIZES.small))}% full</div>` : ""}
+    <div class="ops-tank-meta">${last ? `${escapeHtml(tankWhen(last.at))}${last.by ? ` · ${escapeHtml(last.by)}` : ""}` : "No reading yet"}
+      ${list.length > 1 ? `<button type="button" data-tank="history" aria-expanded="${tankHistory}">History ${tankHistory ? "▾" : "▸"}</button>` : ""}</div>
+    ${since ? `<div class="ops-new ops-tank-since">Since then: ${escapeHtml(since)}</div>` : ""}
+    ${tankHistory && list.length > 1 ? `<ul class="ops-tank-hist">${list.slice(0, TANK_HISTORY).map(t =>
+      `<li><span>${escapeHtml(tankWhen(t.at))}${t.by ? ` · ${escapeHtml(t.by)}` : ""}</span><span class="text-nowrap">Big ${t.big}% · Small ${t.small}%</span></li>`).join("")}</ul>` : ""}`;
+}
 
 function gridHtml(ym) {
   return calendarGridHtml(ym, day, date => {
@@ -157,6 +238,8 @@ function render() {
   const sum = monthSummary(month);
   const runTotal = Object.values(sum.runs).reduce((a, b) => a + b, 0);
   document.getElementById("page").innerHTML = `
+    <div class="ops-tanks mb-4">${tanksHtml()}</div>
+
     <h3>Log Stillage Run</h3>
     <div class="ops-out-trucks mb-4">
       ${TRUCKS.filter(t => t.capacity).map(t => `<button type="button" class="btn btn-primary btn-lg" data-truck="${t.key}">${escapeHtml(t.name)}</button>`).join("")}
@@ -189,7 +272,7 @@ function logEntry(entry) {
   // Close the keyboard first: the redraw below takes the Schmutz box with it, and an iPhone whose box
   // vanishes while in use can leave the page shifted (foot-bar.js).
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  store.outgoing.push({ id: store.nextId--, date: todayIso(), ...entry });
+  store.outgoing.push({ id: store.nextId--, date: todayIso(), at: new Date().toISOString(), ...entry });
   saveStore(store);
   day = todayIso();
   anchor = shiftAnchor(`${day.slice(0, 7)}-${anchor.slice(8)}`, 0);
@@ -227,16 +310,26 @@ async function init() {
 
   const page = document.getElementById("page");
   // A double tap (gloves) logged two runs: a second press of the same entry within 1.5 s is the same press.
-  let lastPress = null;
+  let lastPress = null, tankSavedAt = 0;
   const again = what => {
     const now = Date.now(), same = lastPress && lastPress.what === what && now - lastPress.at < 1500;
     lastPress = { what, at: now };
     return same;
   };
   page.addEventListener("click", e => {
-    const t = e.target.closest && e.target.closest("[data-truck],[data-anchor],[data-day],[data-remove]");
+    const t = e.target.closest && e.target.closest("[data-tank],[data-truck],[data-anchor],[data-day],[data-remove]");
     if (!t) return;
-    if (t.dataset.truck) {
+    // Saving the tanks closes their form and the page moves up: a double tap's second tap would land on
+    // whatever is now under the finger, a truck button among them.
+    if (Date.now() - tankSavedAt < 700) return;
+    if (t.dataset.tank === "edit") {
+      const last = tankReadings()[0];
+      tankDraft = {};
+      TANKS.forEach(([k]) => { tankDraft = tankTyped(tankDraft, k, last ? String(last[k]) : ""); });
+      render();
+    } else if (t.dataset.tank === "cancel") { tankDraft = null; render(); }
+    else if (t.dataset.tank) { tankHistory = !tankHistory; render(); }
+    else if (t.dataset.truck) {
       if (again(`truck:${t.dataset.truck}`)) return;
       logEntry({ kind: "stillage", truck: t.dataset.truck });
       flash = `Logged a ${escapeHtml(truckByKey(t.dataset.truck).name)} stillage run for today (${opsWhere()}).`;
@@ -253,7 +346,31 @@ async function init() {
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
+  // Kept as typed, so a redraw (a truck logged meanwhile, another phone's entry) never loses it.
+  page.addEventListener("input", e => {
+    if (tankDraft && e.target.form && e.target.form.id === "tanks") {
+      tankDraft = tankTyped(tankDraft, e.target.name, e.target.value);
+      // Only the tank's other box changes; the one being typed in is left alone.
+      [...e.target.form.elements].forEach(el => { if (el.name && el !== e.target) el.value = tankDraft[el.name]; });
+      // More gallons than the tank holds leaves its % blank: say why, not "fill out this field".
+      TANKS.forEach(([k, name]) => e.target.form.elements[k].setCustomValidity(
+        Number(tankDraft[`${k}Gal`]) > TANK_SIZES[k] ? `The ${name.toLowerCase()} tank holds ${formatNumber(TANK_SIZES[k])} gal.` : ""));
+    }
+  });
   page.addEventListener("submit", e => {
+    if (e.target.id === "tanks") {
+      e.preventDefault();
+      const f = new FormData(e.target), big = tankPct(f.get("big")), small = tankPct(f.get("small"));
+      if (big === null || small === null) return;
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // as logEntry
+      store.tanks = store.tanks || [];
+      store.tanks.push({ at: new Date().toISOString(), big, small, by: (opsDb && opsDb.person && opsDb.person.name) || "" });
+      saveStore(store);
+      tankDraft = null;
+      tankSavedAt = Date.now();
+      render();
+      return;
+    }
     if (e.target.id !== "schmutz") return;
     e.preventDefault();
     const gallons = parseInt(new FormData(e.target).get("volume"), 10);
@@ -270,6 +387,13 @@ async function init() {
     day = ""; flash = "";
     setUrl();
     render();
+  });
+  // Left open overnight, "Today 7:40 AM" would still say Today: redrawn when next shown on another day.
+  let drawnOn = todayIso();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || drawnOn === todayIso()) return;
+    drawnOn = todayIso();
+    opsRedraw(render);
   });
   page.addEventListener("keydown", e => {
     if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.day) {
