@@ -619,7 +619,10 @@ const cal = new Function("window", "document", code + "\n" + calScript + `
       codesByDay = new Map([[d, codes]]); store = { collections: siteRows.map(c => ({ date: d, ...c })) };
       snap = sn; latestDay = d; opsDb = { person: {}, rows: { drivers, routes: [] } }; } };`)(
   window, { getElementById: () => ({}) });
-const coll = JSON.parse(fs.readFileSync("oil_collections.json", "utf8")).records;
+// A record keeps the source site's name; the roster has the site's (a customer renamed on its page).
+const collFile = JSON.parse(fs.readFileSync("oil_collections.json", "utf8"));
+const rosterName = new Map(collFile.customers.map(c => [c.customer_id, c.name]));
+const coll = collFile.records.map(r => ({ ...r, name: rosterName.get(r.customer_id) || r.name }));
 const days = cal.indexCollections(coll);
 // The Ops pages read the compact ops_pickups.json (ops-instant, 2026-11-30): the same days, totals and names.
 {

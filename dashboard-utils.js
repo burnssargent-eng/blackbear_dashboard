@@ -36,6 +36,24 @@ async function loadOilData() {
  */
 let _collectionsPayload = null;
 
+/**
+ * Each record takes its customer's display name and town from the roster.
+ * Name: a record keeps the source site's, so a customer renamed on the
+ * customer page showed the old one in these pages' lists (2026-12-29).
+ * Town: the official town, else an out-of-state place such as "Berlin, NH",
+ * else the site's city. A record's raw `city` can be the site's wrong
+ * "Burlington", which is what a table showed for out-of-state customers.
+ */
+function recordsFromRoster(payload) {
+  const roster = new Map((payload.customers || []).map(c => [c.customer_id, c]));
+  (payload.records || []).forEach(r => {
+    const c = roster.get(r.customer_id) || {};
+    r.name = c.name || r.name;
+    r.town = c.town || r.geo_town || r.city || "";
+  });
+  return payload;
+}
+
 /** Fetches the detail file once and reuses it for every accessor below. */
 async function loadCollectionsPayload(data) {
   if (_collectionsPayload) return _collectionsPayload;
@@ -50,15 +68,7 @@ async function loadCollectionsPayload(data) {
 
   _collectionsPayload = await resp.json();
 
-  // Each record takes its customer's display town from the roster (`town`:
-  // the official town, else an out-of-state place such as "Berlin, NH", else
-  // the site's city). A record's raw `city` can be the site's wrong
-  // "Burlington", which is what a table showed for out-of-state customers.
-  const towns = new Map((_collectionsPayload.customers || [])
-    .filter(c => c.town).map(c => [c.customer_id, c.town]));
-  (_collectionsPayload.records || []).forEach(r => {
-    r.town = towns.get(r.customer_id) || r.geo_town || r.city || "";
-  });
+  recordsFromRoster(_collectionsPayload);
   return _collectionsPayload;
 }
 
