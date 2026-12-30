@@ -723,7 +723,7 @@ const outHtml = fs.readFileSync("ops-outgoing.html", "utf8");
 const outScript = outHtml.slice(outHtml.indexOf("<script>\n/*") + 8, outHtml.lastIndexOf("</script>"))
   .replace(/\n\s*init\(\);\s*$/, "\n");
 const outApi = new Function("window", "document", code + "\n" + outScript + `
-  return { setStore(s) { store = s; }, dayHtml, set(o) { outgoing = o; }, monthSummary, runLabels, gridHtml, TRUCKS };`)(
+  return { setStore(s) { store = s; }, dayHtml, tanksHtml, tankPct, tankTyped, edit(d) { tankDraft = d; }, set(o) { outgoing = o; }, monthSummary, runLabels, gridHtml, TRUCKS };`)(
   window, { getElementById: () => ({}) });
 const outData = JSON.parse(fs.readFileSync("outgoing.json", "utf8"));
 outApi.set(outData);
@@ -759,6 +759,35 @@ ok(outApi.TRUCKS.find(t => t.key === "newbiedoo").abbr === "Cub", "Cub is writte
   ok(m.runs.mammabear === 2 && m.runs.babybird === 1 && m.schmutz === 1100, "Outgoing's month total matches its grid");
   ok((list.match(/data-remove="(\w)"/g) || []).join() === 'data-remove="b",data-remove="d"', "only an entry the source site lacks can be removed");
   outApi.set(outData);
+  outApi.setStore(null);
+}
+{
+  // Barr Hill Tanks: the newest reading shows, runs after it are listed and never subtracted.
+  const at = (h) => new Date(Date.now() - h * 3600000).toISOString();
+  outApi.setStore({ outgoing: [], tanks: [] });
+  ok(/No reading yet/.test(outApi.tanksHtml()) && !/History/.test(outApi.tanksHtml()), "no tank reading yet says so");
+  outApi.setStore({ tanks: [{ at: at(5), big: 65, small: 40, by: "Jim" }, { at: at(60), big: 90, small: 75, by: "<b>" }],
+    outgoing: [{ kind: "stillage", truck: "mackdaddy", at: at(3) }, { kind: "stillage", truck: "babybird", at: at(9) }, { kind: "stillage", truck: "babybird" }] });
+  const t = outApi.tanksHtml();
+  ok(/65%/.test(t) && /40%/.test(t) && /Since then: 1 Mack Daddy run</.test(t), "the newest reading shows, with only the runs logged after it");
+  ok(/65% · ~1,650 gal/.test(t) && /40% · ~800 gal/.test(t) && /Total ~2,450 gal · 54% full/.test(t), "gallons and the total follow the tank sizes (2,500 and 2,000)");
+  outApi.setStore({ tanks: [{ at: at(1), big: 0, small: 0, by: "" }], outgoing: [] });
+  ok(/Total ~0 gal · 0% full/.test(outApi.tanksHtml()), "two empty tanks still show a total");
+  {
+    const type = (name, v) => outApi.tankTyped({ big: "", bigGal: "", small: "10", smallGal: "200" }, name, v);
+    ok(type("big", "65").bigGal === "1650" && type("bigGal", "1250").big === "50" && type("smallGal", "1250").small === "63",
+      "typing % fills in gallons, and gallons the %");
+    ok(type("bigGal", "").big === "" && type("bigGal", "2600").big === "" && type("big", "").bigGal === "" && type("big", "5").small === "10",
+      "a blank or too-large box blanks its partner; the other tank is left alone");
+    ok([["big", 2500], ["small", 2000]].every(([k, size]) => Array.from({ length: size / 50 + 1 }, (_, i) => i * 50)
+      .every(g => type(k, type(`${k}Gal`, String(g))[k])[`${k}Gal`] === String(g))), "gallons typed to the nearest 50 show back as typed");
+  }
+  outApi.edit({ big: '7"', bigGal: "", small: "", smallGal: "" });
+  ok(/value="7&quot;"/.test(outApi.tanksHtml()), "a redraw keeps what is typed in the open form");
+  ok(/data-tank="cancel"/.test(outApi.tanksHtml()) && !/data-tank="edit"/.test(outApi.tanksHtml()), "an open form can be closed without saving");
+  outApi.edit(null);
+  ok(outApi.tankPct("0") === 0 && outApi.tankPct("100") === 100 && [" ", "101", "-1", "x"].every(x => outApi.tankPct(x) === null),
+    "a level is 0 to 100, never blank");
   outApi.setStore(null);
 }
 const outCells = (outApi.gridHtml(outMonth).match(/class="cal-day(?!s)/g) || []).length;

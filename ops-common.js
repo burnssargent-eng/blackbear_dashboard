@@ -813,13 +813,13 @@ function freshStore(snap) {
     }));
   });
   return { v: 1, base: snap.scraped_at, nextId: -1, routes, added: [], collections: [],
-    outgoing: [], oilLeft: [], trucks: {}, drivers: {}, my: null, newRoutes: [], routeNames: {}, replaced: {}, tasks: [] };
+    outgoing: [], tanks: [], oilLeft: [], trucks: {}, drivers: {}, my: null, newRoutes: [], routeNames: {}, replaced: {}, tasks: [] };
 }
 
 function loadStore(snap) {
   try {
     const saved = JSON.parse(window.localStorage.getItem(OPS_STORAGE_KEY) || "null");
-    if (saved && saved.v === 1 && saved.routes) return { outgoing: [], newRoutes: [], routeNames: {}, oilLeft: [], replaced: {}, tasks: [], drivers: {}, ...saved };
+    if (saved && saved.v === 1 && saved.routes) return { outgoing: [], tanks: [], newRoutes: [], routeNames: {}, oilLeft: [], replaced: {}, tasks: [], drivers: {}, ...saved };
   } catch (err) { /* blocked storage: work in memory */ }
   return freshStore(snap);
 }

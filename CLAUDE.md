@@ -266,6 +266,11 @@ ops header (ops-common.js opsNavHtml): from 1200px every link in one row (the se
                      search still finds every page and any URL still opens. The role is kept on the device
                      (bbb-gate-role, written at sign-in by site-gate.js and on each check by ops-db.js; cleared at
                      sign-out), so the header never flashes the full menu; a changed role redraws it once.
+Barr Hill Tanks      the top of ops-outgoing.html (Jim and Sarge, 2026-12-30): the big and small stillage tanks'
+                     % full, by eye, entered by anyone (`tank_levels`, one row per reading, added only). A run
+                     never lowers a level; the page lists the runs logged since the reading. ~Gallons
+                     and the total come from TANK_SIZES there (big 2,500, small 2,000; Sarge, 2026-12-30);
+                     Update takes either, the other fills in, and only the % is saved.
 ops-search.js        the header's search on every Ops page: customers (id, name, town; inactive accounts too),
                      then routes, places, pages (+ aliases), actions; one typo only when nothing matches.
                      Each customer has + (Assign Routes' own bar: the route set as My Route first, Must get,
