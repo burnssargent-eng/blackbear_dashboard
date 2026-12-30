@@ -467,6 +467,29 @@ body.ops-dragging .ops-undo { display: none; }
     padding: 0 clamp(3px, 1.3vw, 6px); font-size: clamp(13px, 3.9vw, 15px); }
 }
 
+/* Barr Hill Tanks, the top of Outgoing (Sarge, 2026-12-30, option A): a bar per tank, coloured by % full. */
+.ops-tanks-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.ops-tanks-head h3 { margin: 0; }
+.ops-tanks-head .btn, .ops-tank-form .btn { height: 40px; padding: 0 14px; font-size: 16px; font-weight: 500; border-radius: 6px; }
+.ops-tank-row { display: flex; justify-content: space-between; font-size: 16px; margin-top: 8px; }
+.ops-tank-bar { height: 16px; margin-top: 3px; border-radius: 4px; background: #e9ecef; overflow: hidden; }
+.ops-tank-bar > div { height: 100%; }
+.ops-tank-ok { background: #198754; }
+.ops-tank-due { background: #b8860b; }
+.ops-tank-full { background: #d9480f; }
+.ops-tank-form { position: relative; max-width: 420px; margin-top: 12px; }
+.ops-tank-line { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding-right: 72px; font-size: 16px; }
+.ops-tank-name { flex: 0 0 46px; font-weight: 600; }
+.ops-tank-form .form-control { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 8px; font-size: 16px; }
+.ops-tank-form .ops-tank-gal { flex-grow: 1.3; }
+.ops-tank-form .btn { position: absolute; right: 0; bottom: 0; }   /* beside the second line */
+.ops-tank-total { margin-top: 12px; font-size: 16px; font-weight: 700; }
+.ops-tank-meta { display: flex; align-items: center; min-height: 40px; font-size: 14px; color: #6c757d; }
+.ops-tank-meta button { min-height: 40px; padding: 0 8px; border: 0; background: none; color: #0d6efd; }
+.ops-tank-since { font-size: 14px; }
+.ops-tank-hist { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; color: #495057; }
+.ops-tank-hist li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid #e6e9ea; }
+
 /* Time Clock joined the row (2026-12-29): the links sit closer at the narrowest one-row width. */
 @media (min-width: 1200px) and (max-width: 1279.98px) { .ops-hdr .ops-hdr-tab, .ops-hdr .ops-hdr-link { padding: 0 6px; } }
 

@@ -73,7 +73,10 @@ const opsClone = x => JSON.parse(JSON.stringify(x));
  */
 function opsSameShared(a, b) {
   const plain = p => JSON.stringify({ ...p, collections: (p.collections || []).map(c => ({ ...c, name: null, assignment_id: null }))
-    .sort((x, y) => String(x.client_id).localeCompare(String(y.client_id))) });
+    .sort((x, y) => String(x.client_id).localeCompare(String(y.client_id))),
+    // Neither a run's time nor a reading's name counts as a change.
+    outgoing: (p.outgoing || []).map(e => [e.client_id, e.date, e.kind, e.truck || null, e.gallons ?? null]),
+    tanks: (p.tanks || []).map(t => [t.client_id, t.at, t.big, t.small]) });
   return plain(a) === plain(b);
 }
 
@@ -81,7 +84,7 @@ function opsSameShared(a, b) {
 function opsSharedPart(store) {
   return opsClone({ routes: store.routes || {}, newRoutes: store.newRoutes || [], routeNames: store.routeNames || {},
     added: store.added || [],
-    collections: store.collections || [], outgoing: store.outgoing || [], oilLeft: store.oilLeft || [],
+    collections: store.collections || [], outgoing: store.outgoing || [], tanks: store.tanks || [], oilLeft: store.oilLeft || [],
     trucks: store.trucks || {}, drivers: store.drivers || {}, replaced: store.replaced || {}, tasks: store.tasks || [] });
 }
 
@@ -104,6 +107,7 @@ function opsEnsureClientIds(store, makeId) {
   // none: a made-up id turned it into a "new" pickup, sent again on every open (2026-12-15).
   (store.collections || []).forEach(c => { if (!c.client_id && !c.noId) c.client_id = makeId(); });
   (store.outgoing || []).forEach(e => { if (!e.client_id) e.client_id = makeId(); });
+  (store.tanks || []).forEach(t => { if (!t.client_id) t.client_id = makeId(); });
   (store.tasks || []).forEach(t => { if (!t.client_id) t.client_id = makeId(); });
 }
 
@@ -249,10 +253,17 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
     nextOut.add(e.client_id);
     if (!prevOut.has(e.client_id)) {
       ops.push({ t: "outgoing-new", row: { client_id: e.client_id, day: e.date, kind: e.kind,
-        truck: e.truck || null, gallons: e.gallons ?? null } });
+        truck: e.truck || null, gallons: e.gallons ?? null,
+        // When it was logged, not when a late signal sent it: the tanks list the runs since a reading.
+        ...(e.at ? { entered_at: e.at } : {}) } });
     }
   });
   prevOut.forEach(id => { if (!nextOut.has(id)) ops.push({ t: "outgoing-delete", client_id: id }); });
+
+  // Barr Hill tank readings: only ever added.
+  const prevTanks = new Set((prev.tanks || []).map(t => t.client_id));
+  (next.tanks || []).filter(t => !prevTanks.has(t.client_id)).forEach(t =>
+    ops.push({ t: "tank-new", row: { client_id: t.client_id, read_at: t.at, big_pct: t.big, small_pct: t.small } }));
 
   const truckIds = new Set([...Object.keys(prev.trucks || {}), ...Object.keys(next.trucks || {})]);
   truckIds.forEach(id => {
@@ -322,7 +333,12 @@ function opsStoreFromRows(rows, snap, keep = {}) {
       gallons: e.gallons_left, route_id: e.route_id,
       ...(e.tallow ? { tallow: true } : {}), ...(e.ice_food ? { ice_food: true } : {}) })),
     outgoing: rows.outgoing.map(e => ({ id: e.client_id, client_id: e.client_id, date: e.day, kind: e.kind,
-      ...(e.truck ? { truck: e.truck } : {}), ...(e.gallons !== null ? { gallons: e.gallons } : {}) })),
+      ...(e.truck ? { truck: e.truck } : {}), ...(e.gallons !== null ? { gallons: e.gallons } : {}),
+      ...(e.entered_at ? { at: new Date(e.entered_at).toISOString() } : {}) })),
+    // A phone whose clock runs fast must not keep its reading on top: never later than the database took it in.
+    tanks: (rows.tanks || []).map(t => ({ client_id: t.client_id,
+      at: new Date(Math.min(new Date(t.read_at), new Date(t.entered_at || t.read_at))).toISOString(),
+      big: t.big_pct, small: t.small_pct, by: (t.people && t.people.name) || "" })),
     trucks,
     drivers,
     tasks: (rows.tasks || []).map(opsTaskRow),
@@ -505,7 +521,7 @@ async function opsFetchRows() {
   const pickupCols = "customer_id,picked_on,gallons,route_id,client_id,theft,theft_note,entered_at";
   // A ticked task shows to the end of its day: two days back covers any time zone.
   const tasksSince = new Date(Date.now() - 2 * 86400000).toISOString();
-  const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers, markLeft, markThefts] = await Promise.all([
+  const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers, markLeft, markThefts, tanks] = await Promise.all([
     // site_name and removed_at arrive with db/schema.sql (2026-12-01); until it is pasted, without them.
     all(() => c.from("routes").select("id,name,sort,site_name,removed_at").order("id"), "routes")
       .catch(() => all(() => c.from("routes").select("id,name,sort").order("id"), "routes")),
@@ -526,7 +542,7 @@ async function opsFetchRows() {
         .eq("source", "site").gte("picked_on", since).order("id"), "pickups"))
       .catch(() => all(() => c.from("collections").select(pickupCols)
         .eq("source", "site").gte("picked_on", since).order("id"), "pickups")),
-    all(() => c.from("outgoing").select("client_id,day,kind,truck,gallons").eq("source", "site").order("id"), "outgoing"),
+    all(() => c.from("outgoing").select("client_id,day,kind,truck,gallons,entered_at").eq("source", "site").order("id"), "outgoing"),
     all(() => c.from("route_trucks").select("route_id,day,truck"), "trucks"),
     // Before the oil_left table exists the pages still load, without it.
     // The tags only once db/schema.sql has added them (2026-12-15).
@@ -548,8 +564,11 @@ async function opsFetchRows() {
     all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,tallow,ice_food").order("id"), "marks").catch(() => []),
     all(() => c.from("theft_log").select("customer_id,found_on,collected,theft_note,projected_gal,capacity").order("id"), "thefts")
       .catch(() => []),
+    // Barr Hill's tank readings (db/schema.sql, 2026-12-30). If only this read fails, the ones already here stand.
+    all(() => c.from("tank_levels").select("client_id,read_at,entered_at,big_pct,small_pct,people(name)").order("id"), "tanks")
+      .catch(() => (opsDb && opsDb.rows && opsDb.rows.tanks) || []),
   ]);
-  return { routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers,
+  return { routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers, tanks,
     marks: { left: markLeft, thefts: markThefts } };
 }
 
@@ -982,6 +1001,8 @@ async function opsSend(op) {
     case "pickup-delete": res = await c.from("collections").delete().eq("client_id", op.client_id); break;
     case "outgoing-new":
       res = await c.from("outgoing").upsert(op.row, { onConflict: "client_id", ignoreDuplicates: true }); break;
+    case "tank-new":
+      res = await c.from("tank_levels").upsert(op.row, { onConflict: "client_id", ignoreDuplicates: true }); break;
     case "outgoing-delete": res = await c.from("outgoing").delete().eq("client_id", op.client_id); break;
     // A shift (ops-time.html). An edit sends only what changed, so a punch out never undoes a start
     // the office corrected meanwhile; removing sets removed_at, never a delete.
@@ -1633,6 +1654,7 @@ function opsFailedLabel(op) {
     case "left-delete": return `Oil Left removed · ${who(op.customer_id)} · ${day(op.day)}`;
     case "outgoing-new": return "Outgoing entry";
     case "outgoing-delete": return "Outgoing entry deleted";
+    case "tank-new": return `Barr Hill tanks · Big ${r.big_pct}% · Small ${r.small_pct}%`;
     case "time-new": case "time-edit": {
       const at = iso => new Date(iso).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
       const parts = [r.start_at && `in ${at(r.start_at)}`, r.stop_at && `out ${at(r.stop_at)}`, r.removed_at && "deleted"].filter(Boolean);
