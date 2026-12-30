@@ -14,9 +14,20 @@ name: Refresh Assigned Routes
 # GitHub started the nightly's 07:00 UTC schedule 5-7 hours late in October
 # 2026. Run it by hand (Actions tab > Refresh Assigned Routes > Run workflow)
 # to set the routes again later in the day.
+#
+# Retries at 7:30 and 8:15am Vermont time (db/schema.sql,
+# public.dispatch_morning_routes_retry; 2026-12-20): Jamaal's site timed out from
+# 7:00 to 7:12 that Sunday, through all three of jamaal_routes.py's waits, and the
+# next try was the following morning. Each retry passes retry=true, and the "due"
+# job below skips it when a run today already succeeded, so on a good morning they
+# start and stop in seconds.
 on:
   workflow_dispatch:
     inputs:
+      retry:
+        description: "Retry (skips itself if a run today already succeeded)"
+        type: boolean
+        default: false
       release:
         description: "Routes kept as edited on the site to set to the source site's anyway (names or ids, comma separated, or all)"
         required: false
@@ -35,7 +46,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Skip a retry after a good run today
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETRY: ${{ inputs.retry }}
+        run: |
+          if [ "$RETRY" != "true" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          since=$(date -u -d "$(TZ=America/New_York date -d 'today 00:00' --iso-8601=seconds)" +%Y-%m-%dT%H:%M:%SZ)
+          # Succeeded runs today other than this one. Only finished ones count: the
+          # morning-routes group runs these one at a time, so an earlier run has finished
+          # before this starts, and a run still waiting comes after this one.
+          n=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow refresh-routes.yml --event workflow_dispatch \
+            --limit 20 --json databaseId,createdAt,conclusion \
+            -q "[.[] | select(.databaseId != $GITHUB_RUN_ID and .createdAt >= \"$since\" and .conclusion == \"success\")] | length")
+          if [ "${n:-0}" != "0" ]; then
+            echo "A run already succeeded today (Vermont): this retry is skipped"
+            echo "run=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "No good run yet today: this retry sets the routes"
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
+
   refresh-routes:
+    needs: due
+    if: needs.due.outputs.run == 'yes'
     runs-on: ubuntu-latest
 
     steps:
