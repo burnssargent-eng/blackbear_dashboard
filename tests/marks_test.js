@@ -42,6 +42,24 @@ ok(m.marksNotesHtml(both, 9) === "", "nothing for a customer with no mark");
 ok(m.marksNotesHtml(both, 3, "2026-12-29") === "" && m.marksNotesHtml(both, 3) !== "", "today's is left out where the stop shows it already");
 ok(!/~|40/.test(m.marksNotesHtml(both, 2)), "no estimate in the Notes");
 
+// ── My Route: every stop shows its notes, open or not (2026-12-30) ──
+{
+  const src = fs.readFileSync("ops-myroute.html", "utf8");
+  const fn = src.match(/function notesPhotosHtml[\s\S]*?\n}\n/)[0];
+  const run = (today, d, showing) => new Function("photosReady", "opsPhotosFor", "todayNoteFor", "marksNotesHtml", "marksNow",
+    "todayIso", "escapeHtml", "notesHtml", "opsPhotoStripHtml", `${fn}; return notesPhotosHtml;`)(true, () => [1], () => today, () => "[mark]",
+    {}, () => "", x => x, (id, x) => x, () => "[photos]")(1, d, showing);
+  const closed = run("gate shut", { notes: "round back" }, false);
+  ok(["gate shut", "[mark]", "round back"].every(t => closed.includes(t)) && !closed.includes("[photos]"), "a closed stop: today's note, marks, note, no photos");
+  ok(run("", {}, true).includes("[photos]"), "an open stop keeps its photos");
+  ok(run("", { notes: " one \n\n two " }, false).includes(">one\ntwo<"), "a note keeps its own lines, without blank ones");
+  ok(!run("", { notes: " \n " }, false).includes("ops-note-lines"), "a note of only spaces draws no note");
+  ok((src.match(/opsMarks\(/g) || []).length === 1, "the marks are worked out once per draw, not once per stop");
+  ok(/onRemote: s => \{[^}]*keepPlace\(render\)/.test(src) && !/opsRedraw\(render\), 50/.test(src), "a redraw nobody asked for keeps the page's place");
+  ok(src.includes("!showing ? notesPhotosHtml(id, d, false)"), "the closed stop draws them");
+  ok(src.includes(".ops-auto-notes:not(.ops-notes-closed)") && closed.includes("ops-notes-closed"), "a tap on a closed stop's notes opens the stop");
+}
+
 // ── Tallow/Ice ──
 const ti = m.marksBuild({ left: [L(1, "2026-12-01", 10, { tallow: true }), L(2, "2026-12-02", 40, { ice_food: true }),
   L(3, "2026-12-03", 20, { tallow: true, ice_food: true }), L(4, "2026-12-04", null, { tallow: true }), L(5, "2026-12-05", 90)] });

@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=f0ce3767">
+  <link rel="stylesheet" href="ops.css?v=2a7496c0">
 </head>
 
 <body>
@@ -29,7 +29,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=c25b090a"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=64817129"></script>
+<script src="ops-common.js?v=5cfdbe95"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=21b161d5"></script>
 <script src="marks.js?v=6068fdc6"></script>
@@ -674,6 +674,7 @@ let theftOpen = null;     // customer id whose theft form is open
 let leftOpen = null;      // customer id whose Oil Left form is open
 let noteEdit = null;      // { id, text, today, busy, msg }: the notes being edited (Notes and Today's note)
 let photoAdd = null;      // { id, msg }: a photo uploading from My Route
+let marksNow = null;      // the marks (marks.js) for the draw under way: worked out once, not per stop
 let stopAdd = false;      // the driver view's Add stop box, open
 // A browser can pair this page with an older ops-common.js for a few minutes
 // after a deploy: Oil Left then stays hidden instead of breaking the route.
@@ -717,6 +718,8 @@ const BACK_KEY = "bbb-ops-myroute-back";
  *     the barrel (a part pickup, or a stop the full truck checks and skips).
  *     It is not a collection; it shows in blue under the name. Cancel in its
  *     form clears a saved reading, as Cancel does for a theft;
+ *   - its notes (Today's, the last visit's Oil Left or theft, the permanent ones) show on every
+ *     stop, open or not; a tap on a closed stop's notes opens it;
  *   - collected stops turn green and drop below the rest, in the order collected;
  *   - the tally and truck bar sit under the list, then the pin map.
  */
@@ -735,6 +738,7 @@ function renderDriver() {
   const order = lines.map((l, k) => k).sort((a, b) =>
     (done[a] ? entered.get(lines[a].stop.customer_id) : -1) - (done[b] ? entered.get(lines[b].stop.customer_id) : -1) || a - b);
   const next = order.find(k => !done[k]);
+  marksNow = opsMarks(store, data && data.index);
   // Compact shows one thing open at a time: an open task or the Add form closes the stop's controls.
   // "+ Add" and its forms leave the stop open, so they open where the bar was (Sarge, 2026-11-15).
   const elsewhere = compact && (taskOpen !== null || taskNote);
@@ -791,16 +795,21 @@ function mapsUrl(id) {
   return opsMapsUrl(dest);   // Apple or Google Maps, by view (OPS_VIEWS)
 }
 
-/** A stop's Today's note, note and photos, shown as it opens (nothing when it has none). */
-function notesPhotosHtml(id, d) {
-  const photos = photosReady && opsPhotosFor(id).length;
+/**
+ * A stop's Today's note, last visit's marks and note, on every stop, open or not (Sarge, 2026-12-30);
+ * its photos only on an open one. Nothing when it has none.
+ */
+function notesPhotosHtml(id, d, showing = true) {
+  const photos = showing && photosReady && opsPhotosFor(id).length;
   const today = todayNoteFor(id);
   // Earlier visits' Oil Left and theft, until the next pickup (marks.js); today's is on the stop already.
-  const marks = marksNotesHtml(opsMarks(store, data && data.index), id, todayIso());
-  return today || d.notes || marks || photos ? `<div class="ops-auto-notes">
-      ${today ? `<div class="ops-today-note"><b>Today:</b> ${escapeHtml(today)}</div>` : ""}
+  const marks = marksNotesHtml(marksNow, id, todayIso());
+  const lined = text => String(text || "").trim().replace(/\s*\n\s*/g, "\n");   // its own lines, no blank ones
+  const note = lined(d.notes);
+  return today || note || marks || photos ? `<div class="ops-auto-notes${showing ? "" : " ops-notes-closed"}">
+      ${today ? `<div class="ops-today-note ops-note-lines"><b>Today:</b> ${escapeHtml(lined(today))}</div>` : ""}
       ${marks}
-      ${d.notes ? `<div>${notesHtml(id, d.notes)}</div>` : ""}
+      ${note ? `<div class="ops-note-lines">${notesHtml(id, note)}</div>` : ""}
       ${photos ? opsPhotoStripHtml(id) : ""}</div>` : "";
 }
 
@@ -968,10 +977,6 @@ function stopHtml(l, k, c, showing) {
   const theftForm = showing && theftOpen === id;
   const left = leftFor(id);
   const leftForm = showing && leftOpen === id && !theftForm;
-  // The last visit's Tallow / Ice/Food, "12/5 · Tallow" (Sarge, 2026-12-15).
-  // On a closed stop; an open one says it in full with the Notes (marks.js).
-  const lastTag = oilLeftReady && !leftForm && !showing
-    ? oilLeftLastTagged(store, id, ((data && data.index && data.index.get(id)) || {}).last_pickup) : null;
   // Collected with another town's run: "New Haven · w/ Middlebury" under the name.
   const cw = typeof opsCollectedWith === "function" ? opsCollectedWith(id) : null;
   const drop = tasksReady ? todaysDrop(store, id) : null;
@@ -994,7 +999,6 @@ function stopHtml(l, k, c, showing) {
       ? ` · <button type="button" class="btn btn-link p-0 ops-drop-undo" data-act="drop-undo" data-id="${id}">Undo</button>` : ""}</div>` : ""}
     ${theft && theft.note && !theftForm ? `<div class="ops-theft-note">${escapeHtml(theft.note)}</div>` : ""}
     ${left && !leftForm ? `<div class="ops-left-note">${oilLeftText(left)}</div>` : ""}
-    ${!left && lastTag ? `<div class="ops-left-note">${oilLeftTagNote(lastTag)}</div>` : ""}
     ${leftForm ? `<div class="ops-left-form">
       <label for="left-gal-${k}">Oil Left. Gallons left in the barrel:</label>
       <div class="ops-left-row">
@@ -1027,7 +1031,7 @@ function stopHtml(l, k, c, showing) {
       <button type="button" class="btn ops-plain-btn ops-more-btn" data-act="details" data-id="${id}"
         aria-expanded="${open}">More ${open ? "▴" : "▾"}</button>${pageBtn}
     </div>` : ""}
-    ${showing && !theftForm && !leftForm ? moreHtml(id, d, c, open) : ""}
+    ${!showing ? notesPhotosHtml(id, d, false) : !theftForm && !leftForm ? moreHtml(id, d, c, open) : ""}
   </div>`;
 }
 
@@ -1252,6 +1256,26 @@ function footBarHtml() {
 
 /* ── Events ─────────────────────────────────────────────── */
 
+/**
+ * A redraw nobody asked for, without the page moving under the reader: every stop shows its notes, so
+ * one written on another phone can add lines above the screen. The first stop in view (whose place in
+ * the list did not change by being collected) stays where it was. Not while a box has the keyboard.
+ */
+function keepPlace(draw) {
+  const at = () => [...document.querySelectorAll("#page .ops-line[data-pick]")].map(el => {
+    const r = el.getBoundingClientRect();
+    return { id: el.dataset.pick, top: r.top, bottom: r.bottom, done: el.matches(".ops-done, .ops-theft") };
+  });
+  const el = document.activeElement;
+  if (window.scrollY <= 0 || (el && el.matches("input:not([type=checkbox]), textarea, select"))) return draw();
+  const seen = at().filter(l => l.bottom > 0 && l.top < window.innerHeight);
+  draw();
+  const now = new Map(at().map(l => [l.id, l]));
+  const same = seen.find(l => now.has(l.id) && now.get(l.id).done === l.done);
+  const dy = same ? now.get(same.id).top - same.top : 0;
+  if (Math.abs(dy) >= 1) window.scrollBy({ top: dy, behavior: "instant" });   // Bootstrap makes a plain one glide
+}
+
 function render() {
   if (store.my) renderDriver(); else renderList();
   loadRoutePhotos();
@@ -1270,8 +1294,8 @@ function loadRoutePhotos() {
   opsPhotosLoad(ids).then(ok => {
     if (!ok) { photosKey = ""; return; }
     const el = document.activeElement;
-    if (el && el.matches("input, textarea, select")) el.addEventListener("blur", () => setTimeout(() => opsRedraw(render), 50), { once: true });
-    else opsRedraw(render);
+    if (el && el.matches("input, textarea, select")) el.addEventListener("blur", () => setTimeout(() => opsRedraw(() => keepPlace(render)), 50), { once: true });
+    else opsRedraw(() => keepPlace(render));
   });
 }
 
@@ -1626,7 +1650,7 @@ function wire() {
     // Compact: a tap on a stop's line shows that stop's controls, and closes
     // any Notes or theft form left open on another stop.
     const line = e.target.closest && e.target.closest("[data-pick]");
-    if (store.my && compact && line && !e.target.closest("a, input, textarea, label, button, .ops-act-block, .ops-note-edit, .ops-auto-notes")) {
+    if (store.my && compact && line && !e.target.closest("a, input, textarea, label, button, .ops-act-block, .ops-note-edit, .ops-auto-notes:not(.ops-notes-closed)")) {
       const id = Number(line.dataset.pick);
       const other = taskOpen !== null || taskNote;
       if (id !== activeId || other) {
@@ -1712,7 +1736,7 @@ async function init() {
     store = await opsOpenStore(data.snap, { index: data.index, instant: true, onRemote: s => {
     store = s;
     routeList = opsRouteList(data.snap, store);
-    render();
+    keepPlace(render);
   } });
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
@@ -1780,7 +1804,7 @@ async function init() {
     const line = document.querySelector(`[data-pick="${back.id}"]`);
     if (line) line.scrollIntoView({ block: "center" });
   }
-  if (photosReady) opsPhotosWatch(() => opsRedraw(render));
+  if (photosReady) opsPhotosWatch(() => opsRedraw(() => keepPlace(render)));
 }
 // The browser's Back can restore this page as it was, stop and all: drop the note so a later visit starts fresh.
 window.addEventListener("pageshow", e => {
