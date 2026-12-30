@@ -105,7 +105,8 @@ ok(all(cust[c]["active"] for c in assign_ids), "Assign-list customers are active
 ok(all(not cust[c]["active"] for c in stop_ids - assign_ids), "an on-route customer missing from Assign is kept, not active")
 ok(all("notes" in cust[c] for c in assign_ids | stop_ids), "a seed writes notes for every current customer")
 ok(len(db.t["route_stops"]) == len(ss.stop_rows(snap)) > 0, "the seed copies the source site's stops")
-first = snap["routes"][0]
+# A route with 2+ stops (the tests below use the second): the live file's first had one on 2026-11-16.
+first = next(r for r in snap["routes"] if sum(1 for x in r["stops"] if x["customer_id"]) >= 2)
 seeded = sorted((s for s in db.t["route_stops"] if s["route_id"] == first["route_id"]), key=lambda s: s["position"])
 ok([s["customer_id"] for s in seeded] == [s["customer_id"] for s in first["stops"] if s["customer_id"]],
    "stops keep the source site's order")
@@ -153,6 +154,59 @@ p = ss.pickup_differences(site, {**jam, (7, "2026-10-20"): 90}, "2026-10-23", {}
 ok([x["id"] for x in p["only_jamaal"]] == [7], "a source-site pickup on a day the site was used is listed")
 p = ss.pickup_differences(site + [{"customer_id": 1, "picked_on": "2026-10-20", "gallons": 3}], jam, "2026-10-23", {})
 ok([x["id"] for x in p["gallons_differ"]] == [4], "a barrel drop (3) beside a pickup does not read as 3 more gallons")
+p = ss.pickup_differences(site + [{"customer_id": 1, "picked_on": "2026-10-20", "gallons": 7}], jam, "2026-10-23", {})
+ok([x["id"] for x in p["gallons_differ"]] == [4], "a closing code (7) beside a pickup does not read as 7 more gallons")
+
+# ── A short Assign list never sets a crowd inactive ──
+os.environ.pop("ALLOW_SHRINK", None)
+_active = {i: {"active": True} for i in range(1, 101)}
+try:
+    ss.check_inactive_shrink(list(range(1, ss.MAX_INACTIVE_PER_RUN + 1)), _active)
+    ok(True, "up to the limit going inactive in one run is allowed")
+except ss.SyncError:
+    ok(False, "up to the limit going inactive in one run is allowed")
+try:
+    ss.check_inactive_shrink(list(range(1, 61)), _active)
+    ok(False, "60 customers going inactive at once is refused")
+except ss.SyncError as exc:
+    ok("REFUSED" in str(exc), "60 customers going inactive at once is refused")
+os.environ["ALLOW_SHRINK"] = "true"
+try:
+    ss.check_inactive_shrink(list(range(1, 61)), _active)
+    ok(True, "ALLOW_SHRINK lets a real drop through")
+except ss.SyncError:
+    ok(False, "ALLOW_SHRINK lets a real drop through")
+del os.environ["ALLOW_SHRINK"]
+
+# ── The edits export falls back only for a missing column ──
+class _ExportDb:
+    def __init__(self, err):
+        self.err, self.calls = err, 0
+    def select(self, table, query):
+        self.calls += 1
+        if self.calls == 1:
+            raise ss.SyncError(self.err)
+        return []
+import tempfile as _tf
+_out = os.path.join(_tf.mkdtemp(), "edits.csv")
+ss.export_site_edits(_ExportDb("select customers: HTTP 400 (42703)"), out=_out)
+ok(os.path.exists(_out), "a missing column falls back to the older export")
+_out2 = os.path.join(_tf.mkdtemp(), "edits.csv")
+try:
+    ss.export_site_edits(_ExportDb("select customers: HTTP 503"), out=_out2)
+    ok(False, "a 503 fails the edits export")
+except ss.SyncError:
+    ok(not os.path.exists(_out2), "a 503 fails the edits export and writes no file")
+p = ss.pickup_differences([{"customer_id": 8, "picked_on": "2026-10-20", "gallons": 40},
+                          {"customer_id": 10, "picked_on": "2026-10-21", "gallons": 30}],   # the site was used that day
+                         {(8, "2026-10-20"): 40, (8, "2026-10-21"): 40, (10, "2026-10-21"): 30}, "2026-10-23", {})
+ok([(x["id"], x["date"]) for x in p["only_jamaal"]] == [(8, "2026-10-21")] and not p["only_site"],
+   "two source-site pickups on consecutive days and one site entry: the second is listed, not matched twice")
+p = ss.pickup_differences([{"customer_id": 9, "picked_on": "2026-10-21", "gallons": 40},
+                           {"customer_id": 9, "picked_on": "2026-10-22", "gallons": 45}],
+                          {(9, "2026-10-21"): 40, (9, "2026-10-20"): 45}, "2026-10-23", {})
+ok(not p["only_jamaal"] and [(x["id"], x["date"]) for x in p["only_site"]] == [(9, "2026-10-22")],
+   "an exact-day pair is never broken to make an adjacent one")
 
 # ── The source site's history (2026-10-24) ──
 import csv as _csv  # noqa: E402
@@ -246,7 +300,9 @@ ss.sync(mdb, seed=True, today=date(2026, 10, 24))
 by_route = lambda d, rid: [s["customer_id"] for s in sorted((s for s in d.t["route_stops"] if s["route_id"] == rid),
                                                             key=lambda s: s["position"])]
 want = {r["route_id"]: [s["customer_id"] for s in r["stops"] if s["customer_id"] is not None] for r in snap["routes"]}
-r1, r2 = snap["routes"][0]["route_id"], snap["routes"][1]["route_id"]
+# r1 needs 5+ stops (the edits below use five); r2 is any other route.
+r1 = next(r["route_id"] for r in snap["routes"] if len(want[r["route_id"]]) >= 5)
+r2 = next(r["route_id"] for r in snap["routes"] if r["route_id"] != r1)
 # The site's day: a stop removed, one reordered, one moved to another route,
 # Must Get changed, a stranger added, and a route made on the site.
 s1 = sorted((s for s in mdb.t["route_stops"] if s["route_id"] == r1), key=lambda s: s["position"])
@@ -274,6 +330,106 @@ ok([w[0] for w in mdb.writes if w[1] == "route_stops"] == ["upsert", "delete"],
    "the wanted stops are written before the rest are removed")
 again = ss.mirror_routes(mdb, now=read_at + timedelta(minutes=5))
 ok(again["differed_before"] == [] and again["removed"] == 0, "a second run changes nothing")
+# A route a person edited on the site since the last morning run is kept as the site has it
+# (Sarge, 2026-11-19); the others still follow the source site.
+z = lambda t: t.astimezone(ss.ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+run_at = read_at + timedelta(minutes=5)
+for r in mdb.t["sync_reports"]:
+    r["ran_at"] = (run_at - timedelta(days=1)).isoformat()          # yesterday's 7am run
+mdb.t["sync_reports"][-1]["ran_at"] = (run_at - timedelta(hours=20)).isoformat()
+s1 = sorted((s for s in mdb.t["route_stops"] if s["route_id"] == r1), key=lambda s: s["position"])
+jim_r1 = [x["customer_id"] for x in s1[1:]]                          # Jim took the first stop off r1
+mdb.t["route_stops"].remove(s1[0])
+s2 = [x for x in mdb.t["route_stops"] if x["route_id"] == r2]
+s2[0]["must_get"] = not s2[0]["must_get"]                            # r2 changed, but by nobody logged
+mdb.t["activity_log"] = [
+    {"table_name": "route_stops", "op": "delete", "old_row": {"route_id": r1, "customer_id": s1[0]["customer_id"]},
+     "new_row": None, "changed_at": z(run_at - timedelta(hours=2))},
+    {"table_name": "route_stops", "op": "update", "old_row": {"route_id": -3}, "new_row": {"route_id": -3},
+     "changed_at": z(run_at - timedelta(hours=2))},                   # a site route: never a source-site id
+    {"table_name": "collections", "op": "insert", "old_row": None, "new_row": {"route_id": r2},
+     "changed_at": z(run_at - timedelta(hours=2))},                   # a pickup is not a route edit
+    {"table_name": "route_stops", "op": "update", "old_row": {"route_id": r2}, "new_row": {"route_id": r2},
+     "changed_at": z(run_at - timedelta(days=2))},                    # before the last run: no longer counts
+]
+k = ss.mirror_routes(mdb, now=run_at)
+ok(by_route(mdb, r1) == jim_r1, "a route a person edited since the last morning run is left as the site has it")
+ok(all(by_route(mdb, rid) == ids for rid, ids in want.items() if rid != r1),
+   "the routes nobody edited are still set to the source site's")
+ok(next(x for x in mdb.t["route_stops"] if x["route_id"] == r2 and x["customer_id"] == s2[0]["customer_id"])["must_get"]
+   == next(bool(st["must_get"]) for r in snap["routes"] if r["route_id"] == r2 for st in r["stops"]
+           if st["customer_id"] == s2[0]["customer_id"]), "an unlogged change is reset (only a person's edit keeps a route)")
+ok([x["route_id"] for x in k["kept_site_edits"]] == [r1] and r1 not in {x["route_id"] for x in k["differed_before"]},
+   "the kept route is listed in the report as kept, not as overwritten")
+ok("kept" in mdb.t["sync_reports"][-1]["summary"], "the morning summary names the kept route")
+ok(k["kept_site_edits"][0]["jamaal_stops"] == ss.jamaal_route_stops(snap)[r1],
+   "the report records the source site's stops the kept route is held against")
+# The next morning, with no edits since and the source site's route unchanged, r1 stays as
+# Jim left it (Sarge, 2026-12-14), and the summary still names it.
+def next_morning():
+    for r in mdb.t["sync_reports"]:
+        r["ran_at"] = (run_at - timedelta(days=1)).isoformat()
+    mdb.t["sync_reports"][-1]["ran_at"] = (run_at - timedelta(hours=20)).isoformat()
+mdb.t["activity_log"] = []
+next_morning()
+k2 = ss.mirror_routes(mdb, now=run_at)   # same read time (the snapshot must be under an hour old)
+ok(by_route(mdb, r1) == jim_r1 and [x["route_id"] for x in k2["kept_site_edits"]] == [r1],
+   "a day later with no new edits, a kept route stays as the site has it")
+ok("kept" in mdb.t["sync_reports"][-1]["summary"] and k2["released_site_edits"] == [],
+   "the summary still names it as kept")
+# A report from before 2026-12-14 recorded no source-site stops (Jim's routes on Monday the 14th):
+# the route is still kept, held against today's.
+mdb.t["sync_reports"][-1]["report"]["kept_site_edits"][0].pop("jamaal_stops")
+next_morning()
+k3 = ss.mirror_routes(mdb, now=run_at)
+ok(by_route(mdb, r1) == jim_r1 and k3["kept_site_edits"][0]["jamaal_stops"] == ss.jamaal_route_stops(snap)[r1],
+   "a route an older report kept is still kept, and today's source-site stops recorded")
+# A route kept since earlier and edited again is still kept.
+mdb.t["activity_log"] = [{"table_name": "route_stops", "op": "update", "old_row": {"route_id": r1},
+                          "new_row": {"route_id": r1}, "changed_at": z(run_at - timedelta(hours=1))}]
+next_morning()
+ok(by_route(mdb, r1) == jim_r1 and [x["route_id"] for x in ss.mirror_routes(mdb, now=run_at)["kept_site_edits"]] == [r1],
+   "a kept route edited again stays kept")
+mdb.t["activity_log"] = []
+# Releasing it by hand by a name it does not have changes nothing; by its name, it follows the source site.
+next_morning()
+before_bad = [dict(x) for x in mdb.t["route_stops"]]
+try:
+    ss.mirror_routes(mdb, now=run_at, release="No Such Route")
+    ok(False, "releasing a route that does not exist is refused")
+except ss.SyncError:
+    ok(mdb.t["route_stops"] == before_bad, "releasing a route that does not exist is refused, routes left as they are")
+r1_name = next(r["name"] for r in ss.route_rows(snap) if r["id"] == r1)
+k4 = ss.mirror_routes(mdb, now=run_at, release=r1_name.upper())
+ok(by_route(mdb, r1) == want[r1] and k4["kept_site_edits"] == []
+   and k4["released_site_edits"] == [{"route_id": r1, "route": r1_name, "why": "released by hand"}],
+   "a route released by hand (by name, any case) follows the source site, listed as released")
+ok("set to the source site's again" in mdb.t["sync_reports"][-1]["summary"], "the summary names the released route")
+ok(ss.release_ids(f"all, {r2}", ss.route_rows(snap)) == {r["id"] for r in ss.route_rows(snap)}
+   and ss.release_ids("", ss.route_rows(snap)) == set(), "'all' releases every route; nothing named releases none")
+# Kept again, then the source site changes that route: it follows the source site again.
+mdb.t["route_stops"] = [x for x in mdb.t["route_stops"] if not (x["route_id"] == r1 and x["customer_id"] == want[r1][0])]
+mdb.t["activity_log"] = [{"table_name": "route_stops", "op": "delete", "old_row": {"route_id": r1},
+                          "new_row": None, "changed_at": z(run_at - timedelta(hours=1))}]
+next_morning()
+ss.mirror_routes(mdb, now=run_at)
+mdb.t["activity_log"] = []
+changed = {**snap, "routes": [{**r, "stops": r["stops"][1:]} if r["route_id"] == r1 else r for r in snap["routes"]]}
+saved_file = ss.ROUTES_FILE
+ss.ROUTES_FILE = os.path.join(_tmp, "changed_routes.json")
+json.dump(changed, open(ss.ROUTES_FILE, "w"))
+next_morning()
+k5 = ss.mirror_routes(mdb, now=run_at)
+ss.ROUTES_FILE = saved_file
+ok(by_route(mdb, r1) == list(dict.fromkeys(c for c, _ in ss.jamaal_route_stops(changed)[r1])),
+   "once the source site changes a kept route, the route follows the source site again")
+ok(k5["released_site_edits"] == [{"route_id": r1, "route": r1_name, "why": "the source site changed it"}],
+   "listed as released because the source site changed it")
+ok(ss.route_holds(set(), {7: [[1, False]]}, {}) == ({}, {7: "the source site changed it"}),
+   "a kept route the source site has emptied follows it")
+next_morning()
+ss.mirror_routes(mdb, now=run_at)    # back on the unchanged snapshot for the tests below
+
 # A stop whose customer is new to the source site waits for the nightly.
 newcomer = want[r1][0]
 mdb.t["customers"] = [c for c in mdb.t["customers"] if c["id"] != newcomer]
@@ -298,11 +454,14 @@ for label, when, bad in [("an old read", read_at + timedelta(hours=2), None),
 left_db = FakeDb({"oil_left": [
     {"customer_id": 325, "checked_on": "2026-10-23", "gallons_left": 40},
     {"customer_id": 12, "checked_on": "2026-10-24", "gallons_left": 0},
-    {"customer_id": 12, "checked_on": "2026-10-20", "gallons_left": 15}]})
+    {"customer_id": 12, "checked_on": "2026-10-20", "gallons_left": 15},
+    {"customer_id": 12, "checked_on": "2026-10-21", "gallons_left": 30, "tallow": True},
+    {"customer_id": 77, "checked_on": "2026-10-22", "gallons_left": None, "tallow": True, "ice_food": True}]})
 left_out = os.path.join(tmp, "oil_left.csv")
 ss.export_oil_left(left_db, left_out)
-ok(open(left_out).read() == "customer_id,date,gallons_left\n12,2026-10-20,15\n12,2026-10-24,0\n325,2026-10-23,40\n",
-   "the Oil Left export is id, day and gallons only, by customer then day (0 left kept)")
+ok(open(left_out).read() == "customer_id,date,gallons_left\n12,2026-10-20,15\n12,2026-10-21,30\n12,2026-10-24,0\n325,2026-10-23,40\n",
+   "the Oil Left export is id, day and gallons only, by customer then day (0 left kept; "
+   "no tag columns; a tag-only reading skipped)")
 ss.export_oil_left(FakeDb({"oil_left": []}), left_out)
 ok(open(left_out).read() == "customer_id,date,gallons_left\n", "no checks yet exports just the header")
 ok(not left_db.writes, "the Oil Left export writes nothing to the database")
@@ -330,6 +489,7 @@ rows = [
      "phone": "+18025551111", "jamaal_phone": "+18025551111"},
     {**base, "id": 11, "address": "11 Elm", "notes": "", "jamaal_address": "11 Elm", "jamaal_notes": "",
      "phone": "+18025552222", "jamaal_phone": ""},
+    {**base, "id": 12, "address": "", "notes": "", "jamaal_address": None, "jamaal_notes": None, "jamaal_phone": None},
 ]
 theirs = {
     "1": {"address": "1 Main St", "notes": "back door", "lat": None, "lon": None},
@@ -342,10 +502,11 @@ theirs = {
     "10": {"address": "10 Elm", "notes": "", "phone": "+18025553333", "lat": None, "lon": None},
     "11": {"address": "11 Elm", "notes": "", "phone": "+18025554444", "lat": None, "lon": None},
     "2": {"address": "2 Main St", "notes": "n", "phone": "+18025557777", "lat": None, "lon": None},
+    "12": {"address": "12 Old Rd", "notes": "back lot", "phone": "", "lat": 44.2, "lon": -72.6},
 }
 up, rep = ss.sweep_changes(rows, theirs, pin, "2026-11-08")
 ok(up[1] == {"jamaal_address": "1 Main St", "jamaal_notes": "back door", "jamaal_phone": ""}
-   and rep["recorded_first_time"] == 3,
+   and rep["recorded_first_time"] == 4,
    "the first sweep only records what the source site says")
 ok("address" not in up[2] and "phone" not in up[2] and rep["differs_at_first_sweep"] ==
    [{"id": 2, "name": "X", "field": "address"}, {"id": 2, "name": "X", "field": "phone"}],
@@ -365,6 +526,10 @@ ok(up[10] == {"jamaal_phone": "+18025553333", "phone": "+18025553333", "phone_so
               "phone_checked": "2026-11-08"}, "a phone changed there follows while ours was its old one")
 ok(up[11] == {"jamaal_phone": "+18025554444"} and {"id": 11, "name": "X", "field": "phone"}.items()
    <= next(x for x in rep["kept_ours"] if x["id"] == 11).items(), "a phone found elsewhere is kept when one appears there")
+ok(up[12] == {"jamaal_address": "12 Old Rd", "address": "12 Old Rd", "lat": 44.2, "lon": -72.6, "loc": "site",
+             "jamaal_notes": "back lot", "notes": "back lot", "jamaal_phone": ""}
+   and [x["field"] for x in rep["filled_blank"]] == ["address", "notes"],
+   "the first sweep fills an EMPTY address (with its pin) and notes, and lists them")
 ok(ss.sweep_changes([{**r, **up.get(r["id"], {})} for r in rows], theirs, pin)[0] == {},
    "a second sweep with nothing new changes nothing")
 
@@ -378,6 +543,16 @@ c3 = next(r for r in sweep_db.t["customers"] if r["id"] == 3)
 ok(c3["address"] == "33 Main St" and c3["loc"] == "site", "--sweep writes the followed edits")
 ok(sweep_db.t["sync_reports"][-1]["kind"] == "sweep" and srep["kept_ours"], "--sweep leaves a sweep report")
 ok("1234" not in sweep_db.t["sync_reports"][-1]["summary"], "the summary carries counts, never the notes")
+
+dry_db = FakeDb({"customers": [dict(r) for r in rows], "sync_reports": []})
+dry_db.dry_run = True
+dry_db.update = lambda *a, **k: (_ for _ in ()).throw(AssertionError("a dry run must not call update"))
+import contextlib, io  # noqa: E402,E401
+_out = io.StringIO()
+with contextlib.redirect_stdout(_out):
+    ss.sweep_details(dry_db, sweep_file)
+ok("12 Old Rd" not in _out.getvalue() and "back lot" not in _out.getvalue() and "dry run" in _out.getvalue(),
+   "a dry run writes nothing and prints counts, never an address or note (the Actions log is public)")
 
 
 class _Resp:
@@ -402,6 +577,43 @@ try:
     ok(False, "a page that is not a customer page stops the sweep")
 except jc.CustomerPageError:
     ok(json.load(open(swept_file))["customers"] == got, "a page that is not a customer page stops the sweep, file kept")
+
+ok(jc.inactive_ids([{"customer_id": 1}, {"customer_id": 3}], [{"customer_id": c} for c in (3, 2, 1, 5)]) == [2, 5],
+   "the inactive sweep reads the roster's customers not on the Assign list")
+mixed = {"20": pages["10"], "21": _Resp("<html>gone</html>")}
+got2 = jc.sweep([{"customer_id": 20}, {"customer_id": 21}], swept_file, get=lambda cid: mixed[cid], delay=0, skip_bad=True)
+ok(list(got2) == ["20"], "the inactive sweep skips a page that is no longer a customer page")
+
+# Our own route names (Jim, 2026-11-30): route 4 is Stowe/Waterbury in the database, its
+# source-site names kept in other_names; other routes keep the source site's name.
+named = ss.route_rows({"routes": [{"route_id": 4, "name": "Stowe/Wtbry/MRV", "stops": []}],
+                       "route_names": [{"route_id": 4, "name": "MamaBear"}, {"route_id": 1, "name": "Falcor"}]})
+r4 = next(r for r in named if r["id"] == 4)
+ok(r4["name"] == "Stowe/Waterbury" and r4["other_names"] == ["Stowe/Wtbry/MRV", "MamaBear"],
+   f"route 4 is Stowe/Waterbury, the source site's names in other_names ({r4})")
+ok(next(r for r in named if r["id"] == 1)["name"] == "Falcor", "other routes keep the source site's name")
+
+# A refused write names its error code, never the body (it can quote the row; the logs are public).
+class _ErrResp:
+    def __init__(self, status, body):
+        self.status_code, self._body, self.text = status, body, json.dumps(body) if body is not None else "<html>"
+
+    def json(self):
+        if self._body is None:
+            raise ValueError("not json")
+        return self._body
+
+
+_db = ss.Db.__new__(ss.Db)
+for resp, want in ((_ErrResp(400, {"code": "23502", "message": "null value", "details": "Failing row contains (12 Main St, 802-555-0100)"}),
+                    "upsert customers: HTTP 400 (23502)"),
+                   (_ErrResp(500, None), "upsert customers: HTTP 500"),
+                   (_ErrResp(400, {"code": "12 Main St, 802-555-0100"}), "upsert customers: HTTP 400")):
+    try:
+        _db._check(resp, "upsert customers")
+        ok(False, "a refused write raises")
+    except ss.SyncError as exc:
+        ok(str(exc) == want and "Main" not in str(exc), f"error message is the code only ({want})")
 
 print(f"\n{'FAILED' if failures else 'All passed'} ({failures} failure(s))")
 sys.exit(1 if failures else 0)

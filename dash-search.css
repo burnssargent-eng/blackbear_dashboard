@@ -1,0 +1,257 @@
+/*
+ * Dashboard header extras (dash-search.js; Sarge, 2026-11-25), linked by every
+ * dashboard page, index.html included (it keeps its own inline copy of the
+ * rest of the header styles), and the dark look of search-frame.html.
+ */
+
+/* ── Nav: Historical ▸ opens Regions, Years and Customers below it ── */
+.nav-group { position: relative; display: inline-flex; }
+header .main-nav .nav-group-btn { font: inherit; font-size: 15px; color: #a3adb8; background: none; border: 0;
+  border-bottom: 2px solid transparent; border-radius: 0; padding: 3px 0; cursor: pointer; white-space: nowrap; }
+header .main-nav .nav-group-btn:hover { color: #e6edf3; }
+header .main-nav .nav-group-btn.active { color: #3fb950; border-bottom-color: #3fb950; }
+.nav-arrow { font-size: 0.75em; margin-left: 4px; }
+.nav-group-menu { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 2500;
+  display: flex; flex-direction: column; min-width: 150px; padding: 4px 0; background: #161b22;
+  border: 1px solid #30363d; border-radius: 8px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
+.nav-group-menu[hidden] { display: none; }
+header .main-nav .nav-group-menu a { display: block; padding: 10px 16px; font-size: 15px; border-bottom: 0; text-align: left; }
+header .main-nav .nav-group-menu a.active { color: #3fb950; }
+
+/* Under 860px (Sarge, 2026-11-25): the nav moves into the menu (☰) beside search, and the
+   truck photo goes (it took a third of a phone's screen; a computer keeps both). */
+@media (max-width: 860px) {
+  header .main-nav { display: none; }
+  header .header-team { display: none; }
+}
+
+/* ── The menu (☰), under 860px: the nav's pages listed down, Historical opening its three ── */
+.dash-menu-btn { display: none; }
+.dash-menu { position: absolute; left: 0; right: 0; top: 100%; z-index: 2500; background: #161b22;
+  border-bottom: 1px solid #30363d; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); max-height: calc(100vh - 60px); overflow-y: auto; }
+.dash-menu[hidden] { display: none; }
+.dash-menu-item { display: flex; align-items: center; width: 100%; min-height: 46px; padding: 0 16px; font: inherit; font-size: 16px;
+  color: #e6edf3; text-decoration: none; text-align: left; background: none; border: 0; border-bottom: 1px solid #21262d; }
+.dash-menu-item:hover { color: #fff; background: #1c2128; }
+.dash-menu-item.active { color: #3fb950; font-weight: 600; }
+/* Historical's row is a button: without this the shared button.active (dashboard.css) fills it
+   green, so its green words vanish (Sarge, 2026-11-30). Green words only, like the links. */
+.dash-menu-item.dash-menu-head.active { background: none; border-color: #21262d; }
+.dash-menu-sub { min-height: 42px; padding-left: 32px; font-size: 15px; }
+.dash-menu-group[hidden] { display: none; }
+@media (min-width: 861px) { .dash-menu { display: none !important; } }
+
+/* ── The search button: top right on a phone, a box beside "Updated" on a computer ── */
+.dash-right { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.dash-right .last-updated { margin-left: 0; }
+/* "Updated" under the title, centred on it (dash-search.js moves it into the brand block). */
+@media (min-width: 861px) {
+  header .brand-home > div { text-align: center; }
+  header .brand-home .last-updated { margin: 2px 0 0; }
+}
+.dash-search-btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; width: 200px; padding: 0 12px; justify-content: flex-start;
+  border: 1px solid #30363d; border-radius: 8px; background: #0d1117; color: #8b949e; font: inherit; font-size: 14px; cursor: pointer; }
+.dash-search-btn:hover { border-color: #3fb950; color: #e6edf3; }
+@media (max-width: 860px) {
+  /* A phone's header as a grid (Sarge, 2026-11-25): the logo at the left, centred top to
+     bottom (as far from the top as from the cards below); the title, the page's name and
+     "Updated" centred between the logo and search; search and the menu at the right, 44px,
+     4px apart, as on the Ops pages. The brand link's two parts go in their own columns. */
+  header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center;
+    column-gap: 0; row-gap: 2px; padding: 12px 8px 12px 16px; }
+  .dash-right { display: contents; }
+  header .brand-home { display: contents; }
+  header .brand-home img { grid-column: 1; grid-row: 1 / span 3; align-self: center; margin: 0; }
+  header .brand-home > div { display: contents; }
+  header h1 { grid-column: 2; grid-row: 1; text-align: center; margin: 0 10px; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .header-center { grid-column: 2; grid-row: 2; position: static; transform: none; width: auto; margin: 0 10px; }
+  header .header-center:not(:has(.page-name:not(:empty), .page-name[data-named])) { display: none; }
+  /* Centred on the title even when a few pixels wider than its column. */
+  header .last-updated { grid-column: 2; grid-row: 3; justify-self: center; width: max-content; margin: 0; text-align: center;
+    order: 0; white-space: nowrap; }
+  .dash-search-btn, .dash-menu-btn { position: static; grid-row: 1 / span 3; align-self: center; width: 44px; height: 44px; margin: 0; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center; color: #e6edf3; background: #0d1117;
+    border: 1px solid #30363d; border-radius: 8px; cursor: pointer; }
+  .dash-search-btn { grid-column: 3; }
+  .dash-menu-btn { grid-column: 4; margin-left: 4px; }
+  .dash-menu-btn.dash-open { border-color: #3fb950; color: #3fb950; }
+  .dash-search-text { display: none; }
+}
+@media (max-width: 400px) {
+  header h1 { font-size: 17px; }
+}
+@media (max-width: 340px) {
+  header h1 { font-size: 15px; }
+  header .brand-home img { height: 34px; }
+  header .last-updated { font-size: 10px; }
+}
+
+/* ── The frame: drops from the top of a phone, a panel under the header on a computer; as
+   tall as what it shows (search-frame.html reports it), the page dimmed but in view below ── */
+.dash-search-dim { position: fixed; inset: 0; z-index: 2999; background: rgba(1, 4, 9, 0.45); }
+.dash-search-dim[hidden] { display: none; }
+.dash-search-frame { position: fixed; top: 0; left: 0; width: 100%; height: 120px; border: 0; z-index: 3000;
+  background: #0d1117; border-bottom: 1px solid #30363d; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); }
+.dash-search-frame[hidden] { display: none; }
+/* Motion (Sarge, 2026-12-14; ops.css has the Ops pages' own): the frame drops in over the dimming page and
+   lifts away on close (dash-search.js waits 0.15 s before hiding it). */
+.dash-search-dim:not([hidden]) { animation: dash-s-dim-in 0.15s ease-out both; }
+/* The frame drops in once it knows its height (dash-search.js): opened before that, its first frame was
+   a strip 8px tall, then jumped (Sarge, 2026-12-15). Until then it is see-through, never hidden, so its
+   box can still take the tap's cursor and keyboard. */
+.dash-search-frame:not([hidden]):not(.dash-s-shown) { opacity: 0; }
+.dash-search-frame.dash-s-shown { animation: dash-s-in 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.dash-search-dim.dash-s-leaving { animation: dash-s-dim-out 0.15s ease-in both; }
+.dash-search-frame.dash-s-leaving { animation: dash-s-out 0.15s ease-in both; }
+@keyframes dash-s-dim-in { from { opacity: 0; } }
+@keyframes dash-s-dim-out { to { opacity: 0; } }
+@keyframes dash-s-in { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes dash-s-out { to { opacity: 0; transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) {
+  .dash-search-dim:not([hidden]), .dash-search-frame.dash-s-shown, .dash-search-dim.dash-s-leaving,
+  .dash-search-frame.dash-s-leaving { animation: none; }
+}
+body.dash-s-open { overflow: hidden; }
+@media (min-width: 861px) {
+  .dash-search-frame { top: 8px; left: auto; right: 24px; width: 460px; max-height: min(680px, calc(100vh - 16px));
+    border: 1px solid #30363d; border-radius: 10px; }
+  .dash-search-dim { background: transparent; }
+  body.dash-s-open { overflow: auto; }
+}
+
+/* ── search-frame.html: the Ops search in the dashboard's dark colours ── */
+body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
+.dash-frame-wait { padding: 16px; color: #8b949e; font-size: 15px; }
+/* In the frame the search fills its box: the dashboard sizes the frame and dims its page. */
+.dash-frame .ops-search { background: #0d1117; }
+.dash-frame .ops-s-panel { height: 100%; max-height: none; background: #0d1117; border: 0; box-shadow: none; }
+.dash-frame .ops-s-panel > .ops-s-results { flex: 1 1 auto; }
+.dash-frame .ops-s-top { background: #161b22; border-bottom-color: #30363d; }
+.dash-frame .ops-s-back { color: #e6edf3; }
+.dash-frame .form-control, .dash-frame .form-select { background-color: #0d1117; color: #e6edf3; border-color: #30363d; }
+.dash-frame .form-control:focus, .dash-frame .form-select:focus { border-color: #3fb950; box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.25); }
+.dash-frame .form-control::placeholder { color: #8b949e; }
+.dash-frame .ops-s-sec { background: #161b22; color: #8b949e; border-bottom-color: #30363d; }
+.dash-frame .ops-s-note { color: #8b949e; border-bottom-color: #21262d; }
+.dash-frame .ops-s-row, .dash-frame .ops-s-link { color: #e6edf3; border-bottom-color: #21262d; }
+.dash-frame .ops-s-link:hover { background: #161b22; color: #e6edf3; }
+.dash-frame .ops-s-row.ops-pressed, .dash-frame .ops-s-link.ops-pressed { background: #21262d; }
+.dash-frame .ops-s-off .ops-s-name { color: #8b949e; }
+.dash-frame .ops-s-sub { color: #8b949e; }
+.dash-frame .ops-fill-ok { color: #3fb950; }
+.dash-frame .ops-fill-due { color: #d29922; }
+.dash-frame .ops-fill-full { color: #f0883e; }
+.dash-frame .graytext, .dash-frame .ops-muted, .dash-frame .ops-fill-held { color: #8b949e; }
+/* On a route: the oval in light, so it still reads on the dark page. */
+.dash-frame .ops-s-rchip { background: #e6edf3; color: #0d1117; }
+.dash-frame .ops-s-chip { background: #30363d; color: #c9d1d9; }
+.dash-frame .ops-s-must { color: #ff7b72; }
+/* + in the dashboard's green (Sarge, 2026-11-25), › dark. */
+.dash-frame .ops-s-add { background: transparent; border-color: #3fb950; color: #3fb950; }
+.dash-frame .ops-s-add.ops-s-add-on { background: #3fb950; color: #0d1117; }
+/* In the frame the dashboard moves the frame itself; the panel inside stays still. */
+.dash-frame .ops-search, .dash-frame .ops-s-panel { animation: none !important; }
+.dash-frame .ops-s-row { --ops-s-flash-bg: #12261a; }
+.dash-frame .ops-s-more { color: #3fb950; background: transparent; border-bottom-color: #21262d; }
+.dash-frame .ops-s-row.ops-s-picked { background: #12261a; box-shadow: inset 0 0 0 2px #3fb950; }
+.dash-frame .ops-plain-btn { background: #21262d; border-color: #30363d; color: #e6edf3; }
+/* Assign Routes' bar, dark. */
+.dash-frame .ops-assign-bar { background: #161b22; border-top-color: #30363d; box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.4); color: #e6edf3; }
+.dash-frame .ops-assign-route { color: #8b949e; }
+.dash-frame .text-success { color: #3fb950 !important; }
+.dash-frame .text-success a, .dash-frame a { color: #3fb950; }
+.dash-frame .btn-primary { background: #238636; border-color: #238636; color: #fff; }
+.dash-frame .btn-primary:disabled { background: #1a4d26; border-color: #1a4d26; color: #8b949e; }
+.dash-frame .btn-outline-primary { color: #3fb950; border-color: #3fb950; }
+.dash-frame .form-check-input { background-color: #0d1117; border-color: #8b949e; }
+.dash-frame .form-check-input:checked { background-color: #238636; border-color: #238636; }
+.dash-frame .progress { background: #30363d; }
+.dash-frame .ops-call-list:not(.ops-s-call-list) { background: #161b22; border-color: #30363d; }
+.dash-frame .ops-s-call-num { color: #c9d1d9; }
+
+/* Rendering rules (2026-12-01): the "Updated" line has its height before the data fills it, so the
+   header (logo, search, the page under it) does not drop 15px on a phone when the data arrives. */
+.last-updated { min-height: 1lh; }
+/* Likewise the page's name (data-named: a page that sets one once its data is in). */
+.page-name[data-named]:empty::before { content: "\200b"; }
+/* An iPhone zooms in on a box or dropdown under 16px when it is tapped. */
+@media (max-width: 859.98px) {
+  #view-mode, #region-select, #cust-mode-select, #fmr-year, #fmr-q { font-size: 16px; }
+}
+
+/* ── The bottom tab bar on the dashboard pages (Sarge and Jim, 2026-12-15; dash-search.js tabBar) ──
+   Under 1200px, as on the Ops pages (ops.css), in these pages' dark colours: frosted, under a lighter
+   line. More's tiles sit in a card just above it; the page's own ☰ goes. While a phone's
+   keyboard is up the bar steps aside (html.dash-typing). */
+.dash-tabbar, .dash-more { display: none; }
+/* Previewing someone's view (dash-search.js previewStrip): the Ops pages' strip (ops.css .ops-preview). */
+.dash-preview { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; padding: 0 8px 0 12px;
+  background: #fff3cd; color: #664d03; font-size: 14px; white-space: nowrap; }
+.dash-preview .dash-preview-exit, .dash-preview .dash-preview-exit:hover { flex: none; height: 30px; margin: 0; padding: 0 12px;
+  border: 1px solid #c9a227; border-radius: 6px; background: #fff; color: #664d03; font: inherit; font-weight: 600; }
+@media (max-width: 1199.98px) {
+  html.dash-tabbar-on body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  html.dash-tabbar-on .dash-menu-btn { display: none !important; }
+  .dash-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1400;
+    height: calc(58px + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom);
+    border-top: 1px solid #6e7681; background: rgba(22, 27, 34, 0.82);
+    -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html.dash-typing .dash-tabbar, html.dash-typing .dash-more { display: none !important; }
+  /* The pages style every button (dashboard.css): More is drawn as a tab, nothing else. */
+  .dash-tabbar .dash-tab, .dash-tabbar .dash-tab:hover, .dash-tabbar .dash-tab.active {
+    flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    color: #8b949e; font: inherit; font-size: 12px; line-height: 1.2; text-decoration: none;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .dash-tabbar .dash-tab.active, .dash-tabbar .dash-tab.dash-more-open { color: #3fb950; }
+  .dash-tabbar .dash-tab.active { font-weight: 600; }
+  .dash-tabbar-5 .dash-tab, .dash-tabbar-5 .dash-tab:hover, .dash-tabbar-5 .dash-tab.active { font-size: 11px; }
+  .dash-tab svg { width: 24px; height: 24px; display: block; flex: none; }
+  .dash-tab span { white-space: nowrap; }
+  /* On the clock: ops.css's green dot, on the dark bar. */
+  .dash-tab[href="ops-time.html"] { position: relative; }
+  html.ops-on-clock .dash-tab[href="ops-time.html"]::after { content: ""; position: absolute; top: 7px; left: calc(50% + 8px);
+    width: 10px; height: 10px; border-radius: 50%; background: #3fb950; border: 1.5px solid #161b22; }
+  .dash-more { display: block; position: fixed; left: 10px; right: 10px; bottom: calc(58px + 8px + env(safe-area-inset-bottom));
+    z-index: 1450; padding: 10px; max-height: calc(100vh - 90px - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 90px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain;
+    border: 1px solid #30363d; border-radius: 16px; background: #161b22; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .dash-more[hidden] { display: none; }
+  .dash-more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .dash-more-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 74px;
+    padding: 6px 4px; border-radius: 12px; background: #21262d; color: #e6edf3; font-size: 13px; text-align: center;
+    text-decoration: none; touch-action: manipulation; }
+  .dash-more-tile svg { width: 24px; height: 24px; }
+  .dash-more-tile.active { background: rgba(63, 185, 80, 0.18); color: #3fb950; font-weight: 600; }
+  .dash-more-views { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .dash-more-views-label { flex: none; padding: 0 2px; color: #8b949e; font-size: 13px; }
+  .dash-more .dash-more-viewas, .dash-more .dash-more-viewas:hover { flex: 1 1 0; display: flex; align-items: center;
+    justify-content: center; gap: 6px; min-height: 40px; margin: 0; padding: 0 6px; border: 1px solid #1f6feb; border-radius: 10px;
+    background: none; box-shadow: none; color: #3fb950; font: inherit; font-size: 14px; white-space: nowrap; }
+  .dash-more .dash-more-viewas svg { width: 18px; height: 18px; flex: none; }
+}
+@media print { .dash-tabbar, .dash-more { display: none !important; } html.dash-tabbar-on body { padding-bottom: 0; } }
+/* Where the team photo is hidden (under 1350px, dashboard.css / index.html), search keeps to the right. */
+@media (min-width: 861px) and (max-width: 1349.98px) { .dash-right { margin-left: auto; } }
+/* A narrow computer window (861-1023px): search as its icon, so it never meets the menu. */
+@media (min-width: 861px) and (max-width: 1023.98px) {
+  .dash-search-btn { width: 44px; justify-content: center; padding: 0; }
+  .dash-search-text { display: none; }
+}
+/* 861-1249px: the page name and menu, centred on the window, ran into "Black Bear Analytics" (by ~70px
+   at 1000px; Sarge, 2026-12-15). There they follow the logo instead, left-aligned. */
+@media (min-width: 861px) and (max-width: 1249.98px) {
+  header .header-center { position: static; transform: none; margin-left: 20px; align-items: flex-start; min-width: 0; }
+  header .main-nav { gap: 16px; }
+}
+@media (min-width: 861px) and (max-width: 939.98px) { header .main-nav { gap: 12px; } header .page-name { font-size: 18px; } }
+/* In the installed app: the bar spaced as in Safari, as the Ops pages' (ops.css; Sarge, 2026-12-15). */
+@media (max-width: 1199.98px) and (display-mode: standalone) {
+  html.dash-tabbar-on body { padding-bottom: calc(58px + max(env(safe-area-inset-bottom) - 20px, 0px)); }
+  .dash-tabbar { height: calc(58px + max(env(safe-area-inset-bottom) - 20px, 0px)); padding-bottom: max(env(safe-area-inset-bottom) - 20px, 0px); }
+  .dash-more { bottom: calc(58px + 8px + max(env(safe-area-inset-bottom) - 20px, 0px)); }
+}

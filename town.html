@@ -2,14 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Town Detail — Black Bear Biodiesel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Town Detail — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="dashboard.css?v=2e660d09">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="site-gate.js" data-protect></script>
+  <script src="site-gate.js?v=21b161d5" data-protect></script>
+  <link rel="stylesheet" href="dash-search.css?v=eefa8691">
+  <script src="dash-search.js?v=1552bb4c" defer></script>
 </head>
 
 <body>
@@ -18,18 +20,18 @@
   <a class="brand-home" href="index.html" aria-label="Back to dashboard">
     <img src="logo.png" alt="Black Bear Biodiesel" onerror="this.style.display='none'">
     <div>
-      <div class="subtitle">Oil Collection Analytics</div>
-      <h1>Black Bear Biodiesel</h1>
+      <h1>Black Bear Analytics</h1>
     </div>
   </a>
   <div class="header-center">
-    <div class="page-name" id="page-name"></div>
+    <div class="page-name" id="page-name" data-named></div>
     <nav class="main-nav" id="main-nav"></nav>
   </div>
   <img class="header-team" src="team.png" alt="The Black Bear Biodiesel team"
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
+<script src="back-link.js?v=408c9537"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -37,7 +39,7 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
 <script>
 const townParam = getUrlParam("town");
 
@@ -51,7 +53,7 @@ async function init() {
     return;
   }
 
-  document.title = `${townParam} — Black Bear Biodiesel`;
+  document.title = `${townParam} — Black Bear Analytics`;
 
   let data, records;
   try {
@@ -104,7 +106,6 @@ function render(page, rows, data) {
   const dates = rows.map(r => r.date).sort();
 
   page.innerHTML = `
-    <a class="back-link" href="index.html">← Back to the dashboard</a>
     <div class="page-subtitle">${escapeHtml(county)} County · ${formatNumber(rows.length)} pickups on record</div>
 
     <div class="stats-bar">
@@ -124,14 +125,6 @@ function render(page, rows, data) {
         <div class="stat-val">${formatNumber(customers.length)}</div>
         <div class="stat-label">Customers</div>
       </div>
-      <div class="stat">
-        <div class="stat-val small">${formatDate(dates[0])}</div>
-        <div class="stat-label">First Qualifying Pickup</div>
-      </div>
-      <div class="stat">
-        <div class="stat-val small">${formatDate(dates[dates.length - 1])}</div>
-        <div class="stat-label">Last Qualifying Pickup</div>
-      </div>
     </div>
 
     <div class="section chart-grid">
@@ -148,12 +141,6 @@ function render(page, rows, data) {
     <div class="section">
       <div class="section-title">
         Customers in ${escapeHtml(townName)} (${formatNumber(customers.length)})
-      </div>
-      <div class="note">
-        Status comes from the source site's active and inactive customer lists.
-        It is not derived from how recently a customer had a pickup.
-        Customers are grouped Active, then Unknown, then Inactive, and sorted by
-        total gallons within each group.
       </div>
       <div id="town-customer-list"></div>
     </div>
@@ -201,7 +188,7 @@ function townCustomerRowsHtml(sorted) {
     html += `
       <tr>
         <td class="rank">${rank}</td>
-        <td>${escapeHtml(c.name)}</td>
+        <td>${customerLink(c.customer_id, c.name)}</td>
         <td class="gal">${formatNumber(c.gallons)}</td>
         <td class="num">${formatNumber(c.pickups)}</td>
         <td>${formatDate(c.first)}</td>

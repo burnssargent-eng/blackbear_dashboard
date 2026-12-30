@@ -2,29 +2,41 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="ops.webmanifest">
+  <meta name="theme-color" content="#f8f9fa">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Black Bear">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <title>Customer (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="ops.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+        integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
+  <link rel="stylesheet" href="ops.css?v=f0ce3767">
 </head>
 
 <body>
 <div id="nav"></div>
 <div id="banner"></div>
+<script src="back-link.js?v=408c9537"></script>
 <div class="container py-3" id="page">Loading…</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="dashboard-utils.js"></script>
-<script src="route-utils.js"></script>
-<script src="ops-common.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
+<script src="route-utils.js?v=706b607d"></script>
+<script src="ops-common.js?v=64817129"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js"></script>
-<script src="ops-db.js"></script>
-<script src="ops-photos.js"></script>
+<script src="site-gate.js?v=21b161d5"></script>
+<script src="marks.js?v=6068fdc6"></script>
+<script src="ops-db.js?v=6e851984"></script>
+<script src="ops-endings.js?v=e09a1b4b"></script>
+<script src="ops-search.js?v=9e424859"></script>
+<script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
  * Customer page (shadow), after the source site's customer.php. Two tabs
@@ -36,7 +48,7 @@
  *
  * Read from: jamaal_routes.json (name, town), the shared database (address,
  * notes, phone, position), oil_projections.json, capacity_cache.csv (the site's capacity and
- * periodicity), oil_collections.json and oil_non_pickups.csv (history).
+ * periodicity), ops_pickups.json and oil_non_pickups.csv (history).
  * Phones and addresses come only from the database. Gallons and assignments entered here
  * stay in this browser's shadow copy.
  *
@@ -44,15 +56,26 @@
  * capacity, main phone and other phones (customer_contacts). Name, town and capacity
  * beat the source site's (customers.site_*; opsSaveCustomer) and reach the dashboard
  * through the nightly's customer_edits.csv. Periodicity is the projection's own, not editable.
+ *
+ * A customer the source site lists as inactive (not on its Assign list) opens VIEW-ONLY
+ * from the dashboard roster (Sarge, 2026-11-17: every customer name on the dashboard links
+ * here): name, town, history, photos and notes, but no Home entry, Assign or edits.
+ * Its Collections tab still takes entries, signed in (Sarge, 2026-11-20): Jamaal closes an
+ * account on its last pickup (the Butchery, 2026-11-19), and that pickup belongs on this
+ * site too. Add entry and the edit links work as for an active customer.
  */
 
 
 let data = null, store = null, routeList = [];
-let customer = null;      // { customer_id, name, city }
+let customer = null;      // { customer_id, name, city, viewOnly }
+let roster = [];          // ops_pickups.json's customers (oil_collections.json's roster): the fallback for an inactive one
+let regionCustomers = {}; // oil_data.json's region -> customer ids, for an inactive one's regions
 let details = {};         // this customer's address, notes and position (shared database)
 const todayNote = id => (typeof opsTodayNote === "function" ? opsTodayNote(id) : "");
 let notesEdit = null;     // { notes, today, busy, msg }: Notes and Today's note being edited
+let statsOpen = false;    // Info's "Stats ▸": closed each time the page opens (Sarge, 2026-12-07)
 let infoEdit = null;      // { now, opened, phones, phonesWas, busy, msg, townMsg, townErr }: Info being edited
+let endEdit = null;       // the inactive band's "Why?" picker (ops-endings.js state + busy, msg)
 let contacts = [];        // this customer's other phones (customer_contacts), signed in
 let theftOpen = false;    // Report Theft's form is showing
 let leftOpen = false;     // Oil Left's form is showing
@@ -61,11 +84,14 @@ const cwReady = typeof opsCollectedWith === "function";
 let siteFigures = null;   // { capacity, periodicity_days } from capacity_cache.csv
 let history = [];         // [{ date, gallons, code }] newest first
 let siteOld = [];         // this site's pickups older than the store holds (any age)
-let editing = null;       // client_id whose edit form is open
+let leftOld = [];         // this customer's Oil Left checks of any age, from the database (signed in)
+let editing = null;       // client_id whose edit form is open, or "left:<day>" for an Oil Left check
+let adding = false;       // the Collections tab's Add entry form is showing
 let undo = null;          // { text, run } for the Undo bar after a delete or a removed photo
 let newPhoto = null;      // { file, url, caption, busy, msg } while a picked photo waits for its caption
 let flash = "";
 let siteHistory = null;   // historyIndex() over customer_history.json; null if it did not load
+let histRaw = null;       // customer_history.json itself, for the Why? picker's account search
 
 function param(name) { return getUrlParam(name); }
 
@@ -77,8 +103,10 @@ function parseCapacityRow(text, id) {
   return { capacity: Number(capacity) || null, periodicity_days: Number(periodicity) || null };
 }
 
-function historyFor(id, records, codesText) {
-  const rows = records.filter(r => r.customer_id === id).map(r => ({ date: r.date, gallons: r.gallons }));
+/** flat: this customer's [date, gallons, date, gallons, ...] from ops_pickups.json. */
+function historyFor(id, flat, codesText) {
+  const rows = [];
+  for (let i = 0; i < flat.length; i += 2) rows.push({ date: flat[i], gallons: flat[i + 1] });
   codesText.split(/\r?\n/).forEach(l => {
     const [cid, date, qty] = l.split(",");
     if (Number(cid) === id && date) rows.push({ date, gallons: Number(qty), code: true });
@@ -94,6 +122,13 @@ function usDate(iso) {
 // A browser can pair this page with an older ops-db.js or no ops-photos.js for
 // a few minutes after a deploy: editing old pickups and photos then stay hidden.
 const editReady = typeof opsSitePickups === "function";
+
+/** Collections' Add entry: every customer, but an inactive (view-only) one only signed in, with its database row. */
+function entriesReady() {
+  if (!customer.viewOnly) return true;
+  return editReady && typeof opsCustomerDbRow === "function" && !!opsCustomerDbRow(customer.customer_id);
+}
+const leftEditReady = typeof opsSiteOilLeft === "function" && typeof recordOilLeft === "function";
 const photosReady = typeof opsPhotoPick === "function" && typeof opsRandomId === "function";
 
 /** This customer's pickups entered on this site: the store's, then older ones from the database. */
@@ -103,7 +138,8 @@ function siteRows() {
   // Signed in, saving gives every entry its id; the browser copy needs its own.
   mine.forEach(c => { if (!c.client_id) c.client_id = typeof opsRandomId === "function" ? opsRandomId() : crypto.randomUUID(); });
   const held = new Set(mine.map(c => c.client_id));
-  return mine.map(c => ({ client_id: c.client_id, date: c.date, gallons: c.gallons, theft: !!c.theft, extra: !!c.extra }))
+  return mine.map(c => ({ client_id: c.client_id, date: c.date, gallons: c.gallons, theft: !!c.theft,
+    theft_note: c.theft ? c.theft.note || "" : "", extra: !!c.extra, swap: !!c.swap }))
     .concat(siteOld.filter(r => !held.has(r.client_id)));
 }
 
@@ -113,29 +149,185 @@ async function loadSiteOld() {
   const rows = await opsSitePickups(customer.customer_id);
   if (!rows) return;
   siteOld = rows;
-  if (tab === "collections" && !editing) render();
+  if (tab === "collections" && !editing) opsRedraw(render);   // a form being filled in keeps what is typed
+}
+
+/**
+ * This customer's Oil Left checks (Sarge, 2026-11-16): the store's (the last
+ * OPS_COLLECTION_DAYS), then older ones from the database. One per day.
+ */
+function leftRows() {
+  if (!leftEditReady) return [];
+  const id = customer.customer_id;
+  const mine = (store.oilLeft || []).filter(e => e.customer_id === id);
+  const held = new Set(mine.map(e => e.date));
+  return mine.concat(leftOld.filter(e => !held.has(e.date)));
+}
+
+async function loadLeftOld() {
+  if (!leftEditReady) return;
+  const rows = await opsSiteOilLeft(customer.customer_id);
+  if (!rows) return;
+  leftOld = rows;
+  if (tab === "collections" && !editing) opsRedraw(render);   // a form being filled in keeps what is typed
+}
+
+// "Left: 75", "Left: 75 · Tallow", "Left · Tallow · Ice/Food" (tags with no gallons; 2026-12-15)
+const leftFigure = e => `Left${e.gallons == null ? "" : `: ${formatNumber(e.gallons)}`}`
+  + `${oilLeftTagsText(e) ? ` · ${oilLeftTagsText(e)}` : ""}`;
+const leftText = e => `${usDate(e.date)} · ${leftFigure(e)}`;
+// The database row for a check (ops-db.js; `had` the check before, so a tag taken off is cleared).
+const leftDbRow = (e, had) => (typeof opsLeftRow === "function" ? opsLeftRow(e, had)
+  : { customer_id: e.customer_id, checked_on: e.date, gallons_left: e.gallons ?? null, route_id: e.route_id ?? null });
+
+/**
+ * Change an Oil Left check's gallons or day. Through the store when it holds
+ * the check, else straight to the queue (a new day's row, then the old day's
+ * removed: the day is half the key). Moved onto a day that already has a
+ * check, it replaces that one.
+ */
+function updateLeft(oldDate, gallons, date, tags) {
+  const id = customer.customer_id;
+  const mine = e => e.customer_id === id;
+  const e = store.oilLeft.find(x => mine(x) && x.date === oldDate);
+  const old = leftOld.find(x => x.date === oldDate);
+  if (!e && !old) return;
+  if (date !== oldDate) {
+    store.oilLeft = store.oilLeft.filter(x => !(mine(x) && x.date === date));
+    leftOld = leftOld.filter(x => x.date !== date);
+  }
+  const had = { ...oilLeftTagsOf(e), ...oilLeftTagsOf(old) };
+  const set = x => {
+    x.gallons = gallons; x.date = date;
+    Object.keys(OIL_LEFT_TAGS).forEach(k => { if (tags && tags[k]) x[k] = true; else delete x[k]; });
+  };
+  if (old) set(old);
+  if (e) { set(e); saveStore(store); return; }
+  saveStore(store);   // first: a replaced check in the store is removed before the new row is written
+  const ops = [{ t: "left-set", row: leftDbRow({ ...old, customer_id: id }, had) }];
+  if (date !== oldDate) ops.push({ t: "left-delete", customer_id: id, day: oldDate });
+  opsQueueOps(ops);
+}
+
+/** Delete an Oil Left check, with an Undo bar that puts it back. */
+function deleteLeft(date) {
+  const id = customer.customer_id;
+  const k = store.oilLeft.findIndex(x => x.customer_id === id && x.date === date);
+  const old = leftOld.find(x => x.date === date);
+  leftOld = leftOld.filter(x => x.date !== date);
+  if (k >= 0) {
+    const [e] = store.oilLeft.splice(k, 1);
+    saveStore(store);
+    undo = { text: `Deleted ${leftText(e)}`, run: () => { store.oilLeft.push(e); saveStore(store); } };
+  } else if (old) {
+    opsQueueOps([{ t: "left-delete", customer_id: id, day: date }]);
+    undo = { text: `Deleted ${leftText(old)}`, run: () => {
+      leftOld.push(old);
+      opsQueueOps([{ t: "left-set", row: leftDbRow({ ...old, customer_id: id }) }]);
+    } };
+  }
+  editing = null;
+}
+
+function leftEditFormHtml(line) {
+  return `<form class="ops-edit-pick" data-left-form="${line.date}" autocomplete="off">
+    <div class="d-flex gap-2">
+      <label>Gallons left <input type="number" inputmode="numeric" min="0" name="gallons" class="form-control"
+        style="width: 90px" value="${line.gallons ?? ""}"></label>
+      <label>Date <input type="date" name="date" class="form-control" value="${line.date}" max="${todayIso()}" required></label>
+    </div>
+    <div class="ops-left-row mt-2">${oilLeftTagsHtml("edit", line)}</div>
+    <div class="d-flex gap-2 align-items-center mt-2">
+      <button class="btn btn-primary">Update</button>
+      <button type="button" class="btn ops-plain-btn" data-edit-cancel>Cancel</button>
+      <button type="button" class="btn ops-edit-delete ms-auto" data-left-delete>Delete</button>
+    </div>
+  </form>`;
 }
 
 async function loadPhotos() {
   if (!photosReady || !opsPhotosOn()) return;
-  if (await opsPhotosLoad([customer.customer_id])) render();
+  if (await opsPhotosLoad([customer.customer_id])) opsRedraw(render);   // keeps a form being typed in
 }
 
-const pickText = (date, gallons) => `${usDate(date)} · ${gallons <= 3 ? codeText(gallons) : `${formatNumber(gallons)} gal`}`;
+const pickText = (date, gallons) => `${usDate(date)} · ${isCodeQty(gallons) ? codeText(gallons) : `${formatNumber(gallons)} gal`}`;
 
 /**
  * Edit a site pickup: through the store when it holds it (the last
  * OPS_COLLECTION_DAYS), so every page agrees, else straight to the queue.
  */
-function updatePickup(clientId, gallons, date) {
+function updatePickup(clientId, gallons, date, theft, note) {
   const c = store.collections.find(x => x.client_id === clientId);
-  if (c) { c.gallons = gallons; c.date = date; saveStore(store); return; }
+  if (c) {
+    c.gallons = gallons;
+    c.date = date;
+    if (theft) {
+      // Each change of a theft is kept as a version, as Report Theft does.
+      const was = c.theft || { recorded_at: new Date().toISOString(), versions: [] };
+      c.theft = { ...was, note, versions: [...(was.versions || []), { at: new Date().toISOString(), gallons, note }] };
+    } else delete c.theft;
+    saveStore(store);
+    return;
+  }
   const r = siteOld.find(x => x.client_id === clientId);
   if (!r) return;
   r.gallons = gallons;
   r.date = date;
-  opsQueueOps([{ t: "pickup-edit", client_id: clientId, values: { gallons, picked_on: date } }]);
+  r.theft = theft;
+  r.theft_note = theft ? note : null;
+  opsQueueOps([{ t: "pickup-edit", client_id: clientId,
+    values: { gallons, picked_on: date, theft, theft_note: theft ? note || null : null } }]);
 }
+
+/**
+ * Add an entry for any day up to today (Sarge, 2026-11-16): a pickup, a
+ * theft or Oil Left that was missed or belongs to an earlier day. Today's
+ * pickup or theft goes through the same path as Home's, replacing today's
+ * entry; an earlier day's is a new entry beside whatever that day has.
+ */
+function addEntry(kind, gallons, date, note) {
+  const id = customer.customer_id;
+  if (kind === "left") {
+    store.oilLeft = (store.oilLeft || []).filter(e => !(e.customer_id === id && e.date === date));
+    leftOld = leftOld.filter(e => e.date !== date);
+    store.oilLeft.push({ customer_id: id, date, gallons, route_id: null });
+  } else if (date === todayIso()) {
+    if (kind === "theft") recordTheft(store, customer, gallons, note);
+    else recordCollection(store, customer, typedEntry(gallons));
+  } else {
+    const at = new Date().toISOString();
+    store.collections.push({ customer_id: id, name: customer.name, gallons: kind === "theft" ? gallons : typedEntry(gallons),
+      date, route_id: null, assignment_id: null, client_id: newClientId(),
+      ...(kind === "theft" ? { theft: { note, recorded_at: at, versions: [{ at, gallons, note }] } } : {}) });
+  }
+  saveStore(store);
+}
+
+function addFormHtml() {
+  return `<form class="ops-edit-pick mb-3" data-add-form autocomplete="off">
+    <div class="d-flex gap-2 flex-wrap">
+      <label>Entry <select name="kind" class="form-select" data-add-kind>
+        <option value="pickup">Pickup</option><option value="left">Oil Left</option><option value="theft">Theft</option>
+      </select></label>
+      <label>Gallons <input type="number" inputmode="numeric" min="0" name="gallons" class="form-control"
+        style="width: 90px" required></label>
+      <label>Date <input type="date" name="date" class="form-control" value="${todayIso()}" max="${todayIso()}" required></label>
+    </div>
+    <label class="d-block mt-2" data-add-note hidden>Note <span class="text-muted">(optional)</span>
+      <textarea class="form-control" name="note" rows="2" placeholder="What happened?"></textarea></label>
+    <div class="ops-muted mt-1" data-add-help>A pickup's gallons collected; 0 or 1 saves as Empty (nothing left). Oil left behind? Add it as Oil Left instead.</div>
+    <div class="d-flex gap-2 align-items-center mt-2">
+      <button class="btn btn-primary">Add</button>
+      <button type="button" class="btn ops-plain-btn" data-add-cancel>Cancel</button>
+    </div>
+  </form>`;
+}
+
+const ADD_HELP = {
+  pickup: "A pickup's gallons collected; 0 or 1 saves as Empty (nothing left). Oil left behind? Add it as Oil Left instead.",
+  left: "Gallons seen left in the barrel and not collected. One per day: it replaces that day's.",
+  theft: "Gallons collected at the theft; 0 or 1 if nothing was left.",
+};
 
 /** Delete a site pickup, with an Undo bar that puts the same entry back. */
 function deletePickup(clientId) {
@@ -166,6 +358,9 @@ function editFormHtml(line) {
         style="width: 90px" value="${line.gallons}" required></label>
       <label>Date <input type="date" name="date" class="form-control" value="${line.date}" max="${todayIso()}" required></label>
     </div>
+    <label class="d-block mt-2"><input type="checkbox" name="theft" data-edit-theft ${line.theft ? "checked" : ""}> Theft</label>
+    <label class="d-block" data-edit-note ${line.theft ? "" : "hidden"}>Note
+      <textarea class="form-control" name="note" rows="2" placeholder="What happened?">${escapeHtml(line.theft_note || "")}</textarea></label>
     <div class="d-flex gap-2 align-items-center mt-2">
       <button class="btn btn-primary">Update</button>
       <button type="button" class="btn ops-plain-btn" data-edit-cancel>Cancel</button>
@@ -180,18 +375,28 @@ function editFormHtml(line) {
  * form; the source site's own pickups are plain (they are fixed there).
  */
 function collectionsHtml() {
-  const lines = collectionLines(history, siteRows());
-  if (!lines.length) return `<div class="text-muted">No collections on record.</div>`;
-  const total = lines.filter(h => !h.code).reduce((sum, h) => sum + h.gallons, 0);
-  const figure = h => (h.code ? codeText(h.gallons) : formatNumber(h.gallons));
-  return `<ul class="list-unstyled ops-history mb-1">${lines.map(h => !h.site
+  const picks = collectionLines(history, siteRows());
+  // Oil Left checks sit among the pickups by day (after a pickup the same day), in no total.
+  const lines = picks.concat(leftRows().map(e => ({ date: e.date, gallons: e.gallons, ...oilLeftTagsOf(e), left: true })))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const add = !entriesReady() ? "" : adding ? addFormHtml()
+    : `<button type="button" class="btn btn-outline-primary btn-sm mb-3" data-add-open>+ Add entry</button>`;
+  if (!lines.length) return `${add}<div class="text-muted">No collections on record.</div>`;
+  const total = picks.filter(h => !h.code).reduce((sum, h) => sum + h.gallons, 0);
+  const figure = h => (h.code ? (h.site ? siteCodeText(h) : sourceCodeText(h.gallons)) : formatNumber(h.gallons));
+  return `${add}<ul class="list-unstyled ops-history mb-1">${lines.map(h => h.left
+    ? `<li>${usDate(h.date)} : <button type="button" class="ops-pick-link" data-edit="left:${h.date}"
+        aria-expanded="${editing === `left:${h.date}`}">${leftFigure(h)}</button>
+      ${editing === `left:${h.date}` ? leftEditFormHtml(h) : ""}</li>`
+    : !h.site
     ? `<li>${usDate(h.date)} : ${figure(h)}</li>`
     : `<li>${usDate(h.date)} : <button type="button" class="ops-pick-link" data-edit="${escapeHtml(h.client_id)}"
         aria-expanded="${editing === h.client_id}">${figure(h)}</button>${h.theft
-        ? ` <span class="ops-theft-text">· Theft</span>` : ""}
+        ? ` <span class="ops-theft-text">· Theft</span>${h.theft_note && editing !== h.client_id
+          ? `<div class="ops-muted" style="overflow-wrap:anywhere">${escapeHtml(h.theft_note)}</div>` : ""}` : ""}
       ${editing === h.client_id ? editFormHtml(h) : ""}</li>`).join("")}</ul>
     <div>Total: ${formatNumber(total)}</div>
-    ${lines.some(h => h.site) ? `<div class="ops-muted mt-2">Blue numbers were entered on this site and can be edited.
+    ${lines.some(h => h.site || h.left) ? `<div class="ops-muted mt-2">Blue numbers were entered on this site and can be edited.
       The rest come from Jamaal: fix those there, and the change arrives overnight.</div>` : ""}`;
 }
 
@@ -199,9 +404,10 @@ function collectionsHtml() {
 function photosHtml() {
   if (!photosReady || !opsPhotosOn()) return "";
   const n = opsPhotosFor(customer.customer_id).length;
+  if (customer.viewOnly && !n) return "";
   return `<div class="mb-3">
     <div class="ops-photo-head">PHOTOS${n ? ` · ${n}` : ""}</div>
-    ${opsPhotoStripHtml(customer.customer_id, { add: true })}
+    ${opsPhotoStripHtml(customer.customer_id, { add: !customer.viewOnly })}
     ${newPhoto ? `<form class="ops-photo-new" data-photo-form autocomplete="off">
       <img src="${newPhoto.url}" alt="">
       <input type="text" class="form-control" name="caption" maxlength="200" placeholder="Caption (optional)"
@@ -228,10 +434,13 @@ function phoneHtml(phone) {
   return `<a href="tel:${d.length === 10 ? "+1" + d : escapeHtml(phone)}">${escapeHtml(shown)}</a>`;
 }
 
-function homeHtml(row, today, onRoutes, capacity, left) {
+// Report Theft hides only once today's entry is a theft, as on My Route (Sarge, 2026-12-05).
+function homeHtml(row, today, capacity, left) {
   const st = siteStatus();
-  const inactive = st && st.status === "inactive";
+  const inactive = customer.viewOnly || (st && st.status === "inactive");
   const est = inactive ? { kind: "none" } : stopEstimate(row);   // no projection while inactive
+  const open = opsMarks(store, data.index);   // until the next pickup, or a barrel to replace until it is (marks.js)
+  const marks = marksReplaceHtml(open, customer.customer_id) + marksNotesHtml(open, customer.customer_id);
   return `
     ${inactive ? `<div class="mt-3"></div>` : theftOpen ? theftFormHtml() : leftOpen && oilLeftReady ? leftFormHtml()
       : `<form id="add" class="ops-row ops-cp-row1" autocomplete="off">
@@ -239,19 +448,20 @@ function homeHtml(row, today, onRoutes, capacity, left) {
              placeholder="# of gallons" required aria-label="Gallons collected">
       <button class="btn btn-success" data-act="save">Save</button>
       ${oilLeftReady ? `<button type="button" class="btn btn-outline-primary" data-left-open>Oil Left</button>` : ""}
-      ${today ? "" : `<button type="button" class="btn btn-danger" data-theft-open>Report Theft</button>`}
+      ${today && today.theft ? "" : `<button type="button" class="btn btn-danger" data-theft-open>Report Theft</button>`}
     </form>`}
-    ${left ? `<div class="alert alert-primary py-2">Today: ${formatNumber(left.gallons)} gal left in the barrel, not collected — ${opsWhere()}.
+    ${left ? `<div class="alert alert-primary py-2">Today: ${left.gallons == null ? "oil" : `${formatNumber(left.gallons)} gal`} left in the barrel${
+      oilLeftTagsText(left) ? ` (${oilLeftTagsText(left)})` : ""}, not collected — ${opsWhere()}.
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-left-undo>Undo</button></div>` : ""}
     ${today && today.theft ? `<div class="alert alert-danger py-2">Today: ${theftGallonsText(today)} — ${opsWhere()}.
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-undo>Undo</button>
       ${today.theft.note ? `<div style="overflow-wrap:anywhere">${escapeHtml(today.theft.note)}</div>` : ""}</div>`
-    : today ? `<div class="alert alert-success py-2">Today: ${today.gallons <= 3 ? codeText(today.gallons)
+    : today ? `<div class="alert alert-success py-2">Today: ${isCodeQty(today.gallons) ? codeText(today.gallons)
       : `${formatNumber(today.gallons)} gal`} — ${opsWhere()}.
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-undo>Undo</button></div>` : ""}
     ${flash ? `<div class="text-success mb-2">${flash}</div>` : ""}
 
-    ${infoEdit ? infoFormHtml() : infoHtml(onRoutes, row, est, capacity, inactive)}
+    ${infoEdit ? infoFormHtml() : infoHtml(row, est, capacity, inactive)}
 
     ${inactive ? "" : `<div class="ops-cp-assign">
       <select id="route" class="form-select" aria-label="Assign to route">
@@ -262,15 +472,16 @@ function homeHtml(row, today, onRoutes, capacity, left) {
       <button type="button" class="btn btn-outline-primary" data-assign>Assign</button>
     </div>`}
 
-    ${notesEdit ? notesFormHtml() : !details.notes && !todayNote(customer.customer_id) ? `<section class="ops-cp-card">
+    ${notesEdit ? notesFormHtml() : !details.notes && !todayNote(customer.customer_id) && !marks ? customer.viewOnly ? "" : `<section class="ops-cp-card">
       <div class="ops-cp-head ops-cp-head-near"><span class="ops-cp-title">NOTES</span>
-        ${customer.customer_id > 0 ? `<button type="button" class="btn ops-plain-btn btn-sm" data-notes-edit>✎ Edit</button>` : ""}</div>
+        <button type="button" class="btn ops-plain-btn btn-sm" data-notes-edit>✎ Edit</button></div>
     </section>` : `<section class="ops-cp-card">
       <div class="ops-cp-head"><span class="ops-cp-title">NOTES</span></div>
       <div class="ops-cp-notes">
         ${todayNote(customer.customer_id) ? `<div class="ops-today-text">Today: ${escapeHtml(todayNote(customer.customer_id))}</div>` : ""}
+        ${marks}
         <div>${details.notes ? notesHtml(customer.customer_id, details.notes) : ""}
-          ${customer.customer_id > 0 ? `<button type="button" class="btn ops-plain-btn btn-sm ms-1" data-notes-edit>✎ Edit</button>` : ""}</div>
+          ${!customer.viewOnly ? `<button type="button" class="btn ops-plain-btn btn-sm ms-1" data-notes-edit>✎ Edit</button>` : ""}</div>
       </div>
     </section>`}
 
@@ -278,14 +489,17 @@ function homeHtml(row, today, onRoutes, capacity, left) {
 
     ${details.lat != null ? `<div id="map" class="ops-map ops-map-small mb-1"></div>
       ${details.loc === "town" ? `<div class="ops-muted mb-3">Pin is the town centre; the street address did not match.</div>` : ""}`
-      : details.address && customer.customer_id > 0 ? `<div class="ops-muted mb-3">The map pin moves to a new address overnight.</div>` : ""}`;
+      : details.address ? `<div class="ops-muted mb-3">The map pin moves to a new address overnight.</div>` : ""}`;
 }
 
 /** Oil Left, as on My Route: gallons a driver saw left in the barrel and did not collect. */
 function leftFormHtml() {
   return `<form id="left" class="ops-left-form ops-cp-card ops-cp-left mt-3" autocomplete="off">
     <label for="left-gal">Oil Left. Gallons left in the barrel:</label>
-    <input type="number" inputmode="numeric" min="0" name="gallons" id="left-gal" class="form-control" placeholder="gal" required>
+    <div class="ops-left-row">
+      <input type="number" inputmode="numeric" min="0" name="gallons" id="left-gal" class="form-control" placeholder="gal">
+      ${oilLeftTagsHtml("home", null)}
+    </div>
     <div class="d-flex gap-2">
       <button class="btn btn-primary">Save</button>
       <button type="button" class="btn ops-plain-btn" data-left-cancel>Cancel</button>
@@ -320,8 +534,9 @@ function shownTown() {
   return (row && row.id === customer.customer_id && row.town) || customer.city || "";
 }
 
-/** Edit is offered signed in (source-site customers) or for a customer added on the site. */
+/** Edit is offered signed in, whoever added the customer; signed out, for one kept in this browser. */
 function editReadyCustomer() {
+  if (customer.viewOnly) return false;
   return customer.customer_id < 0 || (typeof opsSaveCustomer === "function" && !!opsCustomerDbRow(customer.customer_id));
 }
 
@@ -329,17 +544,21 @@ function editReadyCustomer() {
  * The Info card (Sarge, 2026-11-12, layout "I"): a top line of chips (status, projection type)
  * with ✎ Edit info on the right; the address on its own line and the phones on the next, each
  * extra one with its small grey label, wrapping when there are several; a strip of three oil
- * figures split by fine lines (projection, days to 75% full, average); and region and routes
- * last, right above Assign. No field names: each value says what it is.
+ * figures split by fine lines (projection, days to 75% full, average) and "Region: …" under it,
+ * both behind "Stats ▸" right under the phones, closed on every open of the page (Sarge, 2026-12-07,
+ * when the routes line went too: drivers need the address and phone first).
  */
-function infoHtml(onRoutes, row, est, capacity, inactive) {
-  const st = statusReady && customer.customer_id > 0 && opsCustomerDbRow(customer.customer_id) ? (siteStatus() || {}).status || "open" : null;
+function infoHtml(row, est, capacity, inactive) {
+  const st = !customer.viewOnly && statusReady && opsCustomerDbRow(customer.customer_id) ? (siteStatus() || {}).status || "open" : null;
+  const ended = customer.viewOnly ? endedAs(customer.customer_id) : null;
+  const type = typeWords(row);
   const chips = [
     st ? `<span class="ops-chip ops-chip-${st}"><span class="ops-chip-dot"></span>${escapeHtml(STATUS_TEXT[st] || "Open")}</span>` : "",
-    `<span class="ops-chip ops-chip-type">${escapeHtml(typeWords(row))}</span>`,
+    ended ? `<span class="ops-chip ops-chip-end-${ended}" title="${escapeHtml(END_REASON_HELP[ended] || "")}"><span class="ops-chip-dot"></span>${escapeHtml(END_REASON_LABELS[ended] || ended)}</span>` : "",
+    customer.viewOnly && type === "—" ? "" : `<span class="ops-chip ops-chip-type">${escapeHtml(type)}</span>`,
   ].join("");
   const address = details.address
-    ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(details.address)}"
+    ? `<a href="${escapeHtml(opsMapsUrl(details.address))}"
         target="_blank" rel="noopener">${escapeHtml(details.address)}</a>`
     : `<span class="ops-cp-none">No address</span>`;
   const phones = [customer.phone ? phoneHtml(customer.phone) : "",
@@ -356,17 +575,100 @@ function infoHtml(onRoutes, row, est, capacity, inactive) {
     : row.periodicity_days > DAYS_SHOWN_CAP ? `${DAYS_SHOWN_CAP}+ days` : `${formatWhole(row.periodicity_days)} days`;
   const avg = row && row.avg_collection
     ? `${formatWhole(row.avg_collection)} gal${row.usual_gap_days ? ` · ${formatWhole(row.usual_gap_days)} days` : ""}` : "—";
+  const stats = opsView().stats;
   const fig = (value, caption) => `<div class="ops-cp-fig"><div>${value}</div><div class="ops-cp-cap">${caption}</div></div>`;
   return `<section class="ops-cp-card ops-cp-info">
     <div class="ops-cp-chips">${chips}
       ${editReadyCustomer() ? `<button type="button" class="btn btn-link ops-cp-edit" data-info-edit>✎ Edit info</button>` : ""}</div>
     <div class="ops-cp-line">${address}</div>
     <div class="ops-cp-line ops-cp-phones">${phones.length ? phones.join("") : `<span class="ops-cp-none">No phone</span>`}</div>
+    ${!stats ? "" /* no Stats for the drivers; SJ's have nothing projected (Sarge, 2026-12-22) */
+      : `<button type="button" class="ops-cp-line ops-cp-stats-tog" data-stats-tog aria-expanded="${statsOpen}">Stats <span
+      class="ops-cp-stats-arrow" aria-hidden="true">${statsOpen ? "▾" : "▸"}</span></button>`}
+    ${statsOpen && stats ? `<div class="ops-cp-strip">${stats === "full" && opsShowProjections()
+      ? fig(proj, "Projected gal") + fig(every, "Periodicity (75%)") : ""}${fig(avg, "Averages")}</div>
+    <div class="ops-cp-line">Region: ${escapeHtml([...geo, ...themes].join(" · ") || "none")}</div>` : ""}
     ${customer.sharedWith ? `<div class="ops-cp-line">Shared barrel with ${escapeHtml(customer.sharedWith)}</div>` : ""}
-    <div class="ops-cp-strip">${fig(proj, "Projected gal")}${fig(every, "Periodicity (75%)")}${fig(avg, "Averages")}</div>
-    <div class="ops-cp-line ops-cp-split"><span>${escapeHtml([...geo, ...themes].join(" · ") || "No region")}</span>
-      <span class="ops-cp-none">${onRoutes.length ? escapeHtml(onRoutes.join(", ")) : "No route"}</span></div>
   </section>`;
+}
+
+/**
+ * How an inactive customer's business ended (Lost, Closed, Changed hands, ... or
+ * Unclassified), from customer_history.json: the same classification as the former
+ * customers list, so it follows customer_eras.csv as endings are classified.
+ */
+function endedAs(id) {
+  if (!siteHistory) return null;
+  const eras = siteHistory.byAccount.get(id) || [];
+  const last = eras[eras.length - 1];
+  if (!last) return "unknown";
+  const biz = siteHistory.businessOfEra.get(last.key);
+  const was = biz && biz.status === "ended" ? biz.end_reason || "unknown" : (last.ended && last.end_reason) || "unknown";
+  const site = was === "unknown" && typeof opsEndingOf === "function" ? opsEndingOf(id, lastPickupIso()) : null;
+  return site ? site.end_reason : was;
+}
+
+/** A customer's name for an ending's successor. */
+function endingName(id) {
+  const r = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
+  return r ? r.site_name || r.name || `#${id}` : `#${id}`;
+}
+
+/** The inactive band's reason and its Why? / Change button (not while the registry already says). */
+function endingBandHtml() {
+  const id = customer.customer_id;
+  if (typeof opsEndings === "undefined" || opsEndings === null) return { text: "", button: "" };
+  const e = opsEndingOf(id, lastPickupIso());
+  const ruled = customer.viewOnly && !e && endedAs(id) !== "unknown";
+  return { text: e ? ` · ${escapeHtml(opsEndingText(e, endingName))}` : "",
+    button: ruled || endEdit ? "" : `<button type="button" class="btn" data-end-open>${e ? "Change why" : "Why?"}</button>` };
+}
+
+/** The band's picker, as a card under it. */
+function endingCardHtml() {
+  if (!endEdit) return "";
+  return `<div class="ops-cp-card ops-cp-form ops-end-card">
+    ${opsEndingPickerHtml(endEdit, customer.customer_id)}
+    ${endEdit.msg ? `<div class="text-danger small">${escapeHtml(endEdit.msg)}</div>` : ""}
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-primary" data-end-save${endEdit.busy ? " disabled" : ""}>${endEdit.busy ? "Saving…" : "Save"}</button>
+      <button type="button" class="btn ops-plain-btn" data-end-cancel>Cancel</button>
+    </div></div>`;
+}
+
+/** Open the Info card's edit form. */
+function openInfoEdit() {
+  const opened = infoValues();
+  infoEdit = { now: { ...opened }, opened, phones: contacts.map(p => ({ ...p, value: phoneShown(p.value) })),
+    phonesWas: contactsReady() ? contacts : null,
+    status: { choice: null, since: todayIso() }, busy: false, msg: "", townMsg: "", townErr: false,
+    ending: opsEndingState(typeof opsEndingOf === "function" ? opsEndingOf(customer.customer_id, lastPickupIso()) : null, endingName) };
+}
+
+/**
+ * A closing 7's "Mark inactive…" (here, or ?inactive=<day> from My Route and search; Sarge,
+ * 2026-12-10): Edit info open at Mark inactive, Since that day, the Why? boxes showing. An account
+ * already inactive, or view-only, opens the band's Why? picker instead. False when neither can show.
+ */
+function openClosing(day) {
+  const id = customer.customer_id;
+  const since = /^\d{4}-\d{2}-\d{2}$/.test(day || "") && day <= todayIso() ? day : todayIso();
+  const st = siteStatus();
+  const canMark = !customer.viewOnly && statusReady && opsCustomerDbRow(id) && !(st && st.status === "inactive");
+  tab = "home";
+  if (canMark) {
+    openInfoEdit();
+    infoEdit.status = { choice: "inactive", since };
+  } else if (typeof opsEndings !== "undefined" && opsEndings !== null) {
+    endEdit = { ...opsEndingState(opsEndingOf(id, lastPickupIso()), endingName), busy: false, msg: "" };
+  } else {
+    return false;
+  }
+  render();
+  // Asked for with a tap: bring the form up to the top (the bar sat at the foot).
+  const form = document.querySelector("[data-info-form], .ops-end-card");
+  if (form && form.scrollIntoView) form.scrollIntoView({ block: "start" });
+  return true;
 }
 
 /** A phone as the form shows it: (802) 555-0123, or as typed. */
@@ -379,7 +681,7 @@ function phoneShown(phone) {
 function infoValues() {
   const id = customer.customer_id;
   const cw = cwReady ? opsCollectedWith(id) : null;
-  if (id < 0) {
+  if (id < 0 && !opsCustomerDbRow(id)) {   // no database: kept in this browser
     const added = store.added.find(c => c.customer_id === id) || {};
     return { name: added.name || "", town: added.city || "", capacity: added.capacity ?? null,
       address: added.address || "", phone: added.phone ? phoneShown(added.phone) : "",
@@ -391,7 +693,7 @@ function infoValues() {
     name: customer.name || "",
     town: shownTown(),
     capacity: db.site_capacity ?? db.capacity ?? (row && row.capacity) ?? (siteFigures && siteFigures.capacity) ?? null,
-    address: details.address || "",
+    address: (id < 0 ? db.address : details.address) || "",   // an added one's details line has its town too
     phone: customer.phone ? phoneShown(customer.phone) : "",
     collected_with: cw ? cw.with : "",
     region: db.site_region || "",
@@ -423,7 +725,7 @@ function infoFormHtml() {
     </div>
     <div id="ie-town-hint" class="small ${n.townErr ? "text-danger" : "ops-muted"}" aria-live="polite">${escapeHtml(n.townMsg)}</div>
     <div class="ops-muted">Group w/: listed under that town on Assign, for a one-off town picked up on its run.</div>
-    ${customer.customer_id > 0 ? regionFieldHtml() : ""}
+    ${opsCustomerDbRow(customer.customer_id) ? regionFieldHtml() : ""}
     ${modelFieldHtml()}
     ${field("capacity", "Capacity (gal)", 'type="number" inputmode="numeric" min="0"')}
     <div class="ops-cp-field">Phones
@@ -435,7 +737,7 @@ function infoFormHtml() {
         <input class="form-control ops-cp-phone-label" data-ie-phone="${k}" data-ie-part="label" aria-label="Whose phone" placeholder="label" value="${escapeHtml(p.label || "")}">
         <button type="button" class="btn ops-cp-x" data-ie-remove="${k}" aria-label="Remove this phone">✕</button>
       </div>`).join("")}
-      ${customer.customer_id > 0 && typeof opsContactsSave === "function"
+      ${contactsReady()
         ? `<button type="button" class="btn ops-cp-addphone" data-ie-add>+ Add phone</button>` : ""}
     </div>
     ${n.msg ? `<div class="text-danger small">${escapeHtml(n.msg)}</div>` : ""}
@@ -446,7 +748,10 @@ function infoFormHtml() {
   </form>`;
 }
 
-/** Save the edit form: a site-added customer through the store, a source-site one to the database. */
+/** Other phones need the database: every signed-in customer page. */
+const contactsReady = () => typeof opsContactsSave === "function" && !!opsCustomerDbRow(customer.customer_id);
+
+/** Save the edit form to the database, whoever added the customer (no database: to this browser's copy). */
 async function saveInfo() {
   const n = infoEdit;
   const v = { ...n.now, name: n.now.name.trim(), address: n.now.address.trim(), phone: n.now.phone.trim() };
@@ -456,6 +761,8 @@ async function saveInfo() {
   v.town = t.town;
   const status = n.status && n.status.choice !== null ? n.status : null;
   if (status && !(status.since <= todayIso())) { n.msg = "The status date cannot be in the future."; render(); return; }
+  const askWhy = status && status.choice === "inactive" && typeof opsEndings !== "undefined" && opsEndings !== null;
+  if (askWhy && opsEndingProblem(n.ending)) { n.msg = opsEndingProblem(n.ending); render(); return; }
   const cap = String(v.capacity ?? "").trim();
   v.capacity = cap === "" ? null : Math.round(Number(cap));
   if (v.capacity !== null && !(v.capacity >= 0)) { n.msg = "Capacity is a number of gallons."; render(); return; }
@@ -463,7 +770,7 @@ async function saveInfo() {
     n.msg = "Pick the months a seasonal customer opens and closes."; render(); return;
   }
   const id = customer.customer_id;
-  if (id < 0) {
+  if (id < 0 && !opsCustomerDbRow(id)) {
     const c = store.added.find(x => x.customer_id === id);
     Object.assign(c, { name: v.name, address: v.address, city: v.town, capacity: v.capacity,
       phone: v.phone, collected_with: v.collected_with || null });
@@ -484,6 +791,7 @@ async function saveInfo() {
     applyCustomer();
     contacts = n.phonesWas ? await opsContactsLoad(id) : contacts;
     if (status) await setStatus(status.choice, status.since || todayIso());
+    if (askWhy) await opsSaveEnding(id, n.ending);
     infoEdit = null;
   } catch (err) {
     n.busy = false; n.msg = `Not saved (${err.message}).`;
@@ -495,7 +803,7 @@ async function saveInfo() {
 
 const MODEL_TEXT = { will_call: "Will-call", seasonal: "Seasonal", event: "Event-driven" };
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const modelReady = () => customer.customer_id > 0 && !!opsCustomerDbRow(customer.customer_id)
+const modelReady = () => !!opsCustomerDbRow(customer.customer_id)
   && "site_model" in opsCustomerDbRow(customer.customer_id);
 
 /** "Seasonal · May–Oct" for a type set here, else "". */
@@ -568,30 +876,32 @@ const statusReady = typeof opsSaveStatus === "function";
 /** The latest real pickup (over 3 gallons) on either site, ISO, or "". */
 function lastPickupIso() {
   const days = history.filter(h => !h.code && h.gallons > 3).map(h => h.date)
-    .concat(siteRows().filter(r => r.gallons > 3).map(r => r.date));
+    .concat(siteRows().filter(r => !isCodeQty(r.gallons)).map(r => r.date));
   return days.reduce((a, b) => (b > a ? b : a), "");
 }
 
 /** The status marked on this page that still stands, or null (open). */
 function siteStatus() {
-  return statusReady && customer.customer_id > 0 ? opsSiteStatus(customer.customer_id, lastPickupIso()) : null;
+  return statusReady ? opsSiteStatus(customer.customer_id, lastPickupIso()) : null;
 }
 
 /** The band under the name for a closed or inactive customer, with the one button that reverses it. */
 function statusBandHtml() {
+  const why = endingBandHtml();
+  if (customer.viewOnly) return `<div class="ops-cp-band ops-cp-band-inactive"><span>Inactive on Jamaal · view only${why.text}${entriesReady() ? " · Collections takes entries" : ""}</span>${why.button}</div>${endingCardHtml()}`;
   const st = siteStatus();
   if (!st || st.status === "open") return "";
   const since = escapeHtml(formatDate(st.since));
   return st.status === "inactive"
-    ? `<div class="ops-cp-band ops-cp-band-inactive"><span>Inactive since ${since} · kept with its history</span>
-        <button type="button" class="btn" data-status-quick="">Mark reopened</button></div>`
+    ? `<div class="ops-cp-band ops-cp-band-inactive"><span>Inactive since ${since}${why.text}</span>
+        ${why.button}<button type="button" class="btn" data-status-quick="">Mark reopened</button></div>${endingCardHtml()}`
     : `<div class="ops-cp-band ops-cp-band-closed"><span>Closed for the season since ${since}</span>
         <button type="button" class="btn" data-status-quick="open">Mark open</button></div>`;
 }
 
 /** The Edit form's Status: the moves that make sense from here, and Since once one is picked. */
 function statusFieldHtml() {
-  if (!statusReady || customer.customer_id < 0 || !opsCustomerDbRow(customer.customer_id)) return "";
+  if (!statusReady || !opsCustomerDbRow(customer.customer_id)) return "";
   const n = infoEdit.status;
   const st = siteStatus();
   const key = st ? st.status : "";
@@ -599,6 +909,8 @@ function statusFieldHtml() {
     <div class="ops-cp-choices">${STATUS_MOVES[key].map(([value, label]) => `<button type="button"
       class="btn ops-cp-choice${n.choice === value ? " ops-cp-picked" : ""}" data-status-choice="${value}"
       aria-pressed="${n.choice === value}">Mark ${label.toLowerCase()}</button>`).join("")}</div>
+    ${n.choice === "inactive" && typeof opsEndings !== "undefined" && opsEndings !== null
+      ? opsEndingPickerHtml(infoEdit.ending, customer.customer_id) : ""}
     ${n.choice === null ? "" : `<label class="ops-cp-field" for="status-since">Since
       <input type="date" class="form-control" id="status-since" data-status-since value="${n.since}" max="${todayIso()}"></label>`}
   </div>`;
@@ -609,22 +921,23 @@ async function setStatus(value, since) {
   const id = customer.customer_id;
   const was = siteStatus();
   await opsSaveStatus(id, value || null, since);
+  // Reopened: why it was inactive no longer stands.
+  if (!value && typeof opsEndingOf === "function" && opsEndingOf(id)) await opsSaveEnding(id, { reason: null, note: "" });
   const label = value ? (value === "open" ? "Marked open for the season" : `Marked ${STATUS_TEXT[value].toLowerCase()}`)
     : "Marked reopened";
   undo = { text: label, run: () => opsSaveStatus(id, was ? was.status : null, was ? was.since : null)
     .then(render).catch(err => { flash = escapeHtml(err.message); render(); }) };
 }
 
-/** This customer's regions: [geographic, themes], site edits first, else the projection row's. */
+/** This customer's regions: [geographic, themes], site edits first, else the projection row's, else its town's. */
 function shownRegions() {
   const id = customer.customer_id;
-  const db = id > 0 && typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
-  const row = data.index.get(id);
-  const listed = (row && row.id === id && row.regions) || [];
-  const geo = db && db.site_region ? [db.site_region]
-    : listed.filter(r => !themeRegions.includes(r));
-  const themes = db && db.site_themes ? db.site_themes : listed.filter(r => SITE_THEMES.includes(r));
-  return [geo, themes];
+  const db = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
+  const own = data.index.get(id);
+  const row = own && own.id === id ? own
+    : customer.viewOnly ? { regions: Object.keys(regionCustomers).filter(r => (regionCustomers[r] || []).includes(id)) } : null;
+  const all = opsRegionsOf(data.projections, row, db, shownTown());
+  return [all.filter(r => !themeRegions.includes(r)), all.filter(r => SITE_THEMES.includes(r))];
 }
 
 /** The geographic regions Change can pick. */
@@ -686,18 +999,68 @@ function siteHistoryHtml(id) {
   if (eras.length < 2 && !others.size) return "";
   const link = e => {
     const b = siteHistory.businessOfEra.get(e.key);
-    return b ? `<a href="former.html?b=${encodeURIComponent(b.id)}">${escapeHtml(e.business)}</a>` : escapeHtml(e.business);
+    // A driver may not open the former-business pages (OPS_VIEWS): the names stay, as plain text.
+    return b && opsPageAllowed("former.html") ? `<a href="former.html?b=${encodeURIComponent(b.id)}">${escapeHtml(e.business)}</a>` : escapeHtml(e.business);
   };
   const elsewhere = [...others].map(c => {
     const list = siteHistory.byAccount.get(c) || [];
     const last = list[list.length - 1];
     const b = last && siteHistory.businessOfEra.get(last.key);
-    return b ? `<a href="former.html?b=${encodeURIComponent(b.id)}">${escapeHtml(last.business)} (#${c})</a>` : "";
+    if (!b) return "";
+    return opsPageAllowed("former.html") ? `<a href="former.html?b=${encodeURIComponent(b.id)}">${escapeHtml(last.business)} (#${c})</a>`
+      : `${escapeHtml(last.business)} (#${c})`;
   }).filter(Boolean);
   return `<div class="ops-cp-card ops-cp-history mt-3">
     <div class="ops-cp-head"><span class="ops-cp-title">HISTORY AT THIS SITE</span></div>
     <div class="px-3 pb-2">${siteTimelineHtml(eras, link)}
       ${elsewhere.length ? `<div class="ops-muted small">Linked accounts: ${elsewhere.join(", ")}</div>` : ""}</div></div>`;
+}
+
+/**
+ * The same business on another source-site account (Jim, 2026-12-15): customer_eras.csv
+ * says an account's era moved or continued to this one. "Earlier account: …" on the new
+ * account (or "Also collected as: …" when the two ran at the same time), "Now on: …" on
+ * the old. Display only: each account keeps its own pickups, totals and projection.
+ * Back office only (admin and office views; Sarge, 2026-12-15).
+ */
+function accountLinkRows(id) {
+  if (!siteHistory || id <= 0) return { from: [], to: [] };
+  const nextOf = e => parseInt(String(e.next || "").split("/")[0], 10);
+  const carried = e => e.ended && (e.end_reason === "moved" || e.end_reason === "continued");
+  const mine = siteHistory.byAccount.get(id) || [];
+  const to = [...new Set(mine.filter(e => carried(e) && nextOf(e) > 0 && nextOf(e) !== id).map(nextOf))];
+  const from = [];
+  for (const [cid, list] of siteHistory.byAccount) {
+    if (cid !== id && list.some(e => carried(e) && nextOf(e) === id)) from.push(cid);
+  }
+  return { from, to };
+}
+
+function accountLinksHtml(id) {
+  if (typeof opsShowAccountLinks === "function" && !opsShowAccountLinks()) return "";
+  const { from, to } = accountLinkRows(id);
+  if (!from.length && !to.length) return "";
+  const span = cid => {
+    const list = (siteHistory.byAccount.get(cid) || []).filter(e => e.first_pickup);
+    const first = list.length ? list[0].first_pickup : "";
+    const last = list.length ? list.map(e => e.last_pickup || "").sort().pop() : "";
+    const n = list.reduce((s, e) => s + (e.pickups || 0), 0);
+    const name = (list[list.length - 1] && list[list.length - 1].account_name) || `#${cid}`;
+    return { first, last, n, name };
+  };
+  const link = (cid, s, withYears) => `<a href="ops-customer.html?id=${cid}">#${cid} ${escapeHtml(s.name)}</a>` +
+    (withYears && s.first ? ` <span class="ops-muted">(${escapeHtml(eraYears(s.first, s.last, false))}, ${s.n} pickup${s.n === 1 ? "" : "s"})</span>` : "");
+  const here = span(id);
+  const earlier = [], alongside = [];
+  from.forEach(cid => {
+    const s = span(cid);
+    (s.last && here.first && s.last < here.first ? earlier : alongside).push(link(cid, s, true));
+  });
+  return [
+    earlier.length ? `<div class="ops-muted mb-2">Earlier account: ${earlier.join(", ")}</div>` : "",
+    alongside.length ? `<div class="ops-muted mb-2">Also collected as: ${alongside.join(", ")}</div>` : "",
+    to.length ? `<div class="ops-muted mb-2">Now on: ${to.map(cid => link(cid, span(cid), false)).join(", ")}</div>` : "",
+  ].join("");
 }
 
 /** "Replaced by …" on an old owner's account, "Took over from …" on the new one. */
@@ -718,26 +1081,25 @@ function takeoverHtml(id) {
 
 function render() {
   const id = customer.customer_id;
+  window.bbBackLabel = customer.name || "";   // what back-link.js names this page on the next one
   const row = data.index.get(id) || null;
   const today = todaysCollection(store, id);
-  const onRoutes = storeRoutesByCustomer(store, routeList, data.index).get(id) || [];
-  const db = id > 0 && typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
+  const db = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
   const capacity = (db && db.site_capacity != null ? db.site_capacity : null) ?? ((row && row.capacity) || (siteFigures && siteFigures.capacity));
-  const from = param("from");
   const tabLink = (key, label) => `<li class="nav-item"><button type="button" class="nav-link${tab === key ? " active" : ""}"
     data-tab="${key}">${label}</button></li>`;
   document.getElementById("page").innerHTML = `
-    ${from === "myroute" ? `<a href="ops-myroute.html" class="d-inline-block mb-2">← My Route</a>`
-      : from === "assign" ? `<a href="ops-assign.html" class="d-inline-block mb-2">← Assign Routes</a>` : ""}
     <h2>${escapeHtml(customer.name || `#${id}`)}</h2>
     ${statusBandHtml()}
     ${takeoverHtml(id)}
+    ${accountLinksHtml(id)}
     ${row && row.members ? `<div class="ops-muted mb-2">Shared barrel: ${escapeHtml(row.members.map(m => m.name).join(" · "))}</div>` : ""}
     <ul class="nav nav-tabs">${tabLink("home", "Home")}${tabLink("collections", "Collections")}</ul>
-    <div class="pt-2">${tab === "home" ? homeHtml(row, today, onRoutes, capacity, oilLeftReady ? todaysOilLeft(store, id) : null)
+    <div class="pt-2">${tab === "home" ? homeHtml(row, today, capacity, oilLeftReady ? todaysOilLeft(store, id) : null)
       : collectionsHtml()}</div>
     ${tab === "home" ? siteHistoryHtml(id) : ""}
     ${undo ? `<div class="ops-undo${undo.wrap ? " ops-undo-wrap" : ""}" role="status"><span class="ops-undo-text">${escapeHtml(undo.text)}</span>
+      ${undo.closeDay ? `<button type="button" class="btn ops-undo-btn" data-close-inactive="${undo.closeDay}">Mark inactive…</button>` : ""}
       <button type="button" class="btn ops-undo-btn" data-undo-bar>${escapeHtml(undo.label || "Undo")}</button></div>` : ""}`;
 
   if (tab === "home" && details.lat != null) {
@@ -755,7 +1117,15 @@ function render() {
 function applyCustomer(id = customer.customer_id) {
   const listed = data.snap.assign_list.find(a => a.customer_id === id) ||
     store.added.find(c => c.customer_id === id);
-  if (!listed) return false;
+  if (!listed) {
+    // Inactive on the source site: the dashboard roster has its name and town; view only.
+    const past = roster.find(c => c.customer_id === id);
+    if (!past) return false;
+    customer = { customer_id: id, name: past.name, city: past.town || past.city || "",
+      phone: details.phone || "", viewOnly: true };
+    document.title = `${customer.name} (shadow) — Black Bear Biodiesel`;
+    return true;
+  }
   customer = { customer_id: id, name: listed.name, city: listed.city, phone: details.phone || "" };
   if (id < 0) {
     // Added on the site: its own fields stand in for the scraped ones.
@@ -771,45 +1141,79 @@ function applyCustomer(id = customer.customer_id) {
 }
 
 async function init() {
+  opsPageMark("scripts loaded");
   document.getElementById("nav").innerHTML = opsNavHtml("");
   const id = Number(param("id"));
-  try {
-    const oilData = await loadOilData();
-    const [opsData, allDetails, payload, codesText, capText] = await Promise.all([
-      loadOpsData(), loadCustomerDetails(), loadCollectionsPayload(oilData),
-      fetch(`oil_non_pickups.csv?v=${encodeURIComponent(oilData.last_updated)}`).then(r => r.ok ? r.text() : ""),
-      fetch(`capacity_cache.csv?v=${encodeURIComponent(oilData.last_updated)}`).then(r => r.ok ? r.text() : ""),
-    ]);
-    data = opsData;
+  // This device's copies first, refreshed behind (ops-instant, 2026-11-30); the pickups from the
+  // compact ops_pickups.json, not the 5.7 MB oil_collections.json.
+  let allDetails = {};
+  const applyFiles = ([oilText, pickText, codesText, capText, histText]) => {
+    const oilData = JSON.parse(oilText);
+    const ops = JSON.parse(pickText);
     themeRegions = oilData.theme_regions || [];
     regionNames = oilData.region_names || [];
-    details = allDetails[String(id)] || {};
+    regionCustomers = oilData.region_customers || {};
     siteFigures = parseCapacityRow(capText, id);
-    history = historyFor(id, payload.records || [], codesText);
+    history = historyFor(id, (ops.pickups || {})[String(id)] || [], codesText);
+    roster = ops.customers || [];
     // Not needed for anything on the page but the history card: carry on without it.
-    siteHistory = await loadCustomerHistory(oilData).then(h => historyIndex(h, payload.customers || []), () => null);
+    try {
+      histRaw = histText ? JSON.parse(histText) : null;
+      siteHistory = histRaw ? historyIndex(histRaw, roster) : null;
+    } catch (err) { siteHistory = null; histRaw = null; }
+  };
+  try {
+    await Promise.all([
+      loadOpsData({ instant: true }).then(d => { data = d; }),
+      loadCustomerDetails({ instant: true }).then(all => { allDetails = all; }),
+      opsLoadFiles(["oil_data.json", "ops_pickups.json", "oil_non_pickups.csv?", "capacity_cache.csv?", "customer_history.json?"],
+        applyFiles, { instant: true }),
+    ]);
+    details = allDetails[String(id)] || {};
+    opsPageMark("data files read");
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
   }
   try {
-    store = await opsOpenStore(data.snap, { index: data.index, onRemote: s => { store = s; render(); loadSiteOld(); } });
+    store = await opsOpenStore(data.snap, { index: data.index, instant: true, onRemote: s => {
+      store = s;
+      // Fresh rows refill the shared details: an address or note changed elsewhere shows here too.
+      if (allDetails[String(id)]) details = allDetails[String(id)];
+      if (id < 0) applyCustomer(id);   // its name, town and capacity come from the store
+      render(); loadSiteOld(); loadLeftOld();
+    } });
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
   }
+  opsPageMark("database copy opened");
   routeList = opsRouteList(data.snap, store);
   if (!applyCustomer(id)) {
-    document.getElementById("page").innerHTML = `<div class="alert alert-warning">No active customer #${escapeHtml(String(param("id")))}.</div>`;
+    document.getElementById("page").innerHTML = `<div class="alert alert-warning">No customer #${escapeHtml(String(param("id")))}.</div>`;
     return;
   }
   const banner = document.getElementById("banner");
   banner.innerHTML = shadowBannerHtml(store, data.snap);
   wireShadowReset(banner, data.snap, fresh => { store = fresh; banner.innerHTML = shadowBannerHtml(store, data.snap); render(); });
+  // Why each inactive business ended (ops-endings.js); the pickers show once it has loaded.
+  // Its account search lists the same customers as the site's search.
+  opsEndingCandidates = () => opsSearchCustomers({ snap: data.snap, index: data.index, hist: histRaw }, store);
+  opsLoadEndings().then(m => {
+    if (m) opsRedraw(render);
+    // From a closing bar elsewhere (closingHref): open Mark inactive once, then drop the ?inactive.
+    const day = param("inactive");
+    if (day !== null && day !== undefined && day !== "") {
+      openClosing(day);
+      try { history.replaceState(null, "", `ops-customer.html?id=${encodeURIComponent(customer.customer_id)}`); } catch (err) { /* keep the URL */ }
+    }
+  });
 
   const page = document.getElementById("page");
   page.addEventListener("input", e => {
     if (newPhoto && e.target.matches && e.target.matches("[data-photo-caption]")) newPhoto.caption = e.target.value;
+    const endSt = endEdit || (infoEdit && infoEdit.ending);
+    if (endSt && opsEndingInput(endSt, e.target)) return;
     const ds = e.target.dataset || {};
     if (infoEdit && ds.ieField) {
       infoEdit.now[ds.ieField] = e.target.value;
@@ -820,6 +1224,18 @@ async function init() {
     if (field) notesEdit[field] = e.target.value;
   });
   page.addEventListener("change", e => {
+    const endSt = endEdit || (infoEdit && infoEdit.ending);
+    if (endSt && opsEndingInput(endSt, e.target)) return;
+    // Theft's note shows only while Theft is ticked or picked; the help line follows the entry kind.
+    if (e.target.matches && e.target.matches("[data-edit-theft]")) {
+      e.target.form.querySelector("[data-edit-note]").hidden = !e.target.checked;
+      return;
+    }
+    if (e.target.matches && e.target.matches("[data-add-kind]")) {
+      e.target.form.querySelector("[data-add-note]").hidden = e.target.value !== "theft";
+      e.target.form.querySelector("[data-add-help]").textContent = ADD_HELP[e.target.value];
+      return;
+    }
     const theme = infoEdit && e.target.dataset && e.target.dataset.ieTheme;
     if (theme) {
       const on = new Set(infoEdit.now.themes);
@@ -892,22 +1308,48 @@ async function init() {
       render();
       return;
     }
+    if (e.target.matches("[data-add-form]")) {
+      e.preventDefault();
+      const form = new FormData(e.target);
+      const gallons = parseInt(form.get("gallons"), 10);
+      const date = String(form.get("date") || "");
+      if (!Number.isFinite(gallons) || gallons < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayIso()) return;
+      const kind = String(form.get("kind")), had = new Set(store.collections);
+      addEntry(kind, gallons, date, String(form.get("note") || "").trim());
+      adding = false;
+      const added = kind === "pickup" && gallons === CLOSING_QTY ? store.collections.find(c => !had.has(c)) : null;
+      if (added) undo = { text: CLOSING_BAR, wrap: true, closeDay: date,
+        run: () => { store.collections = store.collections.filter(c => c !== added && !(added.client_id && c.client_id === added.client_id)); saveStore(store); } };
+      render();
+      return;
+    }
+    if (e.target.matches("[data-left-form]")) {
+      e.preventDefault();
+      const form = new FormData(e.target);
+      const entry = oilLeftEntry(form.get("gallons"), oilLeftTagsIn(e.target));
+      const date = String(form.get("date") || "");
+      if (!entry || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayIso()) return;
+      updateLeft(e.target.dataset.leftForm, entry.gallons, date, entry);
+      editing = null;
+      render();
+      return;
+    }
     if (e.target.matches("[data-edit-form]")) {
       e.preventDefault();
       const form = new FormData(e.target);
       const gallons = parseInt(form.get("gallons"), 10);
       const date = String(form.get("date") || "");
       if (!Number.isFinite(gallons) || gallons < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayIso()) return;
-      updatePickup(e.target.dataset.editForm, gallons, date);
+      updatePickup(e.target.dataset.editForm, gallons, date, form.get("theft") === "on", String(form.get("note") || "").trim());
       editing = null;
       render();
       return;
     }
     if (e.target.id === "left") {
       e.preventDefault();
-      const gallons = parseInt(new FormData(e.target).get("gallons"), 10);
-      if (!Number.isFinite(gallons) || gallons < 0) return;
-      recordOilLeft(store, customer, gallons);
+      const entry = oilLeftEntry(new FormData(e.target).get("gallons"), oilLeftTagsIn(e.target));
+      if (!entry) return;   // blank gallons need a tag
+      recordOilLeft(store, customer, entry.gallons, entry);
       saveStore(store);
       leftOpen = false;
       flash = "";
@@ -924,19 +1366,38 @@ async function init() {
     flash = "";
     if (typed === 2) undo = { text: "2 = sign-up call. Did you mean 1 (empty)?", label: "Make it Empty", wrap: true,
       run: () => { recordCollection(store, customer, 1); saveStore(store); } };
-    if (param("from") === "myroute") { window.location.href = "ops-myroute.html"; return; }
+    if (typed === CLOSING_QTY) undo = { text: CLOSING_BAR, wrap: true, closeDay: todayIso(),
+      run: () => { clearTodaysEntry(store, customer.customer_id); saveStore(store); } };
     render();
   });
   page.addEventListener("click", e => {
     const t = e.target.closest && e.target.closest("[data-tab]");
-    if (t) { tab = t.dataset.tab; editing = null; undo = null; notesEdit = null; infoEdit = null; theftOpen = false; leftOpen = false; flash = ""; render(); return; }
+    if (t) { tab = t.dataset.tab; editing = null; adding = false; undo = null; notesEdit = null; infoEdit = null; theftOpen = false; leftOpen = false; flash = ""; render(); return; }
     if (e.target.closest("[data-notes-edit]")) {
       notesEdit = { notes: details.notes || "", today: todayNote(customer.customer_id), busy: false, msg: "" };
       render();
-      document.getElementById("today-note").focus();
+      opsFocus(document.getElementById("today-note"));
       return;
     }
     if (e.target.closest("[data-notes-cancel]")) { notesEdit = null; render(); return; }
+    if (e.target.closest("[data-end-pick]")) {
+      const st = endEdit || (infoEdit && infoEdit.ending);
+      if (st && opsEndingClick(st, e.target)) { if (infoEdit) infoEdit.msg = ""; if (endEdit) endEdit.msg = ""; render(); return; }
+    }
+    if (e.target.closest("[data-end-open]")) {
+      endEdit = { ...opsEndingState(opsEndingOf(customer.customer_id, lastPickupIso()), endingName), busy: false, msg: "" };
+      render();
+      return;
+    }
+    if (e.target.closest("[data-end-cancel]")) { endEdit = null; render(); return; }
+    if (e.target.closest("[data-end-save]") && endEdit && !endEdit.busy) {
+      const problem = opsEndingProblem(endEdit);
+      if (problem) { endEdit.msg = problem; render(); return; }
+      endEdit.busy = true; render();
+      opsSaveEnding(customer.customer_id, endEdit).then(() => { endEdit = null; render(); })
+        .catch(err => { endEdit.busy = false; endEdit.msg = `Not saved (${err.message}).`; render(); });
+      return;
+    }
     const ch = e.target.closest("[data-status-choice]");
     if (ch && infoEdit) {   // a second tap on the picked move un-picks it
       const v = ch.dataset.statusChoice;
@@ -951,9 +1412,9 @@ async function init() {
       return;
     }
     if (e.target.closest("[data-ie-region]")) { infoEdit.regionOpen = true; render(); return; }
-    if (e.target.closest("[data-left-open]")) { leftOpen = true; theftOpen = false; render(); document.getElementById("left-gal").focus(); return; }
+    if (e.target.closest("[data-left-open]")) { leftOpen = true; theftOpen = false; render(); opsFocus(document.getElementById("left-gal")); return; }
     if (e.target.closest("[data-left-cancel]")) { leftOpen = false; render(); return; }
-    if (e.target.closest("[data-theft-open]")) { theftOpen = true; leftOpen = false; render(); document.getElementById("theft-gal").focus(); return; }
+    if (e.target.closest("[data-theft-open]")) { theftOpen = true; leftOpen = false; render(); opsFocus(document.getElementById("theft-gal")); return; }
     if (e.target.closest("[data-theft-cancel]")) { theftOpen = false; render(); return; }
     if (e.target.closest("[data-theft-save]")) {
       const typed = document.getElementById("theft-gal").value.trim();
@@ -965,14 +1426,10 @@ async function init() {
       render();
       return;
     }
-    if (e.target.closest("[data-info-edit]")) {
-      const opened = infoValues();
-      infoEdit = { now: { ...opened }, opened, phones: contacts.map(p => ({ ...p, value: phoneShown(p.value) })),
-        phonesWas: customer.customer_id > 0 && typeof opsContactsSave === "function" ? contacts : null,
-        status: { choice: null, since: todayIso() }, busy: false, msg: "", townMsg: "", townErr: false };
-      render();
-      return;
-    }
+    if (e.target.closest("[data-stats-tog]")) { statsOpen = !statsOpen; render(); return; }
+    if (e.target.closest("[data-info-edit]")) { openInfoEdit(); render(); return; }
+    const closeBtn = e.target.closest("[data-close-inactive]");
+    if (closeBtn) { undo = null; openClosing(closeBtn.dataset.closeInactive); return; }
     if (e.target.closest("[data-info-cancel]")) { infoEdit = null; render(); return; }
     if (e.target.closest("[data-ie-add]")) { infoEdit.phones.push({ value: "", label: "" }); render(); return; }
     const rm = e.target.closest("[data-ie-remove]");
@@ -980,6 +1437,9 @@ async function init() {
     const ed = e.target.closest("[data-edit]");
     if (ed) { editing = editing === ed.dataset.edit ? null : ed.dataset.edit; undo = null; render(); return; }
     if (e.target.closest("[data-edit-cancel]")) { editing = null; render(); return; }
+    if (e.target.closest("[data-add-open]")) { adding = true; editing = null; undo = null; render(); return; }
+    if (e.target.closest("[data-add-cancel]")) { adding = false; render(); return; }
+    if (e.target.closest("[data-left-delete]")) { if (editing) deleteLeft(editing.slice(5)); render(); return; }
     if (e.target.closest("[data-edit-delete]")) { if (editing) deletePickup(editing); render(); return; }
     if (e.target.closest("[data-undo-bar]")) { const u = undo; undo = null; if (u) u.run(); render(); return; }
     if (e.target.closest("[data-photo-add]")) {
@@ -1031,12 +1491,15 @@ async function init() {
     }
   });
   render();
+  opsPageMark("customer drawn");
+  requestAnimationFrame(() => setTimeout(() => opsPageMark("on screen"), 0));
   loadSiteOld();
-  if (id > 0 && typeof opsContactsLoad === "function") opsContactsLoad(id).then(list => {
+  loadLeftOld();
+  if (typeof opsContactsLoad === "function") opsContactsLoad(id).then(list => {
     contacts = list;
-    if (list.length && !infoEdit) render();
+    if (list.length && !infoEdit) opsRedraw(render);
   });
-  if (photosReady) { loadPhotos(); opsPhotosWatch(render); }
+  if (photosReady) { loadPhotos(); opsPhotosWatch(() => opsRedraw(render)); }
 }
 
 init();

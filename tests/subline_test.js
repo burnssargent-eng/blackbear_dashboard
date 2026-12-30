@@ -8,7 +8,7 @@ function mkEl(i){const e={id:i,style:{},dataset:{},innerHTML:'',textContent:'',c
  querySelector(){return mkEl('q')},addEventListener(){},getContext(){return{}}};return e;}
 const els={};const document={getElementById:i=>(els[i]=els[i]||mkEl(i)),createElement:t=>mkEl('_'+t)};
 global.Chart=function(){return{}};
-const utils=fs.readFileSync('dashboard-utils.js','utf8');
+const utils=fs.readFileSync('dashboard-utils.js','utf8')+'\n'+fs.readFileSync('marks.js','utf8');
 const html=fs.readFileSync('region.html','utf8');
 const st=html.lastIndexOf('<script>')+8;
 const script=html.slice(st,html.lastIndexOf('</script>')).replace(/\n\s*init\(\);\s*$/,'\n');
@@ -57,14 +57,14 @@ for(const reg of d.region_names){
 ok(bad.length===0,`all sane: finite projection/percent, active<=card, records present ${bad.length?bad.join(','):''}`);
 
 console.log('\n3. Pickups = the retained counted-pickup set');
-for(const reg of ['Burlington / South Burlington','Southern Ski Slopes']){
+for(const reg of ['Burlington/South Burlington','Southern Ski Slopes']){
   const rs=recsFor(reg);
   ok(rs.length>0 && rs.every(r=>r.gallons>=4),
      `${reg}: ${rs.length.toLocaleString()} pickups, every one >= 4 gal (EMPTY_QTYS already stripped)`);
 }
 
 console.log('\n4. Prior month resolution');
-const t=totals('Burlington / South Burlington');
+const t=totals('Burlington/South Burlington');
 const m=Object.keys(t).sort();
 const pm=api.priorMonthGallons(t,'2026-09',m[0]);
 ok(pm.month==='2026-08'&&pm.gallons===4750,`Sep 2026 -> ${pm.month}: ${pm.gallons.toLocaleString()}`);

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="ops.webmanifest">
+  <meta name="theme-color" content="#f8f9fa">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Black Bear">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>Inactive Accounts (shadow) — Black Bear Biodiesel</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
+  <link rel="stylesheet" href="ops.css?v=f0ce3767">
+</head>
+
+<body>
+<div id="nav"></div>
+<div id="banner"></div>
+<script src="back-link.js?v=408c9537"></script>
+<div class="container py-3" id="page">Loading…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
+<script src="route-utils.js?v=706b607d"></script>
+<script src="ops-common.js?v=64817129"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+<script src="site-gate.js?v=21b161d5"></script>
+<script src="ops-db.js?v=6e851984"></script>
+<script src="ops-endings.js?v=e09a1b4b"></script>
+<script src="ops-search.js?v=9e424859"></script>
+<script>
+/*
+ * Inactive Accounts (Sarge, 2026-11-20): the source site's Inactive list. Every
+ * account not on its Assign list (from customer_history.json: name, town, last
+ * pickup, gallons and how its business ended, the customer page's chip), plus
+ * customers still on the Assign list but marked Inactive on the customer page.
+ * Each opens its customer page (view-only for a source-site inactive account).
+ * In the nav as "Inactive".
+ *
+ * Needs a reason (Sarge, 2026-12-10): an account whose ending nobody has given
+ * (Unclassified, or marked inactive here without one) has a Why? button that
+ * opens ops-endings.js's picker under its row. A reason picked here shows at
+ * once; the dashboard counts it from the next nightly.
+ */
+
+let data = null, store = null, hist = null;
+let view = { q: "", sort: "last", ended: "" };
+let why = null;   // { id, ...ops-endings.js picker state, busy, msg }: the open Why? picker
+const NEEDS = "needs";
+
+const MARKED = "marked";
+const INACTIVE_LABELS = { ...END_REASON_LABELS, [MARKED]: "Marked inactive here" };
+
+/** Every inactive account, one row each. */
+function inactiveRows() {
+  // The Assign list and the customers added on the site.
+  const active = [...(data.snap.assign_list || []), ...(store.added || [])];
+  const activeIds = new Set(active.map(a => a.customer_id));
+  const rows = opsInactiveAccounts(hist, activeIds, store).map(r => ({ ...r, kind: r.ended }));
+  active.forEach(a => {
+    const row = data.index.get(a.customer_id) || null;
+    if (isReplaced(store, a.customer_id) || !opsSearchMarkedInactive(a.customer_id, row)) return;
+    rows.push({ id: a.customer_id, name: a.name || (row && row.name) || `#${a.customer_id}`,
+      town: townLabel((row && row.town) || a.city || ""), last: (row && row.last_pickup) || "",
+      gallons: null, kind: MARKED });
+  });
+  // A reason picked on the site shows before the nightly folds it into customer_history.json.
+  return rows.map(r => {
+    const site = (r.kind === "unknown" || r.kind === MARKED) && typeof opsEndingOf === "function"
+      ? opsEndingOf(r.id, r.last) : null;
+    const kind = site ? site.end_reason : r.kind;
+    return { ...r, kind, needs: kind === "unknown" || kind === MARKED };
+  });
+}
+
+/** A successor's name, for an ending's text. */
+function accountName(id) {
+  const r = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(id) : null;
+  return r ? r.site_name || r.name || `#${id}` : `#${id}`;
+}
+
+function visible(rows) {
+  const q = view.q;
+  const out = rows.filter(r => (!view.ended || (view.ended === NEEDS ? r.needs : r.kind === view.ended)) &&
+    (!opsNorm(q) || String(r.id) === q.replace("#", "").trim() || opsMatchTier(q, [r.name], [r.town]) !== null));
+  const by = {
+    last: (a, b) => (b.last || "").localeCompare(a.last || "") || a.name.localeCompare(b.name),
+    name: (a, b) => a.name.localeCompare(b.name),
+    town: (a, b) => (a.town || "~").localeCompare(b.town || "~") || a.name.localeCompare(b.name),
+    gallons: (a, b) => (b.gallons || 0) - (a.gallons || 0),
+  }[view.sort];
+  return out.sort(by);
+}
+
+function rowHtml(r) {
+  const canAsk = r.needs && opsEndings !== null;
+  // An old account whose business carries on elsewhere names the account it is on now.
+  const label = r.next && (r.kind === "moved" || r.kind === "continued") ? `Now #${r.next}` : INACTIVE_LABELS[r.kind] || r.kind;
+  const chip = canAsk ? "" : `<span class="ops-chip ops-chip-end-${r.kind === MARKED ? "marked" : r.kind}">${escapeHtml(label)}</span>`;
+  const last = r.last ? opsShortDate(r.last) : "no pickups";
+  const row = `<a class="ops-ina-row" href="ops-customer.html?id=${r.id}">
+    <span class="ops-ina-name">${escapeHtml(r.name)}</span>
+    <span class="ops-ina-sub"><span class="ops-ina-town">${escapeHtml(r.town || "")}</span><span class="ops-ina-id">#${r.id}</span><span
+      class="ops-ina-last"><span class="ops-ina-lbl">last </span>${escapeHtml(last)}</span><span
+      class="ops-ina-gal">${r.gallons === null ? "" : `${formatNumber(r.gallons)}<span class="ops-ina-lbl"> gal</span>`}</span></span>
+    <span class="ops-ina-end">${chip}</span>
+  </a>`;
+  if (!canAsk) return row;
+  const open = why && why.id === r.id;
+  return `<div class="ops-ina-item" data-pick="${r.id}">${row}
+    ${open ? "" : `<button type="button" class="btn ops-ina-why" data-why="${r.id}">Why?</button>`}
+    ${open ? `<div class="ops-ina-whycard">${opsEndingPickerHtml(why, r.id)}
+      ${why.msg ? `<div class="text-danger small">${escapeHtml(why.msg)}</div>` : ""}
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-primary" data-why-save${why.busy ? " disabled" : ""}>${why.busy ? "Saving…" : "Save"}</button>
+        <button type="button" class="btn ops-plain-btn" data-why-cancel>Cancel</button>
+      </div></div>` : ""}
+  </div>`;
+}
+
+function render() {
+  const all = inactiveRows();
+  const rows = visible(all);
+  let body = "";
+  if (view.sort === "last") {
+    let year = null;
+    const counts = new Map();
+    rows.forEach(r => { const y = (r.last || "").slice(0, 4) || "No pickups"; counts.set(y, (counts.get(y) || 0) + 1); });
+    rows.forEach(r => {
+      const y = (r.last || "").slice(0, 4) || "No pickups";
+      if (y !== year) { year = y; body += `<div class="ops-ina-year"><span>${escapeHtml(y)}</span><span>${counts.get(y)}</span></div>`; }
+      body += rowHtml(r);
+    });
+  } else body = rows.map(rowHtml).join("");
+  const kinds = [...new Set(all.map(r => r.kind))].sort((a, b) =>
+    Object.keys(INACTIVE_LABELS).indexOf(a) - Object.keys(INACTIVE_LABELS).indexOf(b));
+  if (!document.getElementById("ina-list")) {
+    document.getElementById("page").innerHTML = `
+      <div class="ops-ina-head"><h1 class="ops-ina-title">Inactive Accounts</h1><span class="ops-muted" id="ina-count"></span></div>
+      <div class="ops-muted mb-2">Not on the source site's Assign list, or marked Inactive on the customer page. Each opens its customer page.</div>
+      <div class="ops-ina-controls">
+        <input type="search" id="ina-q" class="form-control" placeholder="Name, town or #" aria-label="Search inactive accounts">
+        <select id="ina-ended" class="form-select" aria-label="How it ended"></select>
+        <select id="ina-sort" class="form-select" aria-label="Sort">
+          <option value="last">Recent</option><option value="name">Name</option>
+          <option value="town">Town</option><option value="gallons">Gals</option>
+        </select>
+      </div>
+      <div class="ops-ina-cols" aria-hidden="true"><span>Name</span><span>Town</span><span class="ops-ina-id">No.</span>
+        <span>Last pickup</span><span class="ops-ina-gal">All-time gal</span><span>How it ended</span></div>
+      <div id="ina-list"></div>`;
+    const page = document.getElementById("page");
+    page.addEventListener("input", e => {
+      if (why && opsEndingInput(why, e.target)) return;
+      if (e.target.id === "ina-q") { view.q = e.target.value; render(); }
+    });
+    page.addEventListener("click", e => {
+      const open = e.target.closest("[data-why]");
+      if (open) { why = { id: Number(open.dataset.why), ...opsEndingState(null), busy: false, msg: "" }; render(); return; }
+      if (!why) return;
+      if (e.target.closest("[data-end-pick]") && opsEndingClick(why, e.target)) { why.msg = ""; render(); return; }
+      if (e.target.closest("[data-why-cancel]")) { why = null; render(); return; }
+      if (e.target.closest("[data-why-save]") && !why.busy) {
+        const problem = opsEndingProblem(why);
+        if (problem) { why.msg = problem; render(); return; }
+        why.busy = true; render();
+        const w = why;
+        opsSaveEnding(w.id, w).then(() => { if (why === w) why = null; render(); })
+          .catch(err => { w.busy = false; w.msg = `Not saved (${err.message}).`; render(); });
+      }
+    });
+    page.addEventListener("change", e => {
+      if (why && opsEndingInput(why, e.target)) return;
+      if (e.target.id === "ina-sort") { view.sort = e.target.value; render(); }
+      if (e.target.id === "ina-ended") { view.ended = e.target.value; render(); }
+      fitControls();
+    });
+  }
+  const needs = all.filter(r => r.needs).length;
+  document.getElementById("ina-ended").innerHTML = `<option value="">All types</option>` +
+    (opsEndings !== null && needs ? `<option value="${NEEDS}"${view.ended === NEEDS ? " selected" : ""}>Needs a reason (${needs})</option>` : "") +
+    kinds.map(k =>
+    `<option value="${k}"${k === view.ended ? " selected" : ""}>${escapeHtml(INACTIVE_LABELS[k] || k)}</option>`).join("");
+  document.getElementById("ina-count").textContent = rows.length === all.length ? `${all.length}` : `${rows.length} of ${all.length}`;
+  document.getElementById("ina-list").innerHTML = rows.length ? body : `<div class="text-muted py-3">No accounts match.</div>`;
+  fitControls();
+}
+
+/**
+ * Each dropdown as wide as the choice showing (Sarge, 2026-11-25), 6px either side of its
+ * words; the search box takes the rest of the line.
+ */
+function fitControls() {
+  // A hidden copy of the words in the control's own font, measured as the page draws them.
+  const probe = fitControls.probe || (fitControls.probe = document.body.appendChild(Object.assign(
+    document.createElement("span"), { style: "position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0" })));
+  const fit = (el, text) => {
+    if (!el) return;
+    const cs = window.getComputedStyle(el);
+    probe.style.font = cs.font;
+    probe.style.letterSpacing = cs.letterSpacing;
+    probe.textContent = text;
+    const edges = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((t, k) => t + parseFloat(cs[k]), 0);
+    el.style.width = `${Math.ceil(probe.getBoundingClientRect().width + edges) + 1}px`;
+  };
+  ["ina-ended", "ina-sort"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.selectedIndex >= 0) fit(el, el.options[el.selectedIndex].text);
+  });
+}
+
+async function init() {
+  document.getElementById("nav").innerHTML = opsNavHtml("inactive");
+  try {
+    // This device's copies first, refreshed behind (ops-instant, 2026-11-30).
+    await Promise.all([
+      loadOpsData({ instant: true }).then(d => { data = d; }),
+      opsLoadFiles(["customer_history.json"], ([text]) => { hist = JSON.parse(text); }, { instant: true }),
+    ]);
+    store = await opsOpenStore(data.snap, { index: data.index, instant: true, onRemote: s => { store = s; opsRedraw(render); } });
+  } catch (err) {
+    document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
+    return;
+  }
+  const banner = document.getElementById("banner");
+  banner.innerHTML = shadowBannerHtml(store, data.snap);
+  wireShadowReset(banner, data.snap, fresh => { store = fresh; banner.innerHTML = shadowBannerHtml(store, data.snap); render(); });
+  render();
+  // The Why? picker's account search: the same customers the site's search lists.
+  opsEndingCandidates = () => opsSearchCustomers({ snap: data.snap, index: data.index, hist }, store);
+  opsLoadEndings().then(m => { if (m) opsRedraw(render); });
+}
+
+init();
+</script>
+</body>
+</html>

@@ -2,38 +2,49 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="ops.webmanifest">
+  <meta name="theme-color" content="#f8f9fa">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Black Bear">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <title>My Route (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="ops.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+        integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
+  <link rel="stylesheet" href="ops.css?v=f0ce3767">
 </head>
 
 <body>
 <div id="nav"></div>
 <div id="banner"></div>
+<script src="back-link.js?v=408c9537"></script>
 <div class="container py-3" id="page">Loading…</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="dashboard-utils.js"></script>
-<script src="route-utils.js"></script>
-<script src="ops-common.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
+<script src="route-utils.js?v=706b607d"></script>
+<script src="ops-common.js?v=64817129"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js"></script>
-<script src="ops-db.js"></script>
-<script src="ops-photos.js"></script>
+<script src="site-gate.js?v=21b161d5"></script>
+<script src="marks.js?v=6068fdc6"></script>
+<script src="ops-db.js?v=6e851984"></script>
+<script src="ops-search.js?v=9e424859"></script>
+<script src="ops-photos.js?v=23a6132f"></script>
 <script>
 /*
  * My Route (shadow): the source site's "My Route" and "Today's Routes" in one
  * page. Every route is listed collapsed; opening one shows its stops, which
- * can be reordered (hold a stop a quarter of a second and drag it), opened on
+ * can be reordered (hold a stop a fifth of a second and drag it), opened on
  * their customer page, removed (with Undo), or added to straight from a search. A route made with
  * Assign Routes' "New Route…" arrives as ?new=<id>: it opens first, its name ready to type.
  * The driver view lists the route's tasks (not pickups) at the top, ticked as they are done.
- * "Set as My Route" opens the driver view
+ * "Set My Route" opens the driver view
  * for entering gallons. Everything is saved in the shadow copy, in this
  * browser only.
  */
@@ -43,48 +54,157 @@ const SOURCE_CUSTOMER_URL = "https://jammal28.dreamhosters.com/tracking/customer
 let data = null, store = null, routeList = [];
 let openRoutes = new Set();          // route ids expanded in the list
 let addSearch = {};                  // route id -> text in its Add stop box
-let lastMoved = null;                // { route, i } of the stop just dragged, flashed once
+let lastMoved = null;                // { route, i, n }: the stop (or n stops) just moved, flashed once
+let ticked = null;                   // { route, ids: Set of customer ids }: stops ticked to move together (one route at a time)
+let tickQuiet = 0;                   // until this time a click is the tail of a tap, drag or swipe already handled
+// A touch that lands while the page is still gliding stops the scroll; it is not a tap.
+let lastScroll = 0;
+addEventListener("scroll", () => { lastScroll = Date.now(); }, { passive: true });
 let removed = null;                  // { route, i, stop, timer }: the last stop removed, until Undo times out
+let routeMenu = null;                // the route id whose ⋯ menu is open (Clear route, Rename, Remove route)
+let routeUndo = null;                // { kind: "clear"|"remove", route, name, stops, undo, timer }: Undo for the ⋯ menu
 let naming = null;                   // { route, text }: a shadow-made route whose name box is open
 let madeNow = null;                  // the route just made with "New Route…": listed first on this visit
 
 const UNDO_MS = 6000;
 
+// The how-to under the heading: collapsed until opened with the arrow, remembered per device.
+const HELP_KEY = "bbb-ops-myroute-help";
+let helpOpen = false;
+try { helpOpen = window.localStorage.getItem(HELP_KEY) === "open"; } catch (err) { /* collapsed */ }
+document.addEventListener("click", e => {
+  const tog = e.target.closest && e.target.closest("#help-tog");
+  if (!tog) return;
+  helpOpen = !helpOpen;
+  try { window.localStorage.setItem(HELP_KEY, helpOpen ? "open" : "closed"); } catch (err) { /* ignore */ }
+  tog.textContent = helpOpen ? "▾" : "▸";
+  tog.setAttribute("aria-expanded", String(helpOpen));
+  document.getElementById("help-text").hidden = !helpOpen;
+});
+
 /* ── Route list ─────────────────────────────────────────── */
 
 /**
  * "(~87 gal / 300) [28]" for a stop. A shared barrel's second stop names the
- * first in the route list ("(shared with Namaste)"); the collecting page just
- * says "(shared)".
+ * first in the route list ("(shared w/ Three Penny…)", cut to fit: .ops-fig-more);
+ * the collecting page just says "(shared)".
  */
 function stopLabelHtml(l, sharedWith = null) {
   if (l.dupOf !== null) {
-    return `<span class="graytext" title="Same barrel as an earlier stop">(shared${
-      sharedWith ? ` with ${escapeHtml(sharedWith)}` : ""})</span>`;
+    return `<span class="ops-fig-more graytext" title="Same barrel as an earlier stop">(shared${
+      sharedWith ? ` w/ ${escapeHtml(sharedWith)}` : ""})</span>`;
   }
   return stopFiguresHtml(l.row, l.capacity ?? l.stop.capacity);
 }
 
 /**
- * The route's stops as cards, styled like the collecting page's lines: remove
- * on the left, the name over its figures, Page (the customer page) on the
- * right. Remove and Page sit at opposite ends so a slip cannot hit the other.
- * No stop numbers or arrows: a stop is moved by holding and dragging it.
+ * The route's stops, one 36px card each, 2px apart (Sarge, 2026-12-07):
+ * name (cut short when long) | figures | › (the customer page). A tap anywhere on a stop but
+ * its › ticks it, as Assign Routes selects (no tick box: the room goes to the name); a ticked
+ * stop fills light blue, keeps its grey border and shows a blue "✓ " before its name (Sarge,
+ * 2026-12-08). A stop moves by holding and dragging it. Ticked stops move together: hold any ticked one and they fold
+ * into one card ("+2") that drags like a single stop and unfolds where it is let go; an
+ * unticked stop held drags alone. No typing a place (it went with the number box, Sarge,
+ * 2026-12-07). Swiping a stop left to right
+ * shows a red Remove strip under it; a swipe past 60% of the line removes it
+ * (Undo for a few seconds), a shorter one slides back.
  */
 function stopCardsHtml(routeId, lines) {
-  const moved = lastMoved && lastMoved.route === routeId ? lastMoved.i : null;
-  return lines.map((l, i) => `
-    <div class="ops-card${i === moved ? " ops-flash" : ""}" data-drag="${i}" data-route="${routeId}">
-      <button type="button" class="btn ops-plain-btn ops-card-x" data-act="remove" data-route="${routeId}"
-        data-i="${i}" aria-label="Remove ${escapeHtml(l.stop.name)}">✕</button>
-      <div class="ops-card-main">
-        <div class="ops-card-name${l.stop.must_get ? " hotlist" : ""}">${escapeHtml(l.stop.name)}</div>
-        <div class="ops-card-figs">${stopLabelHtml(l, l.dupOf !== null ? lines[l.dupOf].stop.name : null)}</div>
+  const mv = lastMoved && lastMoved.route === routeId ? lastMoved : null;
+  const tk = ticked && ticked.route === routeId ? ticked.ids : null;
+  return lines.map((l, i) => {
+    const on = !!tk && tk.has(l.stop.customer_id);
+    const flash = mv && i >= mv.i && i < mv.i + (mv.n || 1);
+    return `
+    <div class="ops-swipe">
+      <div class="ops-swipe-bg" aria-hidden="true">Remove</div>
+      <div class="ops-card ops-stopA${on ? " ops-ticked" : ""}${flash ? " ops-flash" : ""}" data-drag="${i}" data-route="${routeId}" data-cid="${l.stop.customer_id}">
+        <button type="button" class="ops-stop-x" data-act="remove" data-route="${routeId}" data-i="${i}"
+          aria-label="Remove ${escapeHtml(l.stop.name)}" title="Remove">✕</button>
+        <span class="ops-pick-name${l.stop.must_get ? " hotlist" : ""}">${escapeHtml(l.stop.name)}</span>
+        <span class="ops-pick-figs">${stopLabelHtml(l, l.dupOf !== null ? lines[l.dupOf].stop.name : null)}</span>
+        <a class="btn ops-plain-btn ops-pick-page" href="ops-customer.html?id=${l.stop.customer_id}&from=myroute"
+          aria-label="Customer page for ${escapeHtml(l.stop.name)}">›</a>
       </div>
-      <a class="btn ops-plain-btn ops-card-page" href="ops-customer.html?id=${l.stop.customer_id}&from=myroute"
-        aria-label="Customer page for ${escapeHtml(l.stop.name)}">Page ›</a>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 }
+
+/** Ticks only for stops still on their route (another phone may have moved or removed one). */
+function tidyTicks() {
+  if (!ticked) return;
+  const here = new Set(storeStops(store, ticked.route).map(s => s.customer_id));
+  ticked.ids.forEach(id => { if (!here.has(id)) ticked.ids.delete(id); });
+  if (!ticked.ids.size) ticked = null;
+}
+
+/** A tick: on its own route only (ticking on another route starts afresh there). */
+function toggleTick(route, id) {
+  if (!ticked || ticked.route !== route) ticked = { route, ids: new Set() };
+  if (ticked.ids.has(id)) ticked.ids.delete(id); else ticked.ids.add(id);
+  if (!ticked.ids.size) ticked = null;
+}
+
+function tickBarHtml() {
+  if (!ticked) return "";
+  const n = ticked.ids.size;
+  return `<div class="ops-undo" id="ops-tick-bar" role="status">
+      <span class="ops-undo-text">${n} ticked · hold one to drag${n > 1 ? " all" : ""}</span>
+      <button type="button" class="btn ops-undo-btn" data-act="untick">Clear</button></div>`;
+}
+
+/**
+ * A tick shown at once, without redrawing the page (Rendering rules: a tap acts on the lift;
+ * redraw only what changed): each stop line's ticked state, its box, and the foot bar.
+ */
+function showTicks() {
+  document.querySelectorAll(".ops-stopA[data-cid]").forEach(line => {
+    const on = !!ticked && ticked.route === Number(line.dataset.route) && ticked.ids.has(Number(line.dataset.cid));
+    line.classList.toggle("ops-ticked", on);
+  });
+  if (removed || routeUndo || footBar) return;   // a bar with an Undo or a question keeps its place
+  const bar = document.getElementById("ops-tick-bar"), html = tickBarHtml();
+  if (!html) { if (bar) bar.remove(); }
+  else if (bar) bar.outerHTML = html;
+  else document.getElementById("page").insertAdjacentHTML("beforeend", html);
+}
+
+/**
+ * Each stop's name keeps at least its first 7 characters and "…" (Sarge, 2026-11-19): its
+ * min-width is those characters measured in its own font, since a fixed width fits "Namaste"
+ * but not "VFW Post" or "MJH Mass". Only where the line still cannot hold the name, the whole
+ * projection and the › (an original iPhone SE with its text enlarged) does it drop to 6, then
+ * 5 characters. Re-measured on resize (narrow screens use smaller type).
+ */
+const NAME_MIN_CHARS = [7, 6, 5];
+function fitStopNames() {
+  document.querySelectorAll(".ops-cards").forEach(list => {
+    const names = [...list.querySelectorAll(".ops-stopA .ops-pick-name")];
+    if (!names.length) return;
+    // Measured in a hidden copy of a name, so the font, kerning and "…" match exactly.
+    const probe = document.createElement("span");
+    probe.className = "ops-pick-name";
+    probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;min-width:0;width:auto";
+    list.appendChild(probe);
+    const widthFor = (t, chars) => {
+      probe.textContent = t.length > chars ? `${t.slice(0, chars)}…` : t;
+      return Math.ceil(probe.getBoundingClientRect().width) + 1;
+    };
+    names.forEach(n => { n.style.minWidth = `${widthFor(n.textContent, NAME_MIN_CHARS[0])}px`; });
+    // A line whose › is pushed out: fewer characters, one step at a time.
+    names.forEach(n => {
+      const line = n.closest(".ops-stopA"), arrow = line.querySelector(".ops-pick-page");
+      const cs = getComputedStyle(line);
+      const inner = () => line.getBoundingClientRect().right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+      for (const chars of NAME_MIN_CHARS.slice(1)) {
+        if (arrow.getBoundingClientRect().right <= inner() + 0.5) break;
+        n.style.minWidth = `${widthFor(n.textContent, chars)}px`;
+      }
+    });
+    probe.remove();
+  });
+}
+addEventListener("resize", () => fitStopNames());
 
 /** Up to 8 customers matching the route's Add stop box, not already on it. */
 function addMatchesHtml(routeId) {
@@ -99,7 +219,7 @@ function addMatchesHtml(routeId) {
   if (!hits.length) return `<div class="ops-muted mt-1">No match.</div>`;
   return `<div class="list-group mt-1">${hits.map(c => {
     const row = data.index.get(c.customer_id);
-    const badge = row ? projectionBadgeText(row) : "";
+    const badge = row && opsShowProjections() ? projectionBadgeText(row) : "";
     return `<button type="button" class="list-group-item list-group-item-action"
         data-act="add" data-route="${routeId}" data-id="${c.customer_id}">
       + ${escapeHtml(c.name || `#${c.customer_id}`)} <span class="ops-muted">${escapeHtml(townLabel((row && row.town) || c.city || ""))}</span>
@@ -113,15 +233,56 @@ function addMatchesHtml(routeId) {
  * "Total ~1,010 gal · 51% of Mack Daddy's 2,000 gal", with the bar beneath.
  */
 function routeTotalHtml(totals, routeId) {
+  // Shown in every view, unlike a stop's own estimate (Sarge, 2026-12-23).
+  // No "over the tank" / "could overflow" words (Sarge, 2026-11-19): the % and the bar say it.
   const fill = truckFill(totals, store.trucks[routeId]);
-  const warn = !fill ? "" : fill.pct > 100 ? " — over the tank"
-    : fill.highPct > 100 ? " — could overflow at the high end" : "";
   return `<div class="ops-route-total${fill && fill.pct > 100 ? " text-danger" : ""}">
     <div><strong>Total ~${formatWhole(totals.projected)} gal</strong>${fill
-      ? ` · ${Math.round(fill.pct)}% of ${escapeHtml(fill.truck.name)}'s ${formatNumber(fill.truck.capacity)} gal${warn}` : ""}</div>
+      ? ` · ${Math.round(fill.pct)}% of ${escapeHtml(fill.truck.name)}'s ${formatNumber(fill.truck.capacity)} gal` : ""}</div>
     ${fill ? `<div class="progress"><div class="progress-bar ${
       fill.level === "full" ? "bg-danger" : fill.level === "due" ? "bg-warning" : "bg-success"}"
       style="width:${Math.min(100, fill.pct)}%"></div></div>` : ""}</div>`;
+}
+
+/**
+ * A route's crew in its bar (Sarge, 2026-12-07): driver, then truck, each in a grey box; only what
+ * is set, so a bar with neither stays plain.
+ */
+function crewHtml(id) {
+  return [store.drivers && store.drivers[id], store.trucks[id]].filter(Boolean)
+    .map(v => `<span class="badge bg-secondary ops-crew">${escapeHtml(v)}</span>`).join("");
+}
+
+/** The drivers to offer: the list, plus a saved name no longer in it, so it still shows. */
+function driverNames(current) {
+  return current && !OPS_DRIVERS.includes(current) ? [...OPS_DRIVERS, current] : OPS_DRIVERS;
+}
+
+/**
+ * The Driver… and Truck… dropdowns of an open route (Sarge, 2026-12-07): one line, never wrapping,
+ * Driver… · Truck… · Set My Route · ⋯; the truck box fits its longest name, the driver takes the rest; the ⋯ sits
+ * over the stops' ›.
+ */
+function pickHtml(kind, id, blank, names, current) {
+  return `<select class="form-select form-select-sm ops-route-pick" data-${kind}="${id}" aria-label="${kind === "driver" ? "Driver" : "Truck"}">
+            <option value="">${blank}</option>
+            ${names.map(n => `<option${n === current ? " selected" : ""}>${escapeHtml(n)}</option>`).join("")}
+          </select>`;
+}
+
+/**
+ * A route in a driver's list (Sarge, 2026-12-29): the same bar as everyone's without its ›; a tap opens
+ * the active route, with nothing to unfold, set or change. Only routes with stops are listed there.
+ */
+function routeGoHtml(route, sum) {
+  const id = route.route_id;
+  const inside = `<span class="ops-row-main">
+        <span class="ops-route-name">${escapeHtml(route.name)}</span>
+        <span class="ops-route-sum">${sum}</span>
+      </span>
+      ${crewHtml(id)}`;
+  return `<button type="button" class="ops-route ops-route-go" data-route-box="${id}" data-act="set" data-route="${id}">
+      ${inside}</button>`;
 }
 
 function routeHtml(route) {
@@ -134,6 +295,7 @@ function routeHtml(route) {
   const sum = `${stops.length} stop${stops.length === 1 ? "" : "s"}${openTasks
     ? ` · ${openTasks} task${openTasks === 1 ? "" : "s"}` : ""}${stops.length
     ? ` · ~${formatWhole(live.projected)} gal` : ""}`;
+  if (opsRoutesGoOnly()) return routeGoHtml(route, sum);
   // While its name is being typed the route is a plain box, not a <details>:
   // keys typed in a <summary> can fold it.
   const isNaming = naming && naming.route === id;
@@ -151,105 +313,182 @@ function routeHtml(route) {
           <span class="ops-route-name">${escapeHtml(route.name)}</span>
           <span class="ops-route-sum">${sum}</span>
         </div>
-        ${store.trucks[id] ? `<span class="badge bg-secondary">${escapeHtml(store.trucks[id])}</span>` : ""}
+        ${crewHtml(id)}
         <span class="ops-row-chev" aria-hidden="true">›</span>
       </summary>
       <div class="ops-route-body">`}
-        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-          <select class="form-select form-select-sm w-auto" data-truck="${id}" aria-label="Truck">
-            <option value="">Truck…</option>
-            ${TRUCKS.map(t => `<option${t.name === store.trucks[id] ? " selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}
-          </select>
-          <button type="button" class="btn btn-primary btn-sm" data-act="set" data-route="${id}"
-            ${stops.length ? "" : "disabled"}>Set as My Route</button>
-          ${tasksReady ? `<button type="button" class="btn btn-outline-primary btn-sm" data-act="taskadd-open" data-route="${id}">+ Task</button>` : ""}
-          ${route.shadow && !isNaming ? `<button type="button" class="btn ops-plain-btn btn-sm" data-act="rename"
-            data-route="${id}">Rename</button>` : ""}
+        <div class="ops-route-ctl mb-2">
+          ${pickHtml("driver", id, "Driver…", driverNames(store.drivers[id]), store.drivers[id])}
+          ${pickHtml("truck", id, "Truck…", TRUCKS.map(t => t.name), store.trucks[id])}
+          <button type="button" class="btn btn-primary btn-sm ops-set-btn" data-act="set" data-route="${id}"
+            ${stops.length ? "" : "disabled"}><span class="ops-set-long">Set My Route</span><span class="ops-set-short">Set route</span></button>
+          ${routeMenuHtml(route, stops)}
         </div>
-        ${route.aliases.length ? `<div class="ops-muted mb-2">Also called ${escapeHtml(route.aliases.join(", "))} on the source site.</div>` : ""}
-        ${taskAdd && taskAdd.routeId === id ? `<div class="mb-2">${taskAddHtml()}</div>` : ""}
         ${listTasksHtml(id)}
         ${stops.length ? `
         <div class="ops-cards">${stopCardsHtml(id, lines)}</div>` : `<div class="ops-muted mb-2">No stops.</div>`}
         ${stops.length ? routeTotalHtml(live, id) : ""}
-        <input type="search" class="form-control form-control-sm" data-add-search="${id}"
-          placeholder="Add a stop: search name or town" value="${escapeHtml(addSearch[id] || "")}" autocomplete="off">
-        <div data-add-results="${id}">${addMatchesHtml(id)}</div>
+        ${addSearchHtml(id)}
       </div>
     ${isNaming ? "</div>" : "</details>"}`;
 }
 
+/**
+ * The ⋯ menu after Set My Route (Sarge, 2026-12-01, option C): Clear route (often:
+ * Jim starts again once a route is done), Rename, and Remove route for a route made on the site
+ * only (a source-site route comes back each morning). Tucked away from the stops and their search.
+ */
+function routeMenuHtml(route, stops) {
+  const id = route.route_id;
+  if (naming && naming.route === id) return "";
+  const open = routeMenu === id;
+  return `<span class="ops-route-more">
+      <button type="button" class="btn ops-route-more-btn" data-act="route-menu" data-route="${id}"
+        aria-expanded="${open}" aria-label="More for ${escapeHtml(route.name)}">⋯</button>
+      ${open ? `<span class="ops-route-menu" role="menu">
+        ${stops.length ? `<button type="button" role="menuitem" data-act="route-clear" data-route="${id}">Clear route</button>` : ""}
+        <button type="button" role="menuitem" data-act="rename" data-route="${id}">Rename</button>
+        ${route.shadow ? `<button type="button" role="menuitem" data-act="route-remove" data-route="${id}">Remove route</button>` : ""}
+      </span>` : ""}
+    </span>`;
+}
+
+/** The Undo bar for Clear route / Remove route; a stop's own Undo bar gives way to it. */
+function setRouteUndo(u) {
+  if (routeUndo) clearTimeout(routeUndo.timer);
+  if (removed) { clearTimeout(removed.timer); removed = null; }
+  routeUndo = { ...u, timer: setTimeout(() => { routeUndo = null; undoExpired(); }, UNDO_MS) };
+}
+
+/**
+ * An Undo bar's time is up. Typing in a box: only the bar goes (a full redraw closed the keyboard
+ * and lost the number being typed, 2026-12-01); the page redraws once the box is left.
+ */
+function undoExpired() {
+  if (opsPageBusy() !== "typing") { opsRedraw(render); return; }
+  document.querySelectorAll("#page .ops-undo").forEach(el => el.remove());
+  const box = document.activeElement;
+  box.addEventListener("blur", () => setTimeout(() => { if (opsPageBusy() !== "typing") opsRedraw(render); }, 50), { once: true });
+}
+
+/** A route's name before any rename on the site (OPS_ROUTE_NAMES or the source site's). */
+function sourceRouteName(routeId) {
+  const r = opsRouteList(data.snap, { ...store, routeNames: {} }).find(x => x.route_id === routeId);
+  return r ? r.name : null;
+}
+
 function renderList() {
+  tidyTicks();
   // The route just made comes first, so it is in view as the page opens and after naming it;
   // then most stops first (Sarge, 2026-10-25), ties in the Assign dropdown's order.
   const first = r => (r.route_id === madeNow ? 0 : 1);
   const count = r => storeStops(store, r.route_id).length;
   const withStops = routeList.filter(count).sort((a, b) => first(a) - first(b) || count(b) - count(a));
-  const empty = routeList.filter(r => !storeStops(store, r.route_id).length);
+  // Only Sarge and Jim list the routes with no stops (Sarge, 2026-12-29); anyone else sees such a route
+  // only while naming the one they just made.
+  const empty = routeList.filter(r => !count(r) && (opsShowEmptyRoutes() || r.route_id === madeNow));
   const html = `
-    <h2>My Route</h2>
-    <div class="ops-muted mb-3">Open a route to see and change its stops; hold a stop to drag it; Set as My Route to start entering gallons.
+    <h2 class="ops-page-title mb-2">My Route <button type="button" class="btn ops-help-tog" id="help-tog" aria-expanded="${helpOpen}"
+      aria-controls="help-text" aria-label="How to use this page">${helpOpen ? "▾" : "▸"}</button></h2>
+    <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>${opsRoutesGoOnly() ? "Tap a route to open it and start entering gallons."
+      : "Open a route to see and change its stops; hold a stop to drag it (tap several to tick them, then hold one to drag them together), swipe it right to remove it; Set My Route to start entering gallons."}
       Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.</div>
-    <div class="ops-route-list">${withStops.map(routeHtml).join("")}</div>
+    ${withStops.length ? `<div class="ops-route-list">${withStops.map(routeHtml).join("")}</div>`
+      : `<div class="ops-muted">No routes with stops yet.</div>`}
     ${empty.length ? `<div class="ops-muted mt-3 mb-1">Routes with no stops</div>
       <div class="ops-route-list">${empty.map(routeHtml).join("")}</div>` : ""}
     ${removed ? `<div class="ops-undo" role="status">
       <span class="ops-undo-text">Removed ${escapeHtml(removed.stop.name)}</span>
-      <button type="button" class="btn ops-undo-btn" data-act="unremove">Undo</button></div>` : footBarHtml()}`;
+      <button type="button" class="btn ops-undo-btn" data-act="unremove">Undo</button></div>`
+    : routeUndo ? `<div class="ops-undo" role="status">
+      <span class="ops-undo-text">${routeUndo.kind === "clear"
+        ? `Cleared ${escapeHtml(routeUndo.name)} (${routeUndo.stops.length} stop${routeUndo.stops.length === 1 ? "" : "s"})`
+        : `Removed route ${escapeHtml(routeUndo.name)}`}</span>
+      <button type="button" class="btn ops-undo-btn" data-act="route-undo">Undo</button></div>` : (footBarHtml() || tickBarHtml())}`;
   document.getElementById("page").innerHTML = html;
+  fitStopNames();
   lastMoved = null;
   const box = naming && document.querySelector(`[data-name="${naming.route}"]`);
-  if (box) { box.focus(); box.select(); }
+  opsFocus(box, { select: true });
 }
 
 /* ── Reordering stops by dragging ───────────────────────────
- * Hold a stop for a quarter of a second, then drag: the stop lifts and the
+ * Hold a stop for a fifth of a second, then drag: the stop lifts and the
  * others slide out of the way. A press that moves more than 10px before the
  * hold is up was a scroll, and nothing happens. Phone tests (2026-10-22):
- * 0.2 s occasionally caught a scroll, 0.3-0.4 s did not; Sarge chose 0.25 s.
+ * 0.2 s occasionally caught a scroll, 0.3-0.4 s did not; Sarge chose 0.25 s,
+ * then 0.2 s after testing 0.15/0.2/0.25 on the one-line stops (2026-11-19).
  * Platform long-press is longer (iOS 0.5 s). Once lifted, touchmove is cancelled
  * so the page stops scrolling; near the top or bottom edge it auto-scrolls.
- * Mouse works the same way. */
-const HOLD_MS = 250, SLOP = 10, EDGE = 70;
+ * Mouse works the same way.
+ * Holding a TICKED stop while others on its route are ticked folds them into it: the
+ * others' lines hide (never redrawn: a phone sends the drag only to the line first
+ * touched, so that line must stay in the page), the held one shows "+N" with two cards
+ * behind it, and the group lands, in its order, where it is let go (Sarge, 2026-12-07). */
+const HOLD_MS = 200, SLOP = 10, EDGE = 70, SLOW_TAP_MS = 600;
 let press = null;
 
 function startPress(row, x, y) {
   press = { row, route: Number(row.dataset.route), i: Number(row.dataset.drag),
-    x0: x, y0: y, x, y, active: false };
+    x0: x, y0: y, x, y, far: 0, t0: Date.now(), active: false, gliding: Date.now() - lastScroll < 120 };
+  press.fill = document.createElement("div");
   // The fill sweeping across tells the finger to stay put.
   const b = row.getBoundingClientRect();
-  press.fill = document.createElement("div");
   press.fill.className = "ops-hold-fill";
   Object.assign(press.fill.style, { left: `${b.left + scrollX}px`, top: `${b.top + scrollY}px`,
     width: `${b.width}px`, height: `${b.height}px` });
-  document.body.appendChild(press.fill);
-  press.fill.getBoundingClientRect();   // start from scaleX(0)
-  press.fill.classList.add("ops-sweep");
+  const sweep = fill => {
+    document.body.appendChild(fill);
+    fill.getBoundingClientRect();   // start from scaleX(0)
+    fill.classList.add("ops-sweep");
+  };
+  // A quick tap ticks, so the sweep waits 80 ms (then runs 120 ms) and a tap shows no flicker.
+  press.fillTimer = setTimeout(sweep, 80, press.fill);
   press.timer = setTimeout(liftStop, HOLD_MS);
 }
+
+/** A hold, drag or swipe under way (or a swipe still sliding out): live updates wait for it (ops-db.js). */
+let swipeSettling = false;
+function opsGestureBusy() { return !!press || swipeSettling; }
 
 function cancelPress() {
   if (!press) return;
   clearTimeout(press.timer);
+  clearTimeout(press.fillTimer);
   cancelAnimationFrame(press.raf);
+  document.body.classList.remove("ops-dragging");
   press.fill.remove();
   press = null;
+  if (!swipeSettling && typeof opsGestureDone === "function") opsGestureDone();
 }
 
 function liftStop() {
   const p = press;
   p.active = true;
+  clearTimeout(p.fillTimer);
   p.fill.remove();
   if (navigator.vibrate) navigator.vibrate(25);
-  p.rows = [...p.row.parentElement.querySelectorAll("[data-drag]")];
-  // Each stop's slot: its height plus the gap to the next card.
+  const grab = p.y - p.row.getBoundingClientRect().top;   // finger to the line's top, before any fold
+  const ids = ticked && ticked.route === p.route ? ticked.ids : null;
+  p.group = !!ids && ids.size > 1 && ids.has(Number(p.row.dataset.cid));
+  const all = [...p.row.closest(".ops-cards").querySelectorAll("[data-drag]")];
+  if (p.group) {
+    p.hidden = all.filter(r => r !== p.row && ids.has(Number(r.dataset.cid))).map(r => r.parentElement);
+    p.hidden.forEach(w => { w.style.display = "none"; });
+    p.row.classList.add("ops-stacked");
+    p.row.querySelector(".ops-pick-name").insertAdjacentHTML("afterend", `<span class="ops-stack-n">+${ids.size - 1}</span>`);
+  }
+  p.rows = p.group ? all.filter(r => r.parentElement.style.display !== "none") : all;
+  p.i = p.rows.indexOf(p.row);
+  // Each stop's slot: its height plus the gap to the next line.
   p.rects = p.rows.map((r, k) => {
     const b = r.getBoundingClientRect(), next = p.rows[k + 1];
-    const h = next ? next.getBoundingClientRect().top - b.top : b.height + 5;
+    const h = next ? next.getBoundingClientRect().top - b.top : b.height + 2;
     return { top: b.top + scrollY, h };
   });
-  p.grab = p.y + scrollY - p.rects[p.i].top;
+  p.grab = grab;   // the held line stays under the finger, wherever the fold moved it
   p.row.classList.add("ops-lifted");
+  document.body.classList.add("ops-dragging");   // the foot bar steps aside while a stop is carried
   p.rows.forEach((r, k) => { if (k !== p.i) r.classList.add("ops-sliding"); });
   dragTo();
   edgeScroll();
@@ -273,8 +512,10 @@ function dragTo() {
 function edgeScroll() {
   const p = press;
   if (!p || !p.active) return;
+  // The foot of what shows: above the tab bar, which covers the bottom of the window on a phone.
+  const foot = innerHeight - opsBottomBarHeight();
   const dy = p.y < EDGE ? -Math.ceil((EDGE - p.y) / 6)
-    : p.y > innerHeight - EDGE ? Math.ceil((p.y - (innerHeight - EDGE)) / 6) : 0;
+    : p.y > foot - EDGE ? Math.ceil(Math.min(p.y - (foot - EDGE), EDGE * 1.5) / 6) : 0;
   if (dy) { scrollBy(0, dy); dragTo(); }
   p.raf = requestAnimationFrame(edgeScroll);
 }
@@ -282,9 +523,39 @@ function edgeScroll() {
 function dropStop() {
   const p = press;
   if (!p) return;
+  if (p.swipe) { endSwipe(); return; }
   cancelPress();
-  if (!p.active) return;
-  if (p.target !== p.i) {
+  if (!p.active) {
+    // A tap (lifted before the hold, never moved past 10px): it ticks HERE, on the lift, not on
+    // the click that follows (which a phone sends late); that click is then ignored.
+    tickQuiet = Date.now() + 400;
+    if (!p.gliding) {
+      toggleTick(p.route, Number(p.row.dataset.cid));
+      showTicks();
+    }
+    return;
+  }
+  if (p.far <= SLOP) {
+    // Lifted but never carried: no move (holding a ticked stop must not gather the ticked ones
+    // where it is). A slow tap, under SLOW_TAP_MS, still ticks; a longer hold does nothing.
+    tickQuiet = Date.now() + 400;
+    if (!p.gliding && Date.now() - p.t0 < SLOW_TAP_MS) toggleTick(p.route, Number(p.row.dataset.cid));
+    render();
+    return;
+  }
+  tickQuiet = Date.now() + 400;   // the click after a drag's lift is not a tap
+  if (p.group) {
+    // The group, in its order, goes where the held stop was let go among the others; ticks clear.
+    const ids = ticked.ids, stops = storeStops(store, p.route);
+    const block = stops.filter(s => ids.has(s.customer_id)), rest = stops.filter(s => !ids.has(s.customer_id));
+    const next = [...rest.slice(0, p.target), ...block, ...rest.slice(p.target)];
+    if (next.some((s, k) => s !== stops[k])) {
+      store.routes[p.route] = next;
+      saveStore(store);
+    }
+    lastMoved = { route: p.route, i: p.target, n: block.length };
+    ticked = null;
+  } else if (p.target !== p.i) {
     store.routes[p.route] = moveStop(storeStops(store, p.route), p.i, p.target);
     saveStore(store);
     lastMoved = { route: p.route, i: p.target };
@@ -292,40 +563,101 @@ function dropStop() {
   render();
 }
 
+/* ── Swipe right to remove ─────────────────────────────────
+ * A press that moves right before the hold is up (more across than down) is a
+ * swipe: the line follows the finger over a red Remove strip. Let go past 60%
+ * of its width and the stop is removed (Undo for a few seconds); short of
+ * that, it slides back. Up, down or left is a scroll, as before. */
+const SWIPE_REMOVE = 0.6;
+
+function startSwipe() {
+  const p = press, dx = p.x - p.x0, dy = p.y - p.y0;
+  if (dx <= 0 || dx < 2 * Math.abs(dy)) return false;
+  clearTimeout(p.timer);
+  clearTimeout(p.fillTimer);
+  p.fill.remove();
+  p.swipe = true;
+  p.width = p.row.getBoundingClientRect().width;
+  p.row.parentElement.classList.add("ops-swiping");
+  swipeTo();
+  return true;
+}
+
+function swipeTo() {
+  const p = press;
+  const dx = Math.max(0, p.x - p.x0);
+  p.row.style.transform = `translateX(${dx}px)`;
+  p.row.parentElement.classList.toggle("ops-swipe-armed", dx > p.width * SWIPE_REMOVE);
+}
+
+function endSwipe() {
+  const p = press;
+  press = null;
+  tickQuiet = Date.now() + 400;
+  swipeSettling = true;   // live updates wait until the line has slid out or back
+  const settled = () => { swipeSettling = false; if (typeof opsGestureDone === "function") opsGestureDone(); };
+  const row = p.row, wrap = row.parentElement;
+  row.style.transition = "transform 150ms ease-out";
+  if (Math.max(0, p.x - p.x0) > p.width * SWIPE_REMOVE) {
+    row.style.transform = `translateX(${p.width}px)`;
+    setTimeout(() => { onAct({ dataset: { act: "remove", route: String(p.route), i: String(p.i) } }); settled(); }, 150);
+  } else {
+    row.style.transform = "";
+    setTimeout(() => { row.style.transition = ""; wrap.classList.remove("ops-swiping", "ops-swipe-armed"); settled(); }, 160);
+  }
+}
+
+/** A press that can tick, drag or swipe a stop: anywhere on its line but the ✕ and the ›. */
 function dragRow(e) {
   if (store.my || e.target.closest("button, a, input, select")) return null;
   return e.target.closest("[data-drag]");
 }
 
+// A phone follows a tap with copies as mouse events (mousedown, mouseup): those are not a second press,
+// or a tap's tick would be undone at once.
+let lastTouch = 0;
 function wireDrag(page) {
   page.addEventListener("touchstart", e => {
-    if (e.touches.length !== 1) { cancelPress(); return; }
+    lastTouch = Date.now();
+    if (e.touches.length !== 1) {
+      // A second finger: the drag is abandoned, nothing moves, and a lifted stack is put back.
+      const carried = press && press.active && !press.swipe;
+      cancelPress();
+      if (carried) render();
+      return;
+    }
     const row = dragRow(e);
     if (row) startPress(row, e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
   document.addEventListener("touchmove", e => {
     if (!press) return;
     press.x = e.touches[0].clientX; press.y = e.touches[0].clientY;
+    press.far = Math.max(press.far, Math.hypot(press.x - press.x0, press.y - press.y0));
+    if (press.swipe) { e.preventDefault(); swipeTo(); return; }
     if (!press.active) {
-      if (Math.hypot(press.x - press.x0, press.y - press.y0) > SLOP) cancelPress();   // a scroll
+      if (Math.hypot(press.x - press.x0, press.y - press.y0) > SLOP && !startSwipe()) cancelPress();   // a scroll
       return;
     }
     e.preventDefault();
     dragTo();
   }, { passive: false });
-  document.addEventListener("touchend", dropStop);
-  document.addEventListener("touchcancel", () => { if (press && press.active) dropStop(); else cancelPress(); });
+  // The copies follow the LIFT, so the quiet second counts from there (a hold of a second or more
+  // otherwise outlasted it, and the copied mousedown/mouseup ticked the stop).
+  document.addEventListener("touchend", e => { lastTouch = Date.now(); dropStop(); });
+  document.addEventListener("touchcancel", () => { lastTouch = Date.now(); if (press && press.active) dropStop(); else cancelPress(); });
   page.addEventListener("contextmenu", e => { if (e.target.closest("[data-drag]")) e.preventDefault(); });
   page.addEventListener("mousedown", e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || Date.now() - lastTouch < 1000) return;
     const row = dragRow(e);
     if (row) { e.preventDefault(); startPress(row, e.clientX, e.clientY); }
   });
   document.addEventListener("mousemove", e => {
     if (!press) return;
     press.x = e.clientX; press.y = e.clientY;
+    press.far = Math.max(press.far, Math.hypot(press.x - press.x0, press.y - press.y0));
+    if (press.swipe) { swipeTo(); return; }
     if (!press.active) {
-      if (Math.hypot(press.x - press.x0, press.y - press.y0) > SLOP) cancelPress();
+      if (Math.hypot(press.x - press.x0, press.y - press.y0) > SLOP && !startSwipe()) cancelPress();
       return;
     }
     dragTo();
@@ -342,6 +674,7 @@ let theftOpen = null;     // customer id whose theft form is open
 let leftOpen = null;      // customer id whose Oil Left form is open
 let noteEdit = null;      // { id, text, today, busy, msg }: the notes being edited (Notes and Today's note)
 let photoAdd = null;      // { id, msg }: a photo uploading from My Route
+let stopAdd = false;      // the driver view's Add stop box, open
 // A browser can pair this page with an older ops-common.js for a few minutes
 // after a deploy: Oil Left then stays hidden instead of breaking the route.
 const oilLeftReady = typeof recordOilLeft === "function";
@@ -356,8 +689,8 @@ let officePhones = [];    // [{ name, phone }]: the office numbers for Call ▾ 
 let callOpen = false;     // Call ▾'s menu is showing
 let taskOpen = null;      // client_id of the task showing its Note and Remove
 let taskNote = null;      // { id, text }: a task's note being edited
-let taskAdd = null;       // { kind, text, note, customerId, search, msg }: the Add task form, open
-let stopAdd = false;      // Add stop's search box open under the stops
+let barrelOpen = null;    // customer id whose Barrel button is open: Dropped, Swapped, Replace
+let replaceNote = null;   // { id, text }: customer id whose Replace barrel note is being typed
 // The bar at the foot of the driver view, one at a time (the newest wins):
 //   { kind: "taskrm", task, timer }      a task just removed: Undo
 //   { kind: "two", customerId }          a typed 2 saved as a sign-up call: "Make it Empty"
@@ -392,11 +725,10 @@ function renderDriver() {
   const stops = storeStops(store, store.my.routeId);
   if (!route || !stops.length) { store.my = null; saveStore(store); return renderList(); }
   const { lines } = routeSummary(stops, data.index);
-  const truck = truckByName(store.trucks[route.route_id]);
+  // Only a truck with a tank has a fill bar: Tundy (a pickup) has none.
+  const truck = [truckByName(store.trucks[route.route_id])].find(t => t && t.capacity) || null;
   const done = lines.map(l => todaysCollection(store, l.stop.customer_id));
   const live = liveRouteTotals(lines, store);
-  const thefts = done.filter(c => c && c.theft).length;
-  const drops = tasksReady ? lines.filter(l => todaysDrop(store, l.stop.customer_id)).length : 0;
 
   // Uncollected stops in route order, then collected ones in the order entered.
   const entered = new Map(store.collections.filter(c => c.date === todayIso()).map((c, k) => [c.customer_id, k]));
@@ -415,21 +747,16 @@ function renderDriver() {
   const over = truck && live.projected > truck.capacity;
 
   document.getElementById("page").innerHTML = `
-    <div class="d-flex align-items-center gap-2 mb-2">
-      <div class="ops-drive-title flex-grow-1">${escapeHtml(route.name)}</div>
-      <label class="form-check-label text-nowrap small"><input type="checkbox" class="form-check-input" id="compact"
-        ${compact ? "checked" : ""}> Compact</label>
-      ${callMenuHtml()}
-      <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-act="change">All routes</button>
-    </div>
+    ${driveHeadHtml(route)}
     ${tasksBlockHtml(route.route_id)}
     ${order.map(k => stopHtml(lines[k], k, done[k], !compact || lines[k].stop.customer_id === current)).join("")}
-    ${addFootHtml(route.route_id)}
+    ${addStopFootHtml(route.route_id)}
     <div class="mt-2">
-      <div class="ops-route-sum"><strong>Total: ${formatNumber(live.collected)}</strong> of
-        ${formatWhole(live.projected)} projected gal · ${live.done} of ${lines.length} stops${thefts
-        ? ` · ${thefts} theft${thefts === 1 ? "" : "s"}` : ""}${drops
-        ? ` · ${drops} barrel${drops === 1 ? "" : "s"} dropped` : ""}</div>
+      <div class="ops-route-sum ops-drive-sum">${[
+        // Shown in every view, unlike a stop's own estimate (Sarge, 2026-12-23).
+        `<strong>Total: ${formatNumber(live.collected)}</strong> of ${formatWhole(live.projected)} projected gal`,
+        `${live.done} of ${lines.length} stops`]   // gallons and stops only (Sarge, 2026-12-10)
+        .map(t => `<span class="ops-sum-part">${t}</span>`).join(" · ")}</div>
       ${truck ? `<div class="d-flex align-items-center gap-2 mt-1">
         <div class="progress flex-grow-1">
           <div class="progress-bar ${over ? "bg-danger" : "bg-success"}" style="width:${solid}%"></div>
@@ -443,18 +770,36 @@ function renderDriver() {
   drawRouteMap(lines, done);
 }
 
+/**
+ * An open route's title (Sarge, 2026-12-07, option 1 of 3): "← All routes" on its own line above it, in the
+ * look of back-link.js's "← <page>" link (a button in behaviour); then the route name, Compact, Call ▾.
+ */
+function driveHeadHtml(route) {
+  return `
+    <div class="mb-2"><a href="ops-myroute.html" class="ops-all-routes" data-act="change">← All routes</a></div>
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <div class="ops-drive-title flex-grow-1">${escapeHtml(route.name)}</div>
+      <label class="form-check-label text-nowrap small"><input type="checkbox" class="form-check-input" id="compact"
+        ${compact ? "checked" : ""}> Compact</label>
+      ${callMenuHtml()}
+    </div>`;
+}
+
 function mapsUrl(id) {
   const d = details[String(id)] || {};
   const dest = d.lat != null && d.loc !== "town" ? `${d.lat},${d.lon}` : d.address;
-  return dest ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}` : null;
+  return opsMapsUrl(dest);   // Apple or Google Maps, by view (OPS_VIEWS)
 }
 
 /** A stop's Today's note, note and photos, shown as it opens (nothing when it has none). */
 function notesPhotosHtml(id, d) {
   const photos = photosReady && opsPhotosFor(id).length;
   const today = todayNoteFor(id);
-  return today || d.notes || photos ? `<div class="ops-auto-notes">
+  // Earlier visits' Oil Left and theft, until the next pickup (marks.js); today's is on the stop already.
+  const marks = marksNotesHtml(opsMarks(store, data && data.index), id, todayIso());
+  return today || d.notes || marks || photos ? `<div class="ops-auto-notes">
       ${today ? `<div class="ops-today-note"><b>Today:</b> ${escapeHtml(today)}</div>` : ""}
+      ${marks}
       ${d.notes ? `<div>${notesHtml(id, d.notes)}</div>` : ""}
       ${photos ? opsPhotoStripHtml(id) : ""}</div>` : "";
 }
@@ -466,13 +811,13 @@ const PHONE_ICON = `<svg class="ops-btn-icon" width="16" height="16" viewBox="0 
   stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"></path></svg>`;
 
 /**
- * The title row's call to the office: "Call ▾" opening one green button per number (Jim,
- * Stacey), the person signed in left out. Always the menu, even for one number, so the button
+ * The title row's call to the office: "Call ▾" opening one green button per number, in the view's
+ * own order (OPS_VIEWS calls; Jim, 2026-12-22), the person signed in left out. Always the menu, even for one number, so the button
  * stays narrow and the route name keeps its room (Sarge). Nothing without numbers (signed out,
  * or office_phones still empty).
  */
 function callMenuHtml() {
-  const list = officePhones.map(p => ({ name: p.name, tel: telHref(p.phone) })).filter(p => p.tel);
+  const list = opsCallList(officePhones).map(p => ({ name: p.name, tel: telHref(p.phone) })).filter(p => p.tel);
   const link = p => `<a class="btn ops-call-btn text-nowrap" href="${escapeHtml(p.tel)}">${PHONE_ICON}Call ${escapeHtml(p.name)}</a>`;
   if (!list.length) return "";
   return `<div class="ops-call-office">
@@ -487,32 +832,45 @@ function telHref(phone) {
 }
 
 /**
- * The More block (Sarge, 2026-11-14): two rows of 33px buttons, each as wide as its words. Top:
- * Note · Photo · Oil Left · Barrel drop (hidden once a barrel is dropped there today: the stop's
- * line then offers Undo). Bottom: Call (green, only when the customer has a phone) at the left,
- * Report Theft at the right, so the red one stays apart. Under More ▾ on a phone; always on a wide
- * screen, where More ▾ is hidden.
+ * The More block (Sarge, 2026-11-16, M1): a grid the full width of the stop, 39px buttons, no
+ * gaps. Top: Note · Photo (dashed, with their icons) · Oil Left · Barrel, each column sized to
+ * its words and stretched to fill. Under them, Call spans Note+Photo and Report Theft spans Oil
+ * Left+Barrel. Barrel opens a row right under the top one: Dropped · Swapped · Replace (Sarge,
+ * 2026-12-29), so nothing new lands under the finger and a second tap closes it. A button that does not apply (no phone, a barrel already dropped today, a theft
+ * already saved) leaves its cell blank, so nothing shifts. Note never reads "Edit note": it would
+ * not fit at 375px, and a saved note shows below the block anyway. Under More ▾ on every screen
+ * (a computer too since Sarge, 2026-12-01: it used to show the block always and hide More ▾).
  */
+const NOTE_ICON = `<svg class="ops-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>`;
+const PHOTO_ICON = `<svg class="ops-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="2" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"></path><circle cx="12" cy="13" r="4"></circle></svg>`;
+
 function actionBlockHtml(id, d, c, open) {
   const busy = photoAdd && photoAdd.id === id && !photoAdd.msg;
   const tel = telHref(d.phone);
   const dropped = tasksReady && todaysDrop(store, id);
-  return `<div class="ops-act-block${open ? "" : " ops-wide-only"}">
-      <div class="ops-act-row">
-        <button type="button" class="btn ops-act-tile" data-act="note-edit" data-id="${id}">✎ ${d.notes || todayNoteFor(id) ? "Edit note" : "Note"}</button>
-        ${photosReady ? `<button type="button" class="btn ops-act-tile" data-act="photo-add" data-id="${id}"${busy ? " disabled" : ""}>${busy ? "Adding…" : "Photo"}</button>` : ""}
-        ${oilLeftReady ? `<button type="button" class="btn btn-outline-primary" data-act="left" data-id="${id}">Oil Left</button>` : ""}
-        ${tasksReady && !dropped ? `<button type="button" class="btn ops-drop-btn" data-act="drop" data-id="${id}">Barrel drop</button>` : ""}
-      </div>
-      <div class="ops-act-row">
-        ${tel ? `<a class="btn ops-call-btn" href="${escapeHtml(tel)}" aria-label="Call the customer">${PHONE_ICON}Call</a>` : "<span></span>"}
-        ${c && c.theft ? "" : `<button type="button" class="btn btn-danger" data-act="theft" data-id="${id}" aria-label="Report theft">Report Theft</button>`}
-      </div>
+  const barrel = tasksReady && !dropped && barrelOpen === id;
+  const gap = cls => `<span class="ops-act-gap ${cls}" aria-hidden="true"></span>`;
+  if (!open) return "";
+  return `<div class="ops-act-block">
+      <button type="button" class="btn ops-act-tile" data-act="note-edit" data-id="${id}">${NOTE_ICON}Note</button>
+      ${photosReady ? `<button type="button" class="btn ops-act-tile" data-act="photo-add" data-id="${id}"${busy ? " disabled" : ""}>${PHOTO_ICON}${busy ? "Adding…" : "Photo"}</button>` : gap("")}
+      ${oilLeftReady ? `<button type="button" class="btn btn-outline-primary" data-act="left" data-id="${id}">Oil Left</button>` : gap("")}
+      ${tasksReady && !dropped ? `<button type="button" class="btn ops-drop-btn${barrel ? " ops-drop-on" : ""}" data-act="barrel" data-id="${id}" aria-expanded="${barrel}">Barrel</button>` : gap("")}
+      ${barrel ? `<div class="ops-barrel-row">
+        <button type="button" class="btn ops-drop-btn" data-act="drop" data-id="${id}">Dropped</button>
+        <button type="button" class="btn ops-drop-btn" data-act="swap" data-id="${id}">Swapped</button>
+        ${openReplace(store, id) ? "" : `<button type="button" class="btn ops-drop-btn" data-act="replace" data-id="${id}">Replace</button>`}
+      </div>` : ""}
+      ${tel ? `<a class="btn ops-call-btn ops-act-left" href="${escapeHtml(tel)}" aria-label="Call the customer">${PHONE_ICON}Call Stop</a>` : gap("ops-act-left")}
+      ${c && c.theft ? gap("ops-act-right")
+        : `<button type="button" class="btn btn-danger ops-act-right" data-act="theft" data-id="${id}" aria-label="Report theft">Report Theft</button>`}
     </div>`;
 }
 
 /**
- * Under the control row: the More block (open on a phone; always on a wide screen), any photo
+ * Under the control row: the More block (when More ▾ is open), any photo
  * error, then the note being edited, or the note and photos.
  */
 function moreHtml(id, d, c, open) {
@@ -572,6 +930,26 @@ function addPhoto(id) {
   });
 }
 
+/**
+ * "Replace barrel · cracked · Edit note · Undo" on the stop, in the Barrel dropped note's style, on
+ * any route until a barrel is dropped or swapped there. The note is optional: its box shows after
+ * the tap, already saved without it, and is never focused for the driver.
+ */
+function replaceHtml(id, showing) {
+  const t = tasksReady ? openReplace(store, id) : null;
+  if (!t) return "";
+  const editing = showing && replaceNote && replaceNote.id === id;
+  const day = t.day < todayIso() ? `${markDay(t.day)} · ` : "";
+  const link = (act, text) => ` · <button type="button" class="btn btn-link p-0 ops-drop-undo" data-act="${act}" data-id="${id}">${text}</button>`;
+  return `<div class="ops-drop-note">${day}${escapeHtml(markReplaceText(editing ? {} : t))}${showing
+      ? `${editing ? "" : link("replace-note", t.note ? "Edit note" : "Add note")}${link("replace-undo", "Undo")}` : ""}</div>
+    ${editing ? `<div class="ops-replace-edit">
+      <input type="text" class="form-control" id="replace-note-${id}" maxlength="500" data-replace-note-draft
+        placeholder="Why? (optional)" aria-label="Why the barrel needs replacing (optional)" value="${escapeHtml(replaceNote.text)}">
+      <button type="button" class="btn btn-primary" data-act="replace-note-save" data-id="${id}">Save</button>
+    </div>` : ""}`;
+}
+
 /** One stop: its line, then (when it is the one showing) its control row or Oil Left or theft form, and More. */
 function stopHtml(l, k, c, showing) {
   const id = l.stop.customer_id;
@@ -582,14 +960,18 @@ function stopHtml(l, k, c, showing) {
   const mapsBtn = maps
     ? `<a class="btn ops-plain-btn ops-maps-btn" href="${maps}" target="_blank" rel="noopener">${mapsText}</a>`
     : `<button type="button" class="btn ops-plain-btn ops-maps-btn" disabled>${mapsText}</button>`;
-  // Maps, gallons and Save on the left; More ▾ evenly between Save and Page › at the right end
-  // (a wide screen shows More's four buttons there instead).
+  // Maps, gallons and Save on the left; More ▾ evenly between Save and Page › at the right end,
+  // on a computer as on a phone (Sarge, 2026-12-01).
   const pageBtn = `<a class="btn ops-plain-btn ops-pick-page" href="ops-customer.html?id=${id}&from=myroute"
     data-page-for="${id}" aria-label="Customer page for ${escapeHtml(l.stop.name)}">Page ›</a>`;
   const theft = c && c.theft;
   const theftForm = showing && theftOpen === id;
   const left = leftFor(id);
   const leftForm = showing && leftOpen === id && !theftForm;
+  // The last visit's Tallow / Ice/Food, "12/5 · Tallow" (Sarge, 2026-12-15).
+  // On a closed stop; an open one says it in full with the Notes (marks.js).
+  const lastTag = oilLeftReady && !leftForm && !showing
+    ? oilLeftLastTagged(store, id, ((data && data.index && data.index.get(id)) || {}).last_pickup) : null;
   // Collected with another town's run: "New Haven · w/ Middlebury" under the name.
   const cw = typeof opsCollectedWith === "function" ? opsCollectedWith(id) : null;
   const drop = tasksReady ? todaysDrop(store, id) : null;
@@ -607,14 +989,19 @@ function stopHtml(l, k, c, showing) {
     </div>
     ${cw ? `<div class="ops-line-sub">${escapeHtml(opsCollectedWithText(cw))}</div>` : ""}
     ${stopTasksHtml(id)}
-    ${drop ? `<div class="ops-drop-note">✓ Barrel dropped${showing
+    ${replaceHtml(id, showing)}
+    ${drop ? `<div class="ops-drop-note">✓ ${siteCodeText(drop)}${showing
       ? ` · <button type="button" class="btn btn-link p-0 ops-drop-undo" data-act="drop-undo" data-id="${id}">Undo</button>` : ""}</div>` : ""}
     ${theft && theft.note && !theftForm ? `<div class="ops-theft-note">${escapeHtml(theft.note)}</div>` : ""}
     ${left && !leftForm ? `<div class="ops-left-note">${oilLeftText(left)}</div>` : ""}
+    ${!left && lastTag ? `<div class="ops-left-note">${oilLeftTagNote(lastTag)}</div>` : ""}
     ${leftForm ? `<div class="ops-left-form">
       <label for="left-gal-${k}">Oil Left. Gallons left in the barrel:</label>
-      <input type="number" inputmode="numeric" min="0" class="form-control" id="left-gal-${k}" placeholder="gal"
-        value="${left ? left.gallons : ""}">
+      <div class="ops-left-row">
+        <input type="number" inputmode="numeric" min="0" class="form-control" id="left-gal-${k}" placeholder="gal"
+          value="${left && left.gallons != null ? left.gallons : ""}">
+        ${oilLeftTagsHtml(k, left)}
+      </div>
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-primary" data-act="left-save" data-i="${k}">Save</button>
         <button type="button" class="btn ops-plain-btn" data-act="left-cancel">Cancel</button>
@@ -622,7 +1009,7 @@ function stopHtml(l, k, c, showing) {
     </div>` : theftForm ? `<div class="ops-theft-form">
       <label for="theft-gal-${k}" class="ops-theft-label">Theft. Gallons collected:</label>
       <input type="number" inputmode="numeric" min="0" class="form-control" id="theft-gal-${k}" placeholder="gal"
-        value="${theft || (c && c.gallons > 3) ? c.gallons : ""}">
+        value="${theft || (c && !isCodeQty(c.gallons)) ? c.gallons : ""}">
       <label for="theft-note-${k}">Note <span class="text-muted">(optional)</span></label>
       <textarea class="form-control" id="theft-note-${k}" rows="2" placeholder="What happened?">${theft ? escapeHtml(theft.note) : ""}</textarea>
       <div class="d-flex gap-2">
@@ -754,65 +1141,33 @@ function tasksBlockHtml(routeId) {
     <div class="ops-task-cap mt-2">Stops</div>`;
 }
 
-/** Up to 6 customers matching the Add task form's customer box. */
-function taskMatchesHtml() {
-  const q = ((taskAdd && taskAdd.search) || "").trim().toLowerCase();
-  if (!q) return "";
-  const pool = [...data.snap.assign_list,
-    ...store.added.map(c => ({ customer_id: c.customer_id, name: c.name, city: c.city }))];
-  const hits = pool.filter(c => !isReplaced(store, c.customer_id) && matchesNameSearch(q, [c.name, c.city])).slice(0, 6);
-  if (!hits.length) return `<div class="ops-muted mt-1">No match.</div>`;
-  return `<div class="list-group mt-1">${hits.map(c => {
-    const row = data.index.get(c.customer_id);
-    return `<button type="button" class="list-group-item list-group-item-action" data-act="taskadd-pick" data-id="${c.customer_id}">
-      ${escapeHtml(c.name || `#${c.customer_id}`)} <span class="ops-muted">${escapeHtml(townLabel((row && row.town) || c.city || ""))}</span></button>`;
-  }).join("")}</div>`;
+/**
+ * Adding a stop: the route's search box at its foot, the stop going at the end of the route, in
+ * the route list and the driver view alike. Tasks are added only from Assign Routes (Jim,
+ * 2026-12-10: not by drivers), so neither has + Task.
+ */
+function addSearchHtml(routeId) {
+  return `<input type="search" class="form-control form-control-sm ops-stop-search" data-add-search="${routeId}"
+      placeholder="Add a stop: search name or town" value="${escapeHtml(addSearch[routeId] || "")}" autocomplete="off">
+    <div data-add-results="${routeId}">${addMatchesHtml(routeId)}</div>`;
 }
 
 /**
- * At the foot of the stops, one dashed bar split in two, + Stop | + Task (Sarge, 2026-11-15: 5A,
- * stop first), so a stop or a task joins the route while it is being driven, in one tap. Add stop
- * is the route list's search box; the stop goes at the end of the route.
+ * The route being driven: a blue "+ Add stop" link, not a bar, so nothing at the foot looks like a
+ * stop (Sarge, 2026-12-10, option A). A tap opens a small search box with Cancel; picking a
+ * customer adds it at the end of the route and closes the box.
  */
-function addFootHtml(routeId) {
-  if (stopAdd) return `<div class="ops-task-form">
-      <label for="stop-add" class="ops-note-label">Add stop</label>
-      <input type="search" class="form-control" id="stop-add" data-add-search="${routeId}"
-        placeholder="Search name or town" value="${escapeHtml(addSearch[routeId] || "")}" autocomplete="off">
-      <div data-add-results="${routeId}">${addMatchesHtml(routeId)}</div>
-      <div><button type="button" class="btn ops-plain-btn" data-act="add-cancel">Cancel</button></div>
-    </div>`;
-  if (taskAdd) return taskAddHtml();
-  return `<div class="ops-add-split">
-      <button type="button" data-act="stopadd-open">+ Stop</button>
-      ${tasksReady ? `<button type="button" data-act="taskadd-open">+ Task</button>` : ""}
-    </div>`;
-}
-
-/** The Add task form: Task | Barrel drop, words, customer, note. */
-function taskAddHtml() {
-  if (!tasksReady || !taskAdd) return "";
-  const a = taskAdd, drop = a.kind === "barrel_drop";
-  return `<div class="ops-task-form">
-    <div class="btn-group ops-task-kind" role="group" aria-label="Kind">
-      <button type="button" class="btn ${drop ? "btn-outline-primary" : "btn-primary"}" data-act="taskadd-kind" data-kind="task">Task</button>
-      <button type="button" class="btn ${drop ? "btn-primary" : "btn-outline-primary"}" data-act="taskadd-kind" data-kind="barrel_drop">Barrel drop</button>
+function addStopFootHtml(routeId) {
+  if (!stopAdd) return `<button type="button" class="ops-add-stop-link" data-act="stopadd-open">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round"><path d="M8 2v12M2 8h12"/></svg>Add stop</button>`;
+  return `<div class="ops-add-stop-open">
+      <input type="search" class="form-control ops-add-stop-box" id="stop-add" data-add-search="${routeId}"
+        placeholder="Search name or town" aria-label="Add a stop: search name or town"
+        value="${escapeHtml(addSearch[routeId] || "")}" autocomplete="off">
+      <button type="button" class="btn ops-plain-btn ops-add-stop-cancel" data-act="add-cancel">Cancel</button>
     </div>
-    ${drop ? "" : `<label for="task-text" class="ops-note-label">New task</label>
-      <input class="form-control" id="task-text" maxlength="200" data-taskadd="text" value="${escapeHtml(a.text)}">`}
-    <label for="task-cust" class="ops-note-label">Customer${drop ? "" : ` <span class="text-muted fw-normal">(optional)</span>`}</label>
-    ${a.customerId !== null ? `<div><span class="ops-task-chip">${escapeHtml(customerName(a.customerId))}
-        <button type="button" class="btn ops-task-chip-x" data-act="taskadd-clear" aria-label="Clear customer">✕</button></span></div>`
-      : `<input type="search" class="form-control" id="task-cust" data-taskadd="search" value="${escapeHtml(a.search)}" autocomplete="off">
-        <div data-task-results>${taskMatchesHtml()}</div>`}
-    <label for="task-note" class="ops-note-label">Note <span class="text-muted fw-normal">(optional)</span></label>
-    <input class="form-control" id="task-note" maxlength="500" data-taskadd="note" value="${escapeHtml(a.note)}">
-    ${a.msg ? `<div class="text-danger small">${escapeHtml(a.msg)}</div>` : ""}
-    <div class="d-flex gap-2">
-      <button type="button" class="btn btn-primary" data-act="taskadd-save">Add</button>
-      <button type="button" class="btn ops-plain-btn" data-act="taskadd-cancel">Cancel</button>
-    </div>
-  </div>`;
+    <div data-add-results="${routeId}">${addMatchesHtml(routeId)}</div>`;
 }
 
 /** Every member of a customer's shared barrel (each lists the whole barrel's capacity), else just it. */
@@ -830,9 +1185,9 @@ function capacityOf(id) {
   return (row && row.capacity) ?? (stop && stop.capacity) ?? (added && added.capacity) ?? null;
 }
 
-/** After a Barrel drop (button or ticked task): the Update capacity bar. Ignored, nothing changes. */
+/** After a barrel is dropped or swapped (button or ticked task): the Update capacity bar. Ignored, nothing changes. */
 function openCapBar(id) {
-  footBar = { kind: "cap", ids: barrelGroup(id), name: customerName(id), capacity: capacityOf(id),
+  footBar = { kind: "cap", drop: todaysDrop(store, id), ids: barrelGroup(id), name: customerName(id), capacity: capacityOf(id),
     editing: false, msg: "", busy: false, saved: null };
 }
 
@@ -869,6 +1224,10 @@ function footBarHtml() {
   if (b.kind === "taskrm") return `<div class="ops-undo" role="status">
       <span class="ops-undo-text">Removed ${escapeHtml(taskTitle(b.task))}</span>
       <button type="button" class="btn ops-undo-btn" data-act="taskrm-undo">Undo</button></div>`;
+  if (b.kind === "closing") return `<div class="ops-undo ops-undo-wrap" role="status">
+      <span class="ops-undo-text">${escapeHtml(CLOSING_BAR)}</span>
+      <a class="btn ops-undo-btn" href="${closingHref(b.customerId)}">Mark inactive…</a>
+      <button type="button" class="btn ops-undo-btn" data-act="closing-undo">Undo</button></div>`;
   if (b.kind === "two") return `<div class="ops-undo ops-undo-wrap" role="status">
       <span class="ops-undo-text">2 = sign-up call. Did you mean 1 (empty)?</span>
       <button type="button" class="btn ops-undo-btn" data-act="two-empty">Make it Empty</button></div>`;
@@ -877,7 +1236,7 @@ function footBarHtml() {
         Projections use it from tonight.</span></div>`;
   return `<div class="ops-undo ops-undo-wrap ops-cap-bar" role="status">
       <div class="ops-cap-row">
-        <span class="ops-undo-text">Barrel dropped at ${escapeHtml(b.name)}.${b.capacity !== null
+        <span class="ops-undo-text">${b.drop ? siteCodeText(b.drop) : "Barrel dropped"} at ${escapeHtml(b.name)}.${b.capacity !== null
           ? `<br><span class="ops-cap-now">Capacity is ${formatNumber(b.capacity)} gal.</span>` : ""}</span>
         ${b.editing ? "" : `<button type="button" class="btn ops-undo-btn" data-act="cap-open">Update capacity</button>`}
       </div>
@@ -911,8 +1270,8 @@ function loadRoutePhotos() {
   opsPhotosLoad(ids).then(ok => {
     if (!ok) { photosKey = ""; return; }
     const el = document.activeElement;
-    if (el && el.matches("input, textarea, select")) el.addEventListener("blur", () => setTimeout(render, 50), { once: true });
-    else render();
+    if (el && el.matches("input, textarea, select")) el.addEventListener("blur", () => setTimeout(() => opsRedraw(render), 50), { once: true });
+    else opsRedraw(render);
   });
 }
 
@@ -930,10 +1289,12 @@ function onAct(b) {
   switch (d.act) {
     case "remove":   // gone at once; Undo puts it back in its place for a few seconds
       if (removed) clearTimeout(removed.timer);
+      if (routeUndo) { clearTimeout(routeUndo.timer); routeUndo = null; }
       removed = { route: routeId, i, stop: stops[i],
-        timer: setTimeout(() => { removed = null; render(); }, UNDO_MS) };
+        timer: setTimeout(() => { removed = null; undoExpired(); }, UNDO_MS) };
       store.routes[routeId] = removeStop(stops, i);
       break;
+    case "untick": ticked = null; showTicks(); return;
     case "unremove": {
       if (!removed) return;
       clearTimeout(removed.timer);
@@ -953,22 +1314,67 @@ function onAct(b) {
         capacity: row && row.capacity != null ? row.capacity : (src.capacity ?? null) }], false);
       addSearch[routeId] = "";
       stopAdd = false;
+      opsKeyboardDone();
+      break;
+    }
+    case "stopadd-open":
+      stopAdd = true;
+      render();
+      // Focused here, inside the tap: an iPhone opens the keyboard (and shows the cursor) only for
+      // a focus made during the tap itself, not one a timer makes after it.
+      opsFocus(document.getElementById("stop-add"));
+      // Then, as the keyboard rises, up just enough to show the box and ~3 matches above it (opsKeyboardLift).
+      opsKeyboardLift(() => document.getElementById("stop-add"));
+      return;
+    case "add-cancel":
+      stopAdd = false;
+      if (store.my) addSearch[store.my.routeId] = "";
+      opsKeyboardDone();
+      render();
+      return;
+    case "route-menu": routeMenu = routeMenu === routeId ? null : routeId; render(); return;
+    case "route-clear": {   // every stop off at once; Undo puts them back
+      routeMenu = null;
+      const name = routeList.find(r => r.route_id === routeId).name;
+      const was = clearRoute(store, routeId);
+      setRouteUndo({ kind: "clear", route: routeId, name, stops: was });
+      break;
+    }
+    case "route-remove": {   // a route made on the site: hidden, its stops off; Undo brings both back
+      routeMenu = null;
+      const name = routeList.find(r => r.route_id === routeId).name;
+      const undo = removeRoute(store, routeId);
+      if (!undo) return;
+      openRoutes.delete(routeId);
+      routeList = opsRouteList(data.snap, store);
+      setRouteUndo({ kind: "remove", route: routeId, name, undo });
+      break;
+    }
+    case "route-undo": {
+      if (!routeUndo) return;
+      clearTimeout(routeUndo.timer);
+      if (routeUndo.kind === "clear") store.routes[routeUndo.route] = routeUndo.stops;
+      else restoreRoute(store, routeUndo.undo);
+      openRoutes.add(routeUndo.route);
+      routeList = opsRouteList(data.snap, store);
+      routeUndo = null;
       break;
     }
     case "rename": {
+      routeMenu = null;
       naming = { route: routeId, text: routeList.find(r => r.route_id === routeId).name };
       render();
       return;
     }
     case "name-done": {
       if (!naming) return;
-      renameRoute(store, naming.route, naming.text);
+      renameRoute(store, naming.route, naming.text, sourceRouteName(naming.route));
       openRoutes.add(naming.route);
       routeList = opsRouteList(data.snap, store);
       naming = null;
       break;
     }
-    case "set": store.my = { routeId }; taskAdd = null; activeId = null; openDetails = null; theftOpen = null; leftOpen = null; window.scrollTo(0, 0); break;
+    case "set": store.my = { routeId }; stopAdd = false; activeId = null; openDetails = null; theftOpen = null; leftOpen = null; window.scrollTo(0, 0); break;
     case "save": {
       const stop = storeStops(store, store.my.routeId)[i];
       const typed = parseInt(document.getElementById(`gal-${i}`).value, 10);
@@ -976,6 +1382,7 @@ function onAct(b) {
       // 0 and 1 save as Empty, 2 as a sign-up call (with a check), 3 as a barrel delivery.
       recordCollection(store, stop, typedEntry(typed));
       if (typed === 2) footBar = { kind: "two", customerId: stop.customer_id };
+      if (typed === CLOSING_QTY) footBar = { kind: "closing", customerId: stop.customer_id };
       activeId = null;      // on to the next stop to collect
       openDetails = null;
       break;
@@ -987,15 +1394,60 @@ function onAct(b) {
       footBar = null;
       break;
     }
+    case "closing-undo": {   // the typed 7 is taken back; the stop opens again for its entry
+      const id = footBar && footBar.customerId;
+      footBar = null;
+      if (id === undefined) return;
+      clearTodaysEntry(store, id);
+      activeId = id;
+      break;
+    }
     case "undo":
       clearTodaysEntry(store, Number(d.id));
       activeId = Number(d.id);   // stays open, back in its route place
       break;
+    case "barrel":
+      barrelOpen = barrelOpen === Number(d.id) ? null : Number(d.id);
+      render();
+      return;
+    case "replace": {   // the barrel needs replacing: noted here, and the stop goes on Swap tote
+      const id = Number(d.id);
+      const stop = storeStops(store, store.my.routeId).find(s => s.customer_id === id);
+      if (!stop) return;
+      recordReplace(store, stop);
+      routeList = opsRouteList(data.snap, store);   // Swap tote may have just been made
+      replaceNote = { id, text: "" };
+      activeId = id;
+      openDetails = null;
+      barrelOpen = null;
+      break;
+    }
+    case "replace-undo":
+      clearReplace(store, Number(d.id));
+      replaceNote = null;
+      break;
+    case "replace-note": {
+      const t = openReplace(store, Number(d.id));
+      if (!t) return;
+      replaceNote = { id: Number(d.id), text: t.note || "" };
+      render();
+      return;
+    }
+    case "replace-note-save": {
+      const t = replaceNote && openReplace(store, replaceNote.id);
+      if (t) t.note = replaceNote.text.trim() || null;
+      replaceNote = null;
+      if (!t) { render(); return; }
+      break;
+    }
+    case "swap":     // the old barrel taken away: the same entry as a drop, in other words
     case "drop": {   // a barrel dropped here: recorded beside the stop, which stays open for gallons
       const id = Number(d.id);
       const stop = storeStops(store, store.my.routeId).find(s => s.customer_id === id);
       if (!stop) return;
-      recordDrop(store, stop, store.my.routeId);
+      recordDrop(store, stop, store.my.routeId, { swap: d.act === "swap" });
+      barrelOpen = null;
+      replaceNote = null;
       activeId = id;
       openDetails = null;
       openCapBar(id);
@@ -1009,7 +1461,7 @@ function onAct(b) {
     case "cap-open":
       footBar.editing = true;
       render();
-      setTimeout(() => { const el = document.getElementById("cap-new"); if (el) el.focus(); }, 0);
+      setTimeout(() => { opsFocus(document.getElementById("cap-new")); }, 0);
       return;
     case "cap-save": saveCapBar(); return;
     case "task-tick": {
@@ -1039,7 +1491,7 @@ function onAct(b) {
       taskOpen = null;
       taskNote = null;
       footBar = { kind: "taskrm", task: { ...task, removed_at: null },
-        timer: setTimeout(() => { if (footBar && footBar.kind === "taskrm") { footBar = null; render(); } }, UNDO_MS) };
+        timer: setTimeout(() => { if (footBar && footBar.kind === "taskrm") { footBar = null; undoExpired(); } }, UNDO_MS) };
       break;
     }
     case "taskrm-undo": {
@@ -1048,34 +1500,6 @@ function onAct(b) {
       footBar = null;
       // Still in the store, or reloaded without it meanwhile: put it back either way.
       if (!setTaskRemoved(store, back.client_id, false)) (store.tasks = store.tasks || []).push(back);
-      break;
-    }
-    case "add-cancel": stopAdd = false; taskAdd = null; if (store.my) addSearch[store.my.routeId] = ""; render(); return;
-    case "stopadd-open":
-      stopAdd = true; taskOpen = null; taskNote = null;
-      render();
-      setTimeout(() => { const el = document.getElementById("stop-add"); if (el) el.focus(); }, 0);
-      return;
-    case "taskadd-open":
-      stopAdd = false;
-      taskOpen = null;
-      taskAdd = { routeId: d.route !== undefined ? Number(d.route) : Number(store.my.routeId),
-        kind: "task", text: "", note: "", customerId: null, search: "", msg: "" };
-      render();
-      setTimeout(() => { const el = document.getElementById("task-text"); if (el) el.focus(); }, 0);
-      return;
-    case "taskadd-cancel": taskAdd = null; render(); return;
-    case "taskadd-kind": taskAdd.kind = d.kind; taskAdd.msg = ""; render(); return;
-    case "taskadd-pick": taskAdd.customerId = Number(d.id); taskAdd.search = ""; taskAdd.msg = ""; render(); return;
-    case "taskadd-clear": taskAdd.customerId = null; render(); return;
-    case "taskadd-save": {
-      const a = taskAdd;
-      ["text", "note"].forEach(k => { const el = document.querySelector(`[data-taskadd="${k}"]`); if (el) a[k] = el.value; });
-      if (a.kind === "task" && !a.text.trim()) { a.msg = "Type the task."; render(); return; }
-      if (a.kind === "barrel_drop" && a.customerId === null) { a.msg = "Pick the customer getting the barrel."; render(); return; }
-      if (store.my === null) openRoutes.add(a.routeId);
-      addTask(store, { routeId: a.routeId, kind: a.kind, text: a.text, customerId: a.customerId, note: a.note });
-      taskAdd = null;
       break;
     }
     case "theft":   // open the theft form (Edit on a saved theft reopens it filled in)
@@ -1097,9 +1521,10 @@ function onAct(b) {
       break;
     case "left-save": {
       const stop = storeStops(store, store.my.routeId)[i];
-      const gallons = parseInt(document.getElementById(`left-gal-${i}`).value, 10);
-      if (!Number.isFinite(gallons) || gallons < 0) return;
-      recordOilLeft(store, stop, gallons);
+      const box = document.getElementById(`left-gal-${i}`);
+      const entry = oilLeftEntry(box.value, oilLeftTagsIn(box.closest(".ops-left-form")));
+      if (!entry) return;   // blank gallons need a tag
+      recordOilLeft(store, stop, entry.gallons, entry);
       leftOpen = null;      // the stop stays showing: a skipped stop is still to collect
       break;
     }
@@ -1130,6 +1555,7 @@ function onAct(b) {
     case "details": {
       const id = Number(d.id);
       openDetails = openDetails === id ? null : id;
+      barrelOpen = null;
       noteEdit = null;
       render();
       return;
@@ -1137,7 +1563,7 @@ function onAct(b) {
     case "call-menu": callOpen = !callOpen; render(); return;
     case "change":
       store.my = null; activeId = null; openDetails = null; theftOpen = null; leftOpen = null;
-      taskAdd = null; taskOpen = null; taskNote = null; stopAdd = false;
+      taskOpen = null; taskNote = null; stopAdd = false;
       break;
     default: return;
   }
@@ -1168,14 +1594,32 @@ function wire() {
       } catch (err) { /* back to the next stop instead */ }
       return;   // the link goes on to the customer page
     }
+    if (routeMenu !== null && !(e.target.closest && e.target.closest(".ops-route-more"))) {
+      routeMenu = null;
+      render();
+      return;
+    }
+    // A tap ticks on its lift (dropStop); a click reaching here with no lift before it (a
+    // keyboard, an assistive tool) ticks instead.
+    const tapLine = !store.my && e.target.closest && e.target.closest(".ops-stopA[data-cid]");
+    if (tapLine && !e.target.closest("a, button, input, select")) {
+      if (Date.now() < tickQuiet) return;
+      toggleTick(Number(tapLine.dataset.route), Number(tapLine.dataset.cid));
+      showTicks();
+      return;
+    }
     const b = e.target.closest && e.target.closest("[data-act]");
-    if (b) { onAct(b); return; }
+    if (b) {
+      // The ⋯ menu sits in the route's heading; All routes is a link only in look.
+      if (b.closest("summary") || b.tagName === "A" && b.dataset.act === "change") e.preventDefault();
+      onAct(b);
+      return;
+    }
     // A tap on a task (not its box, link or buttons) shows its Note and Remove; again hides them.
     const tk = e.target.closest && e.target.closest("[data-task]");
     if (tk && !e.target.closest("a, input, textarea, label, button")) {
       taskOpen = taskOpen === tk.dataset.task ? null : tk.dataset.task;
       taskNote = null;
-      if (taskOpen) { taskAdd = null; stopAdd = false; }
       render();
       return;
     }
@@ -1187,6 +1631,7 @@ function wire() {
       const other = taskOpen !== null || taskNote;
       if (id !== activeId || other) {
         activeId = id; openDetails = null; theftOpen = null; leftOpen = null; noteEdit = null;
+        barrelOpen = null; replaceNote = null;
         taskOpen = null; taskNote = null;
         render();
       }
@@ -1208,14 +1653,18 @@ function wire() {
     }
     if (t.dataset.truck !== undefined) {
       store.trucks[t.dataset.truck] = t.value;
+    } else if (t.dataset.driver !== undefined) {
+      store.drivers = store.drivers || {};
+      store.drivers[t.dataset.driver] = t.value;
     } else return;
     saveStore(store);
     render();
   });
   page.addEventListener("keydown", e => {
-    if (e.key === "Enter" && taskAdd && e.target.dataset && (e.target.dataset.taskadd === "text" || e.target.dataset.taskadd === "note")) {
+    // A computer: Delete (or Backspace) on a stop's ✕ removes it, as a click does.
+    if ((e.key === "Delete" || e.key === "Backspace") && e.target.classList && e.target.classList.contains("ops-stop-x")) {
       e.preventDefault();
-      onAct({ dataset: { act: "taskadd-save" } });
+      onAct(e.target);
       return;
     }
     if (e.key === "Enter" && e.target.dataset && e.target.dataset.name !== undefined) {
@@ -1223,18 +1672,25 @@ function wire() {
       onAct({ dataset: { act: "name-done" } });
     }
   });
+  // A listed route's stop search, tapped: the same lift as "+ Add stop" (opsKeyboardLift), so its
+  // matches show above the keyboard. Only for a tap: a redraw putting the focus back moves nothing.
+  let tappedSearch = null;
+  page.addEventListener("pointerdown", e => {
+    tappedSearch = e.target.closest && e.target.closest(".ops-stop-search");
+  }, true);
+  page.addEventListener("focusin", e => {
+    const el = e.target;
+    if (el !== tappedSearch || !el.classList.contains("ops-stop-search")) return;
+    tappedSearch = null;
+    const id = el.dataset.addSearch;
+    opsKeyboardLift(() => page.querySelector(`.ops-stop-search[data-add-search="${id}"]`));
+  });
   page.addEventListener("input", e => {
     if (naming && e.target.dataset && e.target.dataset.name !== undefined) { naming.text = e.target.value; return; }
     if (noteEdit && e.target.dataset && e.target.dataset.noteDraft !== undefined) { noteEdit.text = e.target.value; return; }
     if (noteEdit && e.target.dataset && e.target.dataset.todayDraft !== undefined) { noteEdit.today = e.target.value; return; }
     if (taskNote && e.target.dataset && e.target.dataset.taskNoteDraft !== undefined) { taskNote.text = e.target.value; return; }
-    const ta = e.target.dataset && e.target.dataset.taskadd;
-    if (taskAdd && ta) {
-      taskAdd[ta] = e.target.value;
-      // Only the matches redraw, so typing keeps focus.
-      if (ta === "search") page.querySelector("[data-task-results]").innerHTML = taskMatchesHtml();
-      return;
-    }
+    if (replaceNote && e.target.dataset && e.target.dataset.replaceNoteDraft !== undefined) { replaceNote.text = e.target.value; return; }
     const id = e.target.dataset && e.target.dataset.addSearch;
     if (id === undefined) return;
     addSearch[id] = e.target.value;
@@ -1246,13 +1702,14 @@ function wire() {
 async function init() {
   document.getElementById("nav").innerHTML = opsNavHtml("myroute");
   try {
-    [data, details] = await Promise.all([loadOpsData(), loadCustomerDetails()]);
+    // Draw from this device's copies first, refresh behind (ops-instant, 2026-11-30).
+    [data, details] = await Promise.all([loadOpsData({ instant: true }), loadCustomerDetails({ instant: true })]);
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
   }
   try {
-    store = await opsOpenStore(data.snap, { index: data.index, onRemote: s => {
+    store = await opsOpenStore(data.snap, { index: data.index, instant: true, onRemote: s => {
     store = s;
     routeList = opsRouteList(data.snap, store);
     render();
@@ -1264,8 +1721,15 @@ async function init() {
   routeList = opsRouteList(data.snap, store);
   if (typeof opsOfficePhones === "function") opsOfficePhones().then(list => {
     officePhones = list;
-    if (store.my && list.length) render();
+    if (store.my && list.length) opsRedraw(render);
   });
+  // The header's logo (ops-common.js) arrives as ?all: the route list, no route open, as "← All routes"
+  // does (Sarge, 2026-12-10). My Route is this device's own setting, so nothing goes to the database.
+  if (new URLSearchParams(window.location.search).has("all")) {
+    store.my = null;
+    saveStore(store);
+    history.replaceState(null, "", "ops-myroute.html");
+  }
   // Arriving from Assign Routes' "New Route…": open the new route, its name ready to type.
   const made = routeList.find(r => r.shadow && String(r.route_id) === getUrlParam("new"));
   if (made) {
@@ -1273,6 +1737,18 @@ async function init() {
     madeNow = made.route_id;
     openRoutes.add(made.route_id);
     store.my = null;
+    history.replaceState(null, "", "ops-myroute.html");
+  }
+  // A route picked in search arrives as ?route=<id>: the route list, that route opened.
+  const asked = routeList.find(r => String(r.route_id) === getUrlParam("route"));
+  if (asked && !made) {
+    if (!store.my || String(store.my.routeId) !== String(asked.route_id)) {
+      // A driver's list has nothing to unfold: the route opens as the active one.
+      const go = opsRoutesGoOnly() && storeStops(store, asked.route_id).length;
+      store.my = go ? { routeId: asked.route_id } : null;
+      if (go) saveStore(store);
+      openRoutes.add(asked.route_id);
+    }
     history.replaceState(null, "", "ops-myroute.html");
   }
   const banner = document.getElementById("banner");
@@ -1296,11 +1772,15 @@ async function init() {
   } else back = null;
   wire();
   render();
+  if (asked && !store.my) {
+    const box = document.querySelector(`[data-route-box="${asked.route_id}"]`);
+    if (box) box.scrollIntoView({ block: "start" });
+  }
   if (back) {
     const line = document.querySelector(`[data-pick="${back.id}"]`);
     if (line) line.scrollIntoView({ block: "center" });
   }
-  if (photosReady) opsPhotosWatch(render);
+  if (photosReady) opsPhotosWatch(() => opsRedraw(render));
 }
 // The browser's Back can restore this page as it was, stop and all: drop the note so a later visit starts fresh.
 window.addEventListener("pageshow", e => {

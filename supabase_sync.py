@@ -34,9 +34,19 @@ Routes are the one exception, by --routes (below). The nightly:
 --routes sets the site's routes to the source site's Today's Routes
 (Sarge, 2026-10-26: during the trial the two must start each day the same).
 refresh-routes.yml runs it at 7am Vermont time, after a fresh read of the
-source site; edits made on the site after that stand until the next morning.
-Every route the source site has is set to its stops, in its order, with its
-Must Get; one with no stops there is emptied. Routes made on the site
+source site. Every route the source site has is set to its stops, in its
+order, with its Must Get; one with no stops there is emptied. EXCEPT a route
+a person edited on the site since the last morning run (Sarge, 2026-11-19:
+Jim builds routes on the site): any change to its stops in activity_log
+(add, remove, reorder, Must Get, a stop moved in or out) keeps the whole
+route as the site has it, listed in the report as kept. The run's own writes
+are not logged there (no person). A kept route stays kept on later mornings,
+edited again or not (Sarge, 2026-12-14: Jim's Saturday routes were otherwise
+reset on Monday), until the source site changes that route: each morning's
+report records the source site's stops for every kept route, and the next run
+compares. The source site changing it, or a person naming it in --release
+(refresh-routes.yml's "release" box), puts it back on the source site's stops,
+listed in the report as released. Routes made on the site
 (negative ids) are left alone. A stop whose customer the database does not
 have yet is skipped and listed: the nightly adds the customer, and the next
 morning's run the stop. What the site had that differed is kept in the
@@ -55,7 +65,9 @@ undoing edits made here (the reviewed contact lookup, fixes on the site).
 jamaal_customers.py --sweep reads every page first. `jamaal_address`,
 `jamaal_notes` and `jamaal_phone` hold what the source site said at the last
 sweep; per field:
-  none yet                  the first sweep: recorded, nothing changed
+  none yet                  the first sweep: recorded; ours changes only when it is
+                            EMPTY, then it takes the source site's (an address with its
+                            pin; Sarge, 2026-11-17, for inactive customers' contacts)
   the source site unchanged nothing
   the source site changed   ours still matches its old value: ours follows (an
                             address moves the pin: the site's position, else the
@@ -133,6 +145,7 @@ CODES_FILE = "oil_non_pickups.csv"
 RAW_FILE = "oil_collections_raw.csv"
 OUTGOING_FILE = "outgoing.json"
 EDITS_FILE = "customer_edits.csv"   # names, towns, capacities edited on the site
+ENDINGS_FILE = "customer_endings.csv"   # how an inactive business ended, picked on the site (no notes)
 PIN_LIMIT = 60                     # geocoder calls a night for --place-pins
 OIL_LEFT_FILE = "oil_left.csv"
 THEFTS_FILE = "thefts.csv"
@@ -172,11 +185,17 @@ def load_capacities(path=CAPACITY_FILE):
     return out
 
 
+# Our own names for source-site routes (Jim, 2026-11-30; region names since 2026-12-20); the
+# source site's names go to other_names. ops-common.js OPS_ROUTE_NAMES is the same list, for the pages.
+ROUTE_NAMES = {2: "Route 2 East/Route 5", 3: "North-Northeast", 4: "Stowe/Waterbury", 5: "Northwest", 6: "Outer Burlington", 7: "Burlington/South Burlington", 9: "Pickup tote", 11: "South", 12: "Central South", 14: "Central", 15: "Drop tote"}
+
+
 def route_rows(snap):
     """
     One row per source-site route id, as the shadow site lists them
     (ops-common.js opsRouteList): Today's Routes' name where the route has
-    stops, the Assign dropdown's other names in other_names, dropdown order.
+    stops, the Assign dropdown's other names in other_names, dropdown order;
+    a route in ROUTE_NAMES takes that name, its source-site names in other_names.
     """
     todays = {r["route_id"]: r["name"] for r in snap.get("routes", [])}
     rows = {}
@@ -192,6 +211,11 @@ def route_rows(snap):
     for r in snap.get("routes", []):
         if r["route_id"] not in rows:
             rows[r["route_id"]] = {"id": r["route_id"], "name": r["name"], "other_names": [], "sort": len(rows)}
+    for rid, ours in ROUTE_NAMES.items():
+        row = rows.get(rid)
+        if row and row["name"] != ours:
+            row["other_names"] = [row["name"]] + [n for n in row["other_names"] if n not in (row["name"], ours)]
+            row["name"] = ours
     return list(rows.values())
 
 
@@ -414,7 +438,8 @@ def pickup_differences(site_rows, jamaal, through, names):
     day the nightly scrape covers). A source-site entry counts as missing from
     the site only on days the site was used, so the report does not list every
     pickup from before the site existed. The source site stamps an entry with
-    the day it was typed, so a match one day either side counts.
+    the day it was typed, so a match one day either side counts, each entry
+    matched at most once.
     """
     # A day's gallons over 3 add up; a 0-3 code stands only on a day with no gallons. A barrel
     # drop saved beside a pickup (Sarge, 2026-11-14) would otherwise read as 3 gallons more.
@@ -422,7 +447,9 @@ def pickup_differences(site_rows, jamaal, through, names):
     for c in site_rows:
         if c["picked_on"] <= through:
             key = (c["customer_id"], c["picked_on"])
-            if c["gallons"] > 3:
+            # A 7 from 2024-05-01 is the closing code, not 7 gallons (review 2026-12-16).
+            closing = c["gallons"] == CLOSING_QTY and c["picked_on"] >= CLOSING_FROM
+            if c["gallons"] > 3 and not closing:
                 site[key] = site.get(key, 0) + c["gallons"]
             else:
                 codes[key] = max(codes.get(key, 0), c["gallons"])
@@ -430,24 +457,36 @@ def pickup_differences(site_rows, jamaal, through, names):
         site.setdefault(key, code)
     used_days = {d for (_, d) in site}
 
-    def near(table, cid, day):
-        d = date.fromisoformat(day)
-        for delta in (0, -1, 1):
+    # Each entry pairs with at most one on the other side: the same day first, then a
+    # day either side. Two Jamaal pickups on consecutive days against one site entry
+    # leave the second unmatched (and listed), not both matched to the same entry.
+    by_day = lambda kv: (kv[0][1], kv[0][0])
+    pair, taken = {}, set()
+    for key in sorted(site, key=lambda k: (k[1], k[0])):
+        if key in jamaal:
+            pair[key] = key
+            taken.add(key)
+    for key in sorted(site, key=lambda k: (k[1], k[0])):
+        if key in pair:
+            continue
+        cid, d = key[0], date.fromisoformat(key[1])
+        for delta in (-1, 1):
             k = (cid, (d + timedelta(days=delta)).isoformat())
-            if k in table:
-                return k
-        return None
+            if k in jamaal and k not in taken:
+                pair[key] = k
+                taken.add(k)
+                break
 
     label = lambda cid, day, gal: {"id": cid, "name": names.get(cid, f"#{cid}"), "date": day, "gallons": gal}
     only_site, only_jamaal, gallons_differ = [], [], []
-    for (cid, day), gal in sorted(site.items(), key=lambda kv: (kv[0][1], kv[0][0])):
-        k = near(jamaal, cid, day)
+    for (cid, day), gal in sorted(site.items(), key=by_day):
+        k = pair.get((cid, day))
         if k is None:
             only_site.append(label(cid, day, gal))
         elif jamaal[k] != gal:
             gallons_differ.append({**label(cid, day, gal), "jamaal_gallons": jamaal[k]})
-    for (cid, day), gal in sorted(jamaal.items(), key=lambda kv: (kv[0][1], kv[0][0])):
-        if day in used_days and day <= through and near(site, cid, day) is None:
+    for (cid, day), gal in sorted(jamaal.items(), key=by_day):
+        if day in used_days and day <= through and (cid, day) not in taken:
             only_jamaal.append(label(cid, day, gal))
     return {"only_site": only_site, "only_jamaal": only_jamaal, "gallons_differ": gallons_differ}
 
@@ -483,6 +522,19 @@ def summary_text(routes, pickups, renames=()):
 
 # ── Talking to the database ─────────────────────────────────
 
+def error_code(resp):
+    """
+    The database's error code (" (23502)", " (PGRST204)"), or "" when it gives
+    none. Never the body: its message or details can quote the failing row,
+    address and phone included, and the Actions logs that print it are public.
+    """
+    try:
+        code = str(resp.json().get("code") or "")
+    except (ValueError, AttributeError):
+        return ""
+    return f" ({code})" if re.fullmatch(r"[A-Z0-9]{1,10}", code) else ""
+
+
 class Db:
     def __init__(self, url, key, dry_run=False):
         self.base = url.rstrip("/") + "/rest/v1"
@@ -494,7 +546,7 @@ class Db:
 
     def _check(self, resp, what):
         if resp.status_code >= 300:
-            raise SyncError(f"{what}: HTTP {resp.status_code} {resp.text[:300]}")
+            raise SyncError(f"{what}: HTTP {resp.status_code}{error_code(resp)}")
         return resp
 
     def select(self, table, query="select=*"):
@@ -582,8 +634,12 @@ def export_details(db, out=DETAILS_FILE, notes_out=LOCAL_NOTES):
 
 
 def oil_left_lines(rows):
-    """The database's Oil Left rows as oil_left.csv rows, by customer then day."""
-    return sorted((int(r["customer_id"]), r["checked_on"], int(r["gallons_left"])) for r in rows)
+    """The database's Oil Left rows as oil_left.csv rows, by customer then day.
+
+    A reading saved with a reason (Tallow, Ice/Food) and no gallons is skipped:
+    the projections need a level, and the reason never leaves the database."""
+    return sorted((int(r["customer_id"]), r["checked_on"], int(r["gallons_left"]))
+                  for r in rows if r.get("gallons_left") is not None)
 
 
 def theft_lines(rows):
@@ -596,7 +652,10 @@ RAW_FIELDS = ["customer_id", "name", "city", "county", "date", "year", "month", 
 NON_PICKUP_FILE = "oil_non_pickups.csv"
 NON_PICKUP_FIELDS = ["customer_id", "date", "qty"]
 EMPTY_QTYS = {0, 1, 2, 3}          # must match oil_scraper.EMPTY_QTYS (tests/export_collections_test.py)
-EXPORT_MIN_SHARE = 0.5             # refuse when the database has under half the window's pickups
+CLOSING_QTY, CLOSING_FROM = 7, "2024-05-01"   # must match oil_scraper.py's (the same test)
+EXPORT_MIN_SHARE = 0.9             # refuse under 90% of the file's pickups in its last EXPORT_CHECK_DAYS days
+EXPORT_SHRINK_SHARE = 0.5          # with ALLOW_SHRINK=true (the nightly's box): still never under half
+EXPORT_CHECK_DAYS = 90             # as oil_scraper.check_pickup_window did for the scrape
 
 
 def site_collection_files(collections, customers, raw_rows, code_rows, since):
@@ -613,7 +672,7 @@ def site_collection_files(collections, customers, raw_rows, code_rows, since):
 
     Rows before `since` are kept as they are: that is the source site's
     history, and nothing after the switch can rebuild it. A pickup over 3
-    gallons goes to the raw file and a 0-3 code to the non-pickups file, as
+    gallons goes to the raw file and a code (0-3, or a closing 7) to the non-pickups file, as
     the scraper splits them. Each customer keeps its block in the raw file
     (newest first, as the scraper writes it) with the site's rows at the top;
     a customer new to the file goes at the end. name and is_active follow the
@@ -637,7 +696,7 @@ def site_collection_files(collections, customers, raw_rows, code_rows, since):
         day, gal, cid = row["picked_on"], int(row["gallons"]), int(row["customer_id"])
         if day < since:
             continue
-        if gal in EMPTY_QTYS:
+        if gal in EMPTY_QTYS or (gal == CLOSING_QTY and day >= CLOSING_FROM):
             codes.append({"customer_id": str(cid), "date": day, "qty": str(gal)})
             continue
         old = newest.get(cid) or {}
@@ -697,19 +756,23 @@ def export_collections(db, since, raw_file=RAW_FILE, codes_file=NON_PICKUP_FILE)
     Then a plain `python3 oil_scraper.py` (no network) rebuilds the dashboard
     files from them, and the projection builder runs as usual. Refuses,
     writing nothing, when the database returns under EXPORT_MIN_SHARE of the
-    pickups the file already holds for the window: an empty or partial read
-    must never replace real history.
+    pickups the file already holds for its last EXPORT_CHECK_DAYS days (never
+    before `since`): an empty or partial read must never replace real history.
     """
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", since or ""):
         raise SyncError(f"--since must be a YYYY-MM-DD day, not {since!r}")
     collections = db.select("collections", "select=customer_id,picked_on,gallons"
                                            f"&source=eq.site&picked_on=gte.{since}&order=id")
     customers = db.select("customers", "select=id,name,city,active&order=id")
-    raw, codes, window = site_collection_files(collections, customers, read_csv_rows(raw_file),
-                                               read_csv_rows(codes_file), since)
-    if window["site_pickups"] < EXPORT_MIN_SHARE * window["file_pickups"]:
-        raise SyncError(f"the database has {window['site_pickups']} site pickup(s) since {since}, "
-                        f"the file {window['file_pickups']}: nothing written")
+    old = read_csv_rows(raw_file)
+    raw, codes, window = site_collection_files(collections, customers, old, read_csv_rows(codes_file), since)
+    end = max((r["date"][:10] for r in old), default=since)
+    start = max(since, (date.fromisoformat(end) - timedelta(days=EXPORT_CHECK_DAYS)).isoformat())
+    had, has = (sum(1 for r in rows if start <= r["date"][:10] <= end) for rows in (old, raw))
+    share = EXPORT_SHRINK_SHARE if os.environ.get("ALLOW_SHRINK", "").lower() == "true" else EXPORT_MIN_SHARE
+    if has < share * had:
+        raise SyncError(f"the database has {has} site pickup(s) from {start} to {end}, the file {had}: nothing "
+                        "written. If they were really deleted, run the nightly by hand with \"Allow fewer pickups\" ticked")
     write_collection_files(raw, codes, raw_file, codes_file)
     print(f"Site collections since {since}: {window['site_pickups']} pickup(s) and {window['site_codes']} "
           f"code(s), in place of the file's {window['file_pickups']} and {window['file_codes']}")
@@ -785,16 +848,28 @@ def lapsed_statuses(rows, pickups):
                   and (pickups.get(r["id"]) or "") > r["site_status_since"])
 
 
+def latest_real_pickup(rows):
+    """
+    The latest day among `rows` ({picked_on, gallons}) that is a real pickup,
+    or None. A closing code (7 from CLOSING_FROM) is over 3 gallons but is the
+    last entry when an account closes: it must never end an Inactive status.
+    """
+    days = [r["picked_on"] for r in rows if not (r["gallons"] in EMPTY_QTYS or
+            (r["gallons"] == CLOSING_QTY and str(r["picked_on"])[:10] >= CLOSING_FROM))]
+    return max(days) if days else None
+
+
 def clear_lapsed_statuses(db):
     """After the sync: a pickup after a site status (inactive, closed, open) ends it."""
     rows = db.select("customers", "select=id,site_status,site_status_since&site_status=not.is.null")
     latest = {}
     for r in rows:
-        hit = db.select("collections", f"select=picked_on&customer_id=eq.{r['id']}&gallons=gt.3"
+        hit = db.select("collections", f"select=picked_on,gallons&customer_id=eq.{r['id']}&gallons=gt.3"
                                        f"&picked_on=gt.{r['site_status_since']}&order=picked_on.desc"
                         ) if r.get("site_status_since") else []
-        if hit:
-            latest[r["id"]] = hit[0]["picked_on"]
+        day = latest_real_pickup(hit)
+        if day:
+            latest[r["id"]] = day
     gone = lapsed_statuses(rows, latest)
     if gone:
         db.update("customers", f"id=in.({','.join(map(str, gone))})", {"site_status": None, "site_status_since": None})
@@ -802,11 +877,58 @@ def clear_lapsed_statuses(db):
     return gone
 
 
+ENDING_COLUMNS = ["customer_id", "end_reason", "detail", "next", "set_on"]
+ENDING_REASONS = ("closed", "lost", "dropped", "changed_hands", "moved", "idle", "continued", "non_recurring")
+
+
+def ending_lines(rows):
+    """
+    customer_endings.csv rows from customers' end_reason, end_detail, end_next,
+    end_set_on and replaced_by: a reason picked on the site, else a takeover
+    (Add customer's "Taking over from") as changed_hands to the new account.
+    end_note is private and is never read here. A customer added on the site
+    (negative id) counts like any other: its pickups reach the build.
+    """
+    out = []
+    for r in sorted(rows, key=lambda r: r["id"]):
+        reason = r.get("end_reason")
+        if reason in ENDING_REASONS:
+            nxt = r.get("end_next") if reason in ("changed_hands", "moved", "continued") else None
+            out.append([int(r["id"]), reason, (r.get("end_detail") or "").strip(),
+                        "" if nxt is None else int(nxt), r.get("end_set_on") or ""])
+        elif r.get("replaced_by"):
+            out.append([int(r["id"]), "changed_hands", "", int(r["replaced_by"]), ""])
+    return out
+
+
+def export_endings(db, out=ENDINGS_FILE):
+    """With --export-site-edits: write customer_endings.csv. Before db/schema.sql adds the columns, nothing."""
+    try:
+        rows = ending_lines(db.select(
+            "customers", "select=id,end_reason,end_detail,end_next,end_set_on,replaced_by"
+                         "&or=(end_reason.not.is.null,replaced_by.not.is.null)"))
+    except SyncError as exc:
+        print(f"Endings not exported: {exc}")
+        return None
+    tmp = out + ".tmp"
+    with open(tmp, "w", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(ENDING_COLUMNS)
+        w.writerows(rows)
+    os.replace(tmp, out)
+    print(f"Exported {len(rows)} ending(s) to {out}")
+    return rows
+
+
 def export_site_edits(db, out=EDITS_FILE):
     """--export-site-edits: write customer_edits.csv (nothing private) for the scraper and the builder."""
     try:
         rows = edit_lines(db.select("customers", EDIT_SELECT_MODEL))
     except SyncError as exc:   # before db/schema.sql adds site_model
+        # Only a missing column (42703) falls back. Any other error (a 503, a timeout) must
+        # fail the export, not rewrite the file with every projection type blank (review 2026-12-16).
+        if "(42703)" not in str(exc):
+            raise
         print(f"Projection types not exported: {exc}")
         rows = edit_lines(db.select("customers", EDIT_SELECT))
     tmp = out + ".tmp"
@@ -878,6 +1000,22 @@ def place_pins(db, limit=PIN_LIMIT):
     return placed
 
 
+# The routes snapshot's Assign list is read by its own request, apart from the scraper's
+# shrink check. A page that answers with part of the list would set hundreds of customers
+# inactive for a night (review 2026-12-16). Refuse past this many in one run unless the
+# run says ALLOW_SHRINK=true (the nightly's "Allow a smaller scrape" box).
+MAX_INACTIVE_PER_RUN = 25
+
+
+def check_inactive_shrink(gone, existing):
+    if len(gone) <= MAX_INACTIVE_PER_RUN or os.environ.get("ALLOW_SHRINK", "").lower() == "true":
+        return
+    active = sum(1 for cid, r in existing.items() if cid > 0 and r["active"])
+    raise SyncError(f"REFUSED: {len(gone)} of {active} active customers are missing from the "
+                    f"Assign list (limit {MAX_INACTIVE_PER_RUN}); nothing synced. If the source "
+                    "site really dropped them, run the nightly with \"Allow a smaller scrape\" ticked.")
+
+
 def sync(db, seed=False, today=None, history=False):
     if not os.path.exists(DETAILS_FILE):
         raise SyncError(f"{DETAILS_FILE} is missing (run --export-details first): nothing synced, "
@@ -902,11 +1040,14 @@ def sync(db, seed=False, today=None, history=False):
     with_notes = lambda cid: seed or cid not in existing
     new = [{**r, "notes": full_notes(cid, details, local_notes)} for cid, r in wanted.items() if with_notes(cid)]
     known = [r for cid, r in wanted.items() if not with_notes(cid)]
+    gone = sorted(cid for cid, r in existing.items() if cid > 0 and r["active"] and cid not in wanted)
+    # Also those still on a route but gone from the Assign list: their rows go inactive in the upsert.
+    check_inactive_shrink(gone + [cid for cid, r in wanted.items() if cid in existing
+                                  and existing[cid]["active"] and not r["active"]], existing)
     if new:
         db.upsert("customers", new)
     if known:
         db.upsert("customers", known)
-    gone = sorted(cid for cid, r in existing.items() if cid > 0 and r["active"] and cid not in wanted)
     if gone:
         db.update("customers", f"id=in.({','.join(map(str, gone))})", {"active": False})
 
@@ -969,8 +1110,8 @@ def sweep_changes(rows, theirs, place, today=None):
     Returns ({id: {column: value}}, report).
     """
     updates = {}
-    report = {"recorded_first_time": 0, "differs_at_first_sweep": [], "followed": [], "kept_ours": [],
-              "blank_on_source_site": []}
+    report = {"recorded_first_time": 0, "differs_at_first_sweep": [], "filled_blank": [], "followed": [],
+              "kept_ours": [], "blank_on_source_site": []}
     for r in sorted(rows, key=lambda r: r["id"]):
         seen = theirs.get(str(r["id"]))
         if r["id"] <= 0 or not seen:
@@ -985,7 +1126,14 @@ def sweep_changes(rows, theirs, place, today=None):
                 continue
             if last is None:   # blank is recorded too, so notes added there later are followed
                 up[f"jamaal_{f}"], first = now, True
-                if now and ours != now:
+                if now and not ours:   # nothing of ours to keep: take the source site's
+                    up[f] = now
+                    if f == "address":
+                        pin = place(r, seen)
+                        if pin:
+                            up["lat"], up["lon"], up["loc"] = pin
+                    report["filled_blank"].append({**who, "field": f})
+                elif now and ours != now:
                     report["differs_at_first_sweep"].append({**who, "field": f})
                 continue
             if now == last:
@@ -1033,14 +1181,20 @@ def sweep_details(db, path=SWEEP_FILE):
                                   "jamaal_address,jamaal_notes,jamaal_phone")
     updates, report = sweep_changes(rows, sweep.get("customers", {}), place,
                                     datetime.now(VERMONT).date().isoformat())
-    for cid, values in updates.items():
-        db.update("customers", f"id=eq.{cid}", values)
+    # A dry run never reaches db.update, whose dry-run line prints the values: this repo's
+    # Actions logs are public, and these are addresses, notes and phones.
+    if not getattr(db, "dry_run", False):
+        for cid, values in updates.items():
+            db.update("customers", f"id=eq.{cid}", values)
     report["read_at"] = sweep.get("read_at")
     count = lambda k, f: sum(1 for x in report[k] if x["field"] == f)
     summary = (f"{count('followed', 'address')} address(es), {count('followed', 'notes')} note(s) and "
                f"{count('followed', 'phone')} phone(s) followed the "
-               f"source site; {len(report['kept_ours'])} kept ours; {report['recorded_first_time']} recorded "
-               f"for the first time")
+               f"source site; {count('filled_blank', 'address')} empty address(es) and "
+               f"{count('filled_blank', 'notes')} empty note(s) filled; {len(report['kept_ours'])} kept ours; "
+               f"{report['recorded_first_time']} recorded for the first time"
+               + (f" [dry run: {len(updates)} customer(s) would change, nothing written]"
+                  if getattr(db, "dry_run", False) else ""))
     db.insert("sync_reports", [{"kind": "sweep", "summary": summary, "report": report}])
     # Names and ids only: the notes carry door codes and the Actions log is not private.
     print(f"Sweep: {summary}.")
@@ -1049,7 +1203,94 @@ def sweep_details(db, path=SWEEP_FILE):
     return report
 
 
-def mirror_routes(db, now=None):
+def site_edited_routes(db, now):
+    """
+    Route ids whose stops a person changed on the site since the last morning run
+    (the latest 'routes' sync_reports row; with none, the last 24 hours). Read from
+    activity_log, which logs only signed-in people's writes, never this script's.
+    A stop moved between routes marks both.
+    """
+    runs = [r["ran_at"] for r in db.select("sync_reports", "select=ran_at&kind=eq.routes") if r.get("ran_at")]
+    since = max((datetime.fromisoformat(t) for t in runs), default=None) or (now - timedelta(hours=24))
+    stamp = since.astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    edits = db.select("activity_log", f"select=old_row,new_row&table_name=eq.route_stops&changed_at=gte.{stamp}")
+    ids = set()
+    for e in edits:
+        for row in (e.get("old_row"), e.get("new_row")):
+            if row and row.get("route_id") is not None and int(row["route_id"]) > 0:
+                ids.add(int(row["route_id"]))
+    return ids
+
+
+def jamaal_route_stops(snap):
+    """Per source-site route id, its stops as [customer id, Must Get] pairs in its order."""
+    return {r["route_id"]: [[s["customer_id"], bool(s.get("must_get"))] for s in r["stops"]
+                            if s.get("customer_id") is not None]
+            for r in snap.get("routes", [])}
+
+
+def previous_holds(db):
+    """
+    Routes the last morning run kept, each with the source site's stops it saw then
+    (None from a report written before 2026-12-14, which did not record them).
+    """
+    runs = [r for r in db.select("sync_reports", "select=ran_at,report&kind=eq.routes&order=ran_at.desc")
+            if r.get("ran_at")]
+    if not runs:
+        return {}
+    last = max(runs, key=lambda r: datetime.fromisoformat(r["ran_at"]))
+    return {int(k["route_id"]): k.get("jamaal_stops") for k in (last.get("report") or {}).get("kept_site_edits", [])}
+
+
+def release_ids(release, routes):
+    """--release: route ids, names (any of a route's names, any case) or 'all', comma separated."""
+    names = {}
+    for r in routes:
+        for n in [r["name"]] + list(r.get("other_names") or []):
+            names[n.strip().lower()] = r["id"]
+    out, unknown = set(), []
+    for part in (release or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if part.lower() == "all":
+            out |= {r["id"] for r in routes}
+        elif part.lstrip("-").isdigit():
+            out.add(int(part))
+        elif part.lower() in names:
+            out.add(names[part.lower()])
+        else:
+            unknown.append(part)
+    if unknown:
+        raise SyncError(f"--release names no route called {', '.join(unknown)}; routes left as they are")
+    return out
+
+
+def route_holds(edited, before, theirs, released=()):
+    """
+    Which routes stay as the site has them. edited: routes a person changed since the
+    last run; before: previous_holds(); theirs: jamaal_route_stops() now. Returns
+    ({route id: source-site stops it is held against}, {route id: why it was let go}).
+    A route edited since the last run is kept, held against today's source-site stops.
+    One kept earlier stays kept while the source site still has the stops it had then
+    (from an old report that recorded none: today's). Released by hand beats both.
+    """
+    held, gone = {}, {}
+    for rid in sorted(set(edited) | set(before)):
+        now_stops = theirs.get(rid, [])
+        was = before.get(rid)
+        if rid in released:
+            gone[rid] = "released by hand"
+        elif rid in edited or was is None:
+            held[rid] = now_stops
+        elif was == now_stops:
+            held[rid] = was
+        else:
+            gone[rid] = "the source site changed it"
+    return held, gone
+
+
+def mirror_routes(db, now=None, release=None):
     """
     --routes: the site's routes set to the source site's (module docstring).
     Writes the wanted stops first, then removes the rest, so a failure part
@@ -1064,6 +1305,11 @@ def mirror_routes(db, now=None):
     wanted = stop_rows(snap)
     if not wanted:
         raise SyncError(f"{ROUTES_FILE} has no assigned stops at all: likely a bad read; routes left as they are")
+    # Routes a person edited on the site stay as the site has them until the source site
+    # changes that route or a person releases it (route_holds).
+    held, released = route_holds(site_edited_routes(db, now), previous_holds(db), jamaal_route_stops(snap),
+                                 release_ids(release, route_rows(snap)))
+    kept = set(held)
     # A customer taken over on the site: its new account takes the stop.
     replaced = replaced_map(db)
     wanted = take_over_stops(wanted, replaced)
@@ -1080,7 +1326,11 @@ def mirror_routes(db, now=None):
     for r in snap.get("routes", []):
         for s in r["stops"]:
             names.setdefault(s.get("customer_id"), s["name"])
-    differed = route_differences(snap_taken_over(snap, replaced), before, names)
+    differed = [r for r in route_differences(snap_taken_over(snap, replaced), before, names)
+                if r["route_id"] not in kept]
+    wanted = [s for s in wanted if s["route_id"] not in kept]
+    waiting = [s for s in waiting if s["route_id"] not in kept]
+    before = [s for s in before if s["route_id"] not in kept]
     keep = {(s["route_id"], s["customer_id"]) for s in wanted}
     stale = sorted(s["id"] for s in before if (s["route_id"], s["customer_id"]) not in keep)
     if wanted:
@@ -1093,7 +1343,18 @@ def mirror_routes(db, now=None):
                f"{len(differed)} route(s) had differed, {len(stale)} stop(s) removed")
     if waiting:
         summary += f"; {len(waiting)} stop(s) wait for the nightly to add their customer"
+    route_names = {r["id"]: r["name"] for r in routes}
+    kept_list = [{"route_id": rid, "route": route_names.get(rid, f"#{rid}"), "jamaal_stops": held[rid]}
+                 for rid in sorted(kept)]
+    if kept_list:
+        summary += f"; {len(kept_list)} route(s) edited on the site kept: " + ", ".join(k["route"] for k in kept_list)
+    released_list = [{"route_id": rid, "route": route_names.get(rid, f"#{rid}"), "why": why}
+                     for rid, why in sorted(released.items())]
+    if released_list:
+        summary += (f"; {len(released_list)} route(s) edited on the site set to the source site's again: "
+                    + ", ".join(f"{k['route']} ({k['why']})" for k in released_list))
     report = {"routes_read_at": snap.get("scraped_at"), "stops": len(wanted), "removed": len(stale),
+              "kept_site_edits": kept_list, "released_site_edits": released_list,
               "differed_before": differed,
               "waiting": [{"id": s["customer_id"], "name": names.get(s["customer_id"], f"#{s['customer_id']}"),
                            "route_id": s["route_id"]} for s in waiting]}
@@ -1114,6 +1375,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="read the database, write nothing")
     ap.add_argument("--routes", action="store_true",
                     help="set the site's routes to the source site's Today's Routes, and nothing else")
+    ap.add_argument("--release", default="",
+                    help="--routes: routes kept as edited on the site to set to the source site's anyway "
+                         "(ids or names, comma separated, or 'all')")
     ap.add_argument("--history", action="store_true", help="re-copy the source site's whole history, not just the last 90 days")
     ap.add_argument("--export-details", action="store_true",
                     help=f"write {DETAILS_FILE} and {LOCAL_NOTES} from the database, and nothing else")
@@ -1148,6 +1412,7 @@ def main():
             export_thefts(db)
         elif args.export_site_edits:
             export_site_edits(db)
+            export_endings(db)
         elif args.export_collections:
             export_collections(db, args.since)
         elif args.place_pins:
@@ -1155,7 +1420,7 @@ def main():
         elif args.statuses:
             clear_lapsed_statuses(db)
         elif args.routes:
-            mirror_routes(db)
+            mirror_routes(db, release=args.release)
         elif args.sweep:
             sweep_details(db)
         else:

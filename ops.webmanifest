@@ -1,0 +1,16 @@
+{
+  "id": "ops-myroute.html",
+  "name": "Black Bear Ops",
+  "short_name": "Black Bear",
+  "description": "Black Bear Biodiesel routes, pickups and customers.",
+  "start_url": "ops-myroute.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f8f9fa",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

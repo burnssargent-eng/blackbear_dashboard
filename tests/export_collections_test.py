@@ -9,7 +9,7 @@ The site's pickups and 0-3 codes replace the scrape's from --since on; rows
 before it are kept as they were; a pickup goes to the raw file and a code to
 the non-pickups file, as the scraper splits them; each customer keeps its
 block, newest first; and the export refuses, writing nothing, when the
-database returns under half the window's pickups.
+database returns under 90% of the pickups in the file's last 90 days.
 """
 
 import csv
@@ -56,6 +56,8 @@ CUSTOMERS = [{"id": 1, "name": "Diner", "city": "Burlington", "active": True},
 
 print("The scraper's rules")
 ok(ss.EMPTY_QTYS == set(oil_scraper.EMPTY_QTYS), "EMPTY_QTYS matches oil_scraper.py")
+ok((ss.CLOSING_QTY, ss.CLOSING_FROM) == (oil_scraper.CLOSING_QTY, oil_scraper.CLOSING_FROM),
+   "the closing 7 and its start day match oil_scraper.py")
 ok(ss.RAW_FIELDS == ["customer_id", "name", "city", "county", "date", "year", "month", "gallons",
                      "is_active", "geo_town"], "raw columns as the scraper writes them")
 ok(ss.NON_PICKUP_FIELDS == oil_scraper.NON_PICKUP_FIELDS, "non-pickup columns match oil_scraper.py")
@@ -91,6 +93,12 @@ print("Idempotent")
 out2, codes2, _ = ss.site_collection_files(SITE, CUSTOMERS, out, codes, SINCE)
 ok(out2 == out and codes2 == codes, "a second export over its own output changes nothing")
 
+print("Closing 7")
+out7, codes7, _ = ss.site_collection_files([site(1, "2026-11-12", 7), site(1, "2026-11-12", 15)], CUSTOMERS, RAW, CODES, SINCE)
+ok(("1", "2026-11-12", "15") in [key(r) for r in out7] and ("1", "2026-11-12", "7") not in [key(r) for r in out7],
+   "a site 7 is not a pickup; the 15 beside it is")
+ok(("1", "2026-11-12", "7") in [(r["customer_id"], r["date"], r["qty"]) for r in codes7], "the 7 goes to the codes")
+
 
 class FakeDb:
     def __init__(self, collections):
@@ -119,6 +127,20 @@ with tempfile.TemporaryDirectory() as tmp:
             ok(False, f"{label} refused")
         except ss.SyncError:
             ok((open(rf, "rb").read(), open(cf, "rb").read()) == before, f"{label} refused, files untouched")
+    # 10 pickups on file, 8 in the database: refused, unless the nightly's box is ticked; never under half.
+    rf2, cf2 = os.path.join(tmp, "raw2.csv"), os.path.join(tmp, "codes2.csv")
+    ten = [raw(1, f"2026-11-{d:02d}", 50) for d in range(1, 11)]
+    for n, allow, passes in ((8, "", False), (9, "", True), (8, "true", True), (4, "true", False)):
+        write(rf2, ss.RAW_FIELDS, ten, "\n")
+        write(cf2, ss.NON_PICKUP_FIELDS, [], "\r\n")
+        os.environ["ALLOW_SHRINK"] = allow
+        try:
+            ss.export_collections(FakeDb([site(1, f"2026-11-{d:02d}", 50) for d in range(1, n + 1)]), SINCE, rf2, cf2)
+            got = True
+        except ss.SyncError:
+            got = False
+        ok(got == passes, f"{n} of 10 pickups{' with fewer allowed' if allow else ''}: {'written' if passes else 'refused'}")
+    os.environ.pop("ALLOW_SHRINK")
     for bad in (None, "26/10/2026"):
         try:
             ss.export_collections(FakeDb(SITE), bad, rf, cf)
@@ -129,6 +151,27 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(ss.read_csv_rows(rf) == out, "written raw file reads back as the rows")
     ok(open(cf, "rb").read().startswith(b"customer_id,date,qty\r\n"), "codes file keeps the scraper's \\r\\n")
     ok(b"\r" not in open(rf, "rb").read(), "raw file keeps pandas' \\n")
+
+# A customer page that fails to load keeps its committed pickups (oil_scraper.keep_failed_pickups).
+import pandas as pd  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    raw = os.path.join(tmp, "raw.csv")
+    with open(raw, "w") as f:
+        f.write("customer_id,name,city,county,date,year,month,gallons,is_active,geo_town\n"
+                "5,Five,Barre,Washington,2026-10-01,2026,2026-10,40,True,Barre City\n"
+                "6,Six,Barre,Washington,2026-10-02,2026,2026-10,50,True,Barre City\n"
+                "6,Six,Barre,Washington,2026-10-20,2026,2026-10,55,True,Barre City\n")
+    fresh = pd.DataFrame([{"customer_id": 5, "name": "Five", "city": "Barre", "county": "Washington",
+                           "date": pd.Timestamp("2026-10-30"), "year": 2026, "month": "2026-10",
+                           "gallons": 45, "is_active": True}])
+    out = oil_scraper.keep_failed_pickups(fresh, {6: False}, raw)
+    ok(sorted(zip(out["customer_id"], out["gallons"])) == [(5, 45), (6, 50), (6, 55)],
+       "failed page: its committed pickups kept, a loaded page's replaced")
+    ok(list(out.loc[out["customer_id"] == 6, "is_active"]) == [False, False],
+       "kept rows take tonight's active status")
+    ok(oil_scraper.keep_failed_pickups(fresh, {}, raw) is fresh, "no failures: the scrape as it is")
+    ok(len(oil_scraper.keep_failed_pickups(pd.DataFrame(), {6: True}, raw)) == 2,
+       "every page failed but the lists loaded: the committed rows still come back")
 
 print(f"\n{'All passed' if not fails else f'{fails} FAILED'}")
 sys.exit(1 if fails else 0)

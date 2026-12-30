@@ -35,9 +35,17 @@ Run modes:
                                             so each pickup is scored by the latest
                                             version that did not yet contain it.
 
-Writes analysis/live_test_log.csv (the record) and oil_live_test.json (what
-projections.html displays). No wall-clock timestamps: a rerun on unchanged data
-writes identical files.
+Writes analysis/live_test_log.csv (the record), oil_live_test.json (what
+projections.html displays) and analysis/live_vs_line.md (the running comparison
+of the served blend with the straight line, kept off the page since 2026-12-01).
+No wall-clock timestamps: a rerun on unchanged data writes identical files.
+
+Oil Left on a pickup's day (Sarge, 2026-12-02): the projection estimates what is in
+the barrel, not what the truck took, so a pickup that left oil behind is scored
+against pumped + left (oil_left.csv; a shared barrel's largest member reading, as
+the builder). The gallons left are logged in oil_left beside the actual. Like the
+actual, it is refreshed every run; the nightly exports Oil Left after this step,
+so a day's reading reaches its row the next night.
 """
 
 import argparse
@@ -50,14 +58,16 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import backtest_steady_rate as bt
-from build_projection_table import CYCLE_BLEND, cycle_projection
+from build_projection_table import CYCLE_BLEND, CYCLE_FACTOR, cycle_projection
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PROJECTIONS = ROOT / "oil_projections.json"
+OIL_LEFT = ROOT / "oil_left.csv"
 OIL_DATA = ROOT / "oil_data.json"
 LOG_CSV = HERE / "live_test_log.csv"
 OUT_JSON = ROOT / "oil_live_test.json"
+OUT_LINE = HERE / "live_vs_line.md"
 
 SECTION_RANKED = "ranked"
 RENAMED = {"insufficient data": "limited data"}     # section names, for display
@@ -67,8 +77,8 @@ RENAMED = {"insufficient data": "limited data"}     # section names, for display
 LOG_FIELDS = [
     "pickup_date", "customer_id", "member_ids", "customer", "town", "stage",
     "status", "section", "previous_pickup", "predicted_as_of", "prediction_data",
-    "projected", "range_low", "range_high", "projected_line",
-    "actual", "error", "pct_error", "error_line",
+    "model_version", "projected", "range_low", "range_high", "projected_line",
+    "actual", "oil_left", "error", "pct_error", "error_line",
 ]
 FROZEN = LOG_FIELDS[:LOG_FIELDS.index("actual")]
 
@@ -87,6 +97,16 @@ def gallons_by_date():
     for cid, pickups in bt.load_pickups(ids=None).items():
         for p in pickups:
             out[cid][p["date"]] += p["gallons"]
+    return out
+
+
+def oil_left_by_date():
+    """customer_id -> {date: gallons left}, from oil_left.csv ({} without it)."""
+    out = defaultdict(dict)
+    if OIL_LEFT.exists():
+        with open(OIL_LEFT, newline="") as f:
+            for r in csv.DictReader(f):
+                out[int(r["customer_id"])][date.fromisoformat(r["date"])] = float(r["gallons_left"])
     return out
 
 
@@ -156,15 +176,41 @@ def score_version(payload, gallons, log):
             base = row["projected_gal"]
             step = (day - as_of).days
             rate = row.get("rate_gpd") or 0
-            if row.get("line_gal") is not None:
+            line_gal = row.get("line_gal")
+            # A one-pickup estimate (held_estimate with no rate) exports no
+            # line, but it still ramps toward its typical pickup over its gap:
+            # its line is the Oil Left level alone (0 without one), and the
+            # blend below carries the ramp forward. Scored flat until 2026-12-01.
+            if (line_gal is None and not rate and row.get("usual_gap_days")
+                    and row.get("avg_collection") is not None):
+                line_gal = 0.0
+                if payload.get("level_outside_blend") and row.get("oil_left_gallons") is not None:
+                    line_gal = float(row["oil_left_gallons"])
+            if line_gal is not None:
                 # The cycle blend: the straight line moves at the rate, then
                 # the builder's blend is applied at the pickup date.
-                line = max(0.0, row["line_gal"] + rate * step)
+                line = max(0.0, line_gal + rate * step)
                 # A file from before the sparsity weight (2026-11-02) leaned
                 # a fixed CYCLE_BLEND; its rows carry no cycle_weight.
-                projected = cycle_projection(line, max(0.0, row["exposure_days"] + step),
-                                             row.get("usual_gap_days"), row.get("avg_collection"),
-                                             row.get("cycle_weight") or CYCLE_BLEND)
+                # Since 2026-11-16 an Oil Left level is added outside the blend
+                # (level_projection); older files leaned it with the line.
+                level = 0.0
+                if payload.get("level_outside_blend") and row.get("oil_left_gallons") is not None:
+                    level = float(row["oil_left_gallons"])
+                    if row.get("capacity"):
+                        level = min(level, row["capacity"])
+                # A closer off-season's closed-day trickle sits outside it too
+                # (offseason_gal, 2026-11-30).
+                level += row.get("offseason_gal") or 0.0
+                # The served file's own factor: since 2026-11-30 its month's
+                # (MONTH_FACTORS), always 1.04 before. Files served 2026-12-03 to 05
+                # also carry a row town_factor (the town season, removed 2026-12-05):
+                # used when present, so those predictions score as shown.
+                projected = level + cycle_projection(line - level, max(0.0, row["exposure_days"] + step),
+                                                     row.get("usual_gap_days"), row.get("avg_collection"),
+                                                     row.get("cycle_weight") or CYCLE_BLEND,
+                                                     (payload.get("cycle_factor") or CYCLE_FACTOR)
+                                                     * (row.get("town_factor") or 1.0))
             else:
                 projected = max(0.0, base + rate * step)
             if base > 0 and row.get("range_low") is not None:
@@ -196,6 +242,8 @@ def score_version(payload, gallons, log):
             "previous_pickup": row["last_pickup"],
             "predicted_as_of": payload["as_of"],
             "prediction_data": (payload.get("data_last_updated") or "")[:10],
+            # The builder's MODEL_VERSION; blank for files from before 2026-12-01.
+            "model_version": payload.get("model_version") or "",
             "projected": _round(projected),
             "range_low": _round(low),
             "range_high": _round(high),
@@ -205,11 +253,20 @@ def score_version(payload, gallons, log):
     return added
 
 
-def refresh_actuals(log, gallons):
-    """Re-read each logged pickup's gallons from the scrape; recompute the error."""
+def refresh_actuals(log, gallons, left=None):
+    """
+    Re-read each logged pickup's gallons from the scrape, plus any Oil Left the
+    same day (what the barrel held); recompute the error.
+    """
+    left = left or {}
     for rec in log.values():
         ids = [int(i) for i in str(rec["member_ids"]).split(";")]
-        actual = barrel_gallons(gallons, ids).get(date.fromisoformat(rec["pickup_date"]))
+        day = date.fromisoformat(rec["pickup_date"])
+        actual = barrel_gallons(gallons, ids).get(day)
+        seen = [left[i][day] for i in ids if day in left.get(i, {})]
+        rec["oil_left"] = max(seen) if seen and actual is not None else None
+        if rec["oil_left"]:
+            actual += rec["oil_left"]
         rec["actual"] = actual
         line = rec.get("projected_line")
         rec["error_line"] = (_round(float(line) - actual)
@@ -238,7 +295,8 @@ def load_log():
         return log
     with open(LOG_CSV, newline="") as f:
         for row in csv.DictReader(f):
-            # Rows logged before 2026-10-29 have no projected_line column.
+            # Rows logged before 2026-10-29 have no projected_line column, and
+            # before 2026-12-01 no model_version (blank: an earlier model).
             rec = {k: row.get(k, "") for k in FROZEN}
             rec["customer_id"] = int(rec["customer_id"])
             for k in ("projected", "range_low", "range_high", "projected_line"):
@@ -269,21 +327,6 @@ def metrics(records):
     scored = [r for r in records if r["error"] is not None]
     actual = sum(r["actual"] for r in scored)
     net = sum(r["error"] for r in scored)
-    # The straight line on the same pickups, where the served file carried it
-    # (since the cycle blend, 2026-10-29): the old model's score beside the new.
-    paired = [r for r in scored if r.get("error_line") is not None]
-    paired_actual = sum(r["actual"] for r in paired)
-    line = {
-        "paired": len(paired),
-        "wape_new": round(100 * sum(abs(r["error"]) for r in paired) / paired_actual, 1)
-                    if paired_actual else None,
-        "bias_new": round(100 * sum(r["error"] for r in paired) / paired_actual, 1)
-                    if paired_actual else None,
-        "wape_line": round(100 * sum(abs(r["error_line"]) for r in paired) / paired_actual, 1)
-                     if paired_actual else None,
-        "bias_line": round(100 * sum(r["error_line"] for r in paired) / paired_actual, 1)
-                     if paired_actual else None,
-    }
     return {
         "scored": len(scored),
         "not_projected": sum(1 for r in records if r["projected"] is None
@@ -295,7 +338,6 @@ def metrics(records):
         "bias": round(100 * net / actual, 1) if actual else None,
         "median_miss": round(statistics.median(abs(r["error"]) for r in scored), 1)
                        if scored else None,
-        "vs_line": line,
     }
 
 
@@ -311,6 +353,15 @@ def write_json(log):
                 if start is None or date.fromisoformat(r["pickup_date"]) >= start]
         summary.append({"window": label, "from": start.isoformat() if start else None,
                         **metrics(rows)})
+    # The model the site serves now, on its own: pickups predicted by a file
+    # carrying the served file's model_version (none until it has scored one).
+    served = json.loads(PROJECTIONS.read_text()) if PROJECTIONS.exists() else {}
+    version = served.get("model_version")
+    if version:
+        rows = [r for r in present if r.get("model_version") == version]
+        summary.insert(0, {"window": "Current model", "from": version,
+                           "model_version": version, "model_note": served.get("model_note"),
+                           **metrics(rows)})
 
     # By stage only where the served version had stages (since the ladder).
     by_stage = defaultdict(list)
@@ -355,6 +406,68 @@ def write_json(log):
         "days": day_list,
     }
     OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
+    write_line_report(present, latest, version)
+
+
+def write_line_report(present, latest, version):
+    """
+    analysis/live_vs_line.md: the served blend against the straight line it
+    replaced, on the same pickups (each logged with both since 2026-10-29). Off
+    the page since 2026-12-01 (Sarge: the site shows the current model only);
+    kept here so the comparison keeps running. Stops and route-days (pickup date
+    x geographic region, theme regions left out): the goal is route totals.
+    """
+    from build_projection_table import load_regions
+    theme = set(json.loads(OIL_DATA.read_text()).get("theme_regions", []))
+    regions = load_regions()
+
+    def region(cid):
+        names = [n for n in regions.get(cid, []) if n not in theme]
+        return names[0] if names else "Other"
+
+    paired = [r for r in present if r["error"] is not None and r.get("error_line") is not None]
+
+    def stats(rows):
+        a = sum(r["actual"] for r in rows)
+        if not a:
+            return None
+        days = defaultdict(lambda: [0.0, 0.0, 0.0])
+        for r in rows:
+            d = days[(r["pickup_date"], region(r["customer_id"]))]
+            d[0] += r["error"]; d[1] += r["error_line"]; d[2] += r["actual"]
+        pct = lambda x: f"{100 * x / a:.1f}%"
+        sgn = lambda x: f"{100 * x / a:+.1f}%"
+        return [str(len(rows)), str(len(days)),
+                pct(sum(abs(r["error"]) for r in rows)), pct(sum(abs(r["error_line"]) for r in rows)),
+                sgn(sum(r["error"] for r in rows)), sgn(sum(r["error_line"] for r in rows)),
+                pct(sum(abs(d[0]) for d in days.values())), pct(sum(abs(d[1]) for d in days.values()))]
+
+    head = ("| | Pickups | Route-days | Stop WAPE, blend | Stop WAPE, line | Bias, blend | Bias, line "
+            "| Route-day WAPE, blend | Route-day WAPE, line |")
+    lines = ["# Live test: served blend vs the straight line", "",
+             "Written by `analysis/live_test.py` on every run; not shown on the site (Sarge, 2026-12-01). "
+             "Blend = the projection the site served (since 2026-10-29); line = the straight line it "
+             "replaced, carried to the same pickup date. Since 2026-12-01 the blend also carries the month "
+             "factor (`MONTH_FACTORS`) and the line does not. Route-day = pickup date x geographic region; "
+             "WAPE and bias as a share of gallons collected (+ = over-projected).", "",
+             head, "|---" * 9 + "|"]
+    windows = []
+    if version:
+        windows.append((f"Current model ({version})", [r for r in paired if r.get("model_version") == version]))
+    for label, days in WINDOWS:
+        start = latest - timedelta(days=days - 1) if (latest and days) else None
+        windows.append((label, [r for r in paired
+                                if start is None or date.fromisoformat(r["pickup_date"]) >= start]))
+    for label, rows in windows:
+        s = stats(rows)
+        lines.append(f"| {label} | " + (" | ".join(s) if s else "no paired pickups yet" + " |" * 7) + " |")
+    lines += ["", "By month of pickup:", "", head, "|---" * 9 + "|"]
+    by_month = defaultdict(list)
+    for r in paired:
+        by_month[r["pickup_date"][:7]].append(r)
+    for month in sorted(by_month):
+        lines.append(f"| {month} | " + " | ".join(stats(by_month[month])) + " |")
+    OUT_LINE.write_text("\n".join(lines) + "\n")
 
 
 # ─────────────────────────────────────────────
@@ -375,7 +488,7 @@ def main():
     else:
         score_version(json.loads(PROJECTIONS.read_text()), gallons, log)
 
-    refresh_actuals(log, gallons)
+    refresh_actuals(log, gallons, oil_left_by_date())
     write_log(log)
     write_json(log)
     print(f"Live test: {len(log) - before} new pickup(s) scored, {len(log)} in the log. "

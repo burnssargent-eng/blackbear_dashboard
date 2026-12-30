@@ -40,6 +40,7 @@ import sys
 
 from check_town_mismatches import load_geojson_towns
 from oil_scraper import COUNTY_MAP, OUT_OF_STATE_BY_CUSTOMER, OUT_OF_STATE_CITIES, REGION_NAMES  # noqa: F401
+from oil_scraper import OTHER_REGION   # the catch-all: "Falcor" since 2026-11-30, "Other" before
 from oil_scraper import _out_of_state_place
 
 DATA_PATH = "oil_data.json"
@@ -594,7 +595,7 @@ def check_non_pickups(report, coll):
     """
     import csv
     import re
-    from oil_scraper import EMPTY_QTYS, NON_PICKUP_FILE, RESET_QTYS
+    from oil_scraper import EMPTY_QTYS, NON_PICKUP_FILE, RESET_QTYS, is_non_pickup
 
     if not set(RESET_QTYS) <= set(EMPTY_QTYS):
         report.fail(f"RESET_QTYS {sorted(RESET_QTYS)} is not inside EMPTY_QTYS.")
@@ -615,12 +616,20 @@ def check_non_pickups(report, coll):
         return
     with open(path, newline="") as f:
         rows = list(csv.DictReader(f))
-    bad = [r for r in rows if int(r["qty"]) not in EMPTY_QTYS]
+    bad = [r for r in rows if not is_non_pickup(int(r["qty"]), r["date"])]
     if bad:
-        report.fail(f"{len(bad)} row(s) in {NON_PICKUP_FILE} have a quantity outside "
-                    f"EMPTY_QTYS, e.g. {bad[0]}.")
+        report.fail(f"{len(bad)} row(s) in {NON_PICKUP_FILE} are not codes "
+                    f"(0-3, or a closing 7 from CLOSING_FROM), e.g. {bad[0]}.")
     else:
-        report.ok(f"{NON_PICKUP_FILE}: {len(rows):,} entries, all in EMPTY_QTYS.")
+        report.ok(f"{NON_PICKUP_FILE}: {len(rows):,} entries, all codes (0-3, closing 7).")
+
+    if coll:
+        closing = [r for r in coll if is_non_pickup(r.get("gallons"), r.get("date", ""))]
+        if closing:
+            report.fail(f"{len(closing)} closing 7(s) counted as a pickup, e.g. {closing[0].get('customer_id')} "
+                        f"on {str(closing[0].get('date'))[:10]}.")
+        else:
+            report.ok("No closing 7 (CLOSING_FROM on) is counted as a pickup.")
 
     if coll:
         pickup_days = {(r.get("customer_id"), str(r.get("date", ""))[:10]) for r in coll}
@@ -766,7 +775,7 @@ def check_site_edits(report, geo_towns, data=None):
         try:
             cid = int(r["customer_id"])
             cap = r["capacity"].strip()
-            if cid <= 0 or (cap and int(cap) < 0):
+            if cid == 0 or (cap and int(cap) < 0):
                 raise ValueError
         except (TypeError, ValueError):
             bad.append(r)
@@ -775,7 +784,7 @@ def check_site_edits(report, geo_towns, data=None):
         if town and town not in geo_towns and not re.search(r", [A-Z]{2}$", town):
             towns.append(f"{cid}: {town}")
     if bad:
-        report.fail(f"{len(bad)} row(s) in {path} are not a source-site id with a whole capacity, e.g. {bad[0]}.")
+        report.fail(f"{len(bad)} row(s) in {path} are not a customer id (negative: added on the site) with a whole capacity, e.g. {bad[0]}.")
     if towns:
         report.fail(f"Town(s) in {path} are neither on the Vermont map nor 'Place, ST': {', '.join(towns[:5])}.")
     if not bad and not towns and not odd:
@@ -848,11 +857,12 @@ def check_route_snapshot(report):
     # customers and statuses come from the database.
     report.info(f"Route snapshot frozen at the cutover (read {snap.get('scraped_at')}).")
 
-    # The site's own Assigned Capacity is the sum of its stops' capacities.
+    # The site's own Assigned Capacity is the sum of its stops' capacities. Only a warning since
+    # the cutover: the snapshot is frozen, so a mismatch in it can never clear.
     off = [r["name"] for r in routes if r["assigned_capacity"] is not None
            and sum(s["capacity"] or 0 for s in r["stops"]) != r["assigned_capacity"]]
     if off:
-        report.fail(f"Stop capacities do not add up to the site's Assigned Capacity on: {off}")
+        report.warn(f"Stop capacities do not add up to the site's Assigned Capacity on: {off}")
     else:
         report.ok("Every route's stop capacities add up to the site's Assigned Capacity.")
 
@@ -912,6 +922,32 @@ def check_outgoing(report):
         report.fail(f"Unknown truck(s) in the outgoing log: {unknown}; add them to TRUCKS in route-utils.js.")
     if any(g <= 0 for d in days.values() for g in d["schmutz"]):
         report.fail("A Schmutz entry in the outgoing log is zero or negative.")
+
+
+def check_ops_pickups(report, coll_payload):
+    """
+    ops_pickups.json: the Ops pages' compact copy of oil_collections.json (the roster, and
+    per customer [date, gallons, ...]), written beside it by export_collections. The two
+    must hold the same pickups and roster, or the customer page and Calendar disagree with
+    the dashboard.
+    """
+    report.section("OP", "Ops pickups file")
+    path = "ops_pickups.json"
+    if not os.path.exists(path):
+        report.fail(f"{path} missing; rerun oil_scraper.py.")
+        return
+    with open(path) as f:
+        ops = json.load(f)
+    mine = []
+    for cid, flat in ops.get("pickups", {}).items():
+        mine.extend((int(cid), flat[i], flat[i + 1]) for i in range(0, len(flat), 2))
+    theirs = [(r["customer_id"], r["date"], r["gallons"]) for r in coll_payload["records"]]
+    if sorted(mine) != sorted(theirs):
+        report.fail(f"{path} has {len(mine):,} pickups, oil_collections.json {len(theirs):,}, or they differ; rerun oil_scraper.py.")
+    else:
+        report.ok(f"{len(mine):,} pickups, the same as oil_collections.json.")
+    if ops.get("customers") != coll_payload.get("customers"):
+        report.fail(f"{path}'s roster differs from oil_collections.json's; rerun oil_scraper.py.")
 
 
 def check_customer_details(report):
@@ -1307,6 +1343,28 @@ def check_reconciliation(report, data):
                     f"({mapped / total * 100:.1f}% of all gallons)")
 
 
+def check_early_totals(report, data):
+    """2013-14, from the owners' workbook: beside the totals, never in them."""
+    report.section("R1", "2013-14 totals (before the source site's records)")
+    early = data.get("early_totals")
+    if not early:
+        report.fail("early_totals is missing: the dashboard loses 2013 and 2014.")
+        return
+    by_year = {}
+    for r in early:
+        by_year[r["month"][:4]] = by_year.get(r["month"][:4], 0) + r["gallons"]
+    expected = {"2013": 11158, "2014": 39003}   # the workbook's own quarter totals, added up
+    if by_year == expected:
+        report.ok("2013 = 11,158 and 2014 = 39,003, the workbook's totals.")
+    else:
+        report.fail(f"early_totals by year is {by_year}, expected {expected}.")
+    overlap = {r["month"] for r in early} & {r["month"] for r in data.get("monthly_totals") or []}
+    if overlap:
+        report.fail(f"early_totals and monthly_totals both hold {sorted(overlap)}: counted twice.")
+    else:
+        report.ok("No month is in both early_totals and monthly_totals.")
+
+
 def check_regions(report, data):
     report.section("R2", "Region summaries (context only)")
 
@@ -1345,22 +1403,25 @@ def check_regions(report, data):
                 "would change the Excel report.")
 
     labels = {r["region"] for r in monthly}
-    unexpected = sorted(labels - set(names) - {"Other"})
+    unexpected = sorted(labels - set(names) - {OTHER_REGION})
     if unexpected:
         report.fail(f"Unexpected region label(s): {unexpected}")
     else:
-        report.ok("All region labels are a known region or 'Other'.")
+        report.ok(f"All region labels are a known region or the catch-all '{OTHER_REGION}'.")
+    if data.get("other_region") != OTHER_REGION:
+        report.fail(f"oil_data.json other_region is {data.get('other_region')!r}, not "
+                    f"{OTHER_REGION!r}: re-run oil_scraper.py.")
 
 
 # ─────────────────────────────────────────────
 # Region taxonomy (Jim's revision)
 # ─────────────────────────────────────────────
 # Region names Jim replaced. Any of these surviving as a REGION name means a
-# rename or merge did not take: the solos folded into "Waterbury / Stowe",
+# rename or merge did not take: the solos folded into "Stowe/Waterbury",
 # "Woodstock" grew into "Central South", the two carried-forward regions were
 # restyled to the slash convention, "Jay / Montgomery / Troy" widened into
 # "North-Northeast", and the UVM overlay was retired once its customers were
-# counted in Burlington / South Burlington on their own. Note "Woodstock"
+# counted in Burlington/South Burlington on their own. Note "Woodstock"
 # remains a valid TOWN inside Central South — only the region by that name is
 # retired.
 RETIRED_REGIONS = {
@@ -1371,9 +1432,18 @@ RETIRED_REGIONS = {
     "Jay+Montgomery+Troy",
     "Jay / Montgomery / Troy",
     "UVM",
-    # Widened down the Connecticut River and renamed "Route 2 East / Route 5"
+    # Widened down the Connecticut River and renamed "Route 2 East/Route 5"
     # on 2026-09-21.
     "Route 2 East",
+    # Renamed "MRV" on 2026-12-01.
+    "Warren / Waitsfield",
+    # Sarge, 2026-12-01: no spaces round the slash, and Stowe first to match
+    # the route name.
+    "Burlington / South Burlington",
+    "Waterbury / Stowe",
+    "Route 2 East / Route 5",
+    "Winter / Summer Combined",
+    "South / Ski Combined",
 }
 
 # The regions Jim named, including the three theme regions that cut across
@@ -1381,19 +1451,19 @@ RETIRED_REGIONS = {
 # kept for coverage, not mandated by the taxonomy.
 REQUIRED_REGIONS = [
     "Route 7",
-    "Waterbury / Stowe",
+    "Stowe/Waterbury",
     "Southern Ski Slopes",
     "South",
     "Central",
     "Outer Burlington",
     "Northwest",
-    "Burlington / South Burlington",
+    "Burlington/South Burlington",
     "Route 15",
     "Central South",
-    "Route 2 East / Route 5",
+    "Route 2 East/Route 5",
     "North-Northeast",
     "Ski Slopes",
-    "South / Ski Combined",
+    "South/Ski Combined",
     "Summer Snack Stops",
     # Sarge, 2026-09-21. Perrigo Nutritionals split out of Northwest: a bulk
     # on-demand account, not a route stop. Id-based but NOT a theme region —
@@ -1412,10 +1482,10 @@ REQUIRED_TOWN_REGION = {
     # so asserting one would let the other be dropped unnoticed.
     "Rutland City": "Route 7",
     "Rutland Town": "Route 7",
-    "Stowe": "Waterbury / Stowe",
-    "Waterbury": "Waterbury / Stowe",
+    "Stowe": "Stowe/Waterbury",
+    "Waterbury": "Stowe/Waterbury",
     # Jim, 2026-09-21. Bolton Valley reaches the region through Bolton.
-    "Bolton": "Waterbury / Stowe",
+    "Bolton": "Stowe/Waterbury",
     "Woodstock": "Central South",
     "Pomfret": "Central South",
     "Hartford": "Central South",
@@ -1442,13 +1512,13 @@ REQUIRED_TOWN_REGION = {
     # both, so asserting one would let the other be dropped unnoticed.
     "Saint Albans City": "Northwest",
     "Saint Albans Town": "Northwest",
-    "Brighton": "Route 2 East / Route 5",
+    "Brighton": "Route 2 East/Route 5",
     # Jim, 2026-09-21. Newbury reaches the region through Wells River.
-    "Newbury": "Route 2 East / Route 5",
-    "Fairlee": "Route 2 East / Route 5",
-    "Bradford": "Route 2 East / Route 5",
+    "Newbury": "Route 2 East/Route 5",
+    "Fairlee": "Route 2 East/Route 5",
+    "Bradford": "Route 2 East/Route 5",
     # Lunenburg reaches the region through Gilman.
-    "Lunenburg": "Route 2 East / Route 5",
+    "Lunenburg": "Route 2 East/Route 5",
     "Readsboro": "South",
     # Sarge, 2026-11-14: the towns that had no geographic region.
     "Brandon": "Route 7", "Pittsford": "Route 7", "Lincoln": "Route 7", "Fair Haven": "Route 7",
@@ -1458,9 +1528,9 @@ REQUIRED_TOWN_REGION = {
     "Worcester": "Route 15", "Bakersfield": "Route 15",
     "Claremont": "Central South", "Rockingham": "Central South", "Rochester": "Central South",
     "Weathersfield": "Central South", "Barnard": "Central South", "Hartland": "Central South",
-    "Waterford": "Route 2 East / Route 5", "Groton": "Route 2 East / Route 5",
-    "Hanover": "Route 2 East / Route 5", "Berlin, NH": "Route 2 East / Route 5",
-    "Lancaster, NH": "Route 2 East / Route 5", "Northumberland, NH": "Route 2 East / Route 5",
+    "Waterford": "Route 2 East/Route 5", "Groton": "Route 2 East/Route 5",
+    "Hanover": "Route 2 East/Route 5", "Berlin, NH": "Route 2 East/Route 5",
+    "Lancaster, NH": "Route 2 East/Route 5", "Northumberland, NH": "Route 2 East/Route 5",
 }
 
 # Towns knowingly claimed by two regions. Anything shared but absent from here
@@ -1471,7 +1541,7 @@ EXPECTED_SHARED_TOWNS = {}
 
 # Towns that must NOT land in a given region.
 FORBIDDEN_TOWN_REGION = {
-    "Shelburne": "Burlington / South Burlington",
+    "Shelburne": "Burlington/South Burlington",
     "Newport City": "Northwest",
 }
 
@@ -1516,12 +1586,13 @@ def check_region_taxonomy(report, data, coll):
     else:
         report.ok(f"All {len(REQUIRED_REGIONS)} required regions exported.")
 
-    # 3. Display-name convention: multi-place names join with " / ", not "+".
-    plus = sorted(n for n in names if "+" in n)
+    # 3. Display-name convention: multi-place names join with "/" and no
+    #    spaces (Sarge, 2026-12-01), never "+" or " / ".
+    plus = sorted(n for n in names if "+" in n or " /" in n or "/ " in n)
     if plus:
-        report.fail(f"Region name(s) still using '+' instead of ' / ': {plus}")
+        report.fail(f"Region name(s) not using the '/' convention: {plus}")
     else:
-        report.ok("All multi-place region names use the ' / ' convention.")
+        report.ok("All multi-place region names use the '/' convention.")
 
     # 4. The exported names must be the config's, no more and no less. Order is
     #    data-driven now, so compare as sets and check the ordering separately.
@@ -1580,11 +1651,11 @@ def check_region_taxonomy(report, data, coll):
         report.info("Theme regions would sort last on gallons anyway this year; "
                     "the pin is not currently observable.")
 
-    if "Other" in names:
-        report.fail("'Other' must not appear in region_names — it is the "
+    if OTHER_REGION in names:
+        report.fail(f"'{OTHER_REGION}' must not appear in region_names — it is the "
                     "catch-all and region.html appends it last on its own.")
     else:
-        report.ok("'Other' is excluded from region_names and stays last in the UI.")
+        report.ok(f"'{OTHER_REGION}' (the catch-all) is excluded from region_names and stays last in the UI.")
 
     # 6. Regions that need an "Includes:" line must have one, and regions whose
     #    own name already lists their contents must NOT carry a redundant one.
@@ -1594,13 +1665,13 @@ def check_region_taxonomy(report, data, coll):
                     "page cannot say what a region includes. Re-run oil_scraper.py.")
     else:
         needs = [n for n in names if n not in SELF_DESCRIBING_REGIONS]
-        blank = [n for n in needs + ["Other"]
+        blank = [n for n in needs + [OTHER_REGION]
                  if not str(desc.get(n, "")).strip()]
         if blank:
             report.fail(f"No region description for: {blank}")
         else:
             report.ok(f"All {len(needs)} regions needing an 'Includes' line have "
-                      "one, plus 'Other'.")
+                      f"one, plus the catch-all '{OTHER_REGION}'.")
 
         redundant = sorted(n for n in SELF_DESCRIBING_REGIONS if desc.get(n))
         if redundant:
@@ -1709,13 +1780,13 @@ def check_region_taxonomy(report, data, coll):
 
     # 10. Coverage: how much of the business actually lands in a named region.
     stats = data.get("region_stats") or {}
-    other = stats.get("Other") or {}
+    other = stats.get(OTHER_REGION) or {}
     if other:
         total = data.get("customer_count") or 0
         n = other.get("customers") or 0
         pct = (n / total * 100) if total else 0
         report.info(f"{n} of {total} customers ({pct:.1f}%) are unassigned "
-                    f"('Other'), {other.get('active')} of them active.")
+                    f"('{OTHER_REGION}'), {other.get('active')} of them active.")
         report.info("Every stop should eventually have a region — send the "
                     "unassigned towns to Jim for a follow-up pass.")
 
@@ -1844,6 +1915,7 @@ def main():
     check_route_snapshot(report)
     check_outgoing(report)
     check_customer_details(report)
+    check_ops_pickups(report, coll_payload)
     check_active_customers(report, data, coll)
     check_lifecycle(report, data, coll_payload)
     check_customer_history(report, data, coll)
@@ -1851,6 +1923,7 @@ def main():
     check_schmootz(report)
     check_schmootz_isolation(report, data)
     check_reconciliation(report, data)
+    check_early_totals(report, data)
     check_regions(report, data)
     check_region_taxonomy(report, data, coll)
 

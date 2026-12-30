@@ -16,9 +16,15 @@
 create table if not exists public.people (
   user_id uuid primary key references auth.users (id) on delete cascade,
   name    text not null,
-  role    text not null default 'office' check (role in ('office', 'driver')),
+  role    text not null default 'office' check (role in ('admin', 'office', 'manager', 'driver', 'driver_basic')),
   added_at timestamptz not null default now()
 );
+
+-- Roles (Sarge and Jim, 2026-12-15 and 2026-12-22): admin (Sarge), office (Jim, Erin), manager (SJ),
+-- driver (Patrick), driver_basic (Greg: fewer pages). What each sees is OPS_VIEWS in ops-common.js. The check above only applies to a
+-- new table; this swaps it on the existing one.
+alter table public.people drop constraint if exists people_role_check;
+alter table public.people add constraint people_role_check check (role in ('admin', 'office', 'manager', 'driver', 'driver_basic'));
 
 -- True when the signed-in user is listed in `people`. SECURITY DEFINER so the
 -- policies below can check `people` without tripping over its own policy.
@@ -140,6 +146,27 @@ alter table public.customers add constraint customers_site_model_check
          or (site_model in ('will_call', 'event') and site_season is null)
          or (site_model = 'seasonal' and site_season ~
            '^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$'));
+-- How an inactive customer's business ended (Sarge, 2026-12-10), picked when it is
+-- marked inactive (customer page) or on the Inactive page:
+--   end_reason  closed, lost, dropped, changed_hands, moved, idle, continued
+--               (same business as another account), non_recurring (one-off), other
+--               (the note says what; counted as unclassified). Null = not given:
+--               listed under Needs a reason.
+--   end_detail  a canned word: the competitor for lost, why for dropped.
+--   end_next    the successor (changed_hands) or where it went (moved, continued).
+--   end_note    free text. PRIVATE: never exported, never in the repo.
+--   end_set_on  the day it was picked; a real pickup after it voids it.
+-- Exported (all but end_note) to customer_endings.csv with the site edits;
+-- customer_eras.py applies it where customer_eras.csv gives no reason.
+alter table public.customers add column if not exists end_reason text;
+alter table public.customers add column if not exists end_detail text;
+alter table public.customers add column if not exists end_next   integer
+  references public.customers (id) on delete set null;
+alter table public.customers add column if not exists end_note   text;
+alter table public.customers add column if not exists end_set_on date;
+alter table public.customers drop constraint if exists customers_end_reason_check;
+alter table public.customers add constraint customers_end_reason_check
+  check (end_reason in ('closed', 'lost', 'dropped', 'changed_hands', 'moved', 'idle', 'continued', 'non_recurring', 'other'));
 
 -- Routes: Jamaal's route ids. Jamaal shows some routes under different names on
 -- different pages, kept in `other_names`.
@@ -149,6 +176,11 @@ create table if not exists public.routes (
   other_names text[] not null default '{}',
   sort        integer not null default 0
 );
+-- Edited on the site (Sarge, 2026-12-01; the ⋯ menu on My Route). site_name: our own name for a
+-- source-site route, which supabase_sync.py never writes (it keeps the source site's in name).
+-- removed_at: Remove route on a route made on the site; hidden, never deleted.
+alter table public.routes add column if not exists site_name  text;
+alter table public.routes add column if not exists removed_at timestamptz;
 
 -- Stops on a route, in order. A customer is on a route at most once.
 create table if not exists public.route_stops (
@@ -170,6 +202,22 @@ create table if not exists public.route_trucks (
   day      date not null,
   -- 'newbiedoo' is the truck named Cub (renamed 2026-11-02; the key is kept, see route-utils.js)
   truck    text not null check (truck in ('mammabear', 'mackdaddy', 'babybird', 'newbiedoo')),
+  set_by   uuid default auth.uid(),
+  set_at   timestamptz not null default now(),
+  primary key (route_id, day)
+);
+-- Tundy, a pickup truck with no tank (Jim, 2026-12-07). The check is replaced, so pasting adds it.
+alter table public.route_trucks drop constraint if exists route_trucks_truck_check;
+alter table public.route_trucks add constraint route_trucks_truck_check
+  check (truck in ('mammabear', 'mackdaddy', 'babybird', 'newbiedoo', 'tundy'));
+
+-- Who drives a route on a given day (Sarge, 2026-12-07), as route_trucks: the page shows the
+-- latest choice until it is changed. The names are the page's list (OPS_DRIVERS, ops-common.js),
+-- so a new driver needs no change here.
+create table if not exists public.route_drivers (
+  route_id integer not null references public.routes (id) on delete cascade,
+  day      date not null,
+  driver   text not null check (char_length(driver) between 1 and 40),
   set_by   uuid default auth.uid(),
   set_at   timestamptz not null default now(),
   primary key (route_id, day)
@@ -235,6 +283,9 @@ create index if not exists collections_source_day_idx on public.collections (sou
 -- entry and closes it. The nightly files read only the gallons (3 = a code in
 -- oil_non_pickups.csv), so this changes nothing downstream.
 alter table public.collections add column if not exists extra boolean not null default false;
+-- `swap` (Sarge, 2026-12-29): that barrel was swapped for the old one (My Route's
+-- Barrel > Swapped), not an added one. Words only; the entry is the same 3.
+alter table public.collections add column if not exists swap boolean not null default false;
 
 -- Every insert, update and delete of a collection, appended by trigger. The
 -- site can read it but never write it, so the first account of a theft
@@ -292,6 +343,28 @@ drop trigger if exists collections_log on public.collections;
 create trigger collections_log after insert or update or delete on public.collections
   for each row execute function public.log_collection();
 
+-- A site pickup always has a client_id. Pages edit and delete by it; 39 rows put in by hand
+-- without one (2026-12-15) were taken as new by every page that opened, and inserted again
+-- each time. A site row inserted without one gets one here; source-site rows are left alone.
+create or replace function public.collections_client_id() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.source = 'site' and new.client_id is null then new.client_id := gen_random_uuid(); end if;
+  return new;
+end $$;
+drop trigger if exists collections_client_id on public.collections;
+create trigger collections_client_id before insert on public.collections
+  for each row execute function public.collections_client_id();
+update public.collections set client_id = gen_random_uuid() where source = 'site' and client_id is null;
+
+-- Supabase's own "auto-enable RLS" helper (made by the dashboard, not by this file) is a
+-- SECURITY DEFINER function open to the API roles; nothing here calls it (review 2026-12-16).
+do $$ begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end $$;
+
 -- The theft calculator's log: current thefts, first report from the history.
 -- Stolen (est.) = the frozen projection, capped at capacity, less what was
 -- collected (0 for a code 0-3): an upper bound. Region totals are made on the
@@ -328,7 +401,7 @@ create table if not exists public.oil_left (
   id           bigint generated always as identity primary key,
   customer_id  integer not null references public.customers (id),
   checked_on   date not null default ((now() at time zone 'America/New_York')::date),
-  gallons_left integer not null check (gallons_left >= 0),
+  gallons_left integer check (gallons_left >= 0),   -- blank only with a tag (below)
   route_id     integer references public.routes (id) on delete set null,
   entered_by   uuid default auth.uid(),
   entered_at   timestamptz not null default now(),
@@ -336,6 +409,16 @@ create table if not exists public.oil_left (
   updated_by   uuid,
   unique (customer_id, checked_on)
 );
+-- Why oil was left (Jim and Sarge, 2026-12-15): Tallow and Ice/Food, two
+-- independent switches (either, both or neither). A reading needs gallons or a
+-- tag; a tag-only reading never reaches oil_left.csv (the export skips blank
+-- gallons), so the projections never see it.
+alter table public.oil_left add column if not exists tallow   boolean not null default false;
+alter table public.oil_left add column if not exists ice_food boolean not null default false;
+alter table public.oil_left alter column gallons_left drop not null;
+alter table public.oil_left drop constraint if exists oil_left_gallons_or_tag;
+alter table public.oil_left add constraint oil_left_gallons_or_tag
+  check (gallons_left is not null or tallow or ice_food);
 drop trigger if exists oil_left_stamp on public.oil_left;
 create trigger oil_left_stamp before update on public.oil_left
   for each row execute function public.stamp_collection_update();
@@ -388,6 +471,15 @@ create table if not exists public.route_tasks (
   updated_by     uuid,
   check (kind = 'task' and char_length(text) >= 1 or kind = 'barrel_drop' and customer_id is not null)
 );
+-- 'barrel_replace' (Sarge, 2026-12-29): My Route's Barrel > Replace, a barrel that
+-- needs replacing. On the Swap tote route, open until a barrel is dropped or
+-- swapped there; the pages show it at the stop and in the Swap tote region.
+alter table public.route_tasks drop constraint if exists route_tasks_kind_check;
+alter table public.route_tasks add constraint route_tasks_kind_check
+  check (kind in ('task', 'barrel_drop', 'barrel_replace'));
+alter table public.route_tasks drop constraint if exists route_tasks_check;
+alter table public.route_tasks add constraint route_tasks_check
+  check (kind = 'task' and char_length(text) >= 1 or kind <> 'task' and customer_id is not null);
 create index if not exists route_tasks_route_idx on public.route_tasks (route_id, position);
 drop trigger if exists route_tasks_stamp on public.route_tasks;
 create trigger route_tasks_stamp before update on public.route_tasks
@@ -462,6 +554,7 @@ alter table public.customers    enable row level security;
 alter table public.routes       enable row level security;
 alter table public.route_stops  enable row level security;
 alter table public.route_trucks enable row level security;
+alter table public.route_drivers enable row level security;
 alter table public.collections  enable row level security;
 alter table public.outgoing     enable row level security;
 alter table public.collection_history enable row level security;
@@ -490,8 +583,8 @@ create policy "members read people" on public.people
 do $$
 declare t text;
 begin
-  foreach t in array array['customers', 'routes', 'route_stops', 'route_trucks', 'collections', 'outgoing', 'oil_left', 'daily_notes',
-                       'route_tasks'] loop
+  foreach t in array array['customers', 'routes', 'route_stops', 'route_trucks', 'route_drivers', 'collections', 'outgoing',
+                       'oil_left', 'daily_notes', 'route_tasks'] loop
     execute format('drop policy if exists "members only" on public.%I', t);
     execute format('create policy "members only" on public.%I for all to authenticated
                     using ((select public.is_member())) with check ((select public.is_member()))', t);
@@ -519,7 +612,7 @@ end $$;
 -- Grants: signed-in users only, and `people` is read-only through the site.
 -- The public key alone (role anon) gets nothing.
 revoke all on public.people, public.customers, public.routes, public.route_stops,
-              public.route_trucks, public.collections, public.outgoing,
+              public.route_trucks, public.route_drivers, public.collections, public.outgoing,
               public.collection_history, public.photos, public.theft_log, public.oil_left,
               public.daily_notes, public.route_tasks from anon;
 grant select on public.people to authenticated;
@@ -532,7 +625,7 @@ revoke update, delete on public.photos from authenticated;
 grant select, insert on public.photos to authenticated;
 grant update (caption, removed_at, removed_by) on public.photos to authenticated;
 grant select, insert, update, delete on public.customers, public.routes, public.route_stops,
-      public.route_trucks, public.collections, public.outgoing, public.oil_left, public.daily_notes,
+      public.route_trucks, public.route_drivers, public.collections, public.outgoing, public.oil_left, public.daily_notes,
       public.route_tasks to authenticated;
 
 -- Live updates: Jim sees Sarge's route edits without reloading. Realtime still
@@ -540,7 +633,8 @@ grant select, insert, update, delete on public.customers, public.routes, public.
 do $$
 declare t text;
 begin
-  foreach t in array array['route_stops', 'route_trucks', 'collections', 'outgoing', 'oil_left', 'daily_notes', 'route_tasks'] loop
+  foreach t in array array['route_stops', 'route_trucks', 'route_drivers', 'collections', 'outgoing', 'oil_left', 'daily_notes',
+                           'route_tasks'] loop
     if not exists (select 1 from pg_publication_tables
                    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
@@ -556,6 +650,66 @@ begin
     alter publication supabase_realtime add table public.routes;
   end if;
 end $$;
+
+-- Time clock (Sarge, 2026-12-29; ops-time.html): one row per shift. `stop_at` empty = still on the
+-- clock. A shift is never deleted: the page sets
+-- `removed_at`, and every change goes to activity_log (who, when, before and after).
+-- Hours are private: a person reads and writes only their own; the office (admin, office) everyone's;
+-- SJ (manager) reads everyone's and changes only SJ's (Sarge, 2026-12-29).
+create table if not exists public.time_entries (
+  id         bigint generated always as identity primary key,
+  client_id  uuid not null unique,
+  user_id    uuid not null default auth.uid() references public.people (user_id),
+  start_at   timestamptz not null,
+  stop_at    timestamptz check (stop_at >= start_at and stop_at <= start_at + interval '24 hours'),
+  note       text check (char_length(note) <= 2000),
+  removed_at timestamptz,
+  created_at timestamptz not null default now(),
+  created_by uuid default auth.uid()
+);
+-- Breaks were dropped before the page went live: the whole run is paid.
+alter table public.time_entries drop column if exists break_min;
+create index if not exists time_entries_idx on public.time_entries (start_at, user_id);
+
+create or replace function public.is_office()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.people where user_id = (select auth.uid()) and role in ('admin', 'office'));
+$$;
+revoke all on function public.is_office() from public, anon;
+grant execute on function public.is_office() to authenticated;
+
+create or replace function public.sees_hours()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.people where user_id = (select auth.uid()) and role in ('admin', 'office', 'manager'));
+$$;
+revoke all on function public.sees_hours() from public, anon;
+grant execute on function public.sees_hours() to authenticated;
+
+alter table public.time_entries enable row level security;
+drop policy if exists "own hours, or the office: read" on public.time_entries;
+create policy "own hours, or the office: read" on public.time_entries for select to authenticated
+  using ((select public.is_member()) and (user_id = (select auth.uid()) or (select public.sees_hours())));
+drop policy if exists "own hours, or the office: add" on public.time_entries;
+create policy "own hours, or the office: add" on public.time_entries for insert to authenticated
+  with check ((select public.is_member()) and (user_id = (select auth.uid()) or (select public.is_office())));
+drop policy if exists "own hours, or the office: change" on public.time_entries;
+create policy "own hours, or the office: change" on public.time_entries for update to authenticated
+  using ((select public.is_member()) and (user_id = (select auth.uid()) or (select public.is_office())))
+  with check ((select public.is_member()) and (user_id = (select auth.uid()) or (select public.is_office())));
+revoke all on public.time_entries from anon, authenticated;
+grant select on public.time_entries to authenticated;
+grant insert (client_id, user_id, start_at, stop_at, note) on public.time_entries to authenticated;
+grant update (start_at, stop_at, note, removed_at) on public.time_entries to authenticated;
 
 -- What the nightly sync found (supabase_sync.py): where the site and the source
 -- site disagree on routes, and pickups entered in one but not the other.
@@ -588,14 +742,144 @@ grant select, insert, update, delete on all tables in schema public to service_r
 -- pg_cron started refresh-routes.yml at 7am Vermont time to set the site's
 -- routes to the source site's Today's Routes (supabase_sync.py --routes). The
 -- site's routes are now its own, so the job and its function are removed;
--- pasting this file again is safe (nothing to remove the second time). The
--- GitHub token it used stays in the vault until removed by hand (Supabase >
--- Project Settings > Vault, the secret `github_dispatch_token`); revoke it on
--- GitHub too (Settings > Developer settings > Fine-grained tokens).
+-- pasting this file again is safe (nothing to remove the second time).
 -- To go back (rollback), restore this block from git history before the cutover.
+--
+-- KEEP the vault secret `github_dispatch_token`: the nightly, its two retries and
+-- the edit rebuild below all start GitHub with it. It is a fine-grained GitHub token
+-- (this repository only, Actions: read and write), created once by hand, never in this file:
+--   select vault.create_secret('<the token>', 'github_dispatch_token');
+-- To replace it (it expires):
+--   select vault.update_secret((select id from vault.secrets where name = 'github_dispatch_token'), '<new token>');
+-- GitHub's reply to the last call (204 = started; 401 = bad or expired token):
+--   select status_code, left(content, 200) from net._http_response order by created desc limit 1;
+create extension if not exists pg_net;
 create extension if not exists pg_cron;
 select cron.unschedule(jobid) from cron.job where jobname = 'morning-routes';
 drop function if exists public.dispatch_morning_routes();
+
+-- The nightly at 1:50am Vermont time (Sarge, 2026-12-10): GitHub started the
+-- nightly's own 07:00 UTC schedule 9-15 hours late. Same token and the same
+-- daylight-saving trick (pg_cron counts in UTC: it fires at 05:50 and 06:50 UTC;
+-- only the one that is 1am in Vermont calls GitHub). 1:50, not 2:00, so that
+-- GitHub's schedule, on time or late, always comes after it and skips itself
+-- (nightly-update.yml, job "due"). To start it now (a test): select public.dispatch_nightly();
+create or replace function public.dispatch_nightly()
+returns bigint
+language sql
+security definer
+set search_path = ''
+as $$
+  select net.http_post(
+    url := 'https://api.github.com/repos/burnssargent-eng/blackbear_dashboard/actions/workflows/nightly-update.yml/dispatches',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                      where name = 'github_dispatch_token'),
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'blackbear-nightly'),
+    body := '{"ref": "main"}'::jsonb);
+$$;
+revoke all on function public.dispatch_nightly() from public, anon, authenticated;
+
+select cron.schedule('nightly-update', '50 5,6 * * *', $cron$
+  select public.dispatch_nightly()
+  where extract(hour from now() at time zone 'America/New_York') = 1
+$cron$);
+
+-- Retries of the nightly at 4:30 and 6:15am Vermont time (Sarge, 2026-12-13): after
+-- a failed 1:50 run (Jamaal's site down, 2026-12-10 and 2026-12-13) the next try was
+-- GitHub's own schedule, 2 to 21 hours late. Each retry passes retry=true, and the
+-- nightly's "due" job skips it when a run today already succeeded or is still running,
+-- so on a good night they start and stop in seconds.
+-- Same token and daylight-saving trick as above. To test: select public.dispatch_nightly_retry();
+create or replace function public.dispatch_nightly_retry()
+returns bigint
+language sql
+security definer
+set search_path = ''
+as $$
+  select net.http_post(
+    url := 'https://api.github.com/repos/burnssargent-eng/blackbear_dashboard/actions/workflows/nightly-update.yml/dispatches',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                      where name = 'github_dispatch_token'),
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'blackbear-nightly-retry'),
+    body := '{"ref": "main", "inputs": {"retry": "true"}}'::jsonb);
+$$;
+revoke all on function public.dispatch_nightly_retry() from public, anon, authenticated;
+
+select cron.schedule('nightly-retry-430', '30 8,9 * * *', $cron$
+  select public.dispatch_nightly_retry()
+  where extract(hour from now() at time zone 'America/New_York') = 4
+$cron$);
+select cron.schedule('nightly-retry-615', '15 10,11 * * *', $cron$
+  select public.dispatch_nightly_retry()
+  where extract(hour from now() at time zone 'America/New_York') = 6
+$cron$);
+
+-- A swapped barrel's stop leaves Swap tote (Sarge, 2026-12-29). The page takes it off at
+-- once, except on Swap tote itself, where the driver keeps it for the day: this takes
+-- it off at 3am Vermont time, unless the barrel has been marked Replace again since.
+select cron.schedule('swap-tote-clear', '0 7,8 * * *', $cron$
+  delete from public.route_stops s using public.route_tasks t
+  where extract(hour from now() at time zone 'America/New_York') = 3
+    and t.kind = 'barrel_replace' and t.removed_at is null
+    and t.route_id = s.route_id and t.customer_id = s.customer_id
+    and (t.done_at at time zone 'America/New_York')::date
+        = (now() at time zone 'America/New_York')::date - 1
+    and not exists (select 1 from public.route_tasks o where o.kind = 'barrel_replace'
+      and o.customer_id = t.customer_id and o.done_at is null and o.removed_at is null)
+$cron$);
+
+-- Edits reach Projections in minutes (Sarge, 2026-12-10): a customer page save
+-- that changes what customer_edits.csv exports (name, town, capacity, region,
+-- themes, status, projection type, why it went inactive) starts rebuild-edits.yml, which exports the
+-- edits and rebuilds the data and projections without a scrape. Same token as
+-- the nightly. Only a signed-in person's save starts it (auth.uid()):
+-- the nightly's own writes (secret key) never do. A burst of saves makes one
+-- rebuild: GitHub keeps one waiting run and replaces it with the newest.
+-- A failed call never blocks the save (pg_net sends after the commit).
+-- To see the replies: select status_code, left(content, 200) from net._http_response order by created desc limit 5;
+create or replace function public.dispatch_edit_rebuild()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then return null; end if;
+  perform net.http_post(
+    url := 'https://api.github.com/repos/burnssargent-eng/blackbear_dashboard/actions/workflows/rebuild-edits.yml/dispatches',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                      where name = 'github_dispatch_token'),
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'blackbear-edit-rebuild'),
+    body := '{"ref": "main"}'::jsonb);
+  return null;
+end;
+$$;
+revoke all on function public.dispatch_edit_rebuild() from public, anon, authenticated;
+
+drop trigger if exists customers_edit_rebuild on public.customers;
+create trigger customers_edit_rebuild
+  after update of site_name, site_town, site_capacity, site_region, site_themes,
+                  site_status, site_status_since, site_model, site_season,
+                  end_reason, end_detail, end_next, end_set_on
+  on public.customers
+  for each row
+  when ((old.site_name, old.site_town, old.site_capacity, old.site_region, old.site_themes,
+         old.site_status, old.site_status_since, old.site_model, old.site_season,
+         old.end_reason, old.end_detail, old.end_next, old.end_set_on)
+        is distinct from
+        (new.site_name, new.site_town, new.site_capacity, new.site_region, new.site_themes,
+         new.site_status, new.site_status_since, new.site_model, new.site_season,
+         new.end_reason, new.end_detail, new.end_next, new.end_set_on))
+  execute function public.dispatch_edit_rebuild();
 
 -- A customer's other numbers and emails (a manager's cell, the kitchen line),
 -- beside the main `customers.phone`. Empty until Jim's contacts are checked
@@ -619,26 +903,92 @@ create policy "members only" on public.customer_contacts for all to authenticate
 revoke all on public.customer_contacts from anon;
 grant select, insert, update, delete on public.customer_contacts to authenticated;
 
--- The office's own numbers, for My Route's "Call ▾" (Jim, Stacey): one row per
+-- The office's own numbers, for My Route's "Call ▾" and the Ops search's People
+-- (Jim, SJ, Sarge, Patrick): one row per
 -- person a driver may need to ring from the truck, in menu order. Added by hand
 -- in the SQL editor, never through the website or the repo (the site is public;
 -- these numbers live only here, behind the login). `name` is what the menu shows
 -- ("Call Jim"); a member signed in under the same name on `people` does not see
 -- their own. For example:
---   insert into public.office_phones (name, phone, position) values
---     ('Jim', '+18025550100', 1), ('Stacey', '+18025550101', 2)
---   on conflict (name) do update set phone = excluded.phone, position = excluded.position;
+--   insert into public.office_phones (name, phone, position, role) values
+--     ('Jim', '+18025550100', 1, 'Owner'), ('SJ', '+18025550101', 2, 'Manager')
+--   on conflict (name) do update set phone = excluded.phone, position = excluded.position,
+--     role = excluded.role;
+-- `role` (Sarge, 2026-11-25) shows under the name in search: Owner, Manager, Ops & data, Driver.
+-- Who is on whose "Call ▾", and in what order, is OPS_VIEWS' calls (ops-common.js; Jim, 2026-12-22),
+-- matched by `name`; the tow company is the row named 'Towing'.
 create table if not exists public.office_phones (
   name     text primary key check (char_length(name) between 1 and 40),
   phone    text not null check (phone ~ '^\+?[0-9]{7,15}$'),
   position integer not null default 0
 );
+alter table public.office_phones add column if not exists role text check (char_length(role) <= 40);
 alter table public.office_phones enable row level security;
 drop policy if exists "members read" on public.office_phones;
 create policy "members read" on public.office_phones for select to authenticated
   using ((select public.is_member()));
 revoke all on public.office_phones from anon, authenticated;
 grant select on public.office_phones to authenticated;
+
+-- Who changed what (Sarge, 2026-11-16): a private log for settling duplicates
+-- and disagreements in the SQL editor, never shown on the site. Every insert,
+-- update and delete a signed-in person makes on these tables, with the row
+-- before and after. No policy and no grant: the site cannot read it (RLS on,
+-- nothing allowed); the SQL editor and the backup's secret key can. Writes
+-- with no person behind them (the nightly, the 7am route reset, the SQL
+-- editor) are not logged: they would fill the free plan's space nightly. An
+-- update that changes nothing is skipped. For example, Oil Left by name:
+--   select a.changed_at at time zone 'America/New_York' as at, p.name, a.op, a.old_row, a.new_row
+--   from public.activity_log a left join public.people p on p.user_id = a.changed_by
+--   where a.table_name = 'oil_left' order by a.changed_at desc;
+create table if not exists public.activity_log (
+  id         bigint generated always as identity primary key,
+  table_name text not null,
+  op         text not null check (op in ('insert', 'update', 'delete')),
+  old_row    jsonb,
+  new_row    jsonb,
+  changed_by uuid not null,
+  changed_at timestamptz not null default now()
+);
+create index if not exists activity_log_idx on public.activity_log (table_name, changed_at);
+alter table public.activity_log enable row level security;
+revoke all on public.activity_log from anon, authenticated;
+
+-- SECURITY DEFINER: writes the log, which the site cannot.
+create or replace function public.log_activity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  who uuid := auth.uid();
+  o jsonb;
+  n jsonb;
+begin
+  if who is null then return null; end if;
+  if tg_op <> 'INSERT' then o := to_jsonb(old); end if;
+  if tg_op <> 'DELETE' then n := to_jsonb(new); end if;
+  -- Ignore the update stamps when deciding whether anything changed.
+  if tg_op = 'UPDATE' and (o - 'updated_at' - 'updated_by') = (n - 'updated_at' - 'updated_by') then
+    return null;
+  end if;
+  insert into public.activity_log (table_name, op, old_row, new_row, changed_by)
+  values (tg_table_name, lower(tg_op), o, n, who);
+  return null;
+end $$;
+revoke all on function public.log_activity() from public, anon, authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['collections', 'oil_left', 'daily_notes', 'route_stops', 'customers',
+                           'route_tasks', 'route_trucks', 'route_drivers', 'routes', 'time_entries'] loop
+    execute format('drop trigger if exists %I on public.%I', t || '_activity', t);
+    execute format('create trigger %I after insert or update or delete on public.%I
+                    for each row execute function public.log_activity()', t || '_activity', t);
+  end loop;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- AFTER inviting yourself and Jim (Authentication > Users > Invite user) and

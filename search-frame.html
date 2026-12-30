@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search — Black Bear Analytics</title>
+  <!-- Links open in the dashboard's window, not in this frame. -->
+  <base target="_top">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
+  <link rel="stylesheet" href="ops.css?v=f0ce3767">
+  <link rel="stylesheet" href="dash-search.css?v=eefa8691">
+</head>
+
+<body class="dash-frame">
+<div class="dash-frame-wait" id="wait">Loading…</div>
+
+<script src="dashboard-utils.js?v=c25b090a"></script>
+<script src="route-utils.js?v=706b607d"></script>
+<script src="ops-common.js?v=64817129"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+<script src="site-gate.js?v=21b161d5"></script>
+<script src="ops-db.js?v=6e851984"></script>
+<script src="ops-search.js?v=9e424859"></script>
+<script src="back-link.js?v=408c9537"></script>
+<script>
+/*
+ * The dashboard pages' search (dash-search.js shows this page in a frame over
+ * them; Sarge, 2026-11-25), as tall as its results. The Ops search as it is on the Ops pages, dark:
+ * the shared routes open first, so + adds to the real routes, never to a copy
+ * in this browser. Closing (‹, Escape, a tap outside) tells the dashboard to
+ * hide the frame.
+ */
+let data = null, store = null, started = false;
+async function init(show = true) {
+  try {
+    data = await loadOpsData();
+    store = await opsOpenStore(data.snap, { index: data.index, onRemote: s => { store = s; opsSearchDraw(); } });
+  } catch (err) {
+    const panel = document.getElementById("ops-search");
+    // Read ahead failed (offline, say) with the search still closed: try again on opening.
+    if (!show && (!panel || panel.hidden)) { started = false; return; }
+    if (panel) panel.hidden = true;
+    const wait = document.getElementById("wait");
+    wait.textContent = err.message;
+    wait.hidden = false;
+    return;
+  }
+  document.getElementById("wait").hidden = true;
+  // Already showing (the box was focused on the tap): keep what was typed, just fill the list.
+  const panel = document.getElementById("ops-search");
+  if (panel && !panel.hidden) { opsSearchDraw(); opsSearchLoad().then(opsSearchDraw, opsSearchDraw); }
+  else if (show) opsSearchOpen();
+  else opsSearchLoad().catch(() => {});   // read ahead: ready for the first open
+}
+/**
+ * Called by the dashboard (dash-search.js) inside the tap on its search button, so the box
+ * takes the cursor and the phone's keyboard as on the Ops pages. The data loads on the first call.
+ */
+window.dashSearchShow = function () {
+  lastHeight = 0;   // report the height on every open: the dashboard shows the frame on hearing it
+  if (store) { opsSearchOpen(); return; }
+  const el = opsSearchEl();
+  opsSearchStopLeaving(el);
+  el.hidden = false;
+  document.body.classList.add("ops-s-open");
+  document.getElementById("wait").hidden = true;
+  const input = el.querySelector("#ops-s-q");
+  input.value = opsSearch.q;
+  opsFocus(input);
+  opsSearchDraw();
+  if (!started) { started = true; init(); }
+};
+// Tell the dashboard how tall the search is, so its frame fits it and the page stays in view below.
+let lastHeight = 0, lastBar = false;
+function reportHeight() {
+  const el = document.getElementById("ops-search");
+  const wait = document.getElementById("wait");
+  let h = wait && !wait.hidden ? wait.offsetHeight + 8 : 0;
+  if (el && !el.hidden) {
+    // The rows' own heights: the list itself stretches to fill the frame, so it cannot be measured.
+    const top = el.querySelector(".ops-s-top"), list = el.querySelector("#ops-s-results"), bar = el.querySelector("#ops-s-bar");
+    const rows = list ? [...list.children].reduce((t, c) => t + c.offsetHeight, 0) : 0;
+    h = (top ? top.offsetHeight : 0) + rows + (bar ? bar.offsetHeight : 0) + 1;
+  }
+  // With a + bar open the dashboard keeps the frame to 55% of a phone's screen, clear of the keyboard.
+  const bar = typeof opsSearch !== "undefined" && opsSearch.picked !== null;
+  if (h && (h !== lastHeight || bar !== lastBar)) {
+    lastHeight = h;
+    lastBar = bar;
+    window.parent.postMessage({ type: "dash-search-size", h, bar }, window.location.origin);
+  }
+}
+new MutationObserver(() => requestAnimationFrame(reportHeight))
+  .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
+window.addEventListener("resize", reportHeight);
+
+// Read ahead once the dashboard has drawn and the phone is idle (Sarge, 2026-12-15): at the first open the
+// recent customers are there, unrolling with the search instead of popping in after it.
+window.addEventListener("load", () => setTimeout(() => {
+  const idle = window.requestIdleCallback || (f => f());
+  idle(() => { if (!started) { started = true; init(false); } });
+}, 1500), { once: true });
+
+window.addEventListener("message", e => {
+  if (e.origin !== window.location.origin || !e.data) return;
+  if (e.data.type === "dash-search-open") window.dashSearchShow();
+});
+</script>
+</body>
+</html>

@@ -11,12 +11,11 @@ longer entered in Jamaal: from 2026-12-30 every stop is logged on the site only.
 So the 14 days of MATCH are dropped (they needed entry in both places), and the
 switch happens as soon as this branch is up to date and tested.
 
-- [ ] This branch brought up to date with `main` and re-tested.
-- [ ] The 20 test entries from Dec 5, 28 and 29 deleted from the site (Sarge
-      said yes; not done yet). Otherwise they count as real pickups.
-- [ ] Patrick and Greg have logins and each has signed in on their own phone.
-      Sarge handles all logins; no backup person, by choice.
-- [ ] A last copy of Jamaal's data taken before its account is cancelled.
+- [x] This branch brought up to date with `main` and re-tested (2026-12-30).
+- [x] The 20 test entries from Dec 5, 28 and 29 deleted from the site (2026-12-29).
+- [ ] Patrick, Greg and Erin have logins (made) and each has signed in on their
+      own phone. Sarge handles all logins; the switch does not wait for this.
+- [x] A last copy of Jamaal's data taken before its account is cancelled (2026-12-29).
 - [ ] The nightly and the backup green that morning.
 - [x] Dec 16, 18, 22 and 28 filled in on the site from Jamaal (75 pickups added,
       3 amounts corrected, 2026-12-29).
@@ -38,21 +37,23 @@ take about 30 minutes; nothing changes for drivers.
 
 1. **Last check.** The list above is done. The Takeover Dry Run no longer tells
    us anything after 2026-12-29: nobody enters in Jamaal.
-2. **Merge the `cutover` branch** (Claude: bring it up to date with `main`,
-   re-run the tests, PR, merge). This changes the nightly, removes the 7am
-   route workflow and the dry run, and exports site-added customers'
-   capacities. Before the PR, Claude also offers **Remove route on every
-   route** in My Route's ⋯ menu (Sarge, 2026-12-01): today only routes made
-   on the site have it (`route.shadow` in ops-myroute.html `routeMenuHtml`;
-   `removeRoute` in ops-common.js looks only in `store.newRoutes`), because
-   the 7am reset would bring a Jamaal route back. With the reset off, a
-   Jamaal route is hidden the same way (`routes.removed_at`, same Undo).
+2. **Merge the `cutover` branch.** This changes the nightly, and removes the
+   7am route workflow, its watchdog check and the dry run. Never merge while a
+   nightly is running. Straight after the switch, as its own PR with a phone
+   test: **Remove route on every route** in My Route's ⋯ menu (Sarge,
+   2026-12-01). Today only routes made on the site have it (`route.shadow` in
+   ops-myroute.html `routeMenuHtml`; `removeRoute` in ops-common.js looks only
+   in `store.newRoutes`), because the 7am reset would bring a Jamaal route
+   back. With it off, a Jamaal route is hidden the same way
+   (`routes.removed_at`, same Undo).
 3. **Turn off the 7am reset in the database.** Paste ALL of `db/schema.sql`
    into Supabase's SQL editor and run it. Then check, in the same editor:
-   `select jobname from cron.job;` must not list `morning-routes`.
-4. **Retire its token.** Supabase > Project Settings > Vault: delete
-   `github_dispatch_token`. GitHub > Settings > Developer settings >
-   Fine-grained tokens: revoke the one the morning reset used.
+   `select jobname from cron.job;` must not list `morning-routes`, and must
+   still list `nightly-update`, `nightly-retry-430`, `nightly-retry-615` and
+   `swap-tote-clear`.
+4. **Keep the token.** Do NOT delete `github_dispatch_token` from the Vault or
+   revoke it on GitHub: the nightly, its two retries and the edit rebuild all
+   start with it.
 5. **Run the nightly by hand** (Actions > Nightly Oil Data Update > Run
    workflow) and check:
    - every step green, and "Report failed steps" says no failures;
@@ -94,8 +95,8 @@ night's database.
 1. Revert the cutover merge on `main` (Claude: `git revert -m 1 <merge>`,
    PR, merge). The nightly scrapes Jamaal again from the next run.
 2. Restore the 7am reset: paste the `db/schema.sql` from before the cutover
-   (git history), create a new dispatch token and store it
-   (`select vault.create_secret('<token>', 'github_dispatch_token');`).
+   (git history), which uses the same
+   `github_dispatch_token`, still in the Vault.
 3. Enter in Jamaal every pickup made on the site since the cutover (Claude
    can list them from the database).
 4. Drivers go back to entering in Jamaal (and on the site, to keep the dry

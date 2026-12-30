@@ -2,27 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="ops.webmanifest">
+  <meta name="theme-color" content="#f8f9fa">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Black Bear">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <title>Assign Routes (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css">
+  <link rel="stylesheet" href="ops.css?v=f0ce3767">
 </head>
 
 <body>
 <div id="nav"></div>
 <div id="banner"></div>
+<script src="back-link.js?v=408c9537"></script>
 <div class="container py-3" id="page">Loading…</div>
 <div class="ops-assign-bar" id="bar" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
-<script src="dashboard-utils.js"></script>
-<script src="route-utils.js"></script>
-<script src="ops-common.js"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
+<script src="route-utils.js?v=706b607d"></script>
+<script src="ops-common.js?v=64817129"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js"></script>
-<script src="ops-db.js"></script>
+<script src="site-gate.js?v=21b161d5"></script>
+<script src="marks.js?v=6068fdc6"></script>
+<script src="ops-db.js?v=6e851984"></script>
+<script src="ops-search.js?v=9e424859"></script>
 <script>
 /*
  * Assign Routes (shadow). The source site's list of active customers, one
@@ -30,7 +40,7 @@
  * box each and "Assign to route" in a bar at the foot. Added here:
  *   - each customer's projected gallons over capacity and [days past full];
  *   - by town, a heading per town with Select all, so a
- *     swath of stops is one tap; Urgent lists the builder's ranking instead;
+ *     swath of stops is one tap; ~Oil (the urgent sort) lists the builder's ranking instead;
  *   - a running total of the ticked customers, and the chosen route's stops,
  *     gallons and truck fill before → after assigning them;
  *   - "+ New Route…" in the route list: makes a route of the ticked customers
@@ -45,7 +55,25 @@ let data = null;          // { projections, snap, index }
 let store = null;         // the shadow copy (ops-common.js)
 let routeList = [];
 let picked = new Set();   // ticked customer ids
-let view = { search: "", region: "", sort: "town", route: "", mustGet: false };
+const ASSIGN_HIDDEN_REGIONS = new Set([
+  "Southern Ski Slopes", "Winter/Summer Combined", "Ski Slopes", "Summer Snack Stops",
+  "Perrigo",  // one bulk on-demand account, not a route (Sarge, 2026-12-01)
+]);
+/**
+ * The region filter's order, grouped by area like the route dropdowns' OPS_ROUTE_ORDER
+ * (ops-common.js; Sarge, 2026-12-01): Central, Burlington, Route 7 / South, North / East,
+ * then Falcor. A region not listed (a new one) goes at the end, in the builder's order.
+ */
+const ASSIGN_REGION_ORDER = [
+  "Central", "Stowe/Waterbury", "MRV", "Route 15", "Route 2 East/Route 5",
+  "Burlington/South Burlington", "Outer Burlington", "Northwest",
+  "Route 7", "Central South", "South", "South/Ski Combined",
+  "North-Northeast",
+  "Falcor",
+];
+// Tallow/Ice, Theft and Swap tote (marks.js, Sarge 2026-12-29) follow the regions: lists of what drivers marked,
+// in their own order until Town or ~Oil is tapped (view.sort "marks"), with the totals on top.
+let view = { search: "", region: "", sort: "town", route: "", mustGet: false, newName: "" };
 let groups = [];          // the town groups last drawn, for Select all
 let flash = "";
 let sharedSearch = "";    // text in Add customer's "Shares a barrel with" box
@@ -78,7 +106,8 @@ function buildCustomerRows() {
     const town = townLabel((row && row.town) || r.city || "");
     // Collected with another town's run: listed under that town in Town view.
     const cw = cwReady ? opsCollectedWith(r.customer_id) : null;
-    return { ...r, row, capacity: row && row.capacity != null ? row.capacity : (r.capacity ?? null),
+    const db = typeof opsCustomerDbRow === "function" ? opsCustomerDbRow(r.customer_id) : null;
+    return { ...r, row, regions: opsRegionsOf(data.projections, row, db, (row && row.town) || r.city), capacity: row && row.capacity != null ? row.capacity : (r.capacity ?? null),
       town, cw: cw && { town: townLabel(cw.town) || town, with: townLabel(cw.with) },
       groupTown: (cw && townLabel(cw.with)) || town };
   });
@@ -89,28 +118,65 @@ let urgencyRank = new Map();
 
 /**
  * Marked inactive on the customer page (and no pickup since): grouped last in
- * Town view under "Inactive", left out of Urgent unless searched for.
+ * Town view under "Inactive", left out of ~Oil unless searched for.
  */
 function isInactive(r) {
-  if (typeof opsSiteStatus !== "function" || r.customer_id < 0) return false;
+  if (typeof opsSiteStatus !== "function") return false;
   const today = todaysCollection(store, r.customer_id);
-  const last = today && today.gallons > 3 ? today.date : (r.row && r.row.last_pickup) || "";
+  const last = today && !isCodeQty(today.gallons) ? today.date : (r.row && r.row.last_pickup) || "";
   const st = opsSiteStatus(r.customer_id, last);
   return !!st && st.status === "inactive";
+}
+
+/** Tallow/Ice, Theft or Swap tote: customer id -> { rank, group, text, theft, swap }, in the region's own order; null for a real region. */
+function markLines(marks) {
+  const out = new Map();
+  if (view.region === MARK_TALLOW) {
+    marksTallow(marks).rows.forEach((e, i) => out.set(e.customer_id, { rank: i, group: "Most gallons first",
+      text: `${markDay(e.date)} · ${markLeftText(e)}` }));
+  } else if (view.region === MARK_THEFT) {
+    const t = marksTheft(marks);
+    [...t.open, ...t.past].forEach((e, i) => {
+      const was = out.get(e.customer_id);
+      if (was) { was.times++; return; }   // one line per customer: the latest theft, and how many
+      const stolen = marksShowEstimates() ? markStolen(e) : null;
+      out.set(e.customer_id, { rank: i, times: 1, theft: true, group: t.open.includes(e) ? "No pickup since" : "Picked up since",
+        text: `${markDay(e.date)} · Theft · ${markCollected(e)}${stolen === null ? "" : ` · ~${formatWhole(stolen)} gal stolen`}${
+          e.note ? ` · ${e.note}` : ""}` });
+    });
+    out.forEach(l => { if (l.times > 1) l.text = `${l.times} thefts · ${l.text}`; });
+  } else if (view.region === MARK_SWAP) {
+    [...marks.openSwap.values()].forEach((e, i) => out.set(e.customer_id, { rank: i, group: "Longest waiting first", swap: true,
+      text: `${markDay(e.date)} · ${markReplaceText(e)}` }));
+  } else return null;
+  return out;
+}
+
+let marked = null;   // markLines() for the list being drawn
+
+/**
+ * By name as the source site orders them: capitals or not, "The ..." under T, and symbols after
+ * the letters, so "^^^Move 150 ..." stays under the customer it is about.
+ */
+function byName(a, b) {
+  const x = String(a.name || "").toUpperCase(), y = String(b.name || "").toUpperCase();
+  return x < y ? -1 : x > y ? 1 : 0;
 }
 
 function visibleRows() {
   const q = view.search.toLowerCase();
   let rows = customerRows().filter(r =>
     matchesNameSearch(q, [r.name, r.town, r.groupTown, ...((r.row && r.row.members) || []).map(m => m.name)]) &&
-    (!view.region || (r.row && (r.row.regions || []).includes(view.region))))
+    (!view.region || (marked ? marked.has(r.customer_id) : r.regions.includes(view.region))))
     .map(r => (isInactive(r) ? { ...r, inactive: true, groupTown: "Inactive" } : r));
   if (view.sort === "town") {
-    // Towns in order, a town's customers in the site's order; while searching,
-    // names that start with the text come first within each town. Inactive last.
+    // Towns in order, a town's customers by name (byName: one added on the site sits in its place,
+    // not last; Sarge, 2026-12-29); while searching, names that start with the text come first
+    // within each town. Inactive last.
     return rows.slice().sort((a, b) => !!a.inactive - !!b.inactive || !a.groupTown - !b.groupTown ||
-      a.groupTown.localeCompare(b.groupTown) || searchRank(q, a.name) - searchRank(q, b.name));
+      a.groupTown.localeCompare(b.groupTown) || searchRank(q, a.name) - searchRank(q, b.name) || byName(a, b));
   }
+  if (view.sort === "marks") return rows.sort((a, b) => marked.get(a.customer_id).rank - marked.get(b.customer_id).rank);
   const rank = r => urgencyRank.get(r.row && r.row.id) ?? Infinity;
   return rows.filter(r => !r.inactive || q)
     .sort((a, b) => searchRank(q, a.name) - searchRank(q, b.name) || rank(a) - rank(b));
@@ -121,15 +187,17 @@ const asStop = r => ({ customer_id: r.customer_id, name: r.name, capacity: r.cap
 /**
  * A customer on one line: tick box, name, its figures, and › (the customer
  * page). A tap anywhere but › ticks it. A dot after the name means it is on a
- * route already (the routes are in its tooltip). In Urgent order the town
+ * route already (the routes are in its tooltip). In ~Oil order the town
  * follows the name, as there is no town heading above. A customer collected
  * with another town's run shows "New Haven · w/ Middlebury": after the name in
- * Urgent order, on a second line under that town's heading in Town order.
+ * ~Oil order, on a second line under that town's heading in Town order.
  */
 function cardHtml(r, onRoutes, k = "") {
   const on = onRoutes.get(r.customer_id) || [];
   const sel = picked.has(r.customer_id);
-  const twoLine = view.sort === "town" && r.cw && !r.inactive;
+  const mark = marked && marked.get(r.customer_id);
+  const cwLine = view.sort === "town" && r.cw && !r.inactive;
+  const twoLine = cwLine || mark;
   const place = r.cw ? opsCollectedWithText(r.cw) : r.town;
   const name = `<span class="ops-pick-name">${escapeHtml(r.name || `(no name) #${r.customer_id}`)}${on.length
       ? `<span class="ops-on-dot" title="On ${escapeHtml(on.join(", "))}" aria-label="On ${escapeHtml(on.join(", "))}"></span>` : ""}${
@@ -142,7 +210,8 @@ function cardHtml(r, onRoutes, k = "") {
     <span class="ops-pick-figs${stopEstimate(r.row).kind === "projected" ? "" : " ops-pick-status"}">${stopFiguresHtml(r.row, r.capacity)}</span>
     <a class="btn ops-plain-btn ops-pick-page" href="ops-customer.html?id=${r.customer_id}&from=assign"
       aria-label="Customer page for ${escapeHtml(r.name)}">›</a>
-    ${twoLine ? `<span class="ops-pick-sub">${escapeHtml(place)}</span>` : ""}
+    ${cwLine ? `<span class="ops-pick-sub">${escapeHtml(place)}</span>` : ""}
+    ${mark ? `<span class="ops-pick-sub ${mark.theft ? "ops-mark-theft" : mark.swap ? "ops-mark-swap" : "ops-mark-left"}">${escapeHtml(mark.text)}</span>` : ""}
   </div>`;
 }
 
@@ -155,22 +224,55 @@ function townHeadHtml(g, k) {
   </div>`;
 }
 
+/**
+ * Draw the list. Only the lines whose markup changed are replaced, and none when nothing did: a
+ * live update (another phone setting a truck) rebuilt all ~600 lines, ~110 ms on a phone, and a
+ * Select all tapped meanwhile waited for it (2026-12-01). Every part is one element, in order.
+ */
+let drawnList = null;   // { keys, html } as last drawn
 function renderList() {
+  const marks = MARK_REGIONS.includes(view.region) ? opsMarks(store, data.index) : null;
+  marked = marks && markLines(marks);
   const rows = visibleRows();
   const onRoutes = storeRoutesByCustomer(store, routeList, data.index);
-  let body;
-  if (view.sort === "town") {
-    groups = [];
+  const parts = [];   // [key, html]
+  groups = [];
+  if (marks) {
+    // The totals are the whole region's, as on the dashboard; an account not on this page is counted out loud.
+    const listed = new Set(customerRows().map(r => r.customer_id));
+    const off = [...marked.keys()].filter(id => !listed.has(id)).length;
+    parts.push(["sum", `<div class="ops-mark-sum">${escapeHtml(marksSummary(marks, view.region))}${
+      off ? ` · ${off} not on Assign (inactive)` : ""}</div>`]);
+  }
+  if (view.sort === "town" || view.sort === "marks") {
+    const groupOf = r => (view.sort === "marks" ? marked.get(r.customer_id).group : r.groupTown);
     rows.forEach(r => {
       const last = groups[groups.length - 1];
-      if (last && last.town === r.groupTown) last.rows.push(r); else groups.push({ town: r.groupTown, rows: [r] });
+      if (last && last.town === groupOf(r)) last.rows.push(r); else groups.push({ town: groupOf(r), rows: [r] });
     });
-    body = groups.map((g, k) => townHeadHtml(g, k) + g.rows.map(r => cardHtml(r, onRoutes, k)).join("")).join("");
+    groups.forEach((g, k) => {
+      parts.push([`t:${k}:${g.town}`, townHeadHtml(g, k)]);
+      g.rows.forEach(r => parts.push([`c:${r.customer_id}`, cardHtml(r, onRoutes, k)]));
+    });
   } else {
-    groups = [];
-    body = rows.map(r => cardHtml(r, onRoutes)).join("");
+    rows.forEach(r => parts.push([`c:${r.customer_id}`, cardHtml(r, onRoutes)]));
   }
-  document.getElementById("list").innerHTML = rows.length ? body : `<div class="text-muted">No customers match.</div>`;
+  if (!rows.length) parts.push(["none", `<div class="text-muted">${!marks || view.search ? "No customers match."
+    : view.region === MARK_TALLOW ? "No tallow or ice/food left in a barrel."
+    : view.region === MARK_SWAP ? "No barrels to replace." : "No thefts marked."}</div>`]);
+  const list = document.getElementById("list");
+  const keys = parts.map(p => p[0]).join("\n");
+  if (drawnList && drawnList.keys === keys && list.children.length === parts.length) {
+    parts.forEach(([, html], i) => {
+      if (html === drawnList.html[i]) return;
+      const t = document.createElement("template");
+      t.innerHTML = html.trim();
+      list.children[i].replaceWith(t.content.firstElementChild);
+    });
+  } else {
+    list.innerHTML = parts.map(p => p[1]).join("");
+  }
+  drawnList = { keys, html: parts.map(p => p[1]) };
   document.getElementById("count").innerHTML = `${rows.length} shown · <span class="ops-on-dot"></span> on a route`;
 }
 
@@ -200,6 +302,25 @@ function setPicked(ids, on) {
   renderBar();
 }
 
+/**
+ * Tick from a tap on `target`: a town's Select all / Unselect all, or anywhere on a line (as if on
+ * its tick box; › never). Returns the line or button ticked, or null.
+ */
+let liftTicked = null;
+function tickFrom(target) {
+  const tick = target.closest("[data-tick-group]");
+  if (tick) {
+    const ids = groups[Number(tick.dataset.tickGroup)].rows.map(r => r.customer_id);
+    setPicked(ids, !ids.every(id => picked.has(id)));
+    return tick;
+  }
+  const card = target.closest("[data-row]");
+  if (!card || target.closest("a")) return null;
+  const id = Number(card.dataset.row);
+  setPicked([id], !picked.has(id));
+  return card;
+}
+
 let rowsById = null;
 
 function pickedStops() {
@@ -218,17 +339,18 @@ function pickedStops() {
 function routeLineHtml(stops) {
   if (view.route === NEW_ROUTE) {
     const t = routeSummary(stops, data.index).totals;
-    return `<div class="ops-assign-route">New route: ${stops.length} stop${stops.length === 1 ? "" : "s"}${stops.length
+    return `<div class="ops-assign-route">New route: ${stops.length} stop${stops.length === 1 ? "" : "s"}${stops.length && opsShowProjections()
       ? ` · ~${formatWhole(t.projected)} gal` : ""}</div>`;
   }
   const current = storeStops(store, view.route);
   const merged = [...current, ...stops.filter(s => !current.some(c => c.customer_id === s.customer_id))];
   const after = routeSummary(merged, data.index).totals;
-  const fill = truckFill(after, store.trucks[view.route]);
+  // No projected gallons, and so no truck %, where the view hides projections (OPS_VIEWS, 2026-12-15).
+  const fill = opsShowProjections() ? truckFill(after, store.trucks[view.route]) : null;
   const count = merged.length === current.length ? `${current.length}` : `${current.length} → ${merged.length}`;
   return `<div class="ops-assign-route${fill && fill.pct > 100 ? " text-danger" : ""}">${count} stop${merged.length === 1 ? "" : "s"}` +
-    ` · ~${formatWhole(after.projected)} gal${fill ? ` · ${Math.round(fill.pct)}% ${escapeHtml(fill.truck.abbr)}` +
-      (fill.pct > 100 ? " · over the tank" : "") : ""}
+    (opsShowProjections() ? ` · ~${formatWhole(after.projected)} gal` : "") +
+    `${fill ? ` · ${Math.round(fill.pct)}% ${escapeHtml(fill.truck.abbr)}` : ""}
     ${fill ? `<div class="progress"><div class="progress-bar ${
       fill.level === "full" ? "bg-danger" : fill.level === "due" ? "bg-warning" : "bg-success"}"
       style="width:${Math.min(100, fill.pct)}%"></div></div>` : ""}</div>`;
@@ -244,7 +366,7 @@ function taskBarHtml(stops, sel) {
   return `
     ${flash ? `<div class="text-success">${flash}</div>` : ""}
     ${stops.length ? `<div class="ops-assign-sel">
-      <div class="flex-grow-1"><strong>${stops.length} selected</strong> · ~${formatWhole(sel.projected)} gal / ${formatWhole(sel.capacity)} capacity</div>
+      <div class="flex-grow-1 ops-assign-sum"><strong>${stops.length} selected</strong> · ${opsShowProjections() ? `~${formatWhole(sel.projected)} gal / ` : ""}${formatWhole(sel.capacity)}<span class="ops-assign-capword"> capacity</span></div>
       <button type="button" class="btn ops-plain-btn ops-assign-clear" data-clear>Clear</button>
     </div>` : ""}
     <div class="ops-assign-task">
@@ -254,22 +376,22 @@ function taskBarHtml(stops, sel) {
       </div>
       <label for="task-route" class="ops-note-label">Task on route</label>
       <select id="task-route" class="form-select">
-        <option value="">Choose a route…</option>
+        <option value="">Task on route…</option>
         ${routeList.map(r => `<option value="${r.route_id}"${String(r.route_id) === String(f.route) ? " selected" : ""}>${escapeHtml(r.name)}</option>`).join("")}
       </select>
       ${drop ? "" : `<label for="task-text" class="ops-note-label">Task</label>
-        <input class="form-control" id="task-text" maxlength="200" value="${escapeHtml(f.text)}">`}
+        <input class="form-control" id="task-text" maxlength="200" placeholder="Task" value="${escapeHtml(f.text)}">`}
       <label for="task-note" class="ops-note-label">Note <span class="text-muted fw-normal">(optional)</span></label>
-      <input class="form-control" id="task-note" maxlength="500" value="${escapeHtml(f.note)}">
+      <input class="form-control" id="task-note" maxlength="500" placeholder="Note (optional)" value="${escapeHtml(f.note)}">
       <div class="ops-muted">${one ? `At ${escapeHtml(one.name)} (the ticked customer).`
         : picked.size > 1 ? "Tick one customer to tie the task to it." : drop ? "Tick the customer getting the barrel." : "No customer ticked: a task for the route."}</div>
       ${f.msg ? `<div class="text-danger small">${escapeHtml(f.msg)}</div>` : ""}
     </div>
-    <div class="ops-assign-row">
+    <div class="ops-assign-row ops-assign-taskrow">
       <select id="route" class="form-select" aria-label="Assign to route">
         <option value="">Assign to route…</option>
         ${routeList.map(r => `<option value="${r.route_id}">${escapeHtml(r.name)}</option>`).join("")}
-        <option value="${NEW_ROUTE}">+ New Route…</option>
+        <option value="${NEW_ROUTE}">+ Add Route…</option>
         <option value="${NEW_TASK}" selected>+ Task…</option>
       </select>
       <button type="button" class="btn btn-primary" data-task-add>Add task</button>
@@ -282,28 +404,32 @@ function renderBar() {
   const stops = pickedStops();
   const sel = routeSummary(stops, data.index).totals;
   const isNew = view.route === NEW_ROUTE;
-  if (view.route === NEW_TASK && typeof addTask === "function") { bar.innerHTML = taskBarHtml(stops, sel); return; }
+  if (view.route === NEW_TASK && typeof addTask === "function") { opsPatch(bar, taskBarHtml(stops, sel)); return; }
   // Bottom up: the dropdown row is always there, with the same space above it
   // as below; the selection, the chosen route and any message stack above it.
-  bar.innerHTML = `
+  // Patched, not replaced: the dropdown just used and a box being typed in stay as they are.
+  opsPatch(bar, `
     ${flash ? `<div class="text-success">${flash}</div>` : ""}
     ${stops.length ? `<div class="ops-assign-sel">
-      <div class="flex-grow-1"><strong>${stops.length} selected</strong> · ~${formatWhole(sel.projected)} gal / ${formatWhole(sel.capacity)} capacity</div>
+      <div class="flex-grow-1 ops-assign-sum"><strong>${stops.length} selected</strong> · ${opsShowProjections() ? `~${formatWhole(sel.projected)} gal / ` : ""}${formatWhole(sel.capacity)}<span class="ops-assign-capword"> capacity</span></div>
       <button type="button" class="btn ops-plain-btn ops-assign-clear" data-clear>Clear</button>
     </div>` : ""}
     ${view.route ? routeLineHtml(stops) : ""}
-    <div class="ops-assign-row">
+    <div class="ops-assign-row${isNew ? " ops-assign-new" : ""}">
       <select id="route" class="form-select" aria-label="Assign to route">
         <option value="">Assign to route…</option>
         ${routeList.map(r => `<option value="${r.route_id}"${String(r.route_id) === String(view.route) ? " selected" : ""}>` +
           `${escapeHtml(r.name)}</option>`).join("")}
-        <option value="${NEW_ROUTE}"${isNew ? " selected" : ""}>+ New Route…</option>
+        <option value="${NEW_ROUTE}"${isNew ? " selected" : ""}>+ Add Route…</option>
         ${typeof addTask === "function" ? `<option value="${NEW_TASK}">+ Task…</option>` : ""}
       </select>
+      ${isNew ? `<input type="text" class="form-control ops-assign-name" id="new-route-name" maxlength="40"
+        placeholder="Route name" aria-label="New route name" autocomplete="off" enterkeyhint="done"
+        value="${escapeHtml(view.newName)}">` : ""}
       <label class="ops-assign-must"><input type="checkbox" class="form-check-input" id="must"
         ${view.mustGet ? "checked" : ""}> Must get</label>
-      <button type="button" class="btn btn-primary" data-assign ${stops.length && view.route ? "" : "disabled"}>${isNew ? "Create" : "Assign"}</button>
-    </div>`;
+      <button type="button" class="btn btn-primary" data-assign ${stops.length && view.route ? "" : "disabled"}>Assign</button>
+    </div>`);
 }
 
 function render() {
@@ -414,17 +540,21 @@ function drawShared() {
 }
 
 function buildShell() {
-  const regions = [...new Set(data.projections.region_order || [])];
+  // Seasonal overlays are no use for building a route, so the filter leaves
+  // them out (Sarge, 2026-12-01). Assign only: the dashboard's Regions page
+  // keeps them.
+  const regions = [...new Set(data.projections.region_order || [])]
+    .filter(r => !ASSIGN_HIDDEN_REGIONS.has(r))
+    .map((r, k) => ({ r, k, rank: ASSIGN_REGION_ORDER.indexOf(r) }))
+    .sort((a, b) => (a.rank < 0 ? 1e9 : a.rank) - (b.rank < 0 ? 1e9 : b.rank) || a.k - b.k)
+    .map(x => x.r);
   const field = (name, label, attrs = "") => `<div class="ops-add-field"><label for="add-${name}">${label}</label>
     <input class="form-control" id="add-${name}" name="${name}" ${attrs}></div>`;
   document.getElementById("page").innerHTML = `
-    <div class="d-flex align-items-center gap-2 mb-1">
+    <div class="d-flex align-items-center gap-2 mb-2">
       <h2 class="ops-page-title flex-grow-1">Assign Routes</h2>
       <button type="button" class="btn ops-plain-btn ops-add-btn" id="add-open" aria-expanded="false">+ Add customer</button>
     </div>
-    <div class="ops-muted mb-2">Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.
-      <span class="text-nowrap">(Projected gal (~) / capacity)</span>
-      <span class="text-nowrap">[days past full; − = days to full]</span></div>
 
     <form id="add" class="ops-add-form" autocomplete="off" hidden>
       ${field("name", "Name", "required")}
@@ -459,11 +589,11 @@ function buildShell() {
     <div class="d-flex gap-2 mb-1">
       <div class="ops-seg" role="group" aria-label="Order">
         <button type="button" data-sort="town" aria-pressed="true">Town</button>
-        <button type="button" data-sort="urgent" aria-pressed="false">Urgent</button>
+        <button type="button" data-sort="urgent" aria-pressed="false">~Oil</button>
       </div>
       <select id="region" class="form-select ops-ctl" aria-label="Region">
         <option value="">All regions</option>
-        ${regions.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("")}
+        ${regions.concat(MARK_REGIONS).map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("")}
       </select>
     </div>
     <div class="ops-muted mb-1" id="count"></div>
@@ -476,9 +606,11 @@ function buildShell() {
   const openAdd = open => {
     form.hidden = !open;
     document.getElementById("add-open").setAttribute("aria-expanded", String(open));
-    if (open) document.getElementById("add-name").focus();
+    if (open) opsFocus(document.getElementById("add-name"));
   };
   document.getElementById("add-open").addEventListener("click", () => openAdd(form.hidden));
+  // Search's "Add customer" action arrives as #add: the form opens.
+  if (window.location.hash === "#add") { openAdd(true); history.replaceState(null, "", "ops-assign.html"); }
   document.getElementById("add-cancel").addEventListener("click", () => {
     form.reset(); sharedSearch = ""; sharedWith = null; drawShared(); openAdd(false);
     takeSearch = ""; takeOver = null; drawTake();
@@ -486,7 +618,14 @@ function buildShell() {
     document.getElementById("add-city-hint").textContent = "";
   });
   document.getElementById("search").addEventListener("input", e => { view.search = e.target.value.trim(); renderList(); });
-  document.getElementById("region").addEventListener("change", e => { view.region = e.target.value; renderList(); });
+  document.getElementById("region").addEventListener("change", e => {
+    view.region = e.target.value;
+    // Tallow/Ice, Theft and Swap tote open in their own order; a real region goes back to Town.
+    if (MARK_REGIONS.includes(view.region)) view.sort = "marks";
+    else if (view.sort === "marks") view.sort = "town";
+    page.querySelectorAll("[data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === view.sort)));
+    renderList();
+  });
   document.getElementById("shared-search").addEventListener("input", e => { sharedSearch = e.target.value; drawShared(); });
   document.getElementById("take-search").addEventListener("input", e => { takeSearch = e.target.value; drawTake(); });
   page.addEventListener("click", e => {
@@ -530,20 +669,43 @@ function buildShell() {
       drawShared();
       return;
     }
-    const tick = e.target.closest("[data-tick-group]");
-    if (tick) {
-      const ids = groups[Number(tick.dataset.tickGroup)].rows.map(r => r.customer_id);
-      setPicked(ids, !ids.every(id => picked.has(id)));
+    // Ticked on the lift already (pointerup, below): this click is that same tap.
+    if (liftTicked && liftTicked.el === (e.target.closest("[data-tick-group]") || e.target.closest("[data-row]"))
+        && performance.now() - liftTicked.at < 1000) {
+      liftTicked = null;
+      if (e.target.matches("input[type=checkbox]")) e.preventDefault();   // the box was set on the lift: no second toggle
       return;
     }
-    // A tap anywhere on a line ticks it, as if on its tick box; › never does.
-    const card = e.target.closest("[data-row]");
-    if (!card || e.target.matches("input[type=checkbox]") || e.target.closest("a")) return;
-    const id = Number(card.dataset.row);
-    setPicked([id], !picked.has(id));
+    liftTicked = null;
+    if (e.target.matches("input[type=checkbox]")) return;   // keyboard Space on the box: its change event ticks
+    tickFrom(e.target);
+  });
+  // A line (or Select all) ticks on the finger's LIFT, in the same moment the pressed shade clears,
+  // so no frame shows it plain in between (2026-12-01; on click the tick came a beat after the lift).
+  // A scroll that starts on a line never ticks it: the browser cancels the pointer once it pans
+  // (no pointerup), and a finger that moved more than a few pixels is not a tap.
+  // The pressed shade is a class, cleared in the same moment as the tick (see .ops-pressing, ops.css).
+  let down = null;
+  const unpress = () => { if (down && down.el) down.el.classList.remove("ops-pressing"); };
+  page.addEventListener("pointerdown", e => {
+    unpress();
+    down = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+    const el = down && !e.target.closest("a") && (e.target.closest("[data-tick-group]") || e.target.closest("[data-row]"));
+    if (el) { down.el = el; el.classList.add("ops-pressing"); }
+  });
+  page.addEventListener("pointercancel", () => { unpress(); down = null; });
+  page.addEventListener("pointerup", e => {
+    unpress();
+    const d = down;
+    down = null;
+    if (!d || d.id !== e.pointerId || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (Math.abs(e.clientX - d.x) > 8 || Math.abs(e.clientY - d.y) > 8) return;
+    const el = tickFrom(e.target);
+    if (el) liftTicked = { el, at: performance.now() };
   });
   page.addEventListener("change", e => {
     const id = e.target.dataset && e.target.dataset.pick;
+    if (id !== undefined && liftTicked && liftTicked.el === e.target.closest("[data-row]")) return;   // ticked on the lift
     if (id === undefined) return;
     setPicked([Number(id)], e.target.checked);
   });
@@ -556,7 +718,8 @@ function buildShell() {
     const r = resolveTownInput(townInput.value);
     if (r.town) townInput.value = r.town;
     townInput.setCustomValidity(r.error || "");
-    townHint.textContent = r.error || r.note || "";
+    const region = r.town ? opsTownRegion(data.projections, r.town) : "";
+    townHint.textContent = r.error || [r.note, region && `Region: ${region}`].filter(Boolean).join(" ");
     townHint.classList.toggle("ops-town-error", !!r.error);
     return !r.error;
   };
@@ -605,11 +768,21 @@ function buildShell() {
 
   const bar = document.getElementById("bar");
   bar.addEventListener("change", e => {
-    if (e.target.id === "route") { view.route = e.target.value; flash = ""; taskForm.msg = ""; renderBar(); }
+    if (e.target.id === "route") {
+      view.route = e.target.value; flash = ""; taskForm.msg = "";
+      renderBar();
+      // "+ New Route…" shows the name box but never focuses it: iPhone's picker, closing, took the
+      // keyboard straight down again. One tap on the box is reliable (Sarge, 2026-12-01).
+    }
     if (e.target.id === "must") view.mustGet = e.target.checked;
     if (e.target.id === "task-route") taskForm.route = e.target.value;
   });
+  // Enter in the new route's name closes the keyboard; Assign stays a deliberate tap.
+  bar.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.id === "new-route-name") { e.preventDefault(); e.target.blur(); }
+  });
   bar.addEventListener("input", e => {
+    if (e.target.id === "new-route-name") view.newName = e.target.value;
     if (e.target.id === "task-text") taskForm.text = e.target.value;
     if (e.target.id === "task-note") taskForm.note = e.target.value;
   });
@@ -636,11 +809,18 @@ function buildShell() {
     }
     if (!e.target.closest("[data-assign]")) return;
     if (view.route === NEW_ROUTE) {
-      // The route is made here; My Route opens it with its name ready to type.
-      const id = createRoute(store);
-      assignToRoute(store, id, pickedStops(), view.mustGet);
+      // Named in the bar (blank: "New route"); the page stays here, the new route chosen, as
+      // after adding to any route (Sarge, 2026-12-01: it used to jump to My Route).
+      const name = view.newName.trim() || "New route";
+      const id = createRoute(store, name);
+      const n = assignToRoute(store, id, pickedStops(), view.mustGet);
       saveStore(store);
-      window.location.href = `ops-myroute.html?new=${id}`;
+      routeList = opsRouteList(data.snap, store);
+      view.route = String(id);
+      view.newName = "";
+      flash = `Added ${n} to ${escapeHtml(name)}. <a href="ops-myroute.html">Open My Route</a>`;
+      picked.clear();
+      render();
       return;
     }
     const n = assignToRoute(store, Number(view.route), pickedStops(), view.mustGet);
@@ -661,7 +841,7 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 async function init() {
   document.getElementById("nav").innerHTML = opsNavHtml("assign");
   try {
-    data = await loadOpsData();
+    data = await loadOpsData({ instant: true });   // this device's copies first (ops-instant, 2026-11-30)
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
@@ -672,9 +852,10 @@ async function init() {
     return;
   }
   try {
-    store = await opsOpenStore(data.snap, { index: data.index, onRemote: s => {
+    store = await opsOpenStore(data.snap, { index: data.index, instant: true, onRemote: s => {
     store = s;
     rowCache = null;
+    urgencyRank = new Map(data.projections.customers.filter(c => c.section === "ranked").map((c, i) => [c.id, i]));
     routeList = opsRouteList(data.snap, store);
     if (!routeList.some(r => String(r.route_id) === String(view.route)) && view.route !== NEW_ROUTE) view.route = "";
     render();

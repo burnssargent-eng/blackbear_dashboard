@@ -2,26 +2,35 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="ops.webmanifest">
+  <meta name="theme-color" content="#f8f9fa">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Black Bear">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <title>Outgoing (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css">
+  <link rel="stylesheet" href="ops.css?v=f0ce3767">
 </head>
 
 <body>
 <div id="nav"></div>
 <div id="banner"></div>
+<script src="back-link.js?v=408c9537"></script>
 <div class="container py-3" id="page">Loading…</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
-<script src="dashboard-utils.js"></script>
-<script src="route-utils.js"></script>
-<script src="ops-common.js"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
+<script src="route-utils.js?v=706b607d"></script>
+<script src="ops-common.js?v=64817129"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js"></script>
-<script src="ops-db.js"></script>
+<script src="site-gate.js?v=21b161d5"></script>
+<script src="ops-db.js?v=6e851984"></script>
+<script src="ops-search.js?v=9e424859"></script>
 <script>
 /*
  * Outgoing (shadow). The source site's Outgoing page and its Outgoing Report
@@ -118,30 +127,41 @@ function dayHtml(date) {
         <button type="button" class="btn btn-sm btn-outline-secondary" data-remove="${e.id}">Remove</button></li>`).join("")}</ul>` : ""}`;
 }
 
+/**
+ * The month's total under its title, as the Calendar and My Route write a total (Sarge, 2026-11-30):
+ * "15 stillage runs · 2,850 gal Schmutz" bold (no "Total:", Sarge 2026-11-30), then each truck's runs. Each part keeps
+ * to one line, so a phone breaks the line only after a " ·".
+ */
+function monthTotalHtml(runTotal, sum) {
+  // Each part carries its following " ·", so a wrapped line never starts with one.
+  const parts = [`${runTotal} stillage run${runTotal === 1 ? "" : "s"}`, `${formatNumber(sum.schmutz)} gal Schmutz`,
+    ...runLabels(sum.runs)].map(escapeHtml);
+  const last = parts.length - 1;
+  const html = parts.map((t, i) => `<span class="text-nowrap">${t}${i < last ? " ·" : ""}</span>`);
+  return `<div class="cal-total"><strong>${html.slice(0, 2).join(" ")}</strong> ${html.slice(2).join(" ")}</div>`;
+}
+
 function render() {
   const month = anchor.slice(0, 7);
   const sum = monthSummary(month);
   const runTotal = Object.values(sum.runs).reduce((a, b) => a + b, 0);
   document.getElementById("page").innerHTML = `
     <h3>Log Stillage Run</h3>
-    <div class="d-flex flex-wrap gap-2 mb-1">
-      ${TRUCKS.map(t => `<button type="button" class="btn btn-primary btn-lg" data-truck="${t.key}">${escapeHtml(t.name)}</button>`).join("")}
+    <div class="ops-out-trucks mb-4">
+      ${TRUCKS.filter(t => t.capacity).map(t => `<button type="button" class="btn btn-primary btn-lg" data-truck="${t.key}">${escapeHtml(t.name)}</button>`).join("")}
     </div>
-    <div class="ops-muted mb-4">One press logs one run, dated today.</div>
 
     <h3>Enter Shmutz Volume</h3>
-    <form id="schmutz" class="d-flex flex-wrap gap-2 align-items-center mb-1" autocomplete="off">
-      <input type="number" inputmode="numeric" min="1" class="form-control w-auto" name="volume" placeholder="Shmutz Volume" required>
-      <button class="btn btn-success">Add Shmutz Gallons</button>
+    <form id="schmutz" class="ops-out-schmutz mb-2" autocomplete="off">
+      <input type="number" inputmode="numeric" min="1" class="form-control" name="volume" placeholder="Schmutz Gallons" aria-label="Schmutz gallons" required>
+      <button class="btn btn-success">Save</button>
     </form>
-    <div class="ops-muted mb-2">Black Bear Shop → Gebbie Farm. Barr Hill loads go on Erin's spreadsheet, not here.</div>
     ${flash ? `<div class="alert alert-success py-2">${flash}</div>` : ""}
 
     <h3 class="mt-4">Outgoing Report</h3>
     ${calendarNavHtml(anchor, monthsBack(todayIso().slice(0, 7), FIRST_MONTH))}
-    <div class="text-center mb-1">This month: ${runTotal} stillage run${runTotal === 1 ? "" : "s"}${runTotal
-      ? ` (${runLabels(sum.runs).join(" · ")})` : ""} · ${formatNumber(sum.schmutz)} gal Schmutz</div>
     <div class="cal-month">${escapeHtml(monthLabel(month))}</div>
+    ${monthTotalHtml(runTotal, sum)}
     ${gridHtml(month)}
     ${dayHtml(day)}`;
 }
@@ -164,22 +184,20 @@ function logEntry(entry) {
 
 async function init() {
   document.getElementById("nav").innerHTML = opsNavHtml("outgoing");
+  // This device's copies first, refreshed behind (ops-instant, 2026-11-30).
+  let opsData = null;
   try {
-    const [out, opsData] = await Promise.all([
-      fetch(`${OUTGOING_FILE}?v=${Date.now()}`).then(r => {
-        if (!r.ok) throw new Error(`Could not load ${OUTGOING_FILE} (HTTP ${r.status})`);
-        return r.json();
-      }),
-      loadOpsData(),
+    await Promise.all([
+      opsLoadFiles([OUTGOING_FILE], ([text]) => { outgoing = JSON.parse(text); }, { instant: true }),
+      loadOpsData({ instant: true }).then(d => { opsData = d; }),
     ]);
-    outgoing = out;
     snap = opsData.snap;
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
   }
   try {
-    store = await opsOpenStore(snap, { onRemote: s => { store = s; render(); } });
+    store = await opsOpenStore(snap, { instant: true, onRemote: s => { store = s; snap = opsData.snap; render(); } });
   } catch (err) {
     document.getElementById("page").innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message)}</div>`;
     return;
@@ -193,10 +211,18 @@ async function init() {
   anchor = /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : (day || todayIso());
 
   const page = document.getElementById("page");
+  // A double tap (gloves) logged two runs: a second press of the same entry within 1.5 s is the same press.
+  let lastPress = null;
+  const again = what => {
+    const now = Date.now(), same = lastPress && lastPress.what === what && now - lastPress.at < 1500;
+    lastPress = { what, at: now };
+    return same;
+  };
   page.addEventListener("click", e => {
     const t = e.target.closest && e.target.closest("[data-truck],[data-anchor],[data-day],[data-remove]");
     if (!t) return;
     if (t.dataset.truck) {
+      if (again(`truck:${t.dataset.truck}`)) return;
       logEntry({ kind: "stillage", truck: t.dataset.truck });
       flash = `Logged a ${escapeHtml(truckByKey(t.dataset.truck).name)} stillage run for today (${opsWhere()}).`;
       render();
@@ -216,6 +242,7 @@ async function init() {
     e.preventDefault();
     const gallons = parseInt(new FormData(e.target).get("volume"), 10);
     if (!Number.isFinite(gallons) || gallons <= 0) return;
+    if (again(`schmutz:${gallons}`)) return;
     logEntry({ kind: "schmutz", gallons });
     flash = `Logged ${formatNumber(gallons)} gal of Schmutz for today (${opsWhere()}).`;
     render();

@@ -2,13 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pickup Projections (beta) — Black Bear Biodiesel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pickup Projections — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard.css?v=2e660d09">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="site-gate.js" data-protect></script>
+  <script src="site-gate.js?v=21b161d5" data-protect></script>
+  <link rel="stylesheet" href="dash-search.css?v=eefa8691">
+  <script src="dash-search.js?v=1552bb4c" defer></script>
 </head>
 
 <body>
@@ -17,18 +19,18 @@
   <a class="brand-home" href="index.html" aria-label="Back to dashboard">
     <img src="logo.png" alt="Black Bear Biodiesel" onerror="this.style.display='none'">
     <div>
-      <div class="subtitle">Oil Collection Analytics</div>
-      <h1>Black Bear Biodiesel</h1>
+      <h1>Black Bear Analytics</h1>
     </div>
   </a>
   <div class="header-center">
-    <div class="page-name" id="page-name"></div>
+    <div class="page-name" id="page-name" data-named></div>
     <nav class="main-nav" id="main-nav"></nav>
   </div>
   <img class="header-team" src="team.png" alt="The Black Bear Biodiesel team"
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
+<script src="back-link.js?v=408c9537"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -36,7 +38,7 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
 <script>
 /*
  * Beta pickup projections. In the nav as "Projections", second after Dashboard.
@@ -58,7 +60,9 @@ const SECTION_TEXT = {
   "seasonal holdout":
     "Seasonal accounts that are closed, or have gone quiet, outside their " +
     "season — or whose season has opened but who have not had a pickup yet. " +
-    "Months of closure are not counted as oil building up.",
+    "Also ranked above: closed, their own off-season trickle (often 0); " +
+    "season open, their typical pickup reached over their usual gap from " +
+    "the opening.",
   "event-driven":
     "Fairs and event venues. Their oil follows the event calendar, not a " +
     "daily rate, so they get no fill estimate.",
@@ -95,8 +99,8 @@ let sort = { key: null, dir: "desc" };   // key null = the export's order
 let currentRanked = [];
 let currentRanks = new Map();
 
-// Opens at the top 250 ("true"), with Show all and Show top 50 beside it, as
-// on the customers page.
+// Opens at the top 50 ("false"), with Show top 250 under it, then Show all, as on
+// the customers page (Sarge, 2026-11-30: was the top 250).
 const RANKED_ROW_LIMITS = { collapsed: 50, expanded: 250 };
 
 // Sortable ranked-table columns (see sortRowsBy in dashboard-utils.js).
@@ -190,13 +194,11 @@ function filterByRegion(customers, region) {
 }
 
 function buildShell(page) {
-  renderPageName("Pickup Projections (beta)");
+  renderPageName("Pickup Projections");
 
-  const target = Math.round((projections.target_fraction || 0.75) * 100);
   const warning = freshnessWarning(projections, oilData);
 
   page.innerHTML = `
-    <a class="back-link" href="index.html">← Back to the dashboard</a>
     <div class="page-subtitle">
       Projected oil as of <strong>${escapeHtml(formatDate(projections.as_of))}</strong>,
       the latest pickup in the data
@@ -204,55 +206,27 @@ function buildShell(page) {
 
     ${warning ? `<div class="note proj-warning">${escapeHtml(warning)}</div>` : ""}
 
-    <div class="note proj-beta">
-      <span class="proj-beta-tag">Beta</span>
-      Each customer's rate is the average of its gallons per day over the last
-      year and over its last six pickups. A customer with under a year of
-      history uses its pickups so far (from its third pickup on, with a wider
-      range); a customer with a proven seasonal pattern uses its year-round
-      level adjusted for the month. <strong>Projected gallons</strong> starts
-      from that rate times the days since the last pickup <em>or</em> since the truck
-      last checked and found the container empty, whichever is later. As those
-      days approach the customer's usual gap between pickups, it leans toward the
-      customer's typical pickup, then adds 4%: a straight line runs low on early
-      pickups and high on late ones. The fewer pickups a customer had in the last
-      year, the further it leans (weekly: about an eighth; monthly: about
-      40%). It is the oil
-      produced since then, not a promise of what the truck will collect. The pickup point is
-      <strong>${target}% of listed capacity</strong>, which leaves a spillover
-      buffer. <strong>% full</strong> stops at 100%; a customer projected past
-      that carries a note to check its capacity. Seasonal, event, bulk and
-      will-call accounts are listed separately below instead of being ranked.
-      Will-call accounts and those with <strong>limited data</strong> (fewer than
-      three pickups) are ranked too, from their pickups so far, and also listed
-      below. Accounts
-      that share one barrel are shown as a single stop.
-    </div>
-
-    <div class="controls">
-      <label for="region-select">Region</label>
-      <select id="region-select">
+    <div class="controls proj-controls">
+      <select id="region-select" aria-label="Region">
         <option value="">All regions</option>
         ${regionOptions(projections).map(r =>
           `<option value="${escapeHtml(r)}"${r === selectedRegion ? " selected" : ""}>` +
           `${escapeHtml(r)}</option>`).join("")}
       </select>
-      <label for="proj-search">Search</label>
-      <input type="search" id="proj-search" class="table-search"
-             placeholder="Customer name" autocomplete="off">
+    </div>
+
+    <div class="jump-links">
+      <a class="jump-link" href="#live-test">↓ View live test by day</a>
+      <a class="jump-link" href="about.html#model">How the projections are made →</a>
     </div>
 
     <div class="stats-bar stats-pairs" id="summary"></div>
 
     <div class="section">
       <div class="section-title" id="ranked-title">Route candidates</div>
-      <div class="section-caption">
-        Default order is most urgent first: days past full capacity, then days
-        past the ${target}% pickup point, then % full. Click a column heading to
-        sort by it; click # to return to this order. A negative
-        <strong>days past pickup point</strong> is the days until the customer
-        reaches it.
-      </div>
+      <!-- Search sits right above the table it narrows, after the boxes (Sarge, 2026-12-15). -->
+      <input type="search" id="proj-search" class="table-search table-search-above"
+             placeholder="Customer name" aria-label="Search customers" autocomplete="off">
       <div id="ranked-list"></div>
     </div>
 
@@ -270,10 +244,26 @@ function buildShell(page) {
     update();
   });
 
-  document.getElementById("proj-search").addEventListener("input", e => {
-    searchText = e.target.value.trim().toLowerCase();
+  // The list follows the box whatever changed it: typing, the box's clear (x), which
+  // some browsers report only as "search", or the browser putting the last text back when
+  // the page is returned to (Sarge, 2026-12-15: a cleared box still showed the last search).
+  const box = document.getElementById("proj-search");
+  const syncSearch = () => {
+    const text = box.value.trim().toLowerCase();
+    if (text === searchText) return;
+    const starting = !searchText && text;
+    searchText = text;
     update();
-  });
+    // On the first letter, bring the search box to the top of the screen, so as much of
+    // the narrowing list under it as fits shows (nothing is pinned: Sarge, 2026-12-15).
+    if (starting) {
+      const top = box.getBoundingClientRect().top;
+      if (top > 8 || top < 0) window.scrollBy({ top: top - 8, behavior: "instant" });
+    }
+  };
+  ["input", "search", "change"].forEach(type => box.addEventListener(type, syncSearch));
+  window.addEventListener("pageshow", syncSearch);
+  syncSearch();
 
   // The table is rebuilt on every render, so one listener on its container.
   document.getElementById("ranked-list").addEventListener("click", e => {
@@ -313,7 +303,7 @@ function update() {
   const heldOut = customers.filter(c => c.section !== "ranked");
 
   // The header boxes describe the region; the search only narrows the tables.
-  document.getElementById("summary").innerHTML = summaryHtml(ranked, heldOut);
+  document.getElementById("summary").innerHTML = summaryHtml(ranked, heldOut, customers);
 
   currentRanks = new Map(ranked.map((c, i) => [c.id, i + 1]));
   currentRanked = ranked.filter(matchesSearch);
@@ -323,7 +313,7 @@ function update() {
     (searchText ? ` of ${formatNumber(ranked.length)}` : "") +
     (selectedRegion ? ` in ${selectedRegion}` : "");
 
-  document.getElementById("ranked-list").dataset.expanded = "true";
+  document.getElementById("ranked-list").dataset.expanded = "false";
   renderRanked();
 
   document.getElementById("held-out").innerHTML =
@@ -333,18 +323,27 @@ function update() {
 // The held-out sections counted in the fifth header box.
 const HELD_OUT_COUNTED = ["seasonal holdout", "will-call", "stale", "limited data"];
 
-function summaryHtml(ranked, heldOut) {
+/**
+ * `customers` is every row in the region (ranked and held out). Its capacities
+ * make the first box's subline: each row is one barrel (a shared barrel is
+ * already folded into one row), so a plain sum counts it once.
+ */
+function summaryHtml(ranked, heldOut, customers) {
   const totalGal = ranked.reduce((sum, c) => sum + (c.projected_gal || 0), 0);
+  const totalCapacity = customers.reduce((sum, c) =>
+    sum + (Number.isFinite(Number(c.capacity)) ? Number(c.capacity) : 0), 0);
   const pastTarget = ranked.filter(c => (c.days_past_75 || 0) > 0).length;
   const pastHalf = ranked.filter(c => (c.pct_full || 0) > 50).length;
   const counted = heldOut.filter(c => HELD_OUT_COUNTED.includes(c.section)).length;
   const target = Math.round((projections.target_fraction || 0.75) * 100);
-  const stat = (value, label) => `
+  const stat = (value, label, sub) => `
     <div class="stat">
       <div class="stat-val">${formatNumber(value)}</div>
       <div class="stat-label">${label}</div>
+      ${sub ? `<div class="stat-sub">${sub}</div>` : ""}
     </div>`;
-  return stat(Math.round(totalGal), "Total Projected Oil (gal)") +
+  return stat(Math.round(totalGal), "Total Projected Oil (gal)",
+      `Total capacity: <span class="stat-sub-value">${formatNumber(Math.round(totalCapacity))}</span>`) +
     stat(ranked.length, "Route Candidates") +
     stat(pastTarget, `Past Pickup Point (${target}%)`) +
     stat(pastHalf, "Past 50% Full") +
@@ -388,7 +387,7 @@ function returnNote(c) {
 
 /** Why the clock restarted after the last pickup. */
 function emptyCheckNote(c) {
-  return `Checked empty ${formatDate(c.last_empty_check)}, counting from then`;
+  return `DNC ${formatDate(c.last_empty_check)} (not collected), counting from then`;
 }
 
 /** Status (when not the default) and flags, as small lines under the name. */
@@ -433,8 +432,8 @@ function rankedRowsHtml(rows, ranks) {
   const body = rows.map((c, i) => `
     <tr>
       <td class="rank">${(ranks && ranks.get(c.id)) || i + 1}</td>
-      <td>${escapeHtml(c.name)}${notesHtml(c)}</td>
-      <td>${escapeHtml(townLabel(c.town) || "—")}</td>
+      <td>${customerLink(c.id, c.name)}${notesHtml(c)}</td>
+      <td>${townLinkHtml(c.town, oilData)}</td>
       <td class="gal">${projectedHtml(c)}</td>
       <td class="num">${formatWhole(c.capacity)}</td>
       <td class="num">${pctFullHtml(c.pct_full)}</td>
@@ -481,8 +480,8 @@ function heldOutRowsHtml(rows) {
   const withEstimate = rows.some(c => c.estimate_gal !== null && c.estimate_gal !== undefined);
   const body = rows.map(c => `
     <tr>
-      <td>${escapeHtml(c.name)}${heldOutNotesHtml(c)}</td>
-      <td>${escapeHtml(townLabel(c.town) || "—")}</td>
+      <td>${customerLink(c.id, c.name)}${heldOutNotesHtml(c)}</td>
+      <td>${townLinkHtml(c.town, oilData)}</td>
       <td>${escapeHtml(c.status)}</td>
       <td class="proj-reason">${escapeHtml(c.reason || "—")}</td>
       <td class="proj-date">${formatDate(c.last_pickup)}</td>
@@ -600,8 +599,8 @@ function liveDayRowsHtml(rows, day) {
         `(${formatWhole(r.range_low)}–${formatWhole(r.range_high)})</span>`;
     return `
       <tr${r.projected === null ? ' class="proj-live-off"' : ""}>
-        <td>${escapeHtml(r.name)}</td>
-        <td>${escapeHtml(townLabel(r.town) || "—")}</td>
+        <td>${customerLink(r.id, r.name)}</td>
+        <td>${townLinkHtml(r.town, oilData)}</td>
         <td>${escapeHtml(r.stage || "—")}</td>
         <td class="gal">${projected}</td>
         <td class="num">${formatNumber(r.actual)}</td>
@@ -643,43 +642,18 @@ function liveDayRowsHtml(rows, day) {
     </div>`;
 }
 
-/*
- * The cycle blend against the straight line it replaced, on the same pickups
- * (live_test.py logs both since 29 Oct 2026). Shown until the comparison is
- * settled.
+/**
+ * Under the summary: what "Current model" is (oil_live_test.json carries the
+ * served file's model_version and note). Only the pickups predicted by that
+ * model count in its row; the windows below it mix every version.
  */
-function liveVsLineHtml(summary) {
-  const rows = summary.filter(m => m.vs_line && m.vs_line.paired);
-  if (!rows.length) {
-    return `<div class="section-caption proj-live-sub">Cycle blend vs the straight line:
-      starts with the first pickup projected after 29 Oct 2026.</div>`;
-  }
-  return `
-    <div class="section-caption proj-live-sub">Cycle blend vs the straight line it
-      replaced, on the same pickups (since 29 Oct 2026)</div>
-    <div class="table-wrap">
-      <table class="data-table proj-table">
-        <thead>
-          <tr>
-            <th></th>
-            <th>Pickups</th>
-            <th>Typical miss, blend</th>
-            <th>Typical miss, line</th>
-            <th>Net %, blend</th>
-            <th>Net %, line</th>
-          </tr>
-        </thead>
-        <tbody>${rows.map(m => `
-          <tr>
-            <td class="proj-live-label">${escapeHtml(m.window)}</td>
-            <td class="num">${formatNumber(m.vs_line.paired)}</td>
-            <td class="num">${formatPct(m.vs_line.wape_new)}</td>
-            <td class="num">${formatPct(m.vs_line.wape_line)}</td>
-            <td class="num">${signedPct(m.vs_line.bias_new)}</td>
-            <td class="num">${signedPct(m.vs_line.bias_line)}</td>
-          </tr>`).join("")}</tbody>
-      </table>
-    </div>`;
+function currentModelNoteHtml(summary) {
+  const m = (summary || []).find(x => x.model_version);
+  if (!m) return "";
+  const none = m.scored ? "" : " No pickup has been scored against it yet.";
+  return `<div class="section-caption proj-live-sub">Current model, since
+    ${escapeHtml(formatDate(m.model_version))}: ${escapeHtml(m.model_note || "")}. Its row counts
+    only pickups it predicted; the other rows mix it with earlier versions.${none}</div>`;
 }
 
 function liveTestHtml(payload) {
@@ -703,22 +677,26 @@ function liveTestHtml(payload) {
   return `
     ${title}
     <div class="section-caption">
-      Each pickup scraped from the source site, against the projection this page
-      was showing <strong>before</strong> that pickup arrived, moved to the
-      pickup date at the customer's rate (since 29 Oct 2026, its straight line
-      is moved at the rate and the cycle blend applied at the pickup date). Predictions are frozen: a later model
-      change never rewrites them. <strong>Proj − actual</strong> is positive
-      when the projection was too high; <strong>% error</strong> is that as a
-      share of the gallons collected. <strong>Net</strong> adds the misses up
-      so over- and under-projections cancel: how far off the total was. A day's
-      <strong>Total</strong> row counts projected pickups only.
-      <strong>Typical miss</strong> adds the misses without letting them cancel,
-      as a share of gallons collected. Statewide; the region filter and search do
-      not apply. Pickups before 8 Oct 2026 were projected by earlier versions of
-      the model.
+      Each pickup against the projection this page showed before it arrived.
+      Statewide: the region filter and search do not apply.
     </div>
+    <details class="proj-details">
+      <summary>Details…</summary>
+      <div class="section-caption">
+        The projection is moved to the pickup date at the customer's rate (since
+        29 Oct 2026, with the cycle blend applied at the pickup date). Predictions are frozen: a later model change
+        never rewrites them. <strong>Proj − actual</strong> is positive when the
+        projection was too high; <strong>% error</strong> is that as a share of
+        the gallons collected. <strong>Net</strong> adds the misses up so over-
+        and under-projections cancel: how far off the total was. A day's
+        <strong>Total</strong> row counts projected pickups only.
+        <strong>Typical miss</strong> adds the misses without letting them
+        cancel, as a share of gallons collected. Pickups before 8 Oct 2026 were
+        projected by earlier versions of the model.
+      </div>
+    </details>
     ${liveSummaryTableHtml(summary)}
-    ${liveVsLineHtml(payload.summary)}
+    ${currentModelNoteHtml(payload.summary)}
     ${stages ? `<div class="section-caption proj-live-sub">By stage (since stages began, 8 Oct 2026)</div>
       ${liveSummaryTableHtml(stages)}` : ""}
     <div class="proj-live-days">${days}</div>`;

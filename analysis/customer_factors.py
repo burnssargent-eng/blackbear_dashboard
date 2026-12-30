@@ -209,13 +209,15 @@ def regions_by_customer():
         for cid in ids:
             regions[int(cid)].append(region)
 
+    # The catch-all ("Falcor", "Other" before 2026-11-30) is not a place either.
+    catch_all = data.get("other_region", "Other")
     out = {}
     for cid, names in regions.items():
-        named = [n for n in names if n != "Other" and n not in themes]
+        named = [n for n in names if n != catch_all and n not in themes]
         # A customer in two geographic regions — Newport City sits in both
         # Northwest and North-Northeast — resolves to the more specific name
         # deterministically rather than averaging two regions together.
-        out[cid] = min(named, key=lambda n: (len(n), n)) if named else "Other"
+        out[cid] = min(named, key=lambda n: (len(n), n)) if named else catch_all
     return out
 
 

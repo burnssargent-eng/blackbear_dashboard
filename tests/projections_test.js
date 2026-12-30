@@ -7,6 +7,16 @@
 process.chdir(require("path").join(__dirname, ".."));
 
 const fs = require("fs");
+const { execFileSync } = require("child_process");
+
+// The builder's registries, read from the builder itself, so the checks on them follow
+// whatever customers are configured instead of naming ids (live data drifts: 2026-12-14).
+const REGISTRY = JSON.parse(execFileSync("python3", ["-c", `
+import sys, json; sys.path.insert(0, "analysis"); import build_projection_table as b
+print(json.dumps({
+  "overrides": {str(k): {"status": v.status, "season": v.season} for k, v in b.MODEL_OVERRIDES.items()},
+  "history_starts": {str(k): v.start.isoformat() for k, v in b.HISTORY_STARTS.items()},
+}))`], { encoding: "utf8" }));
 
 function mkEl(id) {
   const el = {
@@ -25,6 +35,7 @@ const document = {
   createElement: t => mkEl("_" + t),
 };
 const window = {
+  addEventListener() {},
   location: { search: "", href: "http://localhost/projections.html" },
   history: { replaceState() {} },
 };
@@ -45,7 +56,7 @@ const api = new Function("document", "window", utils + "\n" + script + `
     setSearch(t) { searchText = t; },
     buildShell, update, filterByRegion, regionOptions, freshnessWarning,
     rankedRowsHtml, heldOutRowsHtml, setSort, renderRanked, daysPastHtml,
-    liveTestHtml, formatSigned,
+    liveTestHtml, formatSigned, summaryHtml, currentModelNoteHtml,
   };`)(document, window);
 
 // formatDate from dashboard-utils, for comparing rendered dates.
@@ -62,9 +73,10 @@ const customers = payload.customers;
 const sections = new Set(payload.section_order);
 ok(customers.every(c => sections.has(c.section)), "every customer's section is in section_order");
 ok(customers.every(c => c.pct_full === null || c.pct_full <= 100), "no exported % full above 100");
-// Since 2026-11-02 will-call and limited-data rows project their estimate;
-// every other held-out section still exports no projection.
-const ESTIMATED = ["will-call", "limited data"];
+// Since 2026-11-02 will-call and limited-data rows project their estimate,
+// and since 2026-11-30 seasonal holdouts (closer_estimate) too; every other
+// held-out section still exports no projection.
+const ESTIMATED = ["will-call", "limited data", "seasonal holdout"];
 ok(customers.filter(c => c.section !== "ranked" && !ESTIMATED.includes(c.section)).every(c =>
   c.projected_gal === null && c.pct_full === null && c.days_past_75 === null),
   "other held-out rows export no projection or capacity timing");
@@ -72,13 +84,18 @@ ok(customers.filter(c => ESTIMATED.includes(c.section)).every(c => c.projected_g
   "a will-call / limited-data row's projection is its estimate");
 
 const byId = Object.fromEntries(customers.map(c => [c.id, c]));
-ok(byId[423] && byId[423].section === "on-demand / unlimited", "Perrigo (423) is on-demand, not ranked");
-ok(byId[1388] && byId[1388].status === "true closer", "Okemo Mountain Resort (1388) is a true closer");
-ok([1059, 517].every(id => byId[id] && byId[id].status === "true closer" && byId[id].season === "Jun-Oct"),
-  "the golf courses under the detector's floor (Sugarbush Golf 1059, Enosburgh Falls CC 517) are Jun-Oct true closers");
-ok(byId[413] && byId[413].section === "event-driven", "Champlain Valley Expo (413) is event-driven");
-ok(byId[270] && byId[270].section === "ranked" && byId[270].status === "seasonal open-ish",
-  "Spruce Peak (270) stays ranked as seasonal open-ish");
+// Each MODEL_OVERRIDES status lands in its section (read from the registry, not by id: Perrigo 423,
+// Okemo 1388, the Jun-Oct golf courses 1059/517, the Expo 413 and Spruce Peak 270 were pinned here
+// until 2026-12-14). A status set on the site outranks the registry, so those rows are left out;
+// that each keeps its configured status and season is checked under "The ladder".
+const SECTION_OF = { "on-demand / unlimited": ["on-demand / unlimited"], "event-driven": ["event-driven"],
+  "seasonal open-ish": ["ranked"], "50/50 default": ["ranked"],
+  "true closer": ["ranked", "seasonal holdout"], "semi-closer / call-driven": ["ranked", "seasonal holdout"] };
+const registryRows = Object.entries(REGISTRY.overrides).map(([id, o]) => ({ o, row: byId[id] }))
+  .filter(r => r.row && !/\(marked on the site\)$/.test(r.row.status));
+ok(registryRows.length > 0 && registryRows.every(({ o, row }) => (SECTION_OF[o.status] || []).includes(row.section) &&
+  (!["true closer", "semi-closer / call-driven"].includes(o.status) || row.season)),
+  `${registryRows.length} MODEL_OVERRIDES accounts sit in their status's section; closers carry a season`);
 
 // ── The page ──
 api.set(payload, oilData);
@@ -94,14 +111,14 @@ const firstHeld = customers.findIndex(c => c.projected_gal === null);
 ok(customers.slice(firstHeld).every(c => c.projected_gal === null),
   "the export lists every projected row first, in urgency order");
 const list = document.getElementById("ranked-list");
-ok(rowsIn(list.innerHTML) === Math.min(250, ranked.length),
-  `ranked list shows ${Math.min(250, ranked.length)} rows collapsed (got ${rowsIn(list.innerHTML)})`);
+ok(rowsIn(list.innerHTML) === Math.min(50, ranked.length),
+  `ranked list opens at the top ${Math.min(50, ranked.length)} (got ${rowsIn(list.innerHTML)})`);
 
 // Rendered order is the export's order by default.
-const nameOf = c => api.rankedRowsHtml([c]).match(/<td>([^<]*)/)[1];
+const nameOf = c => api.rankedRowsHtml([c]).match(/<td><a href="ops-customer\.html\?id=\d+">([^<]*)/)[1];
 const renderedNames = () =>
-  [...list.innerHTML.matchAll(/<td class="rank">\d+<\/td>\s*<td>([^<]*)/g)].map(m => m[1]);
-const expected = ranked.slice(0, 250).map(nameOf);
+  [...list.innerHTML.matchAll(/<td class="rank">\d+<\/td>\s*<td><a href="ops-customer\.html\?id=\d+">([^<]*)/g)].map(m => m[1]);
+const expected = ranked.slice(0, 50).map(nameOf);
 ok(JSON.stringify(renderedNames()) === JSON.stringify(expected), "ranked rows render in the export's order");
 
 const pcts = [...list.innerHTML.matchAll(/class="proj-pct">(\d+)%/g)].map(m => Number(m[1]));
@@ -112,11 +129,11 @@ ok(!/proj-pct/.test(held), "held-out sections render no % full");
 ok(/Seasonal holdout/.test(held) && /On-demand \/ unlimited/.test(held) && /Event-driven/.test(held),
   "held-out sections present: seasonal, on-demand, event-driven");
 ok(!/Lump-sum/.test(held), "empty lump-sum section is not rendered");
-// Will-call and limited data carry an estimate (sparsity_weight), shown in
+// Will-call, limited data and seasonal holdouts carry an estimate, shown in
 // their own column with "~" and ranked too; every other section has none.
 const estimated = customers.filter(c => c.estimate_gal !== null);
 ok(estimated.length > 0 && estimated.every(c => ESTIMATED.includes(c.section)),
-  `only will-call and limited-data rows carry an estimate (${estimated.length})`);
+  `only will-call, limited-data and seasonal-holdout rows carry an estimate (${estimated.length})`);
 const estRanked = ranked.find(c => c.section === "limited data");
 ok(estRanked && /limited data/.test(api.rankedRowsHtml([estRanked])),
   "a limited-data row in the ranking says so under its name");
@@ -139,8 +156,8 @@ ok(inRegion.length === customers.filter(c => c.regions.includes(region)).length,
 api.setRegion(region);
 api.update();
 const regionRanked = inRegion.filter(c => c.section === "ranked" || c.projected_gal !== null).length;
-ok(rowsIn(list.innerHTML) === Math.min(250, regionRanked),
-  `region view ranks ${Math.min(250, regionRanked)} rows`);
+ok(rowsIn(list.innerHTML) === Math.min(50, regionRanked),
+  `region view ranks ${Math.min(50, regionRanked)} rows`);
 
 // ── Header boxes ──
 const statVals = () => [...document.getElementById("summary").innerHTML
@@ -161,7 +178,9 @@ ok(vals[4] === String(countedHeld), `held-out box counts seasonal/will-call/stal
 // ── Columns ──
 const notYet = ranked.find(c => c.days_until_75 > 0.5);
 const past = ranked.find(c => c.days_past_75 > 0.5);
-ok(notYet && api.daysPastHtml(notYet) === String(-Math.round(notYet.days_until_75)),
+// Rounded as the page and the Ops [n] round it: Math.round(-x), so 1.5 days to go shows -1 on both
+// (rounding the magnitude first gave -2 and failed whenever a customer sat at exactly n.5 days).
+ok(notYet && api.daysPastHtml(notYet) === String(Math.round(-notYet.days_until_75)),
   `not yet at the pickup point shows negative days (${notYet && api.daysPastHtml(notYet)})`);
 ok(past && api.daysPastHtml(past) === Math.round(past.days_past_75).toLocaleString(),
   `past the pickup point shows positive days (${past && api.daysPastHtml(past)})`);
@@ -187,10 +206,14 @@ const cycleAt = (c, d) => {
 ok(ranked.every(c => c.capacity === null || c.rate_gpd === null || c.periodicity_days === null ||
   Math.abs(cycleAt(c, c.periodicity_days) / (payload.target_fraction * c.capacity) - 1) < 0.02),
   "exported periodicity reaches the pickup point on the cycle-blend curve (gal/day is rounded)");
+// An Oil Left level sits outside the blend (level_outside_blend, #120): it is
+// in line_gal, so it comes off before blending and goes back on after.
 const blendOf = c => {
   if (!c.usual_gap_days || c.avg_collection === null) return c.line_gal;
+  // A closer off-season's closed-day trickle (offseason_gal) sits outside it too.
+  const level = payload.level_outside_blend ? (c.oil_left_gallons || 0) + (c.offseason_gal || 0) : 0;
   const w = c.cycle_weight * Math.min(1, c.exposure_days / c.usual_gap_days);
-  return payload.cycle_factor * ((1 - w) * c.line_gal + w * c.avg_collection);
+  return level + payload.cycle_factor * ((1 - w) * (c.line_gal - level) + w * c.avg_collection);
 };
 const withLine = ranked.filter(c => c.projected_gal !== null && c.line_gal !== null);
 ok(withLine.length > 100 && withLine.every(c =>
@@ -220,6 +243,8 @@ ok(JSON.stringify(renderedNames()) === JSON.stringify(expected), "clicking # res
 
 // ── Show all ──
 const footerText = () => list.children.length ? list.children[list.children.length - 1].innerHTML : "";
+list.children = []; list.dataset.expanded = "true";
+api.renderRanked();
 ok(/Show all 356|Show all \d+/.test(footerText()) && /Show top 50/.test(footerText()),
   "top 250 offers Show all and Show top 50");
 list.children = []; list.dataset.expanded = "false";
@@ -248,13 +273,20 @@ api.update();
 const checked = customers.filter(c => c.last_empty_check);
 ok(checked.length > 0 && checked.every(c => c.days_accumulating < c.days_since &&
   c.last_empty_check > c.last_pickup), `${checked.length} customers with a later empty check count from it`);
-ok(customers.filter(c => !c.last_empty_check).every(c => c.days_accumulating === c.days_since),
-  "every other customer counts from its last pickup");
+// An Oil Left check after the last pickup restarts the clock too (CLAUDE.md, Oil Left).
+const dayGap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+ok(customers.filter(c => !c.last_empty_check).every(c => c.days_accumulating === c.days_since -
+  (c.oil_left_date && c.oil_left_date > c.last_pickup ? dayGap(c.last_pickup, c.oil_left_date) : 0)),
+  "every other customer counts from its last pickup, or a later Oil Left check");
 const rankedChecked = checked.find(c => c.section === "ranked");
-ok(rankedChecked && /Checked empty/.test(api.rankedRowsHtml([rankedChecked])),
+ok(rankedChecked && /DNC .* \(not collected\), counting from then/.test(api.rankedRowsHtml([rankedChecked])),
   "a ranked row with an empty check renders the note");
-ok(byId[510] && byId[510].last_empty_check && byId[510].pct_full < 75,
-  `10 Railroad Street (510) counts from its last empty check (${byId[510] && byId[510].pct_full}% full)`);
+// Picked by property, not by id: 10 Railroad Street (510), pinned here until 2026-12-14, left the
+// projections when it was marked Inactive on the site (2026-12-09).
+const checkedFill = checked.filter(c => c.capacity && c.projected_gal !== null);
+ok(checkedFill.length > 0 && checkedFill.every(c => typeof c.pct_full === "number" &&
+  Math.abs(c.pct_full - Math.round(c.projected_gal / c.capacity * 1000) / 10) <= 0.11),
+  `${checkedFill.length} customers counting from an empty check show their % full from that clock`);
 
 // ── Shared barrels and new owners ──
 const shared = customers.filter(c => c.members);
@@ -269,10 +301,17 @@ ok(new Set(memberIds).size === memberIds.length, "no customer is in two barrels"
 const sharedRanked = shared.find(c => c.section === "ranked");
 ok(sharedRanked && /Shared barrel:/.test(api.rankedRowsHtml([sharedRanked])),
   "a ranked shared barrel renders its members");
-ok(byId[133] && byId[133].history_start && byId[133].section !== "ranked",
-  "JJ's (133) restarts its history and is not ranked on the old tavern's");
-ok(byId[208] && byId[208].history_start === "2026-01-01",
-  "Mad Moose (208) restarts its history at the Blue Stone changeover");
+// Ranked once JJ's own pickups qualify, but never on the old tavern's: before 2027 any
+// previous-year rate (stage "established") could only come from the tavern's pickups.
+// Every HISTORY_STARTS account (JJ's 133, Mad Moose 208 today) that still has a row restarts at
+// its configured date, and is never ranked "established" on the old business's pickups: that
+// stage needs a previous year's rate, so only once the history starts before this calendar year.
+// (A row can go: an account marked Inactive on the site leaves the projections.)
+const restarts = Object.entries(REGISTRY.history_starts).map(([id, start]) => ({ start, row: byId[id] }))
+  .filter(r => r.row);
+ok(Object.keys(REGISTRY.history_starts).length > 0 && restarts.every(({ start, row }) => row.history_start === start &&
+  (row.section !== "ranked" || row.stage !== "established" || start < `${payload.as_of.slice(0, 4)}-01-01`)),
+  `${restarts.length} new-owner accounts restart at their HISTORY_STARTS date, never ranked on the old owner's year`);
 
 // ── The ladder ──
 const STAGES = ["new", "established", "seasonal", "closer in season", "closer off-season", "return"];
@@ -294,7 +333,10 @@ const newRows = ranked.filter(c => c.stage === "new");
 ok(newRows.length > 0 && newRows.every(c => c.range_high >= c.projected_gal * 1.3 - 1 ||
   c.range_high === c.capacity),
   `${newRows.length} new customers carry a range wider than +/-20% on the high side`);
-ok(/New customer/.test(api.rankedRowsHtml([newRows[0]])), "a new customer renders its note");
+// A dormant restart is stage "new" too but carries its own note: pick one of each.
+const plainNew = newRows.find(c => !c.restart_from), restartedNew = newRows.find(c => c.restart_from);
+ok(plainNew && /New customer/.test(api.rankedRowsHtml([plainNew])), "a new customer renders its note");
+ok(!restartedNew || /back after a/.test(api.rankedRowsHtml([restartedNew])), "a restarted customer renders its restart note");
 const seasonalRows = ranked.filter(c => c.stage === "seasonal");
 ok(seasonalRows.length > 0 && /Seasonal rate/.test(api.rankedRowsHtml([seasonalRows[0]])),
   `${seasonalRows.length} seasonal-rate customers, note rendered`);
@@ -303,8 +345,14 @@ const detected = customers.filter(c => c.status === "closer (detected)");
 ok(detected.length > 0 && detected.every(c => c.season &&
   ["ranked", "seasonal holdout"].includes(c.section)),
   `${detected.length} detected closers, each with a season, ranked or held out`);
-ok(byId[119] && byId[119].status === "closer (detected)", "Thunder Road (119) is a detected closer");
-ok(byId[225] && byId[225].status === "true closer", "the registry still wins: Mount Ellen (225) stays a true closer");
+// (Thunder Road (119) was pinned here as a detected closer until 2026-12-14, when the site marked it
+// closed for the season, which outranks detection. The check above covers detection by property.)
+// The registry wins over detection: every MODEL_OVERRIDES account with a row keeps its configured
+// status and season, unless the site set a status (which outranks both). Never "(detected)".
+const overridden = Object.entries(REGISTRY.overrides).map(([id, o]) => ({ o, row: byId[id] })).filter(r => r.row);
+ok(overridden.length > 0 && overridden.every(({ o, row }) => /\(marked on the site\)$/.test(row.status) ||
+  (row.status === o.status && row.season === o.season)),
+  `the registry still wins: ${overridden.length} MODEL_OVERRIDES accounts keep their status and season`);
 const inSeason = ranked.filter(c => c.stage === "closer in season");
 ok(inSeason.length > 0 && /In-season rate/.test(api.rankedRowsHtml([inSeason[0]])),
   `${inSeason.length} closers ranked on their open-season rate, note rendered`);
@@ -319,7 +367,9 @@ ok(offSeason.filter(c => c.stage === "closer off-season").every(c =>
 // ── Live test ──
 const live = JSON.parse(fs.readFileSync("oil_live_test.json", "utf8"));
 const liveHtml = api.liveTestHtml(live);
-const summaries = (liveHtml.match(/<summary>/g) || []).length;
+// One <summary> per day, plus the caption's "Details…".
+const summaries = (liveHtml.match(/<summary>/g) || []).length - 1;
+ok(/<summary>Details…<\/summary>/.test(liveHtml), "the live test caption opens its details from Details…");
 ok(summaries === live.days.length, `one block per pickup date (${summaries} of ${live.days.length})`);
 ok((liveHtml.match(/<details class="proj-section" open>/g) || []).length === 1,
   "only the newest day is open");
@@ -343,38 +393,78 @@ const day0 = live.days[0];
 ok(/class="proj-live-total"/.test(liveHtml) && liveHtml.includes(api.formatSigned(day0.net_error)),
   `the newest day's total row shows its net (${api.formatSigned(day0.net_error)})`);
 ok(/not available yet/.test(api.liveTestHtml(null)), "a missing live test file shows a note, not an error");
-const pairedNone = live.summary.every(m => !m.vs_line || !m.vs_line.paired);
-ok(!pairedNone || /starts with the first pickup projected after 29 Oct 2026/.test(liveHtml),
-  "before any paired pickup, the blend-vs-line table says when it starts");
-const paired = { ...live, summary: [{ window: "All", from: null, scored: 3, wape: 20, net_error: -5,
+// The straight-line comparison is kept off the page (Sarge, 2026-12-01: trust in the
+// current model); it lives in analysis/live_vs_line.md. Even a file that still
+// carries vs_line figures shows none of them.
+const withLineFigures = { ...live, summary: [{ window: "All", from: null, scored: 3, wape: 20, net_error: -5,
   bias: -2, median_miss: 4, not_projected: 0,
   vs_line: { paired: 3, wape_new: 20.0, bias_new: -2.0, wape_line: 24.5, bias_line: -6.1 } }] };
-const pairedHtml = api.liveTestHtml(paired);
-ok(/Cycle blend vs the straight line it/.test(pairedHtml) && pairedHtml.includes("24.5%") &&
-  pairedHtml.includes("−6.1%"), "paired pickups show the blend beside the straight line");
+const noLineHtml = api.liveTestHtml(withLineFigures);
+ok(![noLineHtml, liveHtml].some(h => /straight line|miss, line|Net %, line/i.test(h)),
+  "the live test shows no straight-line comparison, even when the file carries one");
+
+// The current model's own row (model_version, 2026-12-01): first in the summary,
+// with its note under the table; "none scored yet" until a pickup is.
+const current = { window: "Current model", from: "2026-12-01", model_version: "2026-12-01",
+  model_note: "Month factor", scored: 0, wape: null, net_error: 0, bias: null, median_miss: null,
+  not_projected: 0 };
+const currentHtml = api.liveTestHtml({ ...live, summary: [current, ...live.summary] });
+ok(/Current model/.test(currentHtml) && /Current model, since/.test(currentHtml) &&
+  /No pickup has been scored against it yet/.test(currentHtml),
+  "the current model's row and note show, with none scored yet");
+ok(!/No pickup has been scored/.test(api.currentModelNoteHtml([{ ...current, scored: 4 }])),
+  "once it has scored pickups the note drops the 'none yet'");
+ok(api.currentModelNoteHtml(live.summary.filter(m => !m.model_version)) === "",
+  "no model_version in the file: no current-model note");
 
 // ── Dormant-gap restart ──
 const restarted = customers.filter(c => c.restart_from);
-ok(byId[282] && byId[282].restart_from === "2026-06-26" && byId[282].stage === "new" &&
-  byId[282].rate_gpd > 2, `Schaffers (282) restarts after its 448-day gap (${byId[282] && byId[282].rate_gpd} gal/day)`);
-const schaffersNote = (api.rankedRowsHtml([byId[282]]).match(/proj-notes">([^<]*)/) || [])[1] || "";
-ok(/Rate from .* on \(back after a 448-day gap\)/.test(schaffersNote), `its note says so (${schaffersNote})`);
+// Every ranked restart's note names its own gap (Schaffers 282 was pinned here until 2026-12-14).
+const rankedRestarts = restarted.filter(c => c.section === "ranked");
+const restartNote = c => (api.rankedRowsHtml([c]).match(/proj-notes">([^<]*)/) || [])[1] || "";
+// (A row with a later empty check shows that note instead; gaps print with a thousands comma.)
+const notedRestarts = rankedRestarts.filter(c => !c.last_empty_check);
+ok(notedRestarts.length > 0 && notedRestarts.every(c => restartNote(c).includes(
+  `back after a ${c.restart_gap_days.toLocaleString("en-US")}-day gap)`) && /^Rate from .* on \(/.test(restartNote(c))),
+  `${notedRestarts.length} ranked restarts, each note says "back after a N-day gap" (e.g. ${
+    notedRestarts.length ? restartNote(notedRestarts[0]) : "none"})`);
 ok(restarted.length > 0 && restarted.every(c => c.stage === "new" && c.restart_gap_days > payload.stale_days),
   `${restarted.length} restarted rows: all stage new, every gap past the stale threshold`);
 ok(restarted.every(c => c.stage !== "closer in season"), "no restart is shown where the closer rate is used");
-ok(!/New customer/.test(api.rankedRowsHtml([byId[282]])), "a restarted row is not labelled a new customer");
+ok(rankedRestarts.every(c => !/New customer/.test(api.rankedRowsHtml([c]))), "a restarted row is not labelled a new customer");
 
 // ── Return after 181-365 days ──
 const returns = customers.filter(c => c.stage === "return");
-ok(returns.length > 0 && returns.every(c => c.section === "ranked" && c.projected_gal !== null &&
-  c.return_gap_days > payload.stale_days && c.return_gap_days <= payload.comeback_hold_days &&
-  [1, 2].includes(c.return_pickups_since) && !c.restart_from),
-  `${returns.length} return rows: ranked, gap between the stale and comeback thresholds, 1-2 pickups since`);
+// A status set on the site (inactive, closed for the season) outranks the return: that row is held out
+// with no projection (Ondis 1313, marked inactive 2026-12-15, broke the old "every return is ranked").
+const siteMarked = c => /\(marked on the site\)$/.test(c.status || "");
+ok(returns.length > 0 && returns.every(c => c.return_gap_days > payload.stale_days &&
+  c.return_gap_days <= payload.comeback_hold_days && [1, 2].includes(c.return_pickups_since) && !c.restart_from) &&
+  returns.filter(c => !siteMarked(c)).every(c => c.section === "ranked" && c.projected_gal !== null),
+  `${returns.length} return rows: gap between the stale and comeback thresholds, 1-2 pickups since; ` +
+  `ranked with a projection unless the site set a status`);
+ok(returns.filter(siteMarked).every(c => c.section !== "ranked" && c.projected_gal === null),
+  `a return row with a status set on the site is held out (${returns.filter(siteMarked).length} now)`);
 ok(customers.every(c => (c.return_gap_days !== null && c.return_gap_days !== undefined) === (c.stage === "return")),
   "return_gap_days is set exactly on return rows");
-const returnHtml = returns.length ? api.rankedRowsHtml([returns[0]]) : "";
+const rankedReturn = returns.find(c => !siteMarked(c));
+const returnHtml = rankedReturn ? api.rankedRowsHtml([rankedReturn]) : "";
 ok(/Back after a [\d,]+-day gap: rate from the same time last year/.test(returnHtml),
   "a return row's note names the gap and the same-time-last-year rate");
+
+// ── Names link to the customer page; the first box carries total capacity ──
+const linked = api.rankedRowsHtml([ranked[0]]);
+ok(linked.includes(`<a href="ops-customer.html?id=${ranked[0].id}">`), "a ranked name links to its customer page");
+ok(api.heldOutRowsHtml(customers.filter(c => c.section === "stale").slice(0, 1)).includes('href="ops-customer.html?id='),
+  "a held-out name links too");
+const capSum = list => list.reduce((s, c) => s + (Number(c.capacity) || 0), 0);
+const capOf = html => Number((html.match(/Total capacity: <span class="stat-sub-value">([\d,]+)/) || [])[1].replace(/,/g, ""));
+ok(capOf(api.summaryHtml(ranked, [], customers)) === Math.round(capSum(customers)),
+  `total capacity is every row's capacity (${capSum(customers)})`);
+const someRegion = api.regionOptions(payload)[0];
+const capRegion = api.filterByRegion(customers, someRegion);
+ok(capOf(api.summaryHtml([], [], capRegion)) === Math.round(capSum(capRegion)) && capSum(capRegion) < capSum(customers),
+  `and follows the region filter (${someRegion}: ${capSum(capRegion)})`);
 
 // ── Freshness ──
 ok(api.freshnessWarning(payload, { last_updated: payload.data_last_updated }) === null,

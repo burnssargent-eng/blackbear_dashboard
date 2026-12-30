@@ -261,7 +261,7 @@ function opsPhotoViewer(customerId, photoId, { editable = false, onChange = () =
             <button type="button" class="btn ops-viewer-btn ms-auto" data-v="remove">Remove</button>
           </div>` : ""}
       </div>`;
-    if (editing) box.querySelector("input").focus();
+    if (editing) opsFocus(box.querySelector("input"));
     if (!fullUrls.has(r.storage_path)) {
       opsDb.client.storage.from("photos").createSignedUrl(r.storage_path, PHOTO_LINK_SECONDS).then(({ data }) => {
         if (data && data.signedUrl) { fullUrls.set(r.storage_path, data.signedUrl); if (rows[k] === r) draw(); }

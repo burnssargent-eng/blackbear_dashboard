@@ -15,10 +15,15 @@ import csv
 import pandas as pd
 from bs4 import BeautifulSoup
 from datetime import datetime
+from zoneinfo import ZoneInfo
 import json
 
 import customer_eras
 import argparse
+
+# The nightly runs on a UTC clock. Stamp times and dates in Vermont time, with the offset,
+# so a browser reads "Updated ... 1:56 AM" and not the UTC 6:56 (review 2026-12-16).
+VERMONT_TZ = ZoneInfo("America/New_York")
 
 # ─────────────────────────────────────────────
 # CONFIG
@@ -30,6 +35,12 @@ DELAY_SEC    = 0.3
 
 # Per-record detail, written alongside the summary oil_data.json.
 COLLECTIONS_JSON = "oil_collections.json"
+# Company totals from before the source site's history starts (January 2015): month, gallons,
+# pickups, from the owners' "2014 Gallons Collected" workbook (Sarge, 2026-12-29).
+EARLY_TOTALS_CSV = "early_totals.csv"
+# The Ops pages' copy of the same pickups (ops-perf, 2026-11-30): the roster, and per customer
+# only [date, gallons, date, gallons, ...]. ~0.8 MB instead of ~5.7 MB, so a phone parses it fast.
+OPS_PICKUPS_JSON = "ops_pickups.json"
 
 # Listed container capacity and the site's own periodicity, per customer, as
 # shown on each customer page ("Capacity: 220", "Periodicity: 75 days").
@@ -65,6 +76,23 @@ EMPTY_QTYS = {0, 1, 2, 3}
 #          says nothing about fullness. Kept; not used by the projection.
 #   3    = barrel delivery    (kept; not a reset -- measured as partial)
 RESET_QTYS = {1}
+
+# 7 = closing: the last entry Jim makes when an account closes or stops (Jim
+# confirmed 2026-11-20; the Butchery, 255, got a 15 and a 7 on 2026-11-19).
+# A code, not gallons, from CLOSING_FROM on: of the 30 7s since then, 26 were
+# the account's last entry and the other 4 fell the same day as, or two days
+# after, a real pickup (a seasonal close). The 14 before it are a mix of real
+# small pickups (Elainchi's 6, 7, 5) and possible closings, so they stay
+# gallons. Kept in NON_PICKUP_FILE with the 0-3 codes; never a reset.
+CLOSING_QTY = 7
+CLOSING_FROM = "2024-05-01"
+
+
+def is_non_pickup(qty, day):
+    """True for an entry that is a code, not gallons: 0-3 any day, 7 from CLOSING_FROM on."""
+    return qty in EMPTY_QTYS or (qty == CLOSING_QTY and str(day)[:10] >= CLOSING_FROM)
+
+
 NON_PICKUP_FILE = "oil_non_pickups.csv"
 NON_PICKUP_FIELDS = ["customer_id", "date", "qty"]
 
@@ -382,6 +410,29 @@ CITY_TOWN_BY_CUSTOMER = {
     1009: "Richford",
     1000: "Montpelier",
     1010: "Groton",
+    # The accounts on neither of the source site's lists (UNLISTED_CUSTOMERS).
+    532:  "Derby",
+    916:  "Stratton",
+    917:  "Stratton",
+    918:  "Stratton",
+    919:  "Stratton",
+    920:  "Stratton",
+    922:  "Stratton",
+}
+
+# Old accounts the source site still holds, pickups and all, but shows on neither
+# its Assign list nor its inactive list, so the scrape never met them (found
+# 2026-12-29 against its customers.php; Sarge: import them). scrape_all reads
+# their pages as inactive customers. Id -> name on the source site.
+UNLISTED_CUSTOMERS = {
+    532: "Jed's Sugarhouse",
+    619: "Wal-mart",
+    916: "Stratton Mulligans",
+    917: "Stratton Base Lodge",
+    918: "Stratton Mt Cluc",
+    919: "Bear Lodge",
+    920: "Golf Course",
+    922: "Sun Bowl",
 }
 
 # Customers the source site lists in Burlington who are out of state. They take
@@ -391,6 +442,7 @@ OUT_OF_STATE_BY_CUSTOMER = {
     1506: "Berlin, NH",         # NH State Penitentiary
     1281: "Lancaster, NH",      # Lancaster NH Oil
     926:  "Northumberland, NH", # Speedway 51, Groveton
+    619:  "Woodsville, NH",     # Wal-mart, one of UNLISTED_CUSTOMERS
 }
 
 
@@ -429,7 +481,10 @@ def _site_town(customer_id):
         return None, None
     if not town:
         return None, None
-    return (None, town) if re.search(r", [A-Z]{2}$", town) else (town, None)
+    if re.search(r", [A-Z]{2}$", town):
+        return None, town
+    # The site accepts a bare "Barre" (one name for two towns): Barre City on the map.
+    return GEO_TOWN_NAME_MAP.get(town, town), None
 
 
 def site_name(customer_id, scraped):
@@ -540,7 +595,8 @@ def prepare_dataframe(df):
     if df.empty:
         return df
 
-    df = df[~df["gallons"].isin(EMPTY_QTYS)].copy()
+    closing = (df["gallons"] == CLOSING_QTY) & (pd.to_datetime(df["date"]) >= pd.Timestamp(CLOSING_FROM))
+    df = df[~(df["gallons"].isin(EMPTY_QTYS) | closing)].copy()
 
     df["geo_town"] = [
         normalize_geo_town(city, cid) or ""
@@ -565,7 +621,23 @@ def prepare_dataframe(df):
     if "is_active" not in df.columns:
         df["is_active"] = pd.NA
 
+    # Marked Inactive on the site: inactive here too, unless a pickup came after that day.
+    # Until the cutover the source site's own list turned the account off a few days later.
+    marked = site_inactive_ids(df)
+    if marked:
+        df["is_active"] = df["is_active"].astype(object).mask(df["customer_id"].isin(marked), False)
+
     return df
+
+
+def site_inactive_ids(df, edits=None):
+    """Customers whose site status is inactive (customer_edits.csv) with no pickup after its day."""
+    edits = SITE_EDITS if edits is None else edits
+    since = {cid: e["status_since"] for cid, e in edits.items() if e.get("status") == "inactive"}
+    if not since or df.empty:
+        return set()
+    last = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d").groupby(df["customer_id"]).max()
+    return {cid for cid, day in since.items() if cid in last.index and last[cid] <= (day or "9999")}
 
 # ─────────────────────────────────────────────
 # CUSTOM SUBREGION DEFINITIONS
@@ -605,7 +677,7 @@ REGION_TOWNS = {
     # geographic region; it stays in the Ski Slopes theme as well. The region
     # name no longer lists everything it contains, so it has been dropped from
     # SELF_DESCRIBING_REGIONS below and now carries an "Includes:" line.
-    "Waterbury / Stowe": ("Waterbury", "Stowe", "Bolton"),
+    "Stowe/Waterbury": ("Waterbury", "Stowe", "Bolton"),
     # Dover covers West Dover and every Mt. Snow entity; Ludlow covers Okemo.
     # Town matching alone reaches all of them, including TCs in Dover, which the
     # old customer-name matcher missed. Do NOT add name matching back:
@@ -647,7 +719,7 @@ REGION_TOWNS = {
         "Milton", "Fairfax", "Swanton", "Alburgh",
         "Saint Albans City", "Saint Albans Town",
     ),
-    "Burlington / South Burlington": ("Burlington", "South Burlington"),
+    "Burlington/South Burlington": ("Burlington", "South Burlington"),
     # Cambridge covers Jeffersonville via GEO_TOWN_NAME_MAP. Underhill Flats is
     # on Route 15 between Jericho and Cambridge; Jericho itself sits in Outer
     # Burlington, so the boundary here is drawn by history, not by the highway.
@@ -678,7 +750,7 @@ REGION_TOWNS = {
     # Was "Route 2 East" until Jim added the Route 5 towns down the Connecticut
     # River on 2026-09-21 and renamed the region to cover both roads. The old
     # name is in RETIRED_REGIONS so a half-finished rename fails validation.
-    "Route 2 East / Route 5": (
+    "Route 2 East/Route 5": (
         "Cabot", "Plainfield", "Danville", "Saint Johnsbury", "Concord",
         "Brighton", "Lyndon", "Burke", "East Haven", "Marshfield",
         "Newbury", "Fairlee", "Bradford", "Lunenburg",
@@ -687,7 +759,9 @@ REGION_TOWNS = {
         "Waterford", "Groton", "Hanover",
         "Berlin, NH", "Lancaster, NH", "Northumberland, NH",
     ),
-    "Warren / Waitsfield": ("Warren", "Waitsfield"),
+    # Was "Warren / Waitsfield" until Sarge renamed it "MRV" (Mad River Valley)
+    # on 2026-12-01. The old name is in RETIRED_REGIONS.
+    "MRV": ("Warren", "Waitsfield"),
     # Was "Jay / Montgomery / Troy" until Jim widened it across the Northeast
     # Kingdom. Glover is the official town for West Glover, Barton for Orleans
     # and Newport City for Newport.
@@ -763,9 +837,9 @@ REGION_EXCLUDED_IDS = {
 # validate_data.py can tell the two kinds apart without hardcoding a name.
 THEME_REGIONS = (
     "Ski Slopes",
-    "South / Ski Combined",
+    "South/Ski Combined",
     "Summer Snack Stops",
-    "Winter / Summer Combined",
+    "Winter/Summer Combined",
 )
 
 # Some towns are better known by a village name than by their official one.
@@ -777,16 +851,20 @@ TOWN_DISPLAY_NAMES = {
 # Regions that need no "Includes:" line: their own name already lists their
 # contents, so repeating it under the dropdown is noise. North-Northeast is
 # deliberately NOT here — a compass label says nothing about which towns it
-# covers, so it keeps its town list. "Waterbury / Stowe" left this set on
+# covers, so it keeps its town list. "Stowe/Waterbury" left this set on
 # 2026-09-21 when Jim added Bolton: the name stopped being a full list of the
 # contents, so the line has to say so.
 SELF_DESCRIBING_REGIONS = {
-    "Burlington / South Burlington",
-    "Warren / Waitsfield",
+    "Burlington/South Burlington",
+    # "Warren / Waitsfield" left on 2026-12-01 when it became "MRV": the new
+    # name does not list its towns, so the "Includes:" line has to.
 }
 
-# The catch-all. Not a named region, but region.html offers it in the dropdown,
-# so it needs a description too.
+# The catch-all: a customer matching no region lands here. Not a named region,
+# but region.html offers it in the dropdown, so it needs a description too.
+# Called "Other" until Jim named it after the Falcor route on 2026-11-30. Exported
+# as oil_data.json's other_region; every consumer reads the name from there.
+OTHER_REGION = "Falcor"
 OTHER_REGION_DESCRIPTION = "customers not assigned to a named region"
 
 # Regions defined by customer id have no town list to derive an "Includes:" line
@@ -796,11 +874,11 @@ OTHER_REGION_DESCRIPTION = "customers not assigned to a named region"
 STATIC_REGION_DESCRIPTIONS = {
     "Ski Slopes":
         "on-mountain and resort stops statewide, from Jay Peak to Mount Snow",
-    "South / Ski Combined":
+    "South/Ski Combined":
         "every stop in South, plus the southern mountains",
     "Summer Snack Stops":
         "seasonal snack bars, food trucks, fairgrounds and golf courses",
-    "Winter / Summer Combined":
+    "Winter/Summer Combined":
         "both ends of the year: every ski slope stop and every summer snack stop",
     "Perrigo":
         "Perrigo Nutritionals, Milton — bulk on-demand",
@@ -821,7 +899,10 @@ def region_key(row):
         return town
     place = _out_of_state_place(row.get("customer_id"))
     if place:
-        return place
+        # REGION_TOWNS lists the source site's own out-of-state cities bare ("Hanover"); the
+        # site writes them "Hanover, NH". "Berlin, NH" stays whole: Berlin is a Vermont town too.
+        bare = place.rsplit(", ", 1)[0]
+        return bare if bare in OUT_OF_STATE_CITIES else place
     city = row.get("city")
     return city.strip() if isinstance(city, str) else ""
 
@@ -842,7 +923,7 @@ def _any_matcher(*matchers):
 # REGION_TOWNS at build time means adding a town to South or to Southern Ski
 # Slopes widens this too, so the combined view can never drift from its parts.
 COMPOSITE_REGIONS = {
-    "South / Ski Combined": _any_matcher(
+    "South/Ski Combined": _any_matcher(
         _town_matcher(REGION_TOWNS["South"]),
         _town_matcher(REGION_TOWNS["Southern Ski Slopes"]),
     ),
@@ -850,7 +931,7 @@ COMPOSITE_REGIONS = {
     # the year in one view. Built from the union of the two id sets, so it
     # tracks them automatically. Deliberately left out of REQUIRED_REGIONS in
     # validate_data.py — dropping it later should not fail validation.
-    "Winter / Summer Combined": _customer_matcher(SKI_SLOPE_IDS | SNACK_STOP_IDS),
+    "Winter/Summer Combined": _customer_matcher(SKI_SLOPE_IDS | SNACK_STOP_IDS),
 }
 
 CUSTOM_REGIONS = (
@@ -868,7 +949,7 @@ assert len(dict(CUSTOM_REGIONS)) == len(CUSTOM_REGIONS), "duplicate region name"
 REGION_NAMES = [name for name, _ in CUSTOM_REGIONS]
 
 # Excel forbids  [ ] : * ? / \  in a sheet title and caps it at 31 characters,
-# so a display name like "Waterbury / Stowe" cannot be used as one directly.
+# so a display name like "Stowe/Waterbury" cannot be used as one directly.
 # oil_data.json and the website keep the real names; only the workbook uses these.
 _EXCEL_ILLEGAL = set("[]:*?/\\")
 
@@ -895,6 +976,20 @@ def region_sheet_names():
     return {name: excel_sheet_name(name, taken) for name in REGION_NAMES}
 
 
+def town_regions():
+    """
+    Town -> its geographic region, for a customer with no pickups yet (added on the site today):
+    it is in no export, so the Ops pages place it by town with this (Sarge, 2026-12-29). Built
+    from REGION_TOWNS, with the spellings GEO_TOWN_NAME_MAP folds in ("Barre", "Quechee").
+    A town not here is in no region: the catch-all.
+    """
+    out = {town: name for name, towns in REGION_TOWNS.items() for town in towns}
+    for alias, town in GEO_TOWN_NAME_MAP.items():
+        if town in out:
+            out.setdefault(alias, out[town])
+    return dict(sorted(out.items()))
+
+
 def region_descriptions():
     """
     Human-readable contents for each region — the website's "Includes:" line.
@@ -919,7 +1014,7 @@ def region_descriptions():
         if not towns:
             continue
         out[name] = ", ".join(TOWN_DISPLAY_NAMES.get(t, t) for t in towns)
-    out["Other"] = OTHER_REGION_DESCRIPTION
+    out[OTHER_REGION] = OTHER_REGION_DESCRIPTION
     return out
 
 
@@ -930,7 +1025,7 @@ def current_calendar_year():
     Kept in one place so the region display order and current_year_total are
     always computed on the same basis.
     """
-    return datetime.today().year
+    return datetime.now(VERMONT_TZ).year
 
 
 def region_display_order(df_region, current_year=None):
@@ -960,10 +1055,26 @@ def region_display_order(df_region, current_year=None):
 # SCRAPING HELPERS
 # ─────────────────────────────────────────────
 
-def get_soup(url, session):
-    resp = session.get(url, timeout=15)
+def get_soup(url, session, waits=()):
+    """Fetch a page. With waits (seconds), a connection that times out or is refused is
+    tried again after each wait; an HTTP error is not retried."""
+    for wait in list(waits) + [None]:
+        try:
+            resp = session.get(url, timeout=15)
+            break
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            if wait is None:
+                raise
+            print(f"   Could not reach {url} ({type(e).__name__}); trying again in {wait}s")
+            time.sleep(wait)
     resp.raise_for_status()
     return BeautifulSoup(resp.text, "html.parser")
+
+
+# Jamaal's site has twice timed out at the start of the 2am run (2026-12-10, 2026-12-13)
+# and answered again a few hours later. The two list pages wait it out for about 11
+# minutes before the run fails; the evening schedule stays the fallback after that.
+LIST_PAGE_WAITS = (60, 180, 420)
 
 
 def parse_customers(soup):
@@ -999,6 +1110,12 @@ def parse_customers(soup):
                     "city": "",
                 })
     return customers
+
+
+def unlisted_customers(listed_ids):
+    """UNLISTED_CUSTOMERS as list rows, minus any the source site has listed again."""
+    return [{"customer_id": cid, "name": name, "city": CITY_TOWN_BY_CUSTOMER.get(cid, "")}
+            for cid, name in UNLISTED_CUSTOMERS.items() if cid not in listed_ids]
 
 
 def normalize_space(text):
@@ -1098,7 +1215,7 @@ def write_capacity_cache(fetched, scraped_date, path=CAPACITY_CACHE):
 
 def write_non_pickups(fetched, path=NON_PICKUP_FILE):
     """
-    Merge freshly read EMPTY_QTYS entries into NON_PICKUP_FILE and rewrite it.
+    Merge freshly read non-pickup entries (is_non_pickup) into NON_PICKUP_FILE and rewrite it.
 
     `fetched` maps customer_id -> list of entries for every customer whose
     page loaded this run (an empty list is a real "none"). Those customers'
@@ -1126,7 +1243,7 @@ def parse_collections(soup, customer, non_pickups=None):
     Parse both data formats on customer pages:
       NEW (2021+):    "10/24/2025 : 65"
       OLD (pre-2021): year-header "### 2019" then "Dec 22 : 80"
-    Quantities in EMPTY_QTYS are never returned as records. When a list is
+    Non-pickups (is_non_pickup: 0-3, and a 7 from CLOSING_FROM) are never returned as records. When a list is
     passed as `non_pickups`, each of them is appended to it as
     {"customer_id", "date", "qty"} instead of being discarded.
     """
@@ -1135,7 +1252,7 @@ def parse_collections(soup, customer, non_pickups=None):
     city = extract_city_from_page(soup, customer)
 
     def make_record(date, qty):
-        if qty in EMPTY_QTYS:
+        if is_non_pickup(qty, date.strftime("%Y-%m-%d")):
             if non_pickups is not None:
                 non_pickups.append({"customer_id": customer["customer_id"],
                                     "date": date.strftime("%Y-%m-%d"), "qty": qty})
@@ -1208,12 +1325,12 @@ def scrape_all():
     session.headers.update({"User-Agent": "OilCollectionScraper/1.0"})
 
     print("Fetching active customer list...")
-    soup = get_soup(LIST_URL, session)
+    soup = get_soup(LIST_URL, session, LIST_PAGE_WAITS)
     active = parse_customers(soup)
     print(f"   Found {len(active)} active customers.")
 
     print("Fetching inactive customer list...")
-    isoup = get_soup(INACTIVE_URL, session)
+    isoup = get_soup(INACTIVE_URL, session, LIST_PAGE_WAITS)
     inactive = parse_customers(isoup)
     print(f"   Found {len(inactive)} inactive customers.")
 
@@ -1222,6 +1339,8 @@ def scrape_all():
     print(f"   {len(inactive_only)} inactive-only customers to add.")
 
     customers = active + inactive_only
+    customers += unlisted_customers({c["customer_id"] for c in customers})
+    check_customer_lists(active, customers)
 
     # Stamp the source-site status onto each customer so it reaches the records
     # (and therefore the CSV and the JSON), instead of only the progress log.
@@ -1235,6 +1354,7 @@ def scrape_all():
     unresolved_city_ids = []
     capacities = {}
     non_pickups = {}
+    failed = {}   # customer_id -> is_active, for each page that did not load
 
     for i, cust in enumerate(customers, 1):
         tag = "active  " if cust["is_active"] else "INACTIVE"
@@ -1263,6 +1383,7 @@ def scrape_all():
             )
         except Exception as e:
             print(f"  [{i:>3}/{len(customers)}] ERROR for {cust['name']}: {e}")
+            failed[cust["customer_id"]] = cust["is_active"]
         time.sleep(DELAY_SEC)
 
     if unresolved_city_ids:
@@ -1270,10 +1391,95 @@ def scrape_all():
         for cid, name, city in unresolved_city_ids:
             print(f"  - {cid}: {name} -> {city or 'UNRESOLVED'}")
 
-    write_capacity_cache(capacities, datetime.now().strftime("%Y-%m-%d"))
+    write_capacity_cache(capacities, datetime.now(VERMONT_TZ).strftime("%Y-%m-%d"))
     write_non_pickups(non_pickups)
 
-    return pd.DataFrame(all_records)
+    return keep_failed_pickups(pd.DataFrame(all_records), failed)
+
+
+# A scrape that comes back much smaller than the last good one is refused, not
+# published (Sarge, 2026-12-13). Jamaal's site can answer with a page that loads but
+# lists only some customers; publishing that would drop them from the dashboard, and
+# the database sync would mark them inactive and delete their last 90 days of pickups.
+# A refused scrape fails the run before anything is written or synced, so GitHub
+# emails and the site keeps its last good data. When a drop is real (Jamaal removed
+# customers), run the nightly by hand with "Allow a smaller scrape" ticked.
+MIN_ACTIVE_SHARE = 0.85    # tonight's active list against the active customers last committed
+MAX_MISSING_CUSTOMERS = 10 # customers with history last night but on neither list tonight
+MIN_WINDOW_SHARE = 0.90    # pickups in the last committed 90 days, tonight against then
+
+
+class ScrapeRefused(SystemExit):
+    pass
+
+
+def _shrink_allowed():
+    return os.environ.get("ALLOW_SHRINK", "").lower() == "true"
+
+
+def _refuse(problems):
+    print("\nREFUSED: tonight's scrape is much smaller than the last good one:")
+    for p in problems:
+        print(f"  - {p}")
+    print("Nothing was written. If Jamaal really removed these, run the nightly by hand "
+          "with \"Allow a smaller scrape\" ticked.")
+    raise ScrapeRefused(1)
+
+
+def check_customer_lists(active, customers, path="oil_collections_raw.csv"):
+    """Refuse lists that lost many customers since the committed CSV (see above)."""
+    if _shrink_allowed() or not os.path.exists(path):
+        return
+    old = pd.read_csv(path, usecols=["customer_id", "is_active"])
+    old_active = set(old.loc[old["is_active"].astype(str).str.lower() == "true", "customer_id"])
+    tonight = {c["customer_id"] for c in customers}
+    missing = sorted(set(old["customer_id"]) - tonight)
+    problems = []
+    if old_active and len(active) < MIN_ACTIVE_SHARE * len(old_active):
+        problems.append(f"the active list has {len(active)} customers; the last good one had "
+                        f"{len(old_active)} with pickups")
+    if len(missing) > MAX_MISSING_CUSTOMERS:
+        problems.append(f"{len(missing)} customers with pickups are on neither list, "
+                        f"e.g. {missing[:10]}")
+    if problems:
+        _refuse(problems)
+
+
+def check_pickup_window(df, path="oil_collections_raw.csv"):
+    """Refuse a scrape holding far fewer pickups in the last committed 90 days."""
+    if _shrink_allowed() or not os.path.exists(path):
+        return
+    old = pd.read_csv(path, usecols=["customer_id", "date"], parse_dates=["date"])
+    if old.empty:
+        return
+    end = old["date"].max()
+    start = end - pd.Timedelta(days=90)
+    before = int(((old["date"] > start) & (old["date"] <= end)).sum())
+    dates = pd.to_datetime(df["date"], errors="coerce")
+    now = int(((dates > start) & (dates <= end)).sum())
+    if before and now < MIN_WINDOW_SHARE * before:
+        _refuse([f"{now} pickups between {start:%Y-%m-%d} and {end:%Y-%m-%d}; "
+                 f"the last good scrape had {before}"])
+
+
+def keep_failed_pickups(df, failed, path="oil_collections_raw.csv"):
+    """
+    Add back the committed pickups of every customer whose page failed to load
+    this run (`failed`: customer_id -> is_active from tonight's lists), as
+    write_non_pickups does for the codes. Without this, one timed-out page
+    dropped that customer's whole history from the CSV and the dashboard for a
+    night, and the database sync deleted its mirrored pickups in the window.
+    """
+    if not failed or not os.path.exists(path):
+        return df
+    old = pd.read_csv(path, parse_dates=["date"])
+    old = old[old["customer_id"].isin(list(failed))].drop(columns=["geo_town"], errors="ignore")
+    if old.empty:
+        return df
+    old["is_active"] = old["customer_id"].map(failed)
+    print(f"Kept {len(old)} committed pickups for {old['customer_id'].nunique()} customer(s) "
+          f"whose page failed to load: {sorted(failed)}")
+    return pd.concat([df, old], ignore_index=True) if not df.empty else old.reset_index(drop=True)
 
 # ─────────────────────────────────────────────
 # REPORTING HELPERS
@@ -1316,12 +1522,12 @@ def region_labels(row):
             matched = [m for m in matched if m not in SITE_THEMES] + [t for t in SITE_THEMES if t in chosen]
         matched = [m for m in matched if m not in COMPOSITE_REGIONS]
         if "South" in matched or "Southern Ski Slopes" in matched:
-            matched.append("South / Ski Combined")
+            matched.append("South/Ski Combined")
         if "Ski Slopes" in matched or "Summer Snack Stops" in matched:
-            matched.append("Winter / Summer Combined")
+            matched.append("Winter/Summer Combined")
         order = {name: i for i, name in enumerate(REGION_NAMES)}
         matched = sorted(set(matched), key=lambda m: order.get(m, len(order)))
-    return matched or ["Other"]
+    return matched or [OTHER_REGION]
 
 
 def assign_region_labels(df):
@@ -1353,6 +1559,9 @@ def make_subregion_tables(sub_df):
         .reset_index().rename(columns={"year": "Year", "gallons": "Gallons"})
         .sort_values("Year").reset_index(drop=True)
     )
+    # Year is a whole number until the TOTAL row: make it a mixed column first, or
+    # pandas 4 refuses to put a word in a number column (a warning in pandas 3).
+    yearly["Year"] = yearly["Year"].astype(object)
     yearly.loc[len(yearly)] = ["TOTAL", yearly["Gallons"].sum()]
 
     return monthly, yearly
@@ -1744,7 +1953,7 @@ def export_json(df):
     current = df[df["year"] == current_year]
 
     output = {
-        "last_updated":    datetime.now().isoformat(),
+        "last_updated":    datetime.now(VERMONT_TZ).isoformat(timespec="seconds"),
         "monthly_by_town": records(monthly_town),
         "monthly_by_county": records(monthly_county),
         "yearly_totals":   records(yearly),
@@ -1757,12 +1966,16 @@ def export_json(df):
 
         # ── added in Phase 2 so future pages can be built from this file ──
         "monthly_totals":    records(monthly_totals),
+        # Before the source site's records: NOT in any total above (load_early_totals).
+        "early_totals":      load_early_totals(),
         "monthly_by_region": records(monthly_region),
         "yearly_by_region":  records(yearly_region),
         # The named regions, ordered by current-year gallons, highest first.
-        # Excludes the "Other" bucket, which still appears in the region
-        # summaries above and is appended after these by region.html.
+        # Excludes the catch-all (OTHER_REGION), which still appears in the
+        # region summaries above and is appended after these by region.html.
         "region_names":      region_display_order(df_region, current_year),
+        # The catch-all's name ("Falcor" since 2026-11-30, "Other" before).
+        "other_region":      OTHER_REGION,
         # Which of those names are theme overlays rather than places. Exported so
         # the homepage can leave them out of Top Regions — where they would rank
         # beside the regions they are drawn from — without hardcoding a name.
@@ -1770,6 +1983,8 @@ def export_json(df):
         # What each region contains, for the "Includes:" line on region.html.
         # Built from REGION_TOWNS so the page cannot drift from the matchers.
         "region_descriptions": region_descriptions(),
+        # Town -> region, copied into oil_projections.json for the Ops pages.
+        "town_regions":      town_regions(),
         # Per-record detail lives in its own file so the homepage does not have
         # to download ~4.7 MB it never reads. Fetch it only when a page needs it.
         "collections_file":  COLLECTIONS_JSON,
@@ -1815,6 +2030,17 @@ def export_json(df):
     print("Exported oil_data.json")
 
 
+def load_early_totals(path=EARLY_TOTALS_CSV):
+    """
+    April 2013 to December 2014, before the source site's records. Exported beside the other
+    totals, never inside them: monthly_totals, yearly_totals and all_time_total stay equal to the
+    sum of the pickup records, and nothing per customer, town or region (projections, retention,
+    seasonality) sees these months. The dashboard and year.html add them for display.
+    """
+    early = pd.read_csv(path)
+    return records(early[["month", "gallons", "pickups"]])
+
+
 def export_collections(df):
     """
     Export every individual collection record to its own JSON file.
@@ -1844,12 +2070,13 @@ def export_collections(df):
     ]
     detail = detail[columns]
 
+    lifecycle = compute_customer_lifecycle(df)
     output = {
-        "last_updated": datetime.now().isoformat(),
+        "last_updated": datetime.now(VERMONT_TZ).isoformat(timespec="seconds"),
         "count": int(len(detail)),
         # Per-customer lifecycle travels with the detail file rather than the
         # summary, so the homepage never downloads it.
-        "customers": compute_customer_lifecycle(df),
+        "customers": lifecycle,
         "dormant_cutoff": DORMANT_CUTOFF,
         "records": detail.to_dict(orient="records"),
     }
@@ -1860,6 +2087,28 @@ def export_collections(df):
 
     size_mb = os.path.getsize(COLLECTIONS_JSON) / 1_000_000
     print(f"Exported {COLLECTIONS_JSON} ({len(detail):,} records, {size_mb:.1f} MB)")
+    export_ops_pickups(output)
+
+
+def export_ops_pickups(output):
+    """
+    ops_pickups.json: the same records as oil_collections.json, for the Ops pages
+    (customer page Collections, Calendar). Every record's name is its roster name, so
+    only customer, date and gallons travel, in the record order of the big file.
+    """
+    pickups = {}
+    for r in output["records"]:
+        pickups.setdefault(str(r["customer_id"]), []).extend([r["date"], r["gallons"]])
+    ops = {
+        "last_updated": output["last_updated"],
+        "count": output["count"],
+        "customers": output["customers"],
+        "pickups": pickups,
+    }
+    with open(OPS_PICKUPS_JSON, "w") as f:
+        json.dump(ops, f, separators=(",", ":"), default=str)
+    size_mb = os.path.getsize(OPS_PICKUPS_JSON) / 1_000_000
+    print(f"Exported {OPS_PICKUPS_JSON} ({size_mb:.1f} MB)")
 
 HISTORY_JSON = "customer_history.json"
 
@@ -1874,7 +2123,7 @@ def export_history(df):
     """
     history = compute_history(df, compute_customer_lifecycle(df))
     output = {
-        "last_updated": datetime.now().isoformat(),
+        "last_updated": datetime.now(VERMONT_TZ).isoformat(timespec="seconds"),
         "eras_file": os.path.basename(customer_eras.ERAS_FILE),
         "end_reasons": list(customer_eras.END_REASONS) + ["unknown"],
         "eras": [e for e in history["eras"] if e["registered"]],
@@ -1902,6 +2151,7 @@ if __name__ == "__main__":
     print("Oil Collection Scraper")
     print("=" * 55)
 
+    scraped = False
     if os.path.exists("oil_collections_raw.csv") and not args.rescrape:
         print("Loading existing oil_collections_raw.csv.")
         print("Use --rescrape to fetch fresh website data.\n")
@@ -1909,11 +2159,14 @@ if __name__ == "__main__":
     else:
         print("Fresh scrape requested.\n")
         df = scrape_all()
+        scraped = True
 
     # Normalize town names and drop empty-quantity rows before anything is
     # written out, so the CSV, the Excel report and the JSON all agree.
     before = len(df)
     df = prepare_dataframe(df)
+    if scraped:
+        check_pickup_window(df)   # before anything is written
     print(f"\nPrepared {len(df):,} records ({before - len(df):,} empty-quantity rows dropped).")
 
     build_reports(df)

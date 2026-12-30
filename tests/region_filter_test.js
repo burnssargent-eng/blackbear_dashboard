@@ -27,7 +27,7 @@ const document = {
 };
 
 /* ---- real source ---- */
-const utils = fs.readFileSync('dashboard-utils.js', 'utf8');
+const utils = fs.readFileSync('dashboard-utils.js', 'utf8') + '\n' + fs.readFileSync('marks.js', 'utf8');
 const html = fs.readFileSync('region.html', 'utf8');
 let script = html.slice(html.indexOf('<script>\n/*') + '<script>'.length, html.lastIndexOf('</script>'));
 script = script.replace(/\n\s*init\(\);\s*$/, '\n');   // don't auto-run the page
@@ -48,12 +48,16 @@ const harness = `
     label: (mode, months, sel) => periodLabel(mode, months, sel),
     esc: escapeHtml,
     agg: aggregateCustomers,
+    fromRoster: recordsFromRoster,
     byGallons: sortCustomersByGallons,
     byStatus: sortCustomersByStatusThenGallons,
     setMonths(m) { regionMonths = m; }
   };
 `;
 const api = new Function('document', utils + '\n' + script + '\n' + harness)(document);
+
+/* ---- as loadCollections serves them: names and towns from the roster ---- */
+api.fromRoster(coll);
 
 /* ---- fixtures ---- */
 function regionFixture(region) {
@@ -77,10 +81,22 @@ function setControls(mode, month, year) {
   $('cust-month-select').value = month || f0.months[f0.months.length - 1];
   $('cust-year-select').value = year || f0.years[f0.years.length - 1];
 }
-const REGIONS = ['Outer Burlington', 'Burlington / South Burlington', 'Central South'];
+const REGIONS = ['Outer Burlington', 'Burlington/South Burlington', 'Central South'];
 let f0;
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('  FAIL ' + msg); } };
+
+/* ---- 0. A customer renamed on the site shows the new name everywhere ---- */
+{
+  const p = api.fromRoster({
+    customers: [{ customer_id: 1, name: 'New name', town: 'Barre City' }],
+    records: [{ customer_id: 1, name: 'Old name', city: 'Burlington', date: '2026-01-02', gallons: 50 },
+      { customer_id: 2, name: 'Not on the roster', city: 'Stowe', date: '2026-01-02', gallons: 5 }]
+  });
+  const [a, b] = api.agg(p.records);
+  ok(a.name === 'New name' && a.town === 'Barre City', 'a renamed customer shows its new name');
+  ok(b.name === 'Not on the roster' && b.town === 'Stowe', 'a record with no roster row keeps its own');
+}
 
 /* ---- 1. All Time must reproduce today's roster-derived list exactly ---- */
 console.log('1. All Time reproduces the pre-change list');
@@ -144,7 +160,7 @@ for (const [mode, wantMonth, wantYear] of [
 
 /* ---- 4. Active first ordering ---- */
 console.log('\n4. Sort behaviour');
-f0 = regionFixture('Burlington / South Burlington'); load(f0);
+f0 = regionFixture('Burlington/South Burlington'); load(f0);
 setControls('alltime');
 api.update();
 const gallonsHtml = $('region-customer-list').innerHTML;

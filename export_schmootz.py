@@ -24,6 +24,7 @@ import json
 import os
 import sys
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 try:
     import openpyxl
@@ -339,7 +340,7 @@ def main():
         combined_by_year.append(row)
 
     output = {
-        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "generated_at": datetime.now(ZoneInfo("America/New_York")).isoformat(timespec="seconds"),
         "source_file": os.path.basename(source),
         "source_sheet": SHEET_NAME,
         "total_barr_hill_to_gebbie": barr,

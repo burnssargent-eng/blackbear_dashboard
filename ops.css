@@ -15,6 +15,17 @@ body { background: #fff; }
 /* Signed in: the shared database (ops-db.js). Green, and amber while changes wait to send. */
 .ops-shadow.ops-shared { background: #e8f5e9; border-bottom-color: #a5d6a7; }
 .ops-sync-wait { color: #b26a00; font-weight: bold; }
+/* The banner is one line at any width and any status (its height never moves the page): the
+   person's name shortens first, then the status; the buttons never do. */
+.ops-shared { flex-wrap: nowrap; white-space: nowrap; height: 29px; }
+/* A device signed in before keeps the banner's place from the first paint, so the page does not
+   drop when the database answers (ops-common.js sets ops-member). */
+html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom: 1px solid #a5d6a7; }
+.ops-shared-line { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.ops-shared-sep { flex: 0 0 auto; padding: 0 0.3em; }
+.ops-shared-name { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* shrinks long before the status */
+#ops-sync-status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ops-shared > .btn, .ops-shared-line > .btn { flex: 0 0 auto; }
 .ops-signin { background: #fff8e1; border-bottom: 1px solid #f0d78c; font-size: 13px; }
 
 .graytext { color: #888; }
@@ -55,31 +66,72 @@ body { background: #fff; }
 .ops-town-tick:hover, .ops-town-tick:focus { color: #0d6efd; }
 .ops-town-tick.ops-all { background: #e7f1ff; border-color: #0d6efd; }
 .ops-town-tick::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
-/* One line per customer, 40px tall: tick | name (cut short when long) | figures | ›.
-   Projected figures are never cut; a status instead ("stale - projection not
-   meaningful") is, so the name keeps at least 90px. */
-.ops-pick-line { display: flex; align-items: center; gap: 8px; height: 40px; padding: 3px 6px; margin-bottom: 4px;
+/* One line per customer: tick | name (cut short when long) | figures | ›. Projected figures are
+   never cut; a status ("stale - projection not meaningful") is (fitting rules below). */
+/* 36px with 2px gaps, like My Route's stops; a 20px box (the whole line ticks, so the box only
+   shows the state; Sarge, 2026-12-08). */
+.ops-pick-line { display: flex; align-items: center; gap: 8px; height: 36px; padding: 3px 6px; margin-bottom: 2px;
   border: 1px solid #dee2e6; border-radius: 6px; background: #fff; cursor: pointer;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.ops-pick-line.ops-picked { border-color: #0d6efd; box-shadow: 0 0 0 1px #0d6efd; background: #eef4ff; }
+/* A blue border and fill, no outer ring: with a 2px gap the ring ran into the next picked line. */
+.ops-pick-line.ops-picked { border-color: #0d6efd; background: #eef4ff; }
 /* Shown the moment a finger lands; the tick itself waits for the lift, so a
-   scroll that starts on a line never ticks it. */
-.ops-pick-line:active { background: #dbe7fb; }
-.ops-town-tick:active { background: #cfe2ff; }
-.ops-card-check { flex: 0 0 auto; width: 24px; height: 24px; margin: 0; accent-color: #0d6efd; touch-action: manipulation; }
+   scroll that starts on a line never ticks it. A class set by ops-assign.html (pointerdown) and
+   cleared in the same moment as the tick (pointerup), never :active: iPhone holds :active until
+   its late click, so the pressed shade sat over the new picked fill, which showed a beat late and
+   flickered (Sarge, 2026-12-08). Bootstrap's own .btn:active look is cancelled for Select all. */
+.ops-pick-line.ops-pressing { background: #dbe7fb; }
+.btn.ops-town-tick:active { background: #fff; border-color: #9ec5fe; color: #0d6efd; }
+.btn.ops-town-tick.ops-all:active { background: #e7f1ff; border-color: #0d6efd; }
+.btn.ops-town-tick.ops-pressing { background: #cfe2ff; }
+.ops-card-check { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #0d6efd; touch-action: manipulation; }
 .ops-pick-name { flex: 1 1 auto; min-width: 90px; font-size: 16px; font-weight: 500; color: #212529;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-pick-figs { flex: 0 0 auto; font-size: 13px; white-space: nowrap; }
 /* Collected with another town's run, in Town view: "New Haven · w/ Middlebury" on a second line
-   the row's full width, lined up under the name (24px tick + 8px gap). */
-.ops-pick-line.ops-pick-two { height: auto; min-height: 40px; flex-wrap: wrap; row-gap: 0; padding-bottom: 5px; }
+   the row's full width, lined up under the name (20px tick + 8px gap). */
+.ops-pick-line.ops-pick-two { height: auto; min-height: 36px; flex-wrap: wrap; row-gap: 0; padding-bottom: 5px; }
 .ops-pick-two .ops-pick-name { flex: 1 1 0; }   /* the name shrinks; only the sub line wraps */
-.ops-pick-sub { flex: 0 0 100%; padding-left: 32px; margin-top: -4px; font-size: 13px; color: #6c757d;
+.ops-pick-sub { flex: 0 0 100%; padding-left: 28px; margin-top: -4px; font-size: 13px; color: #6c757d;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Tallow/Ice and Theft (marks.js): what was marked, under the name, in Oil Left's blue and theft's red. */
+.ops-pick-sub.ops-mark-left { color: #0a58ca; }
+.ops-pick-sub.ops-mark-theft { color: #b02a37; }
+.ops-pick-sub.ops-mark-swap { color: #6f4e37; }
+.ops-mark-sum { font-size: 14px; font-weight: 600; color: #212529; margin: 2px 0 4px; }
 .ops-pick-figs.ops-pick-status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ops-pick-figs .ops-proj, .ops-pick-figs .ops-days, .ops-pick-figs .graytext, .ops-pick-figs .ops-muted { font-size: 13px; }
 .ops-pick-page { flex: 0 0 auto; width: 36px; height: 32px; padding: 0; font-size: 16px;
   display: inline-flex; align-items: center; justify-content: center; }
+/* Fitting (Sarge, 2026-12-10; My Route's rule): the › was pushed out of a long line on a phone
+   (96 lines at 320px). The name keeps 7 characters and "…" (8ch, not 90px); the projection is
+   never cut; the extras (.ops-fig-more: "limited data", a status) give way first, with "…".
+   One-line rows only: a two-line row wraps, and loose figure parts would wrap with it. */
+.ops-pick-line .ops-pick-name { min-width: 8ch; }
+.ops-pick-line:not(.ops-pick-two) .ops-pick-figs { display: contents; }
+.ops-pick-line:not(.ops-pick-two) .ops-pick-figs > * { flex: 0 0 auto; white-space: nowrap; }
+.ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-days { margin-left: -4px; }
+.ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-fig-more { flex: 0 10000 auto; min-width: 0; margin-left: -4px;
+  overflow: hidden; text-overflow: ellipsis; }
+/* Narrow phones: tighter spacing and type, as on My Route. */
+@media (max-width: 399.98px) {
+  .ops-pick-line { gap: 5px; padding-left: 5px; padding-right: 4px; }
+  .ops-pick-line .ops-pick-name { font-size: 15px; }
+  .ops-pick-line .ops-pick-figs > *, .ops-pick-line .ops-pick-figs .ops-proj, .ops-pick-line .ops-pick-figs .ops-days,
+  .ops-pick-line .ops-pick-figs .graytext, .ops-pick-line .ops-pick-figs .ops-muted { font-size: 12px; }
+  .ops-pick-line .ops-pick-page { width: 30px; }
+  .ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-days, .ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-fig-more { margin-left: -2px; }
+  .ops-pick-sub { padding-left: 25px; }
+}
+@media (max-width: 349.98px) {
+  .ops-pick-line { gap: 4px; padding-left: 4px; padding-right: 3px; }
+  .ops-pick-line .ops-pick-name { font-size: 14px; }
+  .ops-pick-line .ops-pick-figs > *, .ops-pick-line .ops-pick-figs .ops-proj, .ops-pick-line .ops-pick-figs .ops-days,
+  .ops-pick-line .ops-pick-figs .graytext, .ops-pick-line .ops-pick-figs .ops-muted { font-size: 11px; }
+  .ops-pick-line .ops-pick-page { width: 26px; }
+  .ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-days, .ops-pick-line:not(.ops-pick-two) .ops-pick-figs > .ops-fig-more { margin-left: -1px; }
+  .ops-pick-sub { padding-left: 24px; }
+}
 .ops-on-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #212529;
   margin-left: 5px; vertical-align: middle; }
 
@@ -87,17 +139,58 @@ body { background: #fff; }
   position: sticky; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid #dee2e6;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06); padding: 12px; font-size: 16px;
   display: flex; flex-direction: column; gap: 8px;
+  /* Clear the rounded corners and home-swipe line in the installed app (viewport-fit=cover on the
+     Ops pages; the phone reports the space, 0 in Safari with its toolbar; Sarge, 2026-11-30). */
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
 .ops-assign-sel { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 .ops-assign-clear { height: 32px; padding: 0 10px; font-size: 14px; display: inline-flex; align-items: center; }
 .ops-assign-row { display: flex; align-items: center; gap: 8px; }
 .ops-assign-row .form-select { flex: 1 1 auto; min-width: 0; max-width: 320px; height: 40px; font-size: 16px; }
 .ops-assign-row .btn { flex: 0 0 auto; height: 40px; padding: 0 16px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+/* "+ New Route…" picked (Sarge, 2026-12-01, option A): the Route name box between the dropdown and
+   Must get. A computer keeps one line; a phone puts the dropdown and the name on lines of their
+   own, then Must get and Assign (Assign at the right). */
+.ops-assign-name { flex: 0 1 240px; min-width: 0; height: 40px; font-size: 16px; }
+@media (max-width: 575.98px) {
+  .ops-assign-new { flex-wrap: wrap; }
+  .ops-assign-new .form-select, .ops-assign-new .ops-assign-name { flex: 1 1 100%; max-width: none; }
+  .ops-assign-new .btn { margin-left: auto; }
+}
+/* Narrow phones (Sarge, 2026-12-10): the dropdown showed "Assign t…" at 320px, 56px of text room
+   for route names up to 125px ("Stowe/Waterbury"). Under 400px the bar's spacing tightens, which
+   fits every route name from 360px; under 360px the dropdown takes a line of its own, with
+   Must get and Assign under it (as "+ New Route…" does). Measured at 320-430px. */
+@media (max-width: 399.98px) {
+  /* One 8px unit all round on a phone: top and bottom match the sides and the gap between the
+     bar's rows, so more customer lines show above it (Sarge, 2026-12-14). */
+  .ops-assign-bar { padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .ops-assign-row { gap: 6px; }
+  .ops-assign-row .form-select { padding-left: 8px; padding-right: 26px; background-position: right 8px center; }
+  .ops-assign-row .btn { padding: 0 12px; }
+  .ops-assign-capword { display: none; }   /* "~108 gal / 165", as on each line: the total stays one line */
+}
+@media (max-width: 359.98px) {
+  .ops-assign-row { flex-wrap: wrap; }
+  .ops-assign-row .form-select { flex: 1 1 100%; max-width: none; }
+  .ops-assign-row .btn { margin-left: auto; }
+}
+/* The selection total never wraps (Rendering rules: status text is one line). */
+.ops-assign-sum { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* "+ Task…": the task form stacks above the dropdown row. */
 .ops-assign-task { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .ops-assign-task .form-select, .ops-assign-task .form-control { height: 40px; font-size: 16px; max-width: 420px; }
 .ops-assign-task .ops-task-kind { margin-bottom: 2px; }
 .ops-assign-task .ops-task-kind .btn { height: 36px; }
+/* Narrow phones (Sarge, 2026-12-10): the form stood 430px tall at 320px. The labels give way to
+   the words inside each box (the route box's first line, "Task", "Note (optional)"), and the
+   "+ Task… | Add task" row keeps one line: "+ Task…" is short. */
+@media (max-width: 399.98px) {
+  .ops-assign-task .ops-note-label { display: none; }
+  .ops-assign-row.ops-assign-taskrow { flex-wrap: nowrap; }
+  .ops-assign-row.ops-assign-taskrow .form-select { flex: 1 1 auto; }
+  .ops-assign-row.ops-assign-taskrow .btn { margin-left: 0; }
+}
 .ops-assign-must { display: flex; align-items: center; gap: 6px; height: 40px; font-size: 15px; white-space: nowrap; }
 .ops-assign-must .form-check-input { width: 22px; height: 22px; margin: 0; }
 .ops-assign-route { font-size: 14px; color: #495057; }
@@ -130,9 +223,58 @@ details.ops-route > summary::-webkit-details-marker { display: none; }
 .ops-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ops-route-name { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ops-route-sum { font-size: 12px; color: #6c757d; white-space: nowrap; }
+/* The route being driven: its total at 14px, beside the 15px "+ Add stop" (Sarge, 2026-12-10). */
+/* Gallons and stops only. It wraps only between the two, never inside one:
+   "Total: 1,350 of 1,350 projected gal · 17 of 17 stops" is 325px, too wide for a 320px phone. */
+.ops-route-sum.ops-drive-sum { font-size: 14px; white-space: normal; }
+.ops-drive-sum .ops-sum-part { white-space: nowrap; }
 .ops-row-chev { flex: 0 0 auto; color: #adb5bd; font-size: 22px; line-height: 1; transition: transform 150ms ease; }
 details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .ops-route-body { padding: 0 10px 12px; }
+/* An open route's top line (Sarge, 2026-12-07): Driver… · Truck… · Set as My Route · ⋯ on ONE line.
+   The driver dropdown gives way first; the button reads "Set route" under 400px. */
+/* The ⋯ is the stops' › size (.ops-pick-page) and right edge: inset by the card's border + padding. */
+.ops-route-ctl { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; }
+.ops-route-pick { flex: 1 1 0; width: 0; min-width: 0; padding-left: 6px; padding-right: 17px;
+  background-position: right 4px center; background-size: 12px 9px; }
+/* The truck box is as wide as its longest name ("Mamma Bear") plus a little air before the arrow;
+   the driver box takes what is left (Sarge, 2026-12-10). */
+.ops-route-pick[data-truck] { flex: 0 0 auto; width: auto; padding-right: 22px; }
+.ops-set-btn { flex: 0 0 auto; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+/* "Set route" under 400px, so "Patrick" fits beside "Mamma Bear" at 360px (Sarge, 2026-12-10). */
+.ops-set-short { display: none; }
+@media (max-width: 399.98px) { .ops-set-long { display: none; } .ops-set-short { display: inline; } }
+.ops-route-ctl .ops-route-more { margin-right: 7px; }
+.ops-route-ctl .ops-route-more-btn { width: 36px; height: 32px; }
+.ops-crew { flex: 0 0 auto; font-weight: 500; }
+/* A driver's route list (Sarge, 2026-12-29): the same bar as a closed route, without its ›; the whole bar is
+   the button that opens the active route, grey while pressed. */
+.ops-route-go { width: 100%; min-height: 46px; padding: 6px 12px; display: flex; gap: 8px; align-items: center;
+  text-align: left; color: inherit; font: inherit; border-width: 0 0 1px; cursor: pointer; touch-action: manipulation; }
+.ops-route-go:active { background: #e9ecef; }
+/* The ⋯ menu (Sarge, 2026-12-01): top right of an open route, beside its ›; Clear route, Rename,
+   Remove route. Shown only while the route is open, so a closed list stays plain. */
+.ops-route-more { position: relative; flex: 0 0 auto; }
+details.ops-route:not([open]) .ops-route-more { display: none; }
+.ops-route-more-btn { width: 34px; height: 31px; padding: 0; font-size: 18px; line-height: 1; color: #495057;
+  background: #fff; border: 1px solid #dee2e6; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.ops-route-more-btn[aria-expanded="true"] { background: #e9ecef; }
+.ops-route-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 1050; min-width: 190px; display: flex;
+  flex-direction: column; padding: 4px 0; background: #fff; border: 1px solid #dee2e6; border-radius: 8px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12); }
+.ops-route-menu button { min-height: 44px; padding: 0 14px; text-align: left; font-size: 15px; color: #212529;
+  background: #fff; border: 0; border-bottom: 1px solid #f1f3f5; }
+.ops-route-menu button:last-child { border-bottom: 0; }
+.ops-route-menu button:hover, .ops-route-menu button:focus { background: #f8f9fa; }
+/* A stop's ✕ (Sarge, 2026-12-01, option A): a computer only (a mouse or trackpad); a phone
+   swipes. Faint at the far left, away from the › at the far right; dark under the mouse. */
+.ops-stop-x { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .ops-stop-x { display: inline-flex; flex: 0 0 22px; height: 28px; padding: 0; align-items: center; justify-content: center;
+    font-size: 15px; color: #adb5bd; background: none; border: 0; border-radius: 4px; }
+  .ops-stopA:hover .ops-stop-x { color: #6c757d; }
+  .ops-stop-x:hover, .ops-stop-x:focus-visible { color: #212529; background: #e9ecef; outline: none; }
+}
 
 /* A stop: remove | name over figures | Page. Remove and Page are at opposite
    ends so a slip cannot hit the other. Page is 36px tall; remove, the rare
@@ -150,28 +292,103 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
   justify-content: center; font-size: 14px; }
 .ops-card-x { width: 30px; height: 30px; padding: 0; font-size: 13px; color: #6c757d; }
 .ops-card-page { min-width: 44px; padding: 0 8px; }
+/* My Route's route list: one line per stop in Assign Routes' format (.ops-pick-*):
+   name | figures | › (Jim, 2026-11-19); a tap ticks a stop (no tick box, Sarge, 2026-12-08). 36px cards 2px apart, Assign Routes' look
+   with less air (Sarge, 2026-12-07: 28-30px rows were too small to hit and too cramped to read,
+   so the text keeps its size and the room comes from the line and its gap: 38px a stop, 44 before;
+   1px of gap read as one thick border, so the cards looked stuck together).
+   Swiping a stop right uncovers .ops-swipe-bg, red once far enough to remove. */
+.ops-swipe { position: relative; margin-bottom: 2px; }
+.ops-swipe-bg { display: none; position: absolute; inset: 0; border-radius: 6px; background: #f1aeb5;
+  color: #fff; font-weight: 600; font-size: 15px; align-items: center; padding-left: 14px; }
+.ops-swiping > .ops-swipe-bg { display: flex; }
+.ops-swipe-armed > .ops-swipe-bg { background: #dc3545; }
+.ops-card.ops-stopA { position: relative; height: 36px; gap: 8px; padding: 0 6px 0 10px; margin-bottom: 0;
+  touch-action: pan-y; }
+/* A ticked stop (Sarge, 2026-12-08): light blue fill, its grey border kept (a blue outline blurred
+   into the next card 2px away), a blue "✓ " before the name. */
+.ops-card.ops-stopA.ops-ticked { background: #e7f1ff; }
+.ops-stopA.ops-ticked .ops-pick-name::before { content: "✓ "; color: #0d6efd; font-weight: 700; }
+/* The ›: 28px to see in a 36px line; its tap area reaches the line's edges. */
+.ops-stopA .ops-pick-page { position: relative; height: 28px; }
+.ops-stopA .ops-pick-page::after { content: ""; position: absolute; inset: -4px -6px; }
+/* Squeezed for room (Sarge, 2026-11-19): the name keeps at least 7 characters and an ellipsis
+   (8ch here; fitStopNames in ops-myroute.html sets each name's exact width); the projection "(~87 gal / 300) [28]" is never cut; the rest of the figures
+   (.ops-fig-more: "(shared w/ …)", "limited data", a stale status) is cut first, with "…". */
+.ops-stopA .ops-pick-name { flex: 1 1 auto; min-width: 8ch; }
+/* The figures' parts sit in the line itself (display: contents), so the extra text can
+   give way while the projection keeps its full width. */
+.ops-stopA .ops-pick-figs { display: contents; }
+.ops-stopA .ops-pick-figs > * { flex: 0 0 auto; white-space: nowrap; }
+.ops-stopA .ops-pick-figs > .ops-days { margin-left: -4px; }   /* the line's 8px gap, halved */
+/* Shrink share 10000 against the name's 1: the extras are cut to nothing first, then the name.
+   (Not a tiny share on the name: shares adding up to under 1 shrink only part of the way.) */
+.ops-stopA .ops-pick-figs > .ops-fig-more { flex: 0 10000 auto; min-width: 0; margin-left: -4px;
+  overflow: hidden; text-overflow: ellipsis; }
+.ops-stopA .ops-pick-figs > .ops-fig-more.graytext { margin-left: 0; }   /* a shared stop's only figure */
+/* Narrow screens (320-399px, or a wider phone with its text enlarged): a long projection
+   "(~1,234 gal / 1,980) [-90]" left no room, and the › was pushed out of the line. Nothing in
+   the rule above may be cut, so the spacing and type tighten instead. Checked at 320-1920px. */
+@media (max-width: 399.98px) {
+  .ops-route-body { padding-left: 6px; padding-right: 6px; }
+  .ops-card.ops-stopA { gap: 5px; padding: 0 4px 0 8px; }
+  .ops-route-ctl .ops-route-more { margin-right: 5px; }
+  .ops-stopA .ops-pick-name { font-size: 15px; }
+  .ops-stopA .ops-pick-figs > *, .ops-stopA .ops-pick-figs .ops-proj, .ops-stopA .ops-pick-figs .ops-days,
+  .ops-stopA .ops-pick-figs .graytext, .ops-stopA .ops-pick-figs .ops-muted { font-size: 12px; }
+  .ops-stopA .ops-pick-figs > .ops-days, .ops-stopA .ops-pick-figs > .ops-fig-more { margin-left: -2px; }
+  .ops-stopA .ops-pick-page, .ops-route-ctl .ops-route-more-btn { width: 30px; }
+}
+/* Narrower still (an original iPhone SE, or a phone with its text enlarged a lot). */
+@media (max-width: 349.98px) {
+  .container { padding-left: 8px; padding-right: 8px; }
+  .ops-route-body { padding-left: 4px; padding-right: 4px; }
+  .ops-card.ops-stopA { gap: 4px; padding: 0 3px 0 6px; }
+  .ops-stopA .ops-pick-name { font-size: 14px; }
+  .ops-stopA .ops-pick-figs > *, .ops-stopA .ops-pick-figs .ops-proj, .ops-stopA .ops-pick-figs .ops-days,
+  .ops-stopA .ops-pick-figs .graytext, .ops-stopA .ops-pick-figs .ops-muted { font-size: 11px; }
+  .ops-stopA .ops-pick-page, .ops-route-ctl .ops-route-more-btn { width: 26px; }
+  .ops-route-ctl .ops-route-more { margin-right: 4px; }
+}
+/* Under 300px (an original iPhone SE with its text enlarged): names may also drop to 6 or 5
+   characters (fitStopNames), and the spacing tightens once more. */
+@media (max-width: 299.98px) {
+  .container { padding-left: 6px; padding-right: 6px; }
+  .ops-route-body { padding-left: 2px; padding-right: 2px; }
+  .ops-card.ops-stopA { gap: 3px; padding: 0 2px 0 4px; }
+  .ops-stopA .ops-pick-figs > .ops-days, .ops-stopA .ops-pick-figs > .ops-fig-more { margin-left: -1px; }
+  .ops-stopA .ops-pick-page, .ops-route-ctl .ops-route-more-btn { width: 24px; }
+  .ops-route-ctl .ops-route-more { margin-right: 3px; }
+}
+.ops-stopA .ops-pick-name.hotlist { color: #d00; }
 /* The running total between the last stop and Add a stop. */
 .ops-route-total { font-size: 14px; color: #495057; padding: 4px 2px 10px; }
 .ops-route-total .progress { height: 10px; margin-top: 4px; }
 
-/* Dragging a stop, as in the samples: while the finger holds for a quarter
+/* Dragging a stop, as in the samples: while the finger holds for a fifth
    of a second a light fill sweeps across the card (.ops-hold-fill, a box laid
    over it); then the card lights up (2px blue border, blue flash, shadow) so
    the driver knows it is ready, follows the finger, and the others slide. */
 .ops-hold-fill { position: absolute; z-index: 5; pointer-events: none; background: rgba(13, 110, 253, 0.12);
   border-radius: 6px; transform: scaleX(0); transform-origin: left; }
-.ops-hold-fill.ops-sweep { transform: scaleX(1); transition: transform 250ms linear; }
+.ops-hold-fill.ops-sweep { transform: scaleX(1); transition: transform 200ms linear; }
 .ops-card.ops-lifted { position: relative; z-index: 10; cursor: grabbing; border-color: #0d6efd;
   box-shadow: 0 0 0 1px #0d6efd, 0 8px 20px rgba(0, 0, 0, 0.25); animation: ops-ready 450ms ease-out; }
 @keyframes ops-ready { from { background-color: rgba(13, 110, 253, 0.3); } to { background-color: #fff; } }
+/* Ticked stops folded into the held one: "+N" and two cards peeking out below it. */
+.ops-card.ops-stopA.ops-stacked { box-shadow: 0 0 0 1px #0d6efd, 0 5px 0 -3px #fff, 0 5px 0 -2px #0d6efd,
+  0 10px 0 -6px #fff, 0 10px 0 -5px rgba(13, 110, 253, 0.55), 0 14px 20px rgba(0, 0, 0, 0.25); }
+.ops-stack-n { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: #fff; background: #0d6efd;
+  border-radius: 10px; padding: 1px 7px; }
 .ops-card.ops-sliding { transition: transform 150ms ease; }
 .ops-card.ops-flash { animation: ops-flash 900ms ease; }
 @keyframes ops-flash { from { background-color: #fff3bf; } }
 
 /* Undo after removing a stop: a dark bar at the foot of the screen for a few seconds. */
-.ops-undo { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 1100; max-width: 520px; margin: 0 auto;
+.ops-undo { position: fixed; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 1100; max-width: 520px; margin: 0 auto;
   display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 8px;
   background: #212529; color: #fff; font-size: 15px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+body.ops-dragging .ops-undo { display: none; }
 .ops-undo-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-undo-btn { color: #6ea8fe; font-weight: 600; font-size: 15px; min-height: 40px; }
 .ops-undo-btn:hover, .ops-undo-btn:focus { color: #9ec5fe; }
@@ -187,31 +404,34 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .progress { height: 10px; }
 
 /* Calendar: the source site's month grid (its assets/calendar.css), tightened for phones. */
-.cal-month { font-size: 20px; font-weight: bold; color: #636e73; padding: 10px 0; }
+/* One green (#198754, Bootstrap's success) for buttons, weekday row and figures; both headings
+   20px dark; every control 40px, 16px, 6px corners (Sarge, 2026-11-30, Option 1). */
+.cal-month { font-size: 20px; font-weight: 600; color: #212529; padding: 10px 0; }
 /* Month buttons and Outgoing's truck buttons: 40px, the Assign row's size (Sarge, 2026-10-25;
    the source site's were about 120 x 48). */
-.cal-nav-center .btn-lg, .btn[data-truck] {
-  height: 40px; padding: 0 14px; font-size: 17px; display: inline-flex; align-items: center;
+.cal-nav .btn-lg, .btn[data-truck] {
+  height: 40px; padding: 0 14px; font-size: 16px; font-weight: 500; border-radius: 6px;
+  display: inline-flex; align-items: center;
 }
 .cal-days { display: flex; flex-flow: wrap; }
 .cal-name {
   width: calc(100% / 7); padding: 10px 6px; text-transform: uppercase; font-size: 12px;
-  font-weight: bold; color: #fff; background-color: green; border-right: 1px solid #2c7aca;
+  font-weight: bold; color: #fff; background-color: #198754; border-right: 1px solid rgba(255, 255, 255, 0.35);
 }
 .cal-name:nth-child(7) { border-right: none; }
 .cal-day {
   display: flex; flex-flow: column; width: calc(100% / 7); min-height: 100px; padding: 5px;
   border-right: 1px solid #e6e9ea; border-bottom: 1px solid #e6e9ea;
-  font-weight: bold; font-size: 14px; color: #7c878d;
+  font-weight: 600; font-size: 14px; color: #6c757d;
 }
 .cal-day:nth-child(7n+1) { border-left: 1px solid #e6e9ea; }
 .cal-day.cal-has { cursor: pointer; }
 .cal-day.cal-has:hover { background-color: #fafafa; }
-.cal-day.cal-ignore { background-color: #fdfdfd; color: #ced2d4; }
-.cal-day.cal-selected { background-color: #f1f2f3; }
+.cal-day.cal-ignore { background-color: #fdfdfd; color: #ced4da; }
+.cal-day.cal-selected { background-color: #e9ecef; }
 .cal-event { margin-top: 5px; border-radius: 4px; color: #fff; text-align: center;
-  font-size: 16px; font-weight: bold; line-height: 24px; overflow: hidden; }
-.cal-green { background-color: #51ce57; }
+  font-size: 15px; font-weight: bold; line-height: 24px; overflow: hidden; }
+.cal-green { background-color: #198754; }
 .cal-yellow { background-color: #f7c30d; }
 .cal-list { list-style: disc; padding-left: 1.4em; margin-bottom: 4px; }
 
@@ -222,15 +442,99 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
   .cal-day { padding: 3px; }
 }
 
-/* Calendar header: the source site's two month buttons centred, the month picker to their right. */
-.cal-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
-.cal-nav-center { display: flex; gap: 8px; justify-content: center; }
-.cal-nav-right { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
+/* Outgoing (Sarge, 2026-11-30): the four truck buttons on one line and the Schmutz box with its
+   button on one line, down to a 375px phone; no notes under either. */
+.ops-out-trucks { display: flex; flex-wrap: wrap; gap: 8px; }
+.ops-out-schmutz { display: flex; align-items: center; gap: 8px; }
+/* The box keeps the width it had beside "Add Shmutz Gallons" (200px, 163px on a phone); Save is as
+   wide as its word plus the same 14px each side (Sarge, 2026-11-30). */
+.ops-out-schmutz .form-control { flex: 0 0 200px; min-width: 0; height: 40px; font-size: 16px; }
+.ops-out-schmutz .btn { flex: 0 0 auto; height: 40px; padding: 0 14px; font-size: 16px; font-weight: 500;
+  border-radius: 6px; white-space: nowrap; }
 @media (max-width: 576px) {
-  .cal-nav { grid-template-columns: 1fr; }
-  .cal-nav > div:first-child { display: none; }
-  .cal-nav-right { justify-content: center; }
+  /* Words 15px on a 375px phone, down to 13px on a 320px one; the buttons stay 40px tall. */
+  .ops-out-schmutz .form-control { flex-basis: 163px; }
+  .ops-out-trucks { flex-wrap: nowrap; gap: clamp(4px, 1.5vw, 6px); }
+  .ops-out-trucks .btn[data-truck] { flex: 1 1 auto; justify-content: center; white-space: nowrap;
+    padding: 0 clamp(3px, 1.3vw, 6px); font-size: clamp(13px, 3.9vw, 15px); }
 }
+
+/* Time Clock joined the row (2026-12-29): the links sit closer at the narrowest one-row width. */
+@media (min-width: 1200px) and (max-width: 1279.98px) { .ops-hdr .ops-hdr-tab, .ops-hdr .ops-hdr-link { padding: 0 6px; } }
+
+/* Time Clock (ops-time.html; Sarge, 2026-12-29): one narrow column, 40px+ controls. */
+.ops-time { max-width: 520px; margin: 0 auto; }
+.ops-time-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 14px; margin-bottom: 8px; background: #fff; }
+.ops-time-in { border-color: #198754; }
+.ops-time-status { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.ops-time-late { color: #b35c00; font-size: 15px; margin-bottom: 8px; }
+.ops-time-pair { display: flex; gap: 10px; }
+.ops-time-field { flex: 1 1 0; min-width: 0; }
+.ops-time-label { display: block; font-size: 13px; font-weight: 600; color: #495057; margin: 8px 0 3px; }
+.ops-time-field .ops-time-label { margin-top: 0; }
+.ops-time-box { display: block; width: 100%; height: 46px; border: 1px solid #ced4da; border-radius: 6px; background: #fff;
+  color: #212529; font-size: 20px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+.ops-time-box.ops-time-on { border-color: #0d6efd; background: #eef4ff; }
+.ops-time-sub { display: block; min-height: 20px; font-size: 13px; color: #6c757d; text-align: center; }
+/* "yesterday" or a later day: its room is kept while the rollers turn, so they never move under a thumb. */
+.ops-time-sub:empty { display: none; }
+.ops-time-rolling .ops-time-sub:empty { display: block; }
+/* The rollers: five lines showing, the middle one picked; each column snaps. */
+.ops-roll { position: relative; display: flex; justify-content: center; height: 200px; overflow: hidden; touch-action: pan-y;
+  -webkit-user-select: none; user-select: none; }
+.ops-roll::before { content: ""; position: absolute; left: 0; right: 0; top: 80px; height: 40px; border-radius: 6px; background: #e9ecef; }
+.ops-roll::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(#fff, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 60%, #fff); }
+.ops-roll-col { position: relative; flex: 0 0 72px; height: 200px; padding: 80px 0; overflow-y: scroll; overscroll-behavior: contain;
+  scroll-snap-type: y mandatory; scrollbar-width: none; }
+.ops-roll-col::-webkit-scrollbar { display: none; }
+.ops-roll-col:focus-visible { outline: 2px solid #0d6efd; outline-offset: -2px; border-radius: 6px; }
+.ops-roll-item { height: 40px; line-height: 40px; text-align: center; font-size: 22px; scroll-snap-align: center; cursor: pointer;
+  font-variant-numeric: tabular-nums; }
+.ops-roll-btns, .ops-time-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.ops-roll-btns .btn, .ops-time-btns .btn { height: 40px; font-size: 16px; }
+.ops-time-note, .ops-time-day { font-size: 16px; }
+.ops-time-day { margin-bottom: 10px; }
+.ops-time-msg { min-height: 24px; padding-top: 4px; font-size: 14px; font-weight: 600; color: #b35c00; }
+.ops-time-punch { display: block; width: 100%; height: 48px; font-size: 18px; font-weight: 600; touch-action: manipulation; }
+.ops-time-delete { margin-right: auto; }
+.ops-time-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; margin: 20px 0 8px; }
+.ops-time-head h2 { font-size: 20px; font-weight: 600; margin: 0; }
+.ops-time-who { width: auto; min-width: 0; }
+.ops-time-unit { margin-bottom: 8px; }
+.ops-time-unit button { flex: 1 1 0; touch-action: manipulation; }
+.ops-time-nav { display: flex; gap: 8px; margin-bottom: 8px; }
+.ops-time-nav .form-select { flex: 1 1 auto; min-width: 0; text-align: center; }
+/* Not Bootstrap's outline button: its grey hover and focus stay on after a tap on a phone. */
+.ops-time-arrow { flex: 0 0 48px; height: 40px; border: 1px solid #ced4da; border-radius: 6px; background: #fff; color: #212529;
+  font-size: 20px; line-height: 1; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ops-time-arrow:disabled { color: #ced4da; }
+.ops-time-dayhead { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #495057; margin: 10px 0 3px; }
+.ops-time-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 10px; width: 100%; min-height: 44px;
+  padding: 9px 10px; margin-bottom: 4px; border: 1px solid #dee2e6; border-radius: 6px; background: #fff; color: #212529; font-size: 16px;
+  text-align: left; touch-action: manipulation; }
+.ops-time-sum { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.ops-time-more { flex: 0 0 100%; font-size: 14px; color: #6c757d; white-space: pre-line; overflow-wrap: anywhere; }
+.ops-time-more.ops-new { color: #b35c00; }
+.ops-time-total { display: flex; justify-content: space-between; gap: 10px; padding: 10px; font-size: 16px; font-weight: 700; }
+@media (max-width: 349.98px) { .ops-time-box { font-size: 19px; } .ops-time-row { font-size: 15px; } }
+
+/* Calendar header (Sarge, 2026-11-25): the earlier month, the month picker, the later month,
+   centred on one line, all 40px tall. */
+.cal-nav { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cal-nav .cal-month-pick { height: 40px; font-size: 16px; border-radius: 6px; }
+/* Month total under the month title, drawn as My Route's total (.ops-route-total): the whole
+   "Total: … gal" bold, then " · " and the same month last year (Sarge, 2026-11-30, option B). */
+.cal-total { font-size: 14px; color: #495057; margin: -6px 0 10px; }
+/* The day under the grid: the month title's size, so the page has one heading size. */
+.cal-dayhead { font-size: 20px; font-weight: 600; color: #212529; margin: 24px 0 8px; }
+/* Codes and site entries in a day: the list's own size, only the colour sets them apart. */
+/* A day's list by route (Sarge, 2026-12-29): header, stops, that route's total; the day's total last. */
+.cal-route { font-size: 16px; font-weight: 600; color: #212529; margin: 16px 0 4px; }
+.cal-route-total { font-weight: 600; }
+.cal-daytotal { font-weight: 700; margin-top: 16px; }
+.cal-quiet { color: #6c757d; }
+.cal-site { color: #b35c00; }
 
 
 /* Map pins: numbered red dots, green once collected today. */
@@ -280,12 +584,21 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 
 /* Collecting page: one line per stop, so 10+ fit a phone screen. */
 .ops-line { border: 1px solid #dee2e6; border-radius: 6px; padding: 5px 8px; margin-bottom: 5px; cursor: pointer; }
-.ops-line.ops-done { background: #f1f8f3; border-color: #b7dfc4; }
+/* Collected: a green a glancing driver tells from an open stop (Sarge, 2026-12-28: "6x", the old
+   near-white #f1f8f3 six times as far from white). Its gallons are dark, and the colours inside keep
+   their meaning a shade darker: the page's own blue, red, purple and greys read poorly on this fill. */
+.ops-line.ops-done { background: #abd5b7; border-color: #279f4e; }
+.ops-done .ops-line-figs.text-success { color: #212529 !important; font-weight: 600; }
+.ops-done .ops-line-sub, .ops-done .graytext, .ops-done .text-muted { color: #3d444b !important; }
+.ops-done .ops-left-note, .ops-done .ops-auto-notes a { color: #083f91; }
+.ops-done .ops-today-note b { color: #59339d; }
+.ops-done .text-danger { color: #a30000 !important; }
 .ops-line.ops-current { border-color: #0d6efd; box-shadow: 0 0 0 1px #0d6efd; cursor: default; }
 .ops-line-head { display: flex; align-items: baseline; gap: 6px; }
 .ops-line-name { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 500; color: #212529;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-line-name.hotlist { color: #d00; }
+.ops-done .ops-line-name.hotlist { color: #a30000; }
 .ops-line-figs { flex: 0 0 auto; white-space: nowrap; font-size: 13px; }
 .ops-line-sub { font-size: 13px; color: #6c757d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-line-figs .ops-proj, .ops-line-figs .ops-days, .ops-line-figs .graytext, .ops-line-figs .ops-muted { font-size: 13px; }
@@ -307,32 +620,39 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
   background: linear-gradient(#f1f3f5, #f1f3f5) padding-box,
     conic-gradient(from 210deg, #4285F4, #EA4335, #FBBC04, #34A853, #4285F4) border-box; }
 .ops-btn-icon { flex: 0 0 auto; margin-right: 3px; }
-/* The More ▾ block, below a dashed line (Sarge, 2026-11-14): two rows of 33px buttons, each as
-   wide as its words, spread across the row. Top: Note · Photo (dashed, as the old tiles) · Oil Left
-   · Barrel drop. Bottom: Call (Apple's Phone green, systemGreen #34C759) left, Report Theft right.
-   The note and photos come after it. A wide screen has no More ▾ and always shows the block. */
-.ops-act-block { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ccc; cursor: default; }
-.ops-act-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.ops-act-row + .ops-act-row { margin-top: 6px; }
-.ops-act-row .btn { height: 33px; padding: 0 10px; font-size: 14px; white-space: nowrap;
+/* The More ▾ block, below a dashed line (Sarge, 2026-11-16, M1): a grid the full width of the
+   stop, every button 39px, no gaps. Top: Note · Photo (dashed, as the old tiles) · Oil Left ·
+   Barrel drop, the columns weighted by their words (they never shrink below them). Under them, Call
+   (Apple's Phone green, systemGreen #34C759) spans Note+Photo and Report Theft spans Oil Left+Barrel
+   drop. A missing button leaves its cell blank (.ops-act-gap). The note and photos come after it.
+   Opened by More ▾ on every screen (Sarge, 2026-12-01). Fits a 360px phone. */
+.ops-act-block { display: grid; grid-template-columns: 62fr 72fr 60fr 84fr; gap: 6px; max-width: 460px;
+  margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ccc; cursor: default; }
+.ops-act-block .btn { height: 39px; padding: 0 6px; font-size: 14px; white-space: nowrap; min-width: 0;
   display: inline-flex; align-items: center; justify-content: center; }
-.ops-act-tile { color: #495057; background: #fff; border: 1px dashed #6c757d; }
-.ops-act-tile:hover, .ops-act-tile:focus { color: #212529; background: #f1f3f5; }
+.ops-act-left { grid-column: 1 / 3; }
+.ops-act-right { grid-column: 3 / 5; }
+.ops-act-gap { height: 39px; }
+.ops-act-tile { color: #495057; background: #f8f9fa; border: 2px dashed #adb5bd; }
+.ops-act-tile:hover, .ops-act-tile:focus { color: #212529; background: #e9ecef; }
 .ops-call-btn, .ops-call-btn:hover, .ops-call-btn:focus { color: #fff; background: #34C759; border-color: #34C759; }
 .ops-call-btn:hover, .ops-call-btn:focus { background: #2DB24F; border-color: #2DB24F; }
-.ops-act-row .ops-call-btn { font-weight: 600; }
+.ops-act-block .ops-call-btn { font-weight: 600; }
 /* Barrel drop: brown, a colour no other control uses (green, gold, orange are % full; red is theft). */
 .ops-drop-btn { color: #6f4e37; background: #fff; border: 1px solid #6f4e37; }
 .ops-drop-btn:hover, .ops-drop-btn:focus { color: #4e3626; background: #f6efe9; border-color: #6f4e37; }
-.ops-drop-note { font-size: 13px; color: #6f4e37; }
+.ops-drop-btn.ops-drop-on, .ops-drop-btn.ops-drop-on:hover { color: #fff; background: #6f4e37; }
+/* Barrel opened: Dropped · Swapped · Replace, right under the row its button is in. */
+.ops-barrel-row { grid-column: 1 / -1; display: flex; gap: 6px; }
+.ops-barrel-row .btn { flex: 1 1 0; }
+.ops-replace-edit { display: flex; gap: 6px; margin: 4px 0 6px; max-width: 460px; cursor: default; }
+.ops-replace-edit input { flex: 1 1 auto; min-width: 0; height: 36px; font-size: 16px; }
+.ops-replace-edit .btn { height: 36px; padding: 0 12px; font-size: 14px; }
+.ops-drop-note { font-size: 13px; color: #6f4e37; overflow-wrap: anywhere; }
 .ops-drop-undo { font-size: 13px; color: #6f4e37; vertical-align: baseline; text-decoration: underline; }
 .ops-task-in { font-size: 13px; color: #495057; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A clear gap between Call and the note text and photos below it. */
 .ops-act-block + .ops-auto-notes, .ops-act-block + div + .ops-auto-notes { margin-top: 12px; }
-@media (max-width: 767.98px) { .ops-wide-only { display: none !important; } }
-@media (min-width: 768px) {
-  .ops-row .ops-more-btn { display: none; }
-}
 .ops-note-edit { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; cursor: default; }
 .ops-note-edit textarea { font-size: 16px; }
 .ops-auto-notes { margin-top: 6px; font-size: 14px; cursor: default; }
@@ -364,6 +684,23 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
 .ops-left-form input { width: 90px; height: 33px; padding: 2px 8px; font-size: 16px; }
 .ops-left-form .btn { height: 33px; padding: 0 12px; font-size: 14px;
   display: inline-flex; align-items: center; }
+/* Oil Left's Tallow and Ice/Food (2026-12-15): two switches right of the gallons box. On is filled
+   blue, off white. No hover, focus or press colours and no tap delay, so a tap reads at once and
+   nothing looks stuck on after the finger lifts (iPhone keeps :hover/:focus on a tapped button). */
+.ops-left-row { display: flex; align-items: center; gap: 6px; }
+.ops-left-row .form-control { flex: 0 0 90px; width: 90px; }
+.ops-left-row .ops-left-tag, .ops-left-row .ops-left-tag:hover, .ops-left-row .ops-left-tag:focus,
+.ops-left-row .ops-left-tag:active, .ops-left-row .btn-check:focus + .ops-left-tag,
+.ops-left-row .btn-check:active + .ops-left-tag {
+  height: 33px; padding: 0 12px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center;
+  color: #0d6efd; background: #fff; border: 1px solid #0d6efd; box-shadow: none; transition: none;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.ops-left-row .btn-check:checked + .ops-left-tag, .ops-left-row .btn-check:checked + .ops-left-tag:hover,
+.ops-left-row .btn-check:checked + .ops-left-tag:focus, .ops-left-row .btn-check:checked + .ops-left-tag:active,
+.ops-left-row .btn-check:checked:focus + .ops-left-tag { color: #fff; background: #0d6efd; border-color: #0d6efd; }
+.ops-s-left { display: flex; flex-direction: column; gap: 6px; }
+.ops-s-left .ops-left-row .ops-left-tag { height: 36px; }
+.ops-s-left .ops-left-row .form-control { flex: 1 1 auto; min-width: 70px; }
 /* My Route's title row: Call ▾ to the office, its numbers in a list dropping below (above the map). */
 .ops-call-office { position: relative; flex: 0 0 auto; }
 .ops-call-office > .btn { height: 31px; padding: 0 10px; font-size: 14px; font-weight: 600;
@@ -375,6 +712,8 @@ details.ops-route[open] > summary .ops-row-chev { transform: rotate(90deg); }
   display: inline-flex; align-items: center; gap: 8px; }
 .ops-drive-title { font-size: 20px; font-weight: 600; line-height: 1.2; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* All routes on an open route (Sarge, 2026-12-07): the look back-link.js copies on every page. */
+.ops-all-routes { display: inline-block; white-space: nowrap; }
 .ops-shadow .btn { font-size: 12px; }
 
 /* My Route: a route made with "New Route…", its name being typed. */
@@ -537,12 +876,21 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-chip-open { background: #e8f5e9; border-color: #e8f5e9; color: #146c43; font-weight: 600; }
 .ops-chip-closed_season { background: #e8eef6; border-color: #e8eef6; color: #34507a; font-weight: 600; }
 .ops-chip-inactive { background: #f1f3f5; border-color: #f1f3f5; color: #495057; font-weight: 600; }
+/* An inactive (source-site) customer's ending, as on the former customers list. */
+.ops-chip[class*="ops-chip-end-"] { font-weight: 600; background: #f1f3f5; border-color: #f1f3f5; color: #495057; }
+.ops-chip.ops-chip-end-lost { background: #fdecea; border-color: #fdecea; color: #b02a37; }
+.ops-chip.ops-chip-end-changed_hands, .ops-chip.ops-chip-end-moved { background: #e8eef6; border-color: #e8eef6; color: #34507a; }
+.ops-chip.ops-chip-end-unknown { background: #fff4e0; border-color: #fff4e0; color: #8a5a00; }
 .ops-cp-info a { text-decoration: none; }
 .ops-cp-edit { margin-left: auto; padding: 0; font-size: 14px; text-decoration: none; }
 .ops-cp-line { padding: 10px 14px; border-top: 1px solid #f1f3f5; overflow-wrap: anywhere; }
 .ops-cp-phones { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .ops-cp-split { display: flex; justify-content: space-between; gap: 10px; }
 .ops-cp-split > span:last-child { text-align: right; }
+/* "Stats ▸" (Sarge, 2026-12-07): a plain full-width line opening the figures and region under it. */
+.ops-cp-stats-tog { display: block; width: 100%; min-height: 40px; text-align: left; background: #fff; border: 0;
+  border-top: 1px solid #f1f3f5; color: #495057; font-size: 15px; }
+.ops-cp-stats-arrow { color: #6c757d; font-size: 13px; margin-left: 2px; }
 .ops-cp-tag, .ops-cp-cap { font-size: 12px; color: #6c757d; }
 .ops-cp-none { color: #6c757d; }
 /* Equal thirds; when Projection or Averages would wrap it widens to its text, and the room comes
@@ -578,20 +926,7 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-task-ctl .btn { height: 33px; padding: 0 12px; font-size: 14px; display: inline-flex; align-items: center; }
 .ops-task-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; cursor: default; }
 .ops-task-edit textarea { font-size: 16px; }
-/* + Stop | + Task: one dashed bar split in two halves, at the foot of the route being driven; 36px
-   with its border, the height of a closed stop line (Sarge, 2026-11-15). */
-.ops-add-split { display: flex; margin-top: 4px; border: 1px dashed #adb5bd; border-radius: 6px; overflow: hidden; background: #fff; }
-.ops-add-split button { flex: 1 1 0; height: 34px; border: 0; background: #fff; color: #495057; font-size: 15px; }
-.ops-add-split button + button { border-left: 1px dashed #adb5bd; }
-.ops-add-split button:active { background: #e9ecef; }
-.ops-task-form { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 8px 10px 10px;
-  border: 1px solid #0d6efd; box-shadow: 0 0 0 1px #0d6efd; border-radius: 6px; }
-.ops-task-form .form-control { height: 40px; font-size: 16px; }
-.ops-task-form .btn { min-height: 40px; }
 .ops-task-kind { align-self: flex-start; }
-.ops-task-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #ced4da; border-radius: 16px;
-  padding: 2px 2px 2px 12px; font-size: 14px; background: #f8f9fa; }
-.ops-task-chip-x { width: 32px; height: 32px; padding: 0; color: #6c757d; }
 /* Foot bars that need two lines: the typed-2 check and Update capacity after a Barrel drop. */
 .ops-undo-wrap .ops-undo-text { white-space: normal; }
 .ops-cap-bar { flex-direction: column; align-items: stretch; gap: 0; }
@@ -602,5 +937,355 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-cap-msg { color: #ffb3b3; font-size: 13px; margin-top: 4px; }
 .ops-list-task { cursor: default; }
 .ops-list-task .ops-card-main { min-width: 0; }
-/* The route list's control row: Truck…, Set as My Route and + Task on one line on a 375px phone. */
-.ops-route-body select[data-truck] { max-width: 126px; padding-right: 26px; background-position: right 6px center; }
+/* The foot of a route, in the list and the driver view: the stop search, the full width (no + Task:
+   tasks are added from Assign Routes only; Jim, 2026-12-10). */
+/* The stop search, as it was (form-control-sm), the full width; 16px type, as an iPhone zooms on smaller. */
+.ops-stop-search { width: 100%; margin-top: 4px; font-size: 16px; }
+/* The route being driven: "+ Add stop", a blue link and not a bar, so it never looks like a stop
+   (Sarge, 2026-12-10, option A); a tap opens a 32px box with Cancel. 44px tall to tap; 16px type. */
+.ops-add-stop-link { display: inline-flex; align-items: center; gap: 6px; height: 44px; margin: -4px 0 -4px;
+  padding: 0 8px 0 2px; border: 0; background: none; color: #0d6efd; font-size: 15px; font-weight: 500;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ops-add-stop-link:active { color: #0a58ca; }
+.ops-add-stop-open { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.form-control.ops-add-stop-box { flex: 1 1 auto; min-width: 0; height: 32px; min-height: 0; padding: 0 10px; font-size: 16px; }
+.ops-add-stop-cancel { flex: 0 0 auto; height: 32px; padding: 0 10px; font-size: 15px; display: inline-flex; align-items: center; }
+
+/* ── Header (Sarge, 2026-11-20: header C) ─────────────────────────────
+   Under 1200px: logo, Assign Routes and My Route, then search and the menu, all 44px
+   tall for gloved thumbs. From 1200px every link is in the row and the menu goes. */
+.ops-hdr { position: relative; z-index: 1500; background: #f8f9fa; border-bottom: 1px solid #dee2e6; }
+.ops-hdr-bar { display: flex; align-items: center; gap: 0; min-height: 56px; padding: 0 8px 0 10px; }
+/* A fixed box for the logo (logo-hdr.png, 210x150), so nothing shifts while it loads
+   (Sarge, 2026-11-25: the tabs jumped left and back on every page). */
+.ops-hdr-home { display: flex; flex: 0 0 auto; }
+.ops-hdr-logo { height: 34px; width: 48px; object-fit: contain; margin-right: 4px; flex: 0 0 auto; }
+.ops-hdr-tab, .ops-hdr-link { display: inline-flex; align-items: center; height: 44px; padding: 0 10px;
+  color: #495057; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+.ops-hdr-tab { font-size: 16px; font-weight: 600; }
+.ops-hdr-link { font-size: 15px; }
+.ops-hdr-tab:hover, .ops-hdr-link:hover { color: #212529; }
+.ops-hdr-tab.active, .ops-hdr-link.active { color: #0d6efd; border-bottom-color: #0d6efd; font-weight: 600; }
+.ops-hdr-short { display: none; }
+.ops-hdr-wide { display: none; align-items: center; }
+.ops-hdr-sep { width: 1px; height: 24px; background: #ced4da; margin: 0 6px; }
+.ops-hdr-gap { flex: 1 1 auto; }
+.ops-hdr-btns { display: inline-flex; gap: 4px; flex: 0 0 auto; }
+.ops-hdr-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 44px; height: 44px; padding: 0; border: 1px solid #ced4da; border-radius: 8px; background: #fff; color: #212529; }
+.ops-hdr-btn.ops-hdr-open { background: #e7f1ff; border-color: #0d6efd; color: #0d6efd; }
+.ops-hdr-search-text { display: none; }
+/* "View as" (Sarge, 2026-12-15): while previewing, a one-line strip under the header, drawn with
+   the header so nothing moves; Exit ends the preview. */
+.ops-preview { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px;
+  padding: 0 8px 0 12px; background: #fff3cd; border-top: 1px solid #ffe69c; font-size: 14px; color: #664d03;
+  white-space: nowrap; overflow: hidden; }
+.ops-preview-text { overflow: hidden; text-overflow: ellipsis; }
+.ops-preview-exit { flex: none; height: 30px; padding: 0 12px; border: 1px solid #c9a227; border-radius: 6px;
+  background: #fff; color: #664d03; font: inherit; font-weight: 600; }
+/* Under 360px (an original iPhone SE): a smaller logo. */
+@media (max-width: 359.98px) {
+  .ops-hdr-bar { padding-left: 4px; padding-right: 4px; }
+  .ops-hdr-logo { width: 36px; height: 26px; }
+}
+@media (min-width: 1200px) {
+  .ops-hdr-bar { min-height: 68px; padding: 0 24px; }
+  .ops-hdr-logo { height: 50px; width: 70px; margin-right: 12px; }
+  .ops-hdr-tab { font-size: 15px; padding: 0 8px; }
+  /* Unselected tabs drawn like Outgoing–Schmutz; whichever page is selected is bold blue (Sarge, 2026-11-25). */
+  .ops-hdr-tab:not(.active) { font-weight: 400; }
+  .ops-hdr-link { padding: 0 8px; }
+  .ops-hdr-wide { display: inline-flex; }
+  .ops-more { display: none !important; }
+  .ops-hdr-search { width: 200px; justify-content: flex-start; padding: 0 10px; color: #6c757d; height: 40px; }
+  .ops-hdr-search-text { display: inline; font-size: 15px; }
+}
+/* 1200-1399px: the search button is its icon alone, or the header's links run off the right edge
+   (they did by up to 94px from 2026-12-15, when View as joined them). */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .ops-hdr-search { width: 44px; justify-content: center; padding: 0; }
+  .ops-hdr-search-text { display: none; }
+}
+
+/* ── Search (ops-search.js) ─────────────────────────────────────────
+   Phone (Sarge, 2026-11-25): a panel dropping from the top, as tall as its results and at
+   most three quarters of the screen, the page dimmed but in view below it (a tap there
+   closes it). From 1200px: a panel under the header's search box. */
+.ops-search { position: fixed; inset: 0; z-index: 1600; background: rgba(33, 37, 41, 0.35); }
+.ops-s-panel { display: flex; flex-direction: column; max-height: 75vh; background: #fff;
+  border-bottom: 1px solid #dee2e6; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18); }
+.ops-s-panel > .ops-s-results { flex: 0 1 auto; min-height: 0; }
+/* The strip ends where the search box ends (Sarge, 2026-12-15): 6px above it, nothing below. */
+.ops-s-top { display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px 0; background: #f8f9fa; flex: 0 0 auto; }
+/* Drawn over the list, so the focused box's blue ring (4px outside it) shows whole: under the list its
+   lower edge was cut off (Sarge, 2026-12-15). */
+.ops-s-top { position: relative; z-index: 3; }
+.ops-s-top .form-control { height: 44px; font-size: 16px; }
+.ops-s-back { width: 44px; height: 44px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; background: transparent; color: #212529; padding: 0; }
+.ops-s-results { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.ops-s-sec { padding: 10px 12px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #6c757d; background: #f8f9fa; border-bottom: 1px solid #e9ecef; }
+.ops-s-note { padding: 10px 12px; font-size: 14px; color: #6c757d; border-bottom: 1px solid #e9ecef; }
+.ops-s-row[data-s-row] { cursor: pointer; }
+/* Pressed (opsPress, ops-common.js): grey from the touch until the page leaves. No double-tap wait. */
+.ops-s-row[data-s-row], .ops-s-link { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ops-s-row.ops-pressed, .ops-s-link.ops-pressed, [data-press].ops-pressed { background: #e9ecef; }
+.ops-s-row, .ops-s-link { display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid #e9ecef; color: #212529; text-decoration: none; }
+.ops-s-link { min-height: 52px; }
+.ops-s-link:hover { background: #f8f9fa; color: #212529; }
+/* Ticked, as Assign Routes draws a picked line (on the cells: Safari paints no row border). */
+.ops-s-row.ops-s-picked { background: #eef4ff; box-shadow: inset 0 0 0 2px #0d6efd; }
+.ops-s-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ops-s-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ops-s-off .ops-s-name { color: #6c757d; }
+.ops-s-sub { font-size: 13px; color: #6c757d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ops-s-sub .ops-proj, .ops-s-sub .ops-days, .ops-s-sub .graytext, .ops-s-sub .ops-muted { font-size: 13px; }
+.ops-s-name mark, .ops-s-sub mark { background: none; color: inherit; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+/* On a route: the route in a black oval (Sarge, 2026-11-20); a grey one for inactive. */
+.ops-s-rchip, .ops-s-chip { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.4; padding: 0 7px;
+  border-radius: 999px; white-space: nowrap; }
+.ops-s-rchip { background: #212529; color: #fff; }
+.ops-s-chip { background: #e9ecef; color: #495057; }
+.ops-s-must { color: #d00; font-weight: 600; }
+/* + then › (Sarge, 2026-11-20): + outlined blue on white, filled while its bar is open. */
+.ops-s-add, .ops-s-add-gap { flex: 0 0 auto; width: 44px; height: 40px; }
+.ops-s-add { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid #0d6efd;
+  border-radius: 6px; background: #fff; color: #0d6efd; font-size: 24px; line-height: 1; }
+.ops-s-add.ops-s-add-on { background: #0d6efd; color: #fff; }
+.ops-s-page { flex: 0 0 auto; width: 44px; height: 40px; padding: 0; font-size: 20px;
+  display: inline-flex; align-items: center; justify-content: center; }
+/* The bar gives way only when even the list's last row is gone (a tall "+ Task…" form over a small
+   phone's keyboard): then it scrolls inside itself, never under the keyboard. */
+/* The + bar floats in front of the list at the panel's foot (Sarge, 2026-12-14): the list keeps its
+   height and scrolls under it (ops-search.js gives the list that much room at its end). Taller than
+   the panel (a "+ Task…" form over a small phone's keyboard), it scrolls inside itself. */
+.ops-s-panel { position: relative; }
+#ops-s-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; max-height: calc(100% - 56px); overflow-y: auto; }
+.ops-s-bar { position: static; }
+/* While a + bar is open the other rows grey out, still scrollable; its own customer stays as it is. */
+.ops-s-picking > :not(.ops-s-picked) { opacity: 0.45; }
+/* The name's letters sit about as far under the bar's top (~14px) as Assign sits over its foot (12px).
+   4px on top crowded the name once the tab bar's rule (html.ops-tabbar-on .ops-assign-bar) made the foot
+   12px (Sarge, 2026-12-17); both set here, so the Ops pages and the dashboard's frame match. At the top
+   of the screen: no home-swipe inset to clear. No Clear button since 2026-12-15: the blue + again, a
+   keystroke, Save or Assign close the bar. */
+.ops-search .ops-s-bar.ops-assign-bar { padding-top: 7px; padding-bottom: 12px; }
+.ops-s-bar .ops-assign-sel { min-height: 0; }
+/* The bar's entry row (Sarge, 2026-12-05): the customer page's gallons row, box stretching to Save. */
+.ops-s-entry { display: flex; align-items: center; gap: 8px; }
+/* Option 2 (Sarge, 2026-12-07): 36px tall, 14px buttons at their 16px widths; the box stays 16px (iPhone zoom). */
+.ops-s-entry .form-control { flex: 1 1 auto; min-width: 0; height: 36px; font-size: 16px; }
+.ops-s-entry .btn { flex: 0 0 auto; height: 36px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+.ops-s-entry .btn-success { min-width: 61px; }
+.ops-s-entry .btn-outline-primary { min-width: 78px; }
+.ops-s-entry .btn-danger { min-width: 65px; }
+.ops-s-note-box { height: 36px; font-size: 16px; }
+.ops-s-today { font-size: 14px; color: #198754; font-weight: 600; }
+.ops-s-divider { border-top: 1px solid #e9ecef; }
+.ops-s-warn { color: #b45309; }
+.ops-s-undo { font-size: 16px; font-weight: 600; vertical-align: baseline; }
+body.ops-s-open { overflow: hidden; }
+/* "Show all N customers" under the first 30 (Sarge, 2026-12-14): a row of the list, in the link blue. */
+.ops-s-more { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 6px 12px; border: 0;
+  border-bottom: 1px solid #e9ecef; background: transparent; color: #0d6efd; font-size: 16px; font-weight: 600; text-align: left; }
+/* Motion (A, 0.15 s; Sarge, 2026-12-14; ops-search.js OPS_SEARCH_MS): the page dims and the panel drops in;
+   the first rows fade in 38 ms apart (--ops-s-el: how far in a redraw is); the + bar rises in; a saved
+   row flashes green over 0.6 s; on close the panel lifts away. Nothing moves with Reduce Motion on. */
+.ops-search:not([hidden]) { animation: ops-s-dim-in 0.15s ease-out both; }
+.ops-search:not([hidden]) .ops-s-panel { animation: ops-s-pan-in 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ops-search.ops-s-leaving { animation: ops-s-dim-out 0.15s ease-in both; }
+.ops-search.ops-s-leaving .ops-s-panel { animation: ops-s-pan-out 0.15s ease-in both; }
+.ops-s-enter > * { animation: ops-s-row-in 0.15s ease-out backwards; animation-delay: calc(342ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(1) { animation-delay: calc(38ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(2) { animation-delay: calc(76ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(3) { animation-delay: calc(114ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(4) { animation-delay: calc(152ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(5) { animation-delay: calc(190ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(6) { animation-delay: calc(228ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(7) { animation-delay: calc(266ms - var(--ops-s-el, 0ms)); }
+.ops-s-enter > :nth-child(8) { animation-delay: calc(304ms - var(--ops-s-el, 0ms)); }
+.ops-s-bar { overflow: hidden; animation: ops-s-bar-in 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.ops-s-bar > .text-success, .ops-s-bar > .ops-s-warn { animation: ops-s-fade 0.15s ease-out backwards; }
+.ops-s-row.ops-s-flash { animation: ops-s-flash 0.6s ease-out backwards; }
+@keyframes ops-s-dim-in { from { background-color: transparent; } }
+@keyframes ops-s-dim-out { to { background-color: transparent; } }
+@keyframes ops-s-pan-in { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes ops-s-pan-out { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes ops-s-row-in { from { opacity: 0; transform: translateY(-4px); } }
+/* The bar sits at the panel's foot: a short rise and fade, not an unfold, which grew it upward and slid the
+   gallons box 100px up into place just as it was about to be tapped (Sarge, 2026-12-14). */
+@keyframes ops-s-bar-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ops-s-fade { from { opacity: 0; } }
+@keyframes ops-s-flash { from { background-color: var(--ops-s-flash-bg, #d1e7dd); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .ops-search:not([hidden]), .ops-search:not([hidden]) .ops-s-panel, .ops-search.ops-s-leaving, .ops-search.ops-s-leaving .ops-s-panel,
+  .ops-s-enter > *, .ops-s-bar, .ops-s-bar > .text-success, .ops-s-bar > .ops-s-warn, .ops-s-row.ops-s-flash { animation: none; }
+}
+@media (min-width: 1200px) {
+  .ops-search { inset: auto; top: 6px; right: 24px; width: 460px; max-height: calc(100vh - 12px); background: transparent; }
+  .ops-s-panel { max-height: calc(100vh - 12px); background: #fff; border: 1px solid #ced4da; border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); overflow: hidden; }
+  .ops-s-results { max-height: 60vh; }
+  body.ops-s-open { overflow: auto; }
+}
+
+/* ── Inactive Accounts (ops-inactive.html) ── phone: two lines a row; desktop: a table. */
+.ops-ina-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ops-ina-title { font-size: 22px; font-weight: 700; margin: 0; }
+/* One line (Sarge, 2026-11-25): the dropdowns sized to the choice showing by fitControls(),
+   6px either side of the words; the search box takes the rest, up to the first dropdown.
+   16px text: iPhone zooms into anything smaller when it is tapped. A long ending ("Marked
+   inactive here") is cut short rather than pushing the line over. */
+.ops-ina-controls { display: flex; flex-wrap: nowrap; gap: 8px; margin: 8px 0 10px; }
+.ops-ina-controls .form-control, .ops-ina-controls .form-select { flex: 0 0 auto; min-width: 0; height: 44px; font-size: 16px; }
+.ops-ina-controls .form-control { flex: 1 1 auto; width: auto; }
+.ops-ina-controls #ina-ended { max-width: 46%; text-overflow: ellipsis; }
+.ops-ina-controls .form-control { padding: 0 6px; }
+.ops-ina-controls .form-select { padding: 0 26px 0 6px; background-position: right 6px center; }
+/* The built-in clear button holds room even when the box is empty: without it the hint fits. */
+.ops-ina-controls input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.ops-ina-year { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 13px; font-weight: 600;
+  color: #495057; background: #f8f9fa; border-bottom: 1px solid #e9ecef; }
+.ops-ina-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name end" "sub sub";
+  column-gap: 8px; row-gap: 2px; align-items: center; padding: 8px 12px; min-height: 56px;
+  border-bottom: 1px solid #e9ecef; color: #212529; text-decoration: none; }
+.ops-ina-row:hover { background: #f8f9fa; color: #212529; }
+.ops-ina-name { grid-area: name; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ops-ina-end { grid-area: end; }
+.ops-ina-end .ops-chip { font-size: 12px; padding: 1px 8px; }
+.ops-ina-sub { grid-area: sub; font-size: 13px; color: #6c757d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ops-ina-id, .ops-ina-cols { display: none; }
+.ops-ina-sub .ops-ina-town:not(:empty) ~ .ops-ina-last::before, .ops-ina-sub .ops-ina-gal:not(:empty)::before { content: " · "; }
+@media (min-width: 768px) {
+  .ops-ina-cols, .ops-ina-row { display: grid; grid-template-areas: none;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1.6fr) 64px 130px 110px 180px; column-gap: 12px; }
+  .ops-ina-cols { padding: 6px 12px; font-size: 13px; font-weight: 600; color: #495057; border-bottom: 2px solid #dee2e6; }
+  .ops-ina-row { min-height: 40px; padding: 0 12px; }
+  .ops-ina-name, .ops-ina-end { grid-area: auto; }
+  .ops-ina-sub { display: contents; font-size: 15px; color: #212529; }
+  .ops-ina-sub > span::before { content: none !important; }
+  .ops-ina-id { display: block; }
+  .ops-ina-row .ops-ina-id, .ops-ina-row .ops-ina-gal { text-align: right; color: #6c757d; font-size: 14px; }
+  .ops-ina-cols .ops-ina-id, .ops-ina-cols .ops-ina-gal { text-align: right; }
+  .ops-ina-controls .form-control { flex: 0 1 360px; }
+  .ops-ina-lbl { display: none; }
+}
+
+/* People in search (Sarge, 2026-11-25): name, role below, a call button where a customer has +
+   (green, as every call on the site), opening a menu with the number and Call. */
+.ops-s-callwrap { position: relative; flex: 0 0 auto; }
+/* My Route's Call ▾ (green, phone icon), as wide as + and › together. */
+.ops-s-call { width: 94px; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.ops-s-person { flex-wrap: wrap; }
+/* Its number + Call: a line of the row, not a floating menu (the results clip one). */
+.ops-s-call-list { position: static; flex: 1 0 100%; flex-direction: row; align-items: center;
+  justify-content: flex-end; gap: 10px; padding: 4px 0 2px; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.ops-s-call-num { font-size: 15px; color: #495057; padding: 0 4px; white-space: nowrap; }
+
+/* My Route's how-to arrow beside the heading (collapsed by default, per device). */
+.ops-help-tog { padding: 0 8px; min-width: 32px; min-height: 32px; font-size: 18px; line-height: 1; color: #6c757d;
+  vertical-align: middle; border: 0; }
+.ops-help-tog:focus { box-shadow: none; }
+
+/* A tap held while the page shows this device's copy (ops-db.js opsHoldTaps). Above Leaflet (1000). */
+.ops-hold-note {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100;
+  background: #212529; color: #fff; border-radius: 6px; padding: 8px 14px; font-size: 0.95rem;
+  pointer-events: none;
+}
+.ops-hold-note[hidden] { display: none; }
+
+/* viewport-fit=cover lets the page run under a landscape iPhone's notch: keep it clear (0 elsewhere). */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+
+/* ── Why an inactive business ended (ops-endings.js; Sarge, 2026-12-10) ── */
+.ops-end-pick { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.ops-end-q { font-size: 15px; font-weight: 600; color: #212529; }
+.ops-end-choice { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.ops-end-help { display: block; font-size: 12px; font-weight: 400; color: #6c757d; margin-top: 2px; }
+.ops-end-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ops-end-chip { min-height: 36px; padding: 4px 12px; font-size: 15px; background: #fff; color: #495057; border: 1px solid #ced4da; }
+.ops-end-chip.ops-cp-picked { background: #e8eef6; color: #34507a; border: 2px solid #34507a; font-weight: 600; }
+.ops-end-card { padding-top: 12px; }
+.ops-ina-item { position: relative; }
+.ops-ina-why { position: absolute; right: 12px; top: 6px; height: 28px; padding: 0 12px; font-size: 13px;
+  background: #fff8e6; color: #8a5a00; border: 1px solid #e0b252; }
+.ops-ina-whycard { display: flex; flex-direction: column; gap: 10px; padding: 8px 12px 14px; background: #fffdf6;
+  border-bottom: 1px solid #dee2e6; }
+.ops-ina-item .ops-ina-end { min-width: 64px; }
+/* Two buttons on an inactive band: they drop under the words rather than squeeze them. */
+.ops-cp-band:has(.btn + .btn) { flex-wrap: wrap; }
+.ops-cp-band:has(.btn + .btn) span { flex: 1 1 100%; }
+/* The Why? picker's account search: the site search's rows, in a box under the field. */
+.ops-end-hits { margin-top: 4px; border: 1px solid #dee2e6; border-radius: 6px; overflow: hidden; background: #fff; }
+.ops-end-hits:empty { display: none; }
+.ops-end-hit { width: 100%; min-height: 52px; background: #fff; border: 0; border-bottom: 1px solid #e9ecef; text-align: left; }
+.ops-end-hit:last-child { border-bottom: 0; }
+.ops-end-hit:hover { background: #f8f9fa; }
+/* A closing 7's bar: "Mark inactive…" (a link on My Route) sits beside Undo. */
+a.ops-undo-btn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+
+/* ── The bottom tab bar and More (Sarge and Jim, 2026-12-15; opsNavHtml, ops-common.js) ──
+   Under 1200px: the header is the logo and a search box; the role's tabs sit in a bar at the foot,
+   frosted, under a darker line. The bars already pinned to the foot ride just above it (--ops-lift),
+   and come down while a phone's keyboard is up (html.ops-typing: the bar steps aside). */
+.ops-tabbar, .ops-hdr-searchbox { display: none; }
+@media (max-width: 1199.98px) {
+  html.ops-tabbar-on { --ops-tb: calc(58px + env(safe-area-inset-bottom)); --ops-lift: var(--ops-tb); }
+  html.ops-tabbar-on.ops-typing { --ops-lift: 0px; }
+  html.ops-tabbar-on body { padding-bottom: var(--ops-tb); }
+  .ops-hdr-tab, .ops-hdr-btns, .ops-hdr-gap { display: none; }
+  .ops-hdr-logo { margin-right: 0; }
+  .ops-hdr-searchbox { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 8px; height: 40px;
+    margin: 0 0 0 10px; padding: 0 14px; border: 1px solid #ced4da; border-radius: 20px; background: #fff; color: #6c757d;
+    font: inherit; font-size: 16px; }
+  .ops-hdr-searchbox svg { width: 18px; height: 18px; flex: none; }
+  .ops-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1400; height: var(--ops-tb);
+    padding: 0 4px env(safe-area-inset-bottom); border-top: 1px solid #adb5bd; background: rgba(248, 249, 250, 0.82);
+    -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); }
+  html.ops-typing .ops-tabbar, html.ops-typing .ops-more { display: none; }
+  .ops-tab { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-width: 0; padding: 0; border: 0; background: none; color: #495057; text-decoration: none; font: inherit;
+    font-size: 12px; line-height: 1.2; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .ops-tab svg { width: 24px; height: 24px; display: block; flex: none; }
+  .ops-tab span { white-space: nowrap; }
+  /* On the clock (opsClockMark): a green dot at the Clock icon's corner, over it so nothing moves. */
+  .ops-tab[href="ops-time.html"] { position: relative; }
+  html.ops-on-clock .ops-tab[href="ops-time.html"]::after { content: ""; position: absolute; top: 7px; left: calc(50% + 8px);
+    width: 10px; height: 10px; border-radius: 50%; background: #198754; border: 1.5px solid #fff; }
+  .ops-tab.active, .ops-tab-more.ops-hdr-open { color: #0d6efd; }
+  .ops-tab.active { font-weight: 600; }
+  /* Five tabs (Jim): smaller words, as iPhone's own five-tab bars, so neighbours never touch. */
+  .ops-tabbar-5 .ops-tab { font-size: 11px; }
+  html.ops-tabbar-on .ops-assign-bar { bottom: var(--ops-lift); padding-bottom: 12px; }
+  html.ops-tabbar-on .ops-undo, html.ops-tabbar-on .ops-hold-note { bottom: calc(var(--ops-lift) + 12px); }
+  /* More: tiles, three across, in a card just above the bar; scrolls if a phone on its side is short. */
+  .ops-more { position: fixed; left: 10px; right: 10px; bottom: calc(var(--ops-tb) + 8px); padding: 10px;
+    max-height: calc(100vh - var(--ops-tb) - 24px); max-height: calc(100dvh - var(--ops-tb) - 24px); overflow-y: auto;
+    overscroll-behavior: contain; background: #fff; border: 1px solid #dee2e6; border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }
+  .ops-more[hidden] { display: none; }
+  .ops-more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ops-more-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 74px; padding: 6px 4px; border-radius: 12px; background: #f8f9fa; color: #212529; font-size: 13px;
+    text-align: center; text-decoration: none; touch-action: manipulation; }
+  .ops-more-tile svg { width: 24px; height: 24px; }
+  .ops-more-tile.active { background: #e7f1ff; color: #0d6efd; font-weight: 600; }
+  .ops-more-views { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .ops-more-views-label { flex: none; padding: 0 2px; color: #6c757d; font-size: 13px; }
+  .ops-more-viewas { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
+    padding: 0 6px; border: 1px solid #cfe2ff; border-radius: 10px; background: none; color: #0d6efd; font: inherit;
+    font-size: 14px; white-space: nowrap; }
+  .ops-more-viewas svg { width: 18px; height: 18px; flex: none; }
+}
+@media print { .ops-tabbar, .ops-more { display: none !important; } html.ops-tabbar-on body { padding-bottom: 0; } }
+
+/* In the installed app (Sarge, 2026-12-15): the bar spaced as in Safari. The full home-line inset (~34px)
+   left a band under the icons; 14px of it clears the home line. Home-button iPhones: no inset, no strip. */
+@media (max-width: 1199.98px) and (display-mode: standalone) {
+  html.ops-tabbar-on { --ops-tb: calc(58px + max(env(safe-area-inset-bottom) - 20px, 0px)); }
+  .ops-tabbar { padding-bottom: max(env(safe-area-inset-bottom) - 20px, 0px); }
+}

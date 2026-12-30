@@ -49,15 +49,19 @@ TABLES = {
     "routes": "id",
     "route_stops": "id",
     "route_trucks": "route_id,day",
+    "route_drivers": "route_id,day",
+    "route_tasks": "id",
     "collections": "id",
     "collection_history": "id",
     "oil_left": "id",
     "daily_notes": "customer_id,day",
     "photos": "id",
     "outgoing": "id",
+    "time_entries": "id",
     "sync_reports": "id",
     "customer_contacts": "id",
     "office_phones": "name",
+    "activity_log": "id",
 }
 MUST_HAVE_ROWS = ("customers", "collections")   # empty = a broken read, never real
 

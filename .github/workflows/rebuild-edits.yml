@@ -1,0 +1,149 @@
+name: Rebuild After Customer Edits
+
+# A customer page edit (status, capacity, town, name, region, themes, projection type)
+# reaches Projections within minutes instead of the next nightly (Sarge, 2026-12-10: Jim
+# marks a customer Inactive and expects it off the list). Started by the shared database
+# on each such save (db/schema.sql, customers_edit_rebuild), or by hand (Actions tab >
+# Rebuild After Customer Edits > Run workflow).
+#
+# The same pickups as the last nightly (since the cutover, the site's: the committed
+# oil_collections_raw.csv), with the fresh edits; pickups entered since wait for the next one. Never runs the live
+# test (it scores new pickups; there are none here) and never touches the files only the
+# nightly writes (live test log, Oil Left, thefts, routes, outgoing).
+#
+# Its own concurrency group, NOT data-commits: a pending run in a group is replaced by the
+# next one queued, which here is what we want (a burst of saves makes one rebuild), but in
+# data-commits it could cancel a waiting nightly. Instead it waits out a running nightly,
+# and does not push while one is running (that nightly exported the edits at its start).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write   # read runs, and start the live site check after the push
+
+concurrency:
+  group: edit-rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Let a burst of saves settle (Sarge, 2026-12-10): saves made during these 2 minutes are
+      # in this run's export, and the run they queued then finds nothing new and commits nothing.
+      - name: Let a burst of saves settle
+        run: sleep 120
+
+      # A nightly in progress commits the same files: let it finish first (up to an hour).
+      - name: Wait for a running nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 120); do
+            busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-update.yml --limit 5 \
+              --json status -q '[.[] | select(.status != "completed")] | length')
+            [ "$busy" = "0" ] && exit 0
+            echo "Nightly running; waiting ($i)"
+            sleep 30
+          done
+          echo "::warning::A nightly ran over an hour; rebuilding anyway"
+
+      # The newest main, not the commit this run was started on: a run that queued behind
+      # another rebuild otherwise rebuilds from the older commit and its push conflicts with
+      # the first run's (2026-12-13, two saves 40 seconds apart).
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # Fails the run (GitHub emails) if the export fails: then there is nothing to rebuild from.
+      - name: Export customer page edits
+        id: export
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          python supabase_sync.py --export-site-edits
+          if git diff --quiet -- customer_edits.csv customer_endings.csv; then
+            echo "No change in customer_edits.csv or customer_endings.csv: nothing to rebuild"
+            echo "changed=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The scraper without --rescrape reads the committed CSV (no network) and applies the
+      # edits (towns, regions, names); the builder then applies capacities and statuses.
+      - name: Rebuild data and projections
+        if: steps.export.outputs.changed == 'yes'
+        run: |
+          python validate_data.py > "$RUNNER_TEMP/before.txt" 2>&1 || true
+          python oil_scraper.py
+          python analysis/build_projection_table.py --today
+
+      # The safety check (Sarge, 2026-12-10, after a rebuild published 0 businesses): nothing is
+      # published if validate_data.py has a FAIL the data before this rebuild did not have, or
+      # stops running. A FAIL already there (say, a route snapshot's) does not block it.
+      # The run fails, so GitHub emails; the site keeps its last good data.
+      - name: Check the rebuilt data
+        if: steps.export.outputs.changed == 'yes'
+        run: |
+          python validate_data.py > "$RUNNER_TEMP/after.txt" 2>&1 || true
+          if ! grep -q "RESULT:" "$RUNNER_TEMP/after.txt"; then
+            tail -20 "$RUNNER_TEMP/after.txt"
+            echo "::error::validate_data.py did not finish on the rebuilt data; nothing published"
+            exit 1
+          fi
+          grep -E '^ *FAIL ' "$RUNNER_TEMP/before.txt" > "$RUNNER_TEMP/before-fails.txt" || true
+          new=$(grep -E '^ *FAIL ' "$RUNNER_TEMP/after.txt" | grep -vxF -f "$RUNNER_TEMP/before-fails.txt" || true)
+          if [ -n "$new" ]; then
+            while IFS= read -r line; do echo "::error::New after the rebuild: $line"; done <<< "$new"
+            echo "::error::Nothing published; the site keeps its last good data"
+            exit 1
+          fi
+          echo "No new FAIL in validate_data.py"
+
+      - name: Commit
+        if: steps.export.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          # Nothing is published with a site file empty or unparseable (site_check.py, 2026-12-14).
+          python site_check.py --local
+          # Keep the repo small (Sarge, 2026-12-10): the Excel report waits for the nightly (no
+          # page reads it), and a file whose only change is its last_updated time stays as it was.
+          # oil_data.json always goes: oil_projections.json's data_last_updated must match it.
+          git checkout -- oil_collection_report.xlsx
+          for f in oil_collections.json ops_pickups.json customer_history.json; do
+            if python -c "import json,subprocess,sys; f=sys.argv[1]; a=json.loads(subprocess.check_output(['git','show','HEAD:'+f])); b=json.load(open(f)); [d.pop('last_updated',None) for d in (a,b)]; sys.exit(0 if a==b else 1)" "$f"; then
+              echo "$f: only its time changed; left as it was"
+              git checkout -- "$f"
+            fi
+          done
+          git add customer_edits.csv customer_endings.csv oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_projections.json
+          git commit -m "Rebuild after customer edits" || { echo "No changes to commit"; exit 0; }
+          # A nightly that started meanwhile exported these edits itself and will commit the
+          # same files: leave them to it rather than make its push conflict.
+          busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-update.yml --limit 5 \
+            --json status -q '[.[] | select(.status != "completed")] | length')
+          if [ "$busy" != "0" ]; then echo "A nightly started meanwhile; it will publish these edits"; exit 0; fi
+          git checkout -- .
+          # Two lines, not `pull && push`: bash -e ignores a failure on the left of &&, so a
+          # conflicted rebase skipped the push and the step still showed green (review 2026-12-16).
+          git pull --rebase origin main
+          git push
+          # Check the live site once this commit is published (site-check.yml).
+          gh workflow run site-check.yml --repo "$GITHUB_REPOSITORY" -f sha="$(git rev-parse HEAD)" \
+            || echo "Could not start the live site check; the hourly one still runs"

@@ -2,13 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Route Planner (beta) — Black Bear Biodiesel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Route Planner (beta) — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard.css?v=2e660d09">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="site-gate.js" data-protect></script>
+  <script src="site-gate.js?v=21b161d5" data-protect></script>
+  <link rel="stylesheet" href="dash-search.css?v=eefa8691">
+  <script src="dash-search.js?v=1552bb4c" defer></script>
 </head>
 
 <body>
@@ -17,18 +19,18 @@
   <a class="brand-home" href="index.html" aria-label="Back to dashboard">
     <img src="logo.png" alt="Black Bear Biodiesel" onerror="this.style.display='none'">
     <div>
-      <div class="subtitle">Oil Collection Analytics</div>
-      <h1>Black Bear Biodiesel</h1>
+      <h1>Black Bear Analytics</h1>
     </div>
   </a>
   <div class="header-center">
-    <div class="page-name" id="page-name"></div>
+    <div class="page-name" id="page-name" data-named></div>
     <nav class="main-nav" id="main-nav"></nav>
   </div>
   <img class="header-team" src="team.png" alt="The Black Bear Biodiesel team"
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
+<script src="back-link.js?v=408c9537"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -36,8 +38,8 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js"></script>
-<script src="route-utils.js"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
+<script src="route-utils.js?v=706b607d"></script>
 <script>
 /*
  * Route planner (beta). UNLISTED: not in the nav until Jim has seen it.
@@ -78,9 +80,7 @@ function truckFillHtml(totals, truckName) {
   return `<span class="rp-fill">` +
     `<span class="proj-bar rp-fill-bar"><span class="proj-bar-fill proj-${fill.level}" ` +
     `style="width:${Math.min(100, fill.pct)}%"></span></span>` +
-    `${Math.round(fill.pct)}% of ${escapeHtml(truck.name)}'s ${formatNumber(truck.capacity)} gal` +
-    (fill.highPct > 100 && fill.pct <= 100 ? " — could overflow at the high end" : "") +
-    (fill.pct > 100 ? " — over the tank" : "") + `</span>`;
+    `${Math.round(fill.pct)}% of ${escapeHtml(truck.name)}'s ${formatNumber(truck.capacity)} gal` + `</span>`;
 }
 
 /** A stop's own figure: projected gallons, a held-out stop's typical pickup, or a dash. */
@@ -144,7 +144,7 @@ function stopNotesHtml(line, onRoutes, ownRoute) {
 function truckSelectHtml(selected, attrs) {
   return `<select ${attrs}>
     <option value="">Truck…</option>
-    ${TRUCKS.map(t => `<option value="${escapeHtml(t.name)}"${t.name === selected ? " selected" : ""}>` +
+    ${TRUCKS.filter(t => t.capacity).map(t => `<option value="${escapeHtml(t.name)}"${t.name === selected ? " selected" : ""}>` +
       `${escapeHtml(t.name)}${t.capacity ? ` (${formatNumber(t.capacity)} gal)` : ""}</option>`).join("")}
   </select>`;
 }

@@ -2,13 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Top Customers — Black Bear Biodiesel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Top Customers — Black Bear Analytics</title>
 
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard.css?v=2e660d09">
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="site-gate.js" data-protect></script>
+  <script src="site-gate.js?v=21b161d5" data-protect></script>
+  <link rel="stylesheet" href="dash-search.css?v=eefa8691">
+  <script src="dash-search.js?v=1552bb4c" defer></script>
 </head>
 
 <body>
@@ -17,18 +19,18 @@
   <a class="brand-home" href="index.html" aria-label="Back to dashboard">
     <img src="logo.png" alt="Black Bear Biodiesel" onerror="this.style.display='none'">
     <div>
-      <div class="subtitle">Oil Collection Analytics</div>
-      <h1>Black Bear Biodiesel</h1>
+      <h1>Black Bear Analytics</h1>
     </div>
   </a>
   <div class="header-center">
-    <div class="page-name" id="page-name"></div>
+    <div class="page-name" id="page-name" data-named></div>
     <nav class="main-nav" id="main-nav"></nav>
   </div>
   <img class="header-team" src="team.png" alt="The Black Bear Biodiesel team"
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated"></div>
 </header>
+<script src="back-link.js?v=408c9537"></script>
 
 <div class="page" id="page">
   <div class="page-state">
@@ -36,14 +38,15 @@
   </div>
 </div>
 
-<script src="dashboard-utils.js"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
+<script src="former-list.js?v=18b0b161"></script>
 <script>
 let allRecords = [];
 let allMonths = [];
 let firstPickupByCustomer = {};   // customer_id -> earliest date anywhere in the data
 let allYears = [];                // calendar years present, ascending
 let lifecycleRows = [];           // per-year serviced / gained / lost / net
-let dormantCutoff = "";
+let oilDataForLinks = null;     // oil_data.json, for the Region column's links
 let regionByCustomer = {};        // customer_id -> its geographic region ("Other" included)
 
 async function init() {
@@ -81,12 +84,30 @@ async function init() {
   });
 
   lifecycleRows = data.lifecycle_by_year || [];
-  dormantCutoff = data.dormant_cutoff || "";
+  oilDataForLinks = data;
   regionByCustomer = customerRegions(data);
 
   buildShell(page);
   update();
   renderLifecycle();
+  renderFormer(data);
+}
+
+/** Former customers (former-list.js), below the lifecycle summary. */
+async function renderFormer(data) {
+  const el = document.getElementById("former-section");
+  let hist;
+  try {
+    hist = await loadCustomerHistory(data);
+  } catch (err) {
+    el.innerHTML = `<div class="section-title" id="former">Former Customers</div>
+      <div class="note">Could not load the customer history: ${escapeHtml(err.message)}</div>`;
+    return;
+  }
+  renderFormerSection(el, data, hist);
+  // Arriving from an old former.html link (or a #former bookmark): the
+  // section is drawn after the page loads, so scroll to it once it exists.
+  if (window.location.hash === "#former") document.getElementById("former").scrollIntoView();
 }
 
 /**
@@ -112,7 +133,6 @@ function renderLifecycle() {
     lost: acc.lost + (Number(r.lost) || 0),
   }), { gained: 0, lost: 0 });
 
-  const firstYear = lifecycleRows[0].year;
 
   el.innerHTML = `
     <div class="section-title" id="lifecycle">Customer Lifecycle by Year</div>
@@ -124,16 +144,6 @@ function renderLifecycle() {
       <strong>Lost</strong> = customers whose last qualifying pickup was in that
       year and who are inactive or dormant.
     </div>
-    ${lifecycleFootnoteHtml(`
-      <br><strong>Places Serviced</strong> counts unique customers with at least
-      one qualifying pickup that year.
-      <strong>Gained</strong> is the year of a customer's first qualifying pickup.
-      <strong>Lost</strong> is the year of their last qualifying pickup, counted
-      only for customers who are source-site inactive or still active but with no
-      qualifying pickup since ${escapeHtml(dormantCutoff || "the dormant cutoff")}.
-      <strong>Net</strong> is Gained minus Lost.
-      <br>${firstYear} shows every pre-existing customer as gained, because it is
-      the first year of recorded data rather than the year they actually started.`)}
     <div class="table-wrap">
       <table class="data-table">
         <thead>
@@ -193,12 +203,14 @@ function buildShell(page) {
   const latestYear = allYears[allYears.length - 1];
 
   page.innerHTML = `
-    <a class="back-link" href="index.html">← Back to the dashboard</a>
-    <div class="page-subtitle" id="period-label">—</div>
+    <div id="period-label" hidden></div>
 
-    <div class="controls">
-      <label for="mode-select">Period</label>
-      <select id="mode-select">
+    <!-- One row for All Time (period + sort buttons), two for the periods with a month or year
+         (period + its picker, then the sort buttons); the search is above the table. No "Period" /
+         "Sort" / "Search" words (Sarge, 2026-11-30); the Month / Year words stay. -->
+    <div class="controls cust-controls" id="cust-controls">
+      <div class="cust-row">
+      <select id="mode-select" aria-label="Period">
         ${VIEW_MODES.map(m =>
           `<option value="${m.value}"${m.value === "alltime" ? " selected" : ""}>${m.label}</option>`).join("")}
       </select>
@@ -218,27 +230,31 @@ function buildShell(page) {
           `<option value="${y}"${y === latestYear ? " selected" : ""}>${y}</option>`).join("")}
       </select>
 
-      <label>Sort</label>
-      <button id="sort-gallons" class="active">Top producers</button>
-      <button id="sort-status">Active first</button>
-
-      <label for="customer-search">Search</label>
-      <input type="search" id="customer-search" class="table-search"
-             placeholder="Customer name" autocomplete="off">
+      <span class="cust-sort">
+        <button id="sort-gallons" class="active">Top producers</button>
+        <button id="sort-status">Active first</button>
+      </span>
+      </div>
     </div>
 
-    <a class="jump-link" href="#lifecycle">↓ View lifecycle summary</a>
+    <div class="jump-links">
+      <a class="jump-link" href="#lifecycle">↓ Lifecycle summary</a>
+      <a class="jump-link" href="#former">↓ Former customers</a>
+    </div>
 
     <div class="stats-bar stats-pairs" id="summary"></div>
 
-    <div class="note" id="notes"></div>
-
     <div class="section">
       <div class="section-title" id="table-title">Customers</div>
+      <!-- Search sits right above the table it narrows, after the boxes (Sarge, 2026-12-15). -->
+      <input type="search" id="customer-search" class="table-search table-search-above"
+             placeholder="Customer name" aria-label="Search customers" autocomplete="off">
       <div id="table-area"></div>
     </div>
 
     <div class="section" id="lifecycle-section"></div>
+
+    <div class="section" id="former-section"></div>
   `;
 
   document.getElementById("mode-select").addEventListener("change", update);
@@ -248,10 +264,17 @@ function buildShell(page) {
   document.getElementById("sort-gallons").addEventListener("click", () => setSort("gallons"));
   document.getElementById("sort-status").addEventListener("click", () => setSort("status"));
 
-  document.getElementById("customer-search").addEventListener("input", e => {
-    searchText = e.target.value.trim().toLowerCase();
+  // The table follows the box whatever changed it: typing, the box's clear (x), or the
+  // browser putting the last text back when the page is returned to (Sarge, 2026-12-15).
+  const searchBox = document.getElementById("customer-search");
+  const syncSearch = () => {
+    const text = searchBox.value.trim().toLowerCase();
+    if (text === searchText) return;
+    searchText = text;
     renderTable(document.getElementById("table-area"), true);
-  });
+  };
+  ["input", "search", "change"].forEach(type => searchBox.addEventListener(type, syncSearch));
+  window.addEventListener("pageshow", syncSearch);
 
   // The table is rebuilt on every render, so one listener on its container.
   document.getElementById("table-area").addEventListener("click", e => {
@@ -272,7 +295,7 @@ const CUSTOMER_COLUMNS = [
   { key: "rank", label: "#", cls: "rank" },
   { key: "name", label: "Customer", text: true, value: c => c.name },
   { key: "town", label: "Town", text: true, value: c => townLabel(c.geo_town) || c.town || c.city },
-  { key: "region", label: "Region", text: true, value: c => regionByCustomer[c.customer_id] },
+  { key: "region", label: "Region", cls: "col-region", text: true, value: c => regionByCustomer[c.customer_id] },
   { key: "gallons", label: "Gallons", cls: "num", value: c => c.gallons },
   { key: "pickups", label: "Pickups", cls: "num", value: c => c.pickups },
   { key: "first", label: "First Qualifying Pickup", value: c => c.first },
@@ -316,6 +339,12 @@ function update() {
     yearLabel: document.getElementById("year-label")
   });
   const showYear = picker === "year";
+  // All Time: the sort buttons share the period's row. A month or year picker takes that
+  // room, so the buttons move to a row of their own, above the search.
+  const bar = document.getElementById("cust-controls");
+  const sortBtns = bar.querySelector(".cust-sort");
+  const firstRow = bar.querySelector(".cust-row");
+  if (picker) firstRow.after(sortBtns); else firstRow.appendChild(sortBtns);
 
   // Yearly works off the year dropdown, so the month it hands downstream is
   // any month inside that year — getMonthsForMode expands it to the full year.
@@ -335,11 +364,9 @@ function update() {
 
   const summary = document.getElementById("summary");
   const tableArea = document.getElementById("table-area");
-  const notes = document.getElementById("notes");
 
   if (!rows.length) {
     summary.innerHTML = "";
-    notes.innerHTML = "";
     renderState(tableArea, "empty", "No collections in the selected period.",
       "Try a different month or a wider period.");
     return;
@@ -347,7 +374,6 @@ function update() {
 
   const customers = aggregateCustomers(rows);
   const totalGallons = sumGallons(rows);
-  const avgPerPickup = rows.length ? totalGallons / rows.length : 0;
 
   // Gained: the customer's first-ever pickup falls inside this period.
   //
@@ -373,28 +399,13 @@ function update() {
     <div class="stat">
       <div class="stat-val">${formatNumber(rows.length)}</div>
       <div class="stat-label">Pickups</div>
+      <div class="stat-sub"><span class="stat-sub-value">${formatNumber(Math.round(rows.length ? totalGallons / rows.length : 0))}</span> gal/pickup</div>
     </div>
     <div class="stat">
-      <div class="stat-val">${formatNumber(Math.round(avgPerPickup))}</div>
-      <div class="stat-label">Avg Gallons / Pickup</div>
+      <div class="stat-val">${formatNumber(gained === null ? customers.length : gained)}</div>
+      <div class="stat-label">Gained Customers</div>${gained === null
+        ? `<div class="stat-sub">since ${escapeHtml(formatMonth(allMonths[0]))}</div>` : ""}
     </div>
-    <div class="stat">
-      <div class="stat-val">${gained === null ? "—" : formatNumber(gained)}</div>
-      <div class="stat-label">Gained Customers</div>
-    </div>
-  `;
-
-  notes.innerHTML = `
-    <strong>Status</strong> comes from the source site's active and inactive
-    customer lists, never from how recently a customer had a pickup.
-    <br><strong>Gained customers</strong> are those whose first-ever pickup in the
-    whole dataset falls inside this period. It shows a dash for periods that
-    reach back to the start of the data, where every customer would count as
-    gained.
-    <br><strong>Lost customers is not shown.</strong> There are several defensible
-    definitions (dropped off the source-site active list, versus stopped having
-    pickups) and they give different numbers, so this metric needs your sign-off
-    on a definition before it goes on the page.
   `;
 
   currentCustomers = customers;
@@ -457,9 +468,9 @@ function customerRowsHtml(sorted, ranks) {
     body += `
       <tr>
         <td class="rank">${(ranks && ranks.get(c.customer_id)) || i + 1}</td>
-        <td>${escapeHtml(c.name)}</td>
-        <td>${townCell}</td>
-        <td>${escapeHtml(regionByCustomer[c.customer_id] || "—")}</td>
+        <td>${customerLink(c.customer_id, c.name)}</td>
+        <td>${townCell}${regionByCustomer[c.customer_id] ? `<div class="cust-region-sub">${regionLinkHtml(regionByCustomer[c.customer_id], oilDataForLinks)}</div>` : ""}</td>
+        <td class="col-region">${regionByCustomer[c.customer_id] ? regionLinkHtml(regionByCustomer[c.customer_id], oilDataForLinks) : "—"}</td>
         <td class="gal">${formatNumber(c.gallons)}</td>
         <td class="num">${formatNumber(c.pickups)}</td>
         <td>${formatDate(c.first)}</td>

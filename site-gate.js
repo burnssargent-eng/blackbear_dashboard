@@ -26,9 +26,67 @@ function gateEsc(s) {
 function gateRemember(userId) {
   try {
     if (userId) window.localStorage.setItem(GATE_MEMBER_KEY, userId);
-    else window.localStorage.removeItem(GATE_MEMBER_KEY);
+    else {
+      window.localStorage.removeItem(GATE_MEMBER_KEY);
+      window.localStorage.removeItem(GATE_ROLE_KEY);
+    }
   } catch (err) { /* private mode: every page just checks */ }
 }
+
+// The signed-in person's `people.role` ('admin' | 'office' | 'manager' | 'driver' | 'driver_basic'), kept on this
+// device so the Ops header draws the right view at once, with no flash of the full menu
+// (Sarge, 2026-12-07).
+const GATE_ROLE_KEY = "bbb-gate-role";
+function gateRememberRole(role) {
+  try {
+    if (role) window.localStorage.setItem(GATE_ROLE_KEY, role);
+    else window.localStorage.removeItem(GATE_ROLE_KEY);
+  } catch (err) { /* private mode: the header learns it on each load */ }
+  gateKeepToAllowedPages();
+}
+
+// The only pages Patrick ('driver') and Greg ('driver_basic') may open (Jim, 2026-12-22): the same
+// lists as OPS_VIEWS' pages in ops-common.js (tests/ops_test.js checks they match). Any other page
+// sends them, or someone previewing their view ("View as", bbb-view-as), to My Route. A screen, not a lock.
+const GATE_VIEW_AS_KEY = "bbb-view-as";
+const GATE_PREVIEWS = ["manager", "driver", "driver_basic"];
+const GATE_PAGES = {
+  driver: ["ops-myroute.html", "ops-outgoing.html", "ops-time.html", "ops-customer.html", "search-frame.html", "index.html", "region.html", "year.html", "town.html"],
+  driver_basic: ["ops-myroute.html", "ops-outgoing.html", "ops-time.html", "ops-customer.html", "search-frame.html", "index.html", "region.html", "year.html", "town.html"],
+};
+/** Whether this device's view may open a page (a file name); the dashboard pages leave a link to any other as text. */
+function gatePageAllowed(file) {
+  const pages = GATE_PAGES[gateViewRole()];
+  return !pages || pages.includes(file);
+}
+// The dashboard pages' top links for a driver: the driver's own tabs, no others.
+const GATE_DRIVER_NAV = [["myroute", "My Route", "ops-myroute.html"], ["outgoing", "Outgoing", "ops-outgoing.html"],
+  ["time", "Time Clock", "ops-time.html"], ["dashboard", "Dashboard", "index.html"]];
+const GATE_NAV = { driver: GATE_DRIVER_NAV, driver_basic: GATE_DRIVER_NAV };
+/** Those links as the dashboard nav's HTML, or "" for a view with the full nav. */
+function gateNavHtml(current) {
+  const links = GATE_NAV[gateViewRole()];
+  return links ? links.map(([key, label, href]) =>
+    `<a href="${href}"${key === current ? ' class="active"' : ""}>${label}</a>`).join("") : "";
+}
+
+/** The role whose view this device shows: a preview (admin or office only), else the person's own. */
+function gateViewRole() {
+  try {
+    const real = window.localStorage.getItem(GATE_ROLE_KEY);
+    const as = window.localStorage.getItem(GATE_VIEW_AS_KEY);
+    if ((real === "admin" || real === "office") && GATE_PREVIEWS.includes(as)) return as;
+    return real;
+  } catch (err) { return null; }
+}
+
+function gateKeepToAllowedPages() {
+  const pages = typeof window !== "undefined" && window.location ? GATE_PAGES[gateViewRole()] : null;
+  if (!pages) return;
+  const file = window.location.pathname.split("/").pop() || "index.html";
+  if (!pages.includes(file)) window.location.replace("ops-myroute.html");
+}
+gateKeepToAllowedPages();
 
 function gateRemembered() {
   try { return window.localStorage.getItem(GATE_MEMBER_KEY); } catch (err) { return null; }
@@ -93,7 +151,13 @@ function gateShow(client, session, message = "") {
     form.querySelector("button").disabled = true;
     const { error } = await client.auth.signInWithPassword({
       email: String(data.get("email")).trim(), password: String(data.get("password")) });
-    if (!error) { window.location.reload(); return; }
+    if (!error) {
+      // The role first, so the page that reloads draws the right header straight away.
+      const member = await gateMember(client).catch(() => null);
+      if (member && member.person) gateRememberRole(member.person.role);
+      window.location.reload();
+      return;
+    }
     form.querySelector(".ops-gate-msg").textContent =
       /invalid login/i.test(error.message) ? "Wrong email or password." : `Could not sign in: ${error.message}`;
     form.querySelector("button").disabled = false;
@@ -102,10 +166,15 @@ function gateShow(client, session, message = "") {
     if (!e.target.closest("[data-gate-signout]")) return;
     await client.auth.signOut();
     gateRemember(null);
+    // The Ops pages' copies on this device (routes, customers with addresses and notes): gone with the sign-in.
+    try {
+      Object.keys(window.localStorage).filter(k => k.startsWith("bbb-ops-shared-cache") || k.startsWith("bbb-ops-rows"))
+        .forEach(k => window.localStorage.removeItem(k));
+    } catch (err) { /* storage blocked */ }
     window.location.reload();
   });
   const first = gate.querySelector("input");
-  if (first) first.focus();
+  if (first) first.focus({ preventScroll: true });   // the card is fixed: no scroll (Rendering rules)
 }
 
 /**
@@ -129,6 +198,7 @@ if (typeof document !== "undefined" && document.currentScript && document.curren
   const client = window.supabase
     ? window.supabase.createClient(GATE_DB_URL, GATE_DB_KEY, { auth: { persistSession: true } })
     : null;
+  window.gateClient = client;   // region.html reads the marks through it (marks.js)
   if (!client) unlock();   // the library did not load: the page stays as it always was
   else {
     (async () => {
@@ -146,6 +216,7 @@ if (typeof document !== "undefined" && document.currentScript && document.curren
       }
       if (!member.person) { gateRemember(null); show(member); return; }
       gateRemember(member.user.id);
+      gateRememberRole(member.person.role);
       unlock();
     })();
   }

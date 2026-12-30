@@ -13,9 +13,9 @@
  * a device stays signed in until Sign out). Only if the library cannot load
  * does a page fall back to this browser's own copy, as before.
  *
- * Kept on the device: the queue, the changes the database refused (until
- * someone tries them again or dismisses them: "N not saved" › Review in the
- * banner), the last copy loaded (to open offline), and which route is My
+ * Kept on the device: the queue, the last changes the database refused (no
+ * warning: the page goes on and shows what the database holds; Sarge,
+ * 2026-12-30. ?debug on the address lists them, with Review), the last copy loaded (to open offline), and which route is My
  * Route (each phone drives its own).
  */
 
@@ -39,11 +39,19 @@ const OPS_DB_URL = opsGateLoaded ? GATE_DB_URL : "";
 const OPS_DB_KEY = opsGateLoaded ? GATE_DB_KEY : "";
 const OPS_QUEUE_KEY = "bbb-ops-queue-v1";
 const OPS_CACHE_KEY = "bbb-ops-shared-cache-v1";
+// The last rows read from the database (customers with addresses and notes, today's notes, ...),
+// so a page can draw before the database answers (ops-instant, Sarge 2026-11-30). This device's
+// own storage, for the signed-in member only; Sign out removes it with the rest.
+const OPS_ROWS_KEY = "bbb-ops-rows-v1";
 // Changes the database refused, as { op, at, reason }. Kept on the device like
 // the queue (Sarge, 2026-11-14): until then they lived only in the open page,
 // so a reload lost the pickup for good.
 const OPS_FAILED_KEY = "bbb-ops-failed-v1";
+// This person's last time clock rows (ops-time.html), so the page opens with no signal. The name starts
+// like OPS_ROWS_KEY's, so site-gate.js's sign-out clears it too.
+const OPS_TIME_KEY = "bbb-ops-rows-time-v1";
 const OPS_COLLECTION_DAYS = 60;   // how far back pickups are loaded
+const OPS_STUCK_TRIES = 5;
 const OPS_SEND_MS = 15000;        // one write gives up after this and is retried
 
 let opsDb = null;   // set once signed in as a team member: { client, user, person, ... }
@@ -52,11 +60,23 @@ let opsDb = null;   // set once signed in as a team member: { client, user, pers
 
 const opsClone = x => JSON.parse(JSON.stringify(x));
 
+/**
+ * Whether two shared parts hold the same data, as the database keeps it. A pickup saved here
+ * carries its stop's assignment id and the name shown; read back it has neither. Without this,
+ * every save's own echo redrew the whole page a second later.
+ */
+function opsSameShared(a, b) {
+  const plain = p => JSON.stringify({ ...p, collections: (p.collections || []).map(c => ({ ...c, name: null, assignment_id: null }))
+    .sort((x, y) => String(x.client_id).localeCompare(String(y.client_id))) });
+  return plain(a) === plain(b);
+}
+
 /** The parts of a store that live in the database. */
 function opsSharedPart(store) {
-  return opsClone({ routes: store.routes || {}, newRoutes: store.newRoutes || [], added: store.added || [],
+  return opsClone({ routes: store.routes || {}, newRoutes: store.newRoutes || [], routeNames: store.routeNames || {},
+    added: store.added || [],
     collections: store.collections || [], outgoing: store.outgoing || [], oilLeft: store.oilLeft || [],
-    trucks: store.trucks || {}, replaced: store.replaced || {}, tasks: store.tasks || [] });
+    trucks: store.trucks || {}, drivers: store.drivers || {}, replaced: store.replaced || {}, tasks: store.tasks || [] });
 }
 
 /**
@@ -74,7 +94,9 @@ function opsRandomId() {
 
 /** Give each new pickup and outgoing entry the id that makes a resent save land once. */
 function opsEnsureClientIds(store, makeId) {
-  (store.collections || []).forEach(c => { if (!c.client_id) c.client_id = makeId(); });
+  // A pickup read from the database without an id (`noId`: put in by hand, not by a page) keeps
+  // none: a made-up id turned it into a "new" pickup, sent again on every open (2026-12-15).
+  (store.collections || []).forEach(c => { if (!c.client_id && !c.noId) c.client_id = makeId(); });
   (store.outgoing || []).forEach(e => { if (!e.client_id) e.client_id = makeId(); });
   (store.tasks || []).forEach(t => { if (!t.client_id) t.client_id = makeId(); });
 }
@@ -105,8 +127,19 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
   const prevRoutes = new Map((prev.newRoutes || []).map(r => [r.route_id, r]));
   (next.newRoutes || []).forEach(r => {
     const p = prevRoutes.get(r.route_id);
-    if (!p) ops.push({ t: "route-new", id: r.route_id, name: r.name });
+    // `restored`: Undo straight after Remove route, so the database clears removed_at.
+    if (!p) ops.push({ t: "route-new", id: r.route_id, name: r.name, ...(r.restored ? { restored: true } : {}) });
     else if (p.name !== r.name) ops.push({ t: "route-name", id: r.route_id, name: r.name });
+  });
+  // Remove route (the ⋯ menu): hidden, never deleted (routes.removed_at), after its stops are off.
+  const nextRouteIds = new Set((next.newRoutes || []).map(r => r.route_id));
+  const removedRoutes = [...prevRoutes.keys()].filter(id => !nextRouteIds.has(id));
+  // A source-site route's own name on the site (routes.site_name); null takes it back to the source site's.
+  const prevNames = prev.routeNames || {}, nextNames = next.routeNames || {};
+  new Set([...Object.keys(prevNames), ...Object.keys(nextNames)]).forEach(id => {
+    if ((prevNames[id] || null) !== (nextNames[id] || null)) {
+      ops.push({ t: "route-site-name", id: Number(id), name: nextNames[id] || null });
+    }
   });
 
   // A customer added on the site and since taken over is sent inactive, so an
@@ -131,35 +164,49 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
     if (!(old in nextReplaced)) ops.push({ t: "unreplace", id: Number(old), by });
   });
 
-  const routeIds = new Set([...Object.keys(prev.routes || {}), ...Object.keys(next.routes || {})]);
-  routeIds.forEach(id => {
-    const sig = list => JSON.stringify((list || []).map(s => [s.customer_id, !!s.must_get]));
-    const after = (next.routes || {})[id] || [];
-    if (sig((prev.routes || {})[id]) === sig(after)) return;
+  // A route's stops go as what THIS device changed (Codex review, 2026-12-02): the stops it took
+  // off, the stops it put on, and the moved or re-flagged ones. Sending the whole list and
+  // deleting the rest wiped a stop another phone (or dispatch) had added meanwhile.
+  const stopRows = list => {
     const seen = new Set();
-    const stops = after.filter(s => !seen.has(s.customer_id) && seen.add(s.customer_id))
+    return (list || []).filter(s => !seen.has(s.customer_id) && seen.add(s.customer_id))
       .map((s, k) => ({ customer_id: s.customer_id, position: k + 1, must_get: !!s.must_get,
         jamaal_assignment_id: s.assignment_id > 0 ? s.assignment_id : null }));
-    ops.push({ t: "stops", route_id: Number(id), stops });
+  };
+  const routeIds = new Set([...Object.keys(prev.routes || {}), ...Object.keys(next.routes || {})]);
+  routeIds.forEach(id => {
+    const before = new Map(stopRows((prev.routes || {})[id]).map(r => [r.customer_id, r]));
+    const after = stopRows((next.routes || {})[id]);
+    const afterIds = new Set(after.map(r => r.customer_id));
+    const remove = [...before.keys()].filter(cid => !afterIds.has(cid));
+    const set = after.filter(r => JSON.stringify(before.get(r.customer_id)) !== JSON.stringify(r));
+    if (!remove.length && !set.length) return;
+    const added = set.filter(r => !before.has(r.customer_id)).map(r => r.customer_id);
+    ops.push({ t: "route-stops", route_id: Number(id), remove, set, added });
   });
 
   // `extra` (a barrel drop beside the day's entry) is sent only when set, so a pickup saves even
-  // before db/schema.sql adds the column.
+  // before db/schema.sql adds the column; `swap` (Barrel > Swapped) likewise.
   const values = c => ({ customer_id: c.customer_id, picked_on: c.date, gallons: c.gallons,
     route_id: c.route_id ?? null, theft: !!c.theft, theft_note: c.theft ? (c.theft.note || null) : null,
-    ...(c.extra ? { extra: true } : {}) });
+    ...(c.extra ? { extra: true } : {}), ...(c.swap ? { swap: true } : {}) });
   const prevColl = new Map((prev.collections || []).map(c => [c.client_id, c]));
   const nextColl = new Set();
   (next.collections || []).forEach(c => {
+    if (c.noId) return;   // in the database already, and no id to edit it by
     nextColl.add(c.client_id);
     const p = prevColl.get(c.client_id);
+    // The projection is frozen only on a pickup saved the day it happened: one added later for an
+    // earlier day (the customer page's Add entry) would freeze today's figure, not that day's.
     if (!p) ops.push({ t: "pickup-new", row: { ...values(c), client_id: c.client_id,
-      projected_gal: projectedFor(c.customer_id) } });
+      projected_gal: c.date === today ? projectedFor(c.customer_id) : null } });
     else if (JSON.stringify(values(p)) !== JSON.stringify(values(c))) {
       ops.push({ t: "pickup-edit", client_id: c.client_id, values: values(c) });
     }
   });
-  prevColl.forEach((c, id) => { if (!nextColl.has(id)) ops.push({ t: "pickup-delete", client_id: id }); });
+  prevColl.forEach((c, id) => {
+    if (id && !c.noId && !nextColl.has(id)) ops.push({ t: "pickup-delete", client_id: id });
+  });
 
   // Route tasks, after the pickups (a ticked Barrel drop's entry goes first). Never deleted:
   // Remove sets removed_at, and a task missing from `next` has only dropped out of the load.
@@ -173,18 +220,19 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
 
   // Oil Left: one row per customer and day, so the pair is the key.
   const leftKey = e => `${e.customer_id}|${e.date}`;
-  const leftRow = e => ({ customer_id: e.customer_id, checked_on: e.date, gallons_left: e.gallons,
-    route_id: e.route_id ?? null });
   const prevLeft = new Map((prev.oilLeft || []).map(e => [leftKey(e), e]));
   const nextLeft = new Set();
   (next.oilLeft || []).forEach(e => {
     nextLeft.add(leftKey(e));
     const p = prevLeft.get(leftKey(e));
-    if (!p || JSON.stringify(leftRow(p)) !== JSON.stringify(leftRow(e))) ops.push({ t: "left-set", row: leftRow(e) });
+    const row = opsLeftRow(e, p);
+    if (!p || JSON.stringify(opsLeftRow(p)) !== JSON.stringify(row)) ops.push({ t: "left-set", row });
   });
   prevLeft.forEach((e, k) => {
     if (!nextLeft.has(k)) ops.push({ t: "left-delete", customer_id: e.customer_id, day: e.date });
   });
+
+  removedRoutes.forEach(id => ops.push({ t: "route-remove", id }));
 
   // A site customer removed (Undo straight after Add): last, once no stop names it.
   prevAdded.forEach((c, id) => { if (!nextAdded.has(id) && id < 0) ops.push({ t: "customer-delete", id }); });
@@ -207,6 +255,14 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
     const truck = truckByName(after);
     ops.push(truck ? { t: "truck", route_id: Number(id), day: today, truck: truck.key }
       : { t: "truck-clear", route_id: Number(id), day: today });
+  });
+  // Drivers as trucks: the name itself is the row's value.
+  const driverIds = new Set([...Object.keys(prev.drivers || {}), ...Object.keys(next.drivers || {})]);
+  driverIds.forEach(id => {
+    const before = (prev.drivers || {})[id] || "", after = (next.drivers || {})[id] || "";
+    if (before === after) return;
+    ops.push(after ? { t: "driver", route_id: Number(id), day: today, driver: after }
+      : { t: "driver-clear", route_id: Number(id), day: today });
   });
   return ops;
 }
@@ -232,13 +288,18 @@ function opsStoreFromRows(rows, snap, keep = {}) {
   rows.trucks.slice().sort((a, b) => b.day.localeCompare(a.day)).forEach(t => {
     if (!(t.route_id in trucks)) trucks[t.route_id] = truckName(t.truck);
   });
+  const drivers = {};
+  (rows.drivers || []).slice().sort((a, b) => b.day.localeCompare(a.day)).forEach(d => {
+    if (!(d.route_id in drivers)) drivers[d.route_id] = d.driver;
+  });
   return {
     v: 1, shared: true, base: snap.scraped_at,
     // Ids for what this device makes (routes, customers): negative, from a
     // random point, so two phones never hand out the same one.
     nextId: -(1100000000 + Math.floor(Math.random() * 1000000000)),
     routes,
-    newRoutes: rows.routes.filter(r => r.id < 0).map(r => ({ route_id: r.id, name: r.name })),
+    newRoutes: rows.routes.filter(r => r.id < 0 && !r.removed_at).map(r => ({ route_id: r.id, name: r.name })),
+    routeNames: Object.fromEntries(rows.routes.filter(r => r.id > 0 && r.site_name).map(r => [r.id, r.site_name])),
     added: rows.customers.filter(c => c.id < 0).map(c => ({ customer_id: c.id, name: c.name,
       address: c.address || "", city: c.city || "", capacity: c.capacity, periodicity: c.periodicity_days,
       phone: c.phone || "", notes: c.notes || "", shared_with: c.shared_with,
@@ -248,13 +309,16 @@ function opsStoreFromRows(rows, snap, keep = {}) {
       name: (names.get(c.customer_id) || {}).site_name || (names.get(c.customer_id) || {}).name || `#${c.customer_id}`,
       gallons: c.gallons,
       date: c.picked_on, route_id: c.route_id, assignment_id: null, client_id: c.client_id,
-      ...(c.extra ? { extra: true } : {}),
+      ...(c.client_id ? {} : { noId: true }),
+      ...(c.extra ? { extra: true } : {}), ...(c.swap ? { swap: true } : {}),
       ...(c.theft ? { theft: { note: c.theft_note || "", recorded_at: c.entered_at, versions: [] } } : {}) })),
     oilLeft: (rows.oilLeft || []).map(e => ({ customer_id: e.customer_id, date: e.checked_on,
-      gallons: e.gallons_left, route_id: e.route_id })),
+      gallons: e.gallons_left, route_id: e.route_id,
+      ...(e.tallow ? { tallow: true } : {}), ...(e.ice_food ? { ice_food: true } : {}) })),
     outgoing: rows.outgoing.map(e => ({ id: e.client_id, client_id: e.client_id, date: e.day, kind: e.kind,
       ...(e.truck ? { truck: e.truck } : {}), ...(e.gallons !== null ? { gallons: e.gallons } : {}) })),
     trucks,
+    drivers,
     tasks: (rows.tasks || []).map(opsTaskRow),
     my: keep.my || null,
   };
@@ -271,6 +335,20 @@ function opsReadJson(key, fallback) {
 }
 function opsWriteJson(key, value) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage blocked */ }
+}
+
+/**
+ * The unsent or refused changes kept on this device, less any pickup delete with no id. A page
+ * from before 2026-12-15 made those (#233); they name no pickup, so the database refuses them
+ * every time, and Try again only gave the old one a new date (Jim's phone, 2026-12-29).
+ */
+function opsReadChanges(key) {
+  const kept = opsReadJson(key, []);
+  const list = Array.isArray(kept) ? kept : [];
+  return (key === OPS_FAILED_KEY ? list.slice(-50) : list).filter(x => {
+    const op = x && (x.op || x);   // a refused change is { op, at, reason }; a queued one is the op
+    return !!op && typeof op.t === "string" && !(op.t === "pickup-delete" && !op.client_id);
+  });
 }
 
 /* ── Sync recorder: ?debug on a page's address shows a timed log of every
@@ -335,20 +413,24 @@ const opsDbSession = (async () => {
     }
     gateRemember(people.length ? user.id : null);
     if (!people.length) return { user, person: null };
+    if (typeof gateRememberRole === "function") gateRememberRole(people[0].role);
+    // A role changed since this device last looked: the header redraws once (ops-common.js).
+    if (typeof opsNavSyncRole === "function") opsNavSyncRole(people[0].role);
     return { user, person: people[0] };
   } catch (err) { return null; }
 })();
 
 /*
  * The office's numbers for My Route's Call menu (table office_phones), minus the person signed
- * in, as [{ name, phone }] in menu order. Kept on this device after each load, so the menu still
+ * in (kept while previewing someone else's view: Jim is on SJ's list), as [{ name, phone }] in menu order. Kept on this device after each load, so the menu still
  * works where the truck has no signal; [] when signed out or before the table exists.
  */
 const OPS_OFFICE_PHONES_KEY = "bbb-ops-office-phones";
 async function opsOfficePhones() {
   const session = await opsDbSession;
   if (!opsDbClient || !session || !session.person) return [];
-  const mine = list => list.filter(p => p.name !== session.person.name);
+  const previewing = typeof opsPreviewRole === "function" && opsPreviewRole();
+  const mine = list => (previewing ? list : list.filter(p => p.name !== session.person.name));
   const cached = opsReadJson(OPS_OFFICE_PHONES_KEY, null);
   try {
     const { data, error } = await opsDbClient.from("office_phones").select("name,phone,position").order("position");
@@ -365,6 +447,18 @@ const OPS_CUSTOMER_COLS = "id,name,city,address,capacity,periodicity_days,phone,
 // Name, town and capacity edited on the customer page (db/schema.sql); empty = the source site's.
 const OPS_SITE_EDIT_COLS = "site_name,site_town,site_capacity,site_region,site_themes,site_status,site_status_since";
 
+/**
+ * An Oil Left reading as its database row. A tag (tallow, ice_food; 2026-12-15) goes only when on,
+ * or as false to clear one `prev` had, so a plain reading still saves before db/schema.sql adds
+ * the columns.
+ */
+function opsLeftRow(e, prev) {
+  const row = { customer_id: e.customer_id, checked_on: e.date, gallons_left: e.gallons ?? null,
+    route_id: e.route_id ?? null };
+  ["tallow", "ice_food"].forEach(k => { if (e[k] || (prev && prev[k])) row[k] = !!e[k]; });
+  return row;
+}
+
 async function opsFetchRows() {
   const since = opsStoreSince();
   const all = async (q, label) => {
@@ -376,12 +470,14 @@ async function opsFetchRows() {
       if (data.length < 1000) return out;
     }
   };
-  const c = opsDbClient;
+  const c = (opsDb && opsDb.client) || opsDbClient;   // the same client; a test passes its own
   const pickupCols = "customer_id,picked_on,gallons,route_id,client_id,theft,theft_note,entered_at";
   // A ticked task shows to the end of its day: two days back covers any time zone.
   const tasksSince = new Date(Date.now() - 2 * 86400000).toISOString();
-  const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks] = await Promise.all([
-    all(() => c.from("routes").select("id,name,sort").order("id"), "routes"),
+  const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers, markLeft, markThefts] = await Promise.all([
+    // site_name and removed_at arrive with db/schema.sql (2026-12-01); until it is pasted, without them.
+    all(() => c.from("routes").select("id,name,sort,site_name,removed_at").order("id"), "routes")
+      .catch(() => all(() => c.from("routes").select("id,name,sort").order("id"), "routes")),
     all(() => c.from("route_stops").select("id,route_id,customer_id,position,must_get,jamaal_assignment_id").order("id"), "stops"),
     // Before collected_with_town and replaced_by exist (db/schema.sql not yet pasted) the pages load without them;
     // likewise site_model and site_season (the projection type).
@@ -392,24 +488,55 @@ async function opsFetchRows() {
       .catch(() => all(() => c.from("customers").select(OPS_CUSTOMER_COLS).order("id"), "customers")),
     // Only this site's entries: the source site's history is in the database
     // too (source 'jamaal'), but the pages already show it from the nightly files.
-    // `extra` (barrel drops) only once db/schema.sql has added it.
-    all(() => c.from("collections").select(`${pickupCols},extra`)
+    // `extra` (barrel drops) and `swap` only once db/schema.sql has added them.
+    all(() => c.from("collections").select(`${pickupCols},extra,swap`)
       .eq("source", "site").gte("picked_on", since).order("id"), "pickups")
+      .catch(() => all(() => c.from("collections").select(`${pickupCols},extra`)
+        .eq("source", "site").gte("picked_on", since).order("id"), "pickups"))
       .catch(() => all(() => c.from("collections").select(pickupCols)
         .eq("source", "site").gte("picked_on", since).order("id"), "pickups")),
     all(() => c.from("outgoing").select("client_id,day,kind,truck,gallons").eq("source", "site").order("id"), "outgoing"),
     all(() => c.from("route_trucks").select("route_id,day,truck"), "trucks"),
     // Before the oil_left table exists the pages still load, without it.
-    all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id")
-      .gte("checked_on", since).order("id"), "oil left").catch(() => []),
+    // The tags only once db/schema.sql has added them (2026-12-15).
+    all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id,tallow,ice_food")
+      .gte("checked_on", since).order("id"), "oil left")
+      .catch(() => all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id")
+        .gte("checked_on", since).order("id"), "oil left"))
+      .catch(() => []),
     // Notes written yesterday or today (older ones have cleared); none before the table exists.
     all(() => c.from("daily_notes").select("customer_id,day,note").gte("day", opsDayBefore(todayIso()))
       .order("customer_id"), "today's notes").catch(() => []),
     // Route tasks not removed and not ticked before yesterday; none before the table exists.
     all(() => c.from("route_tasks").select(OPS_TASK_COLS).is("removed_at", null)
       .or(`done_at.is.null,done_at.gte.${tasksSince}`).order("id"), "tasks").catch(() => []),
+    // Who drives each route; none before the table exists (db/schema.sql, 2026-12-07).
+    all(() => c.from("route_drivers").select("route_id,day,driver"), "drivers").catch(() => []),
+    // Oil Left and thefts of ANY age, read-only (marks.js): one with no pickup since stays in the
+    // Notes however old it is, past the store's own OPS_COLLECTION_DAYS.
+    all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,tallow,ice_food").order("id"), "marks").catch(() => []),
+    all(() => c.from("theft_log").select("customer_id,found_on,collected,theft_note,projected_gal,capacity").order("id"), "thefts")
+      .catch(() => []),
   ]);
-  return { routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks };
+  return { routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers,
+    marks: { left: markLeft, thefts: markThefts } };
+}
+
+/*
+ * The rows, asked for as soon as a page starts loading its files (loadOpsData calls this),
+ * so the database and GitHub answer at the same time instead of one after the other
+ * (ops-perf, 2026-11-30). Null when signed out, offline, or with changes still waiting to
+ * be sent: opsOpenStore then reads after sending them, as before.
+ */
+let opsRowsEarly = null;
+function opsPrefetchRows() {
+  if (!opsRowsEarly) opsRowsEarly = (async () => {
+    const session = await opsDbSession;
+    if (!opsDbClient || !session || !session.person || session.offline) return null;
+    if (opsReadChanges(OPS_QUEUE_KEY).length) return null;
+    return opsFetchRows();
+  })().catch(() => null);
+  return opsRowsEarly;
 }
 
 /**
@@ -417,7 +544,9 @@ async function opsFetchRows() {
  * last copy on this device when offline), with live updates calling
  * `onRemote(store)`. Otherwise this browser's shadow copy, as before.
  */
-async function opsOpenStore(snap, { index = null, onRemote = null } = {}) {
+async function opsOpenStore(snap, { index = null, onRemote = null, instant = false } = {}) {
+  const kept = instant ? opsInstantStore(snap, index, onRemote) : null;
+  if (kept) return kept;
   const session = await opsDbSession;
   if (!opsDbClient) return loadStore(snap);   // library did not load: this browser's copy
   if (!session || !session.person) {
@@ -427,13 +556,14 @@ async function opsOpenStore(snap, { index = null, onRemote = null } = {}) {
   const cache = opsReadJson(OPS_CACHE_KEY, null);
   const mine = cache && cache.user_id === session.user.id ? cache : null;
   opsDb = { client: opsDbClient, user: session.user, person: session.person, snap, index, onRemote,
-    queue: opsReadJson(OPS_QUEUE_KEY, []), failed: opsReadJson(OPS_FAILED_KEY, []), offline: false, synced: null, store: null,
+    queue: opsReadChanges(OPS_QUEUE_KEY), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null, store: null,
     rows: null, flushing: null, refreshWanted: false };
   await opsFlush();
   let store;
   try {
-    opsDb.rows = await opsFetchRows();
+    opsDb.rows = (opsRowsEarly && await opsRowsEarly) || await opsFetchRows();
     opsApplySiteEdits(snap, index, opsDb.rows.customers);
+    opsFillDetails(opsDb.rows.customers);
     store = opsStoreFromRows(opsDb.rows, snap, { my: mine && mine.store ? mine.store.my : null });
   } catch (err) {
     if (!mine) throw new Error(`Could not load the shared routes (${err.message}).`);
@@ -443,12 +573,194 @@ async function opsOpenStore(snap, { index = null, onRemote = null } = {}) {
   opsDb.store = store;
   opsDb.synced = opsSharedPart(store);
   opsCacheStore(store);
+  if (!opsDb.offline) opsKeepRows();
+  opsStartSync();
+  return store;
+}
+
+/** Live updates and the send retries, once a page's store is open. */
+let opsSyncStarted = false;
+function opsStartSync() {
+  if (opsSyncStarted) return;
+  opsSyncStarted = true;
   opsListen();
   // "online" fires a moment before the connection works, so try a few times.
   window.addEventListener("online", () => [1000, 4000, 10000].forEach(ms =>
     setTimeout(() => { if (opsDb.queue.length) opsFlush().then(opsRefresh); }, ms)));
   setInterval(() => { if (opsDb.queue.length) opsFlush().then(opsRefresh); }, 10000);
-  return store;
+}
+
+/** The signed-in user's id as supabase-js saved it on this device: no network. */
+function opsKeptUserId() {
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (!/^sb-.+-auth-token$/.test(k)) continue;
+      const saved = JSON.parse(window.localStorage.getItem(k) || "null");
+      const user = saved && (saved.user || (saved.currentSession && saved.currentSession.user));
+      if (user && user.id) return user.id;
+    }
+  } catch (err) { /* storage blocked */ }
+  return null;
+}
+
+// Above this the copy is not kept (that device loads the normal way), so browser storage
+// (about 5 MB on an iPhone) always has room for the queue of unsent changes.
+const OPS_ROWS_MAX_CHARS = 1000000;
+function opsKeepRows() {
+  try {
+    const text = JSON.stringify({ user_id: opsDb.user.id, rows: opsDb.rows });
+    if (text.length > OPS_ROWS_MAX_CHARS) { window.localStorage.removeItem(OPS_ROWS_KEY); opsLog("rows copy not kept:", text.length, "chars"); return; }
+    window.localStorage.setItem(OPS_ROWS_KEY, text);
+  } catch (err) { /* storage full or blocked: no copy, the page loads the normal way */ }
+}
+
+/*
+ * Draw first, refresh after (ops-instant, Sarge 2026-11-30). With this member's last rows and
+ * store on the device, the page gets that store at once; the sign-in check, the send queue and
+ * the fresh rows follow behind it (opsInstantFinish), and the page redraws through onRemote only
+ * if something changed. Until then the copy is `stale`: taps on the page wait (opsHoldTaps), so
+ * nothing is ever saved over a newer change made elsewhere. Null when there is no such copy.
+ */
+const OPS_INSTANT_WAIT_MS = 8000;
+function opsInstantStore(snap, index, onRemote) {
+  if (!opsDbClient || !onRemote) return null;
+  const uid = opsKeptUserId();
+  const kept = opsReadJson(OPS_ROWS_KEY, null);
+  const cache = opsReadJson(OPS_CACHE_KEY, null);
+  if (!uid || !kept || kept.user_id !== uid || !kept.rows || !kept.rows.customers ||
+      !cache || cache.user_id !== uid || !cache.store || !cache.person) return null;
+  opsDb = { client: opsDbClient, user: { id: uid }, person: cache.person, snap, index, onRemote,
+    queue: opsReadChanges(OPS_QUEUE_KEY), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null,
+    store: cache.store, rows: kept.rows, flushing: null, refreshWanted: false, stale: true, filesChanged: false,
+    instantRead: opsFreshRead() };
+  opsApplySiteEdits(snap, index, kept.rows.customers);
+  opsFillDetails(kept.rows.customers);
+  opsDb.synced = opsSharedPart(cache.store);
+  opsHoldTaps();
+  opsLog("drawn from this device's copy");
+  setTimeout(opsInstantFinish, 0);
+  // A signal that connects but never answers: stop holding taps and work from the copy, as offline.
+  setTimeout(() => {
+    if (!opsDb.stale) return;
+    opsDb.stale = false;
+    opsDb.offline = true;
+    opsHoldNote(false);
+    opsShowStatus();
+    opsStartSync();
+    opsLog(`no answer in ${OPS_INSTANT_WAIT_MS / 1000} s: working from the copy (offline)`);
+  }, OPS_INSTANT_WAIT_MS);
+  return cache.store;
+}
+
+async function opsInstantFinish() {
+  const session = await opsDbSession;
+  if (!session || !session.person || session.user.id !== opsDb.user.id) {
+    opsDb.stale = false;
+    gateShow(opsDbClient, session);   // signed out (or someone else) since: the sign-in card, as before
+    return;
+  }
+  opsDb.user = session.user;
+  opsDb.person = session.person;
+  await opsFlush();
+  const before = JSON.stringify(opsDb.rows);
+  const shared = JSON.stringify(opsDb.synced);
+  try {
+    const rows = (opsRowsEarly && await opsRowsEarly) || await opsFetchRows();
+    if (opsReadIsStale(opsDb.instantRead)) {
+      // Gave up waiting and changes were made since: they go first, then a normal refresh.
+      opsDb.stale = false;
+      opsDb.offline = false;
+      opsHoldNote(false);
+      if (opsDb.queue.length || opsDirectWrites) { opsDb.refreshWanted = true; opsFlush(); } else opsRefresh();
+      opsShowStatus();
+      return;
+    }
+    opsReadDrawn(opsDb.instantRead);
+    opsDb.rows = rows;
+    opsApplySiteEdits(opsDb.snap, opsDb.index, rows.customers);
+    opsFillDetails(rows.customers);
+    const store = opsStoreFromRows(rows, opsDb.snap, { my: opsDb.store ? opsDb.store.my : null });
+    opsDb.store = store;
+    opsDb.synced = opsSharedPart(store);
+    opsCacheStore(store);
+    opsKeepRows();
+    const changed = opsDb.filesChanged || JSON.stringify(rows) !== before || JSON.stringify(opsDb.synced) !== shared;
+    opsDb.stale = false;
+    opsDb.offline = false;
+    opsLog("fresh rows", changed ? "(changed: redraw)" : "(same as the copy)");
+    if (changed) opsRedraw(() => opsDb.onRemote(store));   // the box tapped meanwhile keeps its focus
+  } catch (err) {
+    opsDb.offline = true;   // the copy stands, as when a page opens offline
+    opsDb.stale = false;
+    opsLog("fresh rows FAILED: offline", err && err.message);
+    if (opsDb.filesChanged) opsRedraw(() => opsDb.onRemote(opsDb.store));
+  }
+  opsDb.filesChanged = false;
+  opsHoldNote(false);
+  opsShowStatus();
+  opsStartSync();
+}
+
+/**
+ * The page's data files changed after it drew from the kept ones (loadOpsData's `onFresh`):
+ * the site's edits go onto the new copies and the page redraws, now or once fresh.
+ */
+function opsDbFilesChanged(snap, index) {
+  if (!opsDb) return false;
+  opsDb.snap = snap;
+  opsDb.index = index;
+  if (opsDb.rows) opsApplySiteEdits(snap, index, opsDb.rows.customers);
+  if (opsDb.stale) { opsDb.filesChanged = true; return true; }
+  if (opsDb.store && opsDb.onRemote) opsRedraw(() => opsDb.onRemote(opsDb.store));
+  return true;
+}
+
+/** A page's own data files changed after it drew (opsLoadFiles): redraw, now or once fresh. */
+function opsDbRedraw() {
+  if (opsDb) opsDbFilesChanged(opsDb.snap, opsDb.index);
+}
+
+/*
+ * While a page shows the device's copy, taps on it wait: a held tap shows "Updating…" and does
+ * nothing. The header, search, menu, plain links and opening a route still work; scrolling too.
+ */
+let opsHoldInstalled = false;
+function opsHoldTaps() {
+  if (opsHoldInstalled) return;
+  opsHoldInstalled = true;
+  const hold = e => {
+    if (!opsDb || !opsDb.stale) return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    // Search (on body, outside #page) stays usable for finding and opening; only its saves
+    // wait: Add / Add task, + New Route, the gallons / Oil Left / Theft row and its Undo.
+    const searchSave = t.closest("#ops-search [data-s-assign], #ops-search [data-s-act='newroute'], " +
+      "#ops-search .ops-s-entry, #ops-search [data-s-undo]");
+    if (!searchSave && !t.closest("#page, #banner")) return;
+    const control = t.closest("button, input, select, textarea, label, [data-act], [role=button]");
+    if (!control && (t.closest("summary") || t.closest("a[href]:not([href^='#'])"))) return;
+    if (e.type === "touchstart" || e.type === "pointerdown" || e.type === "mousedown") { e.stopPropagation(); return; }
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "click") opsHoldNote(true);
+  };
+  ["click", "pointerdown", "mousedown", "touchstart", "input", "change", "keydown", "submit"].forEach(type =>
+    document.addEventListener(type, hold, { capture: true, passive: false }));
+}
+
+function opsHoldNote(show) {
+  let note = document.getElementById("ops-hold-note");
+  if (!show) { if (note) note.hidden = true; return; }
+  if (!note) {
+    note = document.createElement("div");
+    note.id = "ops-hold-note";
+    note.className = "ops-hold-note";
+    note.setAttribute("role", "status");
+    note.textContent = "Updating… one moment";
+    document.body.appendChild(note);
+  }
+  note.hidden = false;
 }
 
 function opsCacheStore(store) {
@@ -472,6 +784,7 @@ function opsDbSave(store) {
   opsDb.store = store;
   opsCacheStore(store);
   if (ops.length) {
+    opsWriteGen++;
     opsDb.queue.push(...ops);
     opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
     opsFlush();
@@ -486,6 +799,7 @@ function opsDbSave(store) {
  */
 function opsQueueOps(ops) {
   if (!opsDb || !opsDb.person) return false;
+  opsWriteGen++;
   opsDb.queue.push(...ops);
   opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
   opsFlush();
@@ -504,15 +818,42 @@ async function opsSitePickups(customerId) {
   const cols = "client_id,picked_on,gallons,route_id,theft,theft_note,projected_gal,entered_at";
   const q = sel => opsDb.client.from("collections").select(sel)
     .eq("source", "site").eq("customer_id", customerId).order("picked_on", { ascending: false });
-  let { data, error } = await q(`${cols},extra`);
+  let { data, error } = await q(`${cols},extra,swap`);
+  if (error) ({ data, error } = await q(`${cols},extra`));   // before db/schema.sql adds `swap`
   if (error) ({ data, error } = await q(cols));   // before db/schema.sql adds `extra`
   if (error) return null;
   return data.map(r => ({ client_id: r.client_id, date: r.picked_on, gallons: r.gallons, route_id: r.route_id,
     theft: r.theft, theft_note: r.theft_note, projected_gal: r.projected_gal, entered_at: r.entered_at,
-    extra: !!r.extra }));
+    extra: !!r.extra, swap: !!r.swap }));
 }
 
-/** One write. Returns "ok", "retry" (no signal: keep it) or "failed" (refused: set aside). */
+/** Every pickup entered on this site for one day, any age, as the store holds them and in the order entered; null when signed out. */
+async function opsSiteDay(date) {
+  if (!opsDb || !opsDb.person) return null;
+  const { data, error } = await opsDb.client.from("collections")
+    .select("id,customer_id,gallons,route_id,extra,swap").eq("source", "site").eq("picked_on", date).order("id");
+  if (error) return null;
+  const names = new Map(((opsDb.rows && opsDb.rows.customers) || []).map(c => [c.id, c.site_name || c.name]));
+  return data.map(r => ({ customer_id: r.customer_id, name: names.get(r.customer_id) || `#${r.customer_id}`,
+    gallons: r.gallons, date, route_id: r.route_id, ...(r.extra ? { extra: true } : {}), ...(r.swap ? { swap: true } : {}) }));
+}
+
+/** A customer's Oil Left checks of any age (signed in), newest first; null when they cannot be read. */
+async function opsSiteOilLeft(customerId) {
+  if (!opsDb || !opsDb.person) return null;
+  const read = cols => opsDb.client.from("oil_left").select(cols)
+    .eq("customer_id", customerId).order("checked_on", { ascending: false });
+  let { data, error } = await read("checked_on,gallons_left,route_id,tallow,ice_food");
+  if (error) ({ data, error } = await read("checked_on,gallons_left,route_id"));   // before the tag columns
+  if (error) return null;
+  return data.map(r => ({ customer_id: customerId, date: r.checked_on, gallons: r.gallons_left, route_id: r.route_id,
+    ...(r.tallow ? { tallow: true } : {}), ...(r.ice_food ? { ice_food: true } : {}) }));
+}
+
+/**
+ * One write. Returns "ok", "retry" (no signal: keep it), "stuck" (the server answered with an
+ * error of its own, or a lapsed login: try again, but not for ever) or "failed" (refused: set aside).
+ */
 async function opsSend(op) {
   // A request begun as the signal drops can hang for minutes and hold up the
   // whole queue: give up after OPS_SEND_MS (the fetch is cancelled) and retry.
@@ -520,12 +861,16 @@ async function opsSend(op) {
   const c = { from: table => {
     const t = opsDb.client.from(table);
     const wrap = name => (...args) => t[name](...args).abortSignal(sig);
-    return { upsert: wrap("upsert"), update: wrap("update"), delete: wrap("delete") };
+    return { upsert: wrap("upsert"), update: wrap("update"), delete: wrap("delete"), select: wrap("select") };
   } };
   let res;
   switch (op.t) {
-    case "route-new": res = await c.from("routes").upsert({ id: op.id, name: op.name, sort: 1000 }); break;
+    case "route-new":
+      res = await c.from("routes").upsert({ id: op.id, name: op.name, sort: 1000, ...(op.restored ? { removed_at: null } : {}) });
+      break;
     case "route-name": res = await c.from("routes").update({ name: op.name }).eq("id", op.id); break;
+    case "route-site-name": res = await c.from("routes").update({ site_name: op.name }).eq("id", op.id); break;
+    case "route-remove": res = await c.from("routes").update({ removed_at: new Date().toISOString() }).eq("id", op.id); break;
     case "customer": res = await c.from("customers").upsert(op.row); break;
     case "replace":
       res = await c.from("customers").update({ replaced_by: op.by, active: false }).eq("id", op.id); break;
@@ -533,6 +878,33 @@ async function opsSend(op) {
       res = await c.from("customers").update({ replaced_by: null, active: true }).eq("id", op.id).eq("replaced_by", op.by);
       break;
     case "customer-delete": res = await c.from("customers").delete().eq("id", op.id); break;
+    case "route-stops": {
+      // Only the stops this device took off are deleted. Its new stops are written; a moved one
+      // only while it is still on the route, so a stop removed elsewhere meanwhile stays removed.
+      if (op.remove.length) {
+        res = await c.from("route_stops").delete().eq("route_id", op.route_id)
+          .in("customer_id", op.remove);
+        if (res.error) break;
+      }
+      if (op.set.length) {
+        const moved = op.set.filter(s => !op.added.includes(s.customer_id));
+        let present = new Set();
+        if (moved.length) {
+          res = await c.from("route_stops").select("customer_id").eq("route_id", op.route_id)
+            .in("customer_id", moved.map(s => s.customer_id));
+          if (res.error) break;
+          present = new Set((res.data || []).map(r => r.customer_id));
+        }
+        const rows = op.set.filter(s => op.added.includes(s.customer_id) || present.has(s.customer_id));
+        if (rows.length) {
+          res = await c.from("route_stops").upsert(rows.map(s => ({ route_id: op.route_id, ...s })),
+            { onConflict: "route_id,customer_id" });
+        }
+      }
+      if (!res) res = { error: null };
+      break;
+    }
+    // Queued by a page from before 2026-12-02 (the whole route, the rest deleted): still sent.
     case "stops": {
       const ids = op.stops.map(s => s.customer_id);
       let del = c.from("route_stops").delete().eq("route_id", op.route_id);
@@ -546,11 +918,30 @@ async function opsSend(op) {
     }
     case "pickup-new":
       res = await c.from("collections").upsert(op.row, { onConflict: "client_id", ignoreDuplicates: true }); break;
-    case "pickup-edit": res = await c.from("collections").update(op.values).eq("client_id", op.client_id); break;
+    case "pickup-edit":
+      // Asked back, so an edit to a pickup deleted on another device is set aside (Review)
+      // instead of counting as saved while it changed nothing.
+      res = await c.from("collections").update(op.values).eq("client_id", op.client_id).select("client_id");
+      if (!res.error && Array.isArray(res.data) && !res.data.length) {
+        opsDb.lastRefusal = "that pickup was deleted on another device";
+        return "failed";
+      }
+      break;
     case "pickup-delete": res = await c.from("collections").delete().eq("client_id", op.client_id); break;
     case "outgoing-new":
       res = await c.from("outgoing").upsert(op.row, { onConflict: "client_id", ignoreDuplicates: true }); break;
     case "outgoing-delete": res = await c.from("outgoing").delete().eq("client_id", op.client_id); break;
+    // A shift (ops-time.html). An edit sends only what changed, so a punch out never undoes a start
+    // the office corrected meanwhile; removing sets removed_at, never a delete.
+    case "time-new":
+      res = await c.from("time_entries").upsert(op.row, { onConflict: "client_id", ignoreDuplicates: true }); break;
+    case "time-edit":
+      res = await c.from("time_entries").update(op.values).eq("client_id", op.client_id).select("client_id");
+      if (!res.error && Array.isArray(res.data) && !res.data.length) {
+        opsDb.lastRefusal = "that shift is not in the database, or is not yours to change";
+        return "failed";
+      }
+      break;
     case "left-set":
       res = await c.from("oil_left").upsert(op.row, { onConflict: "customer_id,checked_on" }); break;
     case "left-delete":
@@ -562,18 +953,41 @@ async function opsSend(op) {
     case "task-set": res = await c.from("route_tasks").upsert(op.row, { onConflict: "client_id" }); break;
     case "truck-clear":
       res = await c.from("route_trucks").delete().eq("route_id", op.route_id).eq("day", op.day); break;
+    case "driver":
+      res = await c.from("route_drivers").upsert({ route_id: op.route_id, day: op.day, driver: op.driver },
+        { onConflict: "route_id,day" });
+      break;
+    case "driver-clear":
+      res = await c.from("route_drivers").delete().eq("route_id", op.route_id).eq("day", op.day); break;
     default: opsDb.lastRefusal = `unknown change "${op.t}"`; return "failed";
   }
   if (res.error) opsLog("send error", op.t, "status", res.status, String(res.error.message || "").slice(0, 120));
   if (!res.error) return "ok";
-  // No answer at all, a timeout, or a lapsed login: try again later.
-  if (!res.status || res.status === 401 || res.status === 408 || res.status === 429 || res.status >= 500) return "retry";
+  if (!res.status) return "retry";   // no answer at all, or a timeout: no signal
+  if (res.status === 401 || res.status === 408 || res.status === 429 || res.status >= 500) {
+    opsDb.lastRefusal = String(res.error.message || `error ${res.status}`).slice(0, 200);
+    return "stuck";
+  }
   console.warn("[ops-db] refused", op, res.error);
   opsDb.lastRefusal = String(res.error.message || `refused (${res.status})`).slice(0, 200);
   return "failed";
 }
 
-/** Send the queue in order; stop at the first change that cannot go yet. */
+/** Whether the database answers a plain read right now (signed in, and up). */
+async function opsDbAnswers() {
+  try {
+    const res = await Promise.race([opsDb.client.from("people").select("user_id").limit(1),
+      new Promise(done => setTimeout(() => done(null), 5000))]);
+    return !!res && !res.error;
+  } catch (err) { return false; }
+}
+
+/**
+ * Send the queue in order; stop at the first change that cannot go yet. No change may hold up
+ * the rest (Sarge, 2026-12-30: a lost edit is better than a delayed app): one that fails
+ * OPS_STUCK_TRIES times while the database answers is set aside like a refused one. No signal
+ * or an outage never drops anything: those changes wait, and the page works meanwhile.
+ */
 function opsFlush() {
   if (!opsDb || !opsDb.person) return Promise.resolve();
   if (opsDb.flushing) { opsLog("flush: one already running"); return opsDb.flushing; }
@@ -588,15 +1002,25 @@ function opsFlush() {
         // The timer also covers a wait before the request starts (a login refresh).
         result = await Promise.race([opsSend(opsDb.queue[0]),
           new Promise(done => setTimeout(() => done("retry"), OPS_SEND_MS + 5000))]);
-      } catch (err) { result = "retry"; }
+      } catch (err) { result = "stuck"; opsDb.lastRefusal = String((err && err.message) || err).slice(0, 200); }
+      if (result === "stuck") {
+        const head = opsDb.queue[0];
+        head.tries = (head.tries || 0) + 1;
+        opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
+        result = head.tries >= OPS_STUCK_TRIES && await opsDbAnswers() ? "failed" : "retry";
+      }
       opsLog("send", opsDb.queue[0].t, "->", result, `(queue ${opsDb.queue.length})`);
       if (result === "retry") { opsDb.offline = true; break; }
       opsDb.offline = false;
       const op = opsDb.queue.shift();
+      opsWriteGen++;   // acknowledged (or refused): a read that began before this is older than the page
       // Set aside on the device BEFORE the queue drops it, so no moment holds it in neither.
       if (result === "failed") {
         opsDb.failed.push({ op, at: new Date().toISOString(), reason: opsDb.lastRefusal || "refused" });
         opsWriteJson(OPS_FAILED_KEY, opsDb.failed);
+        // The page then shows what the database holds, not the change it refused. A page still
+        // opening reads fresh rows anyway.
+        if (opsDb.synced && !opsDb.stale) opsDb.refreshWanted = true;
       }
       opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
     }
@@ -619,6 +1043,30 @@ function opsDayBefore(iso) {
 }
 
 /**
+ * The marks (marks.js: Oil Left and thefts until the next pickup) as this page has them now: the
+ * store's own entries, unsent ones included, and the database's for the days before the store starts.
+ */
+function opsMarks(store, index) {
+  const since = opsStoreSince();
+  const db = marksFromRows((opsDb && opsDb.rows && opsDb.rows.marks) || {});
+  const frozen = new Map(db.thefts.map(t => [`${t.customer_id}|${t.date}`, t]));
+  const mine = (store.collections || []).filter(c => !c.extra);
+  const thefts = mine.filter(c => c.theft).map(c => {
+    const was = frozen.get(`${c.customer_id}|${c.date}`) || {};
+    const row = index && index.get(c.customer_id);
+    // Not back from the database yet: today's projection is what the save froze.
+    const now = c.date === todayIso() && row ? row.projected_gal ?? null : null;
+    return { customer_id: c.customer_id, date: c.date, gallons: c.gallons, note: c.theft.note || "",
+      projected: was.projected ?? now, capacity: was.capacity ?? ((row && row.capacity) || null) };
+  });
+  return marksBuild({ index, pickups: mine,
+    replaces: (store.tasks || []).filter(t => t.kind === "barrel_replace" && !t.done_at && !t.removed_at)
+      .map(t => ({ customer_id: t.customer_id, date: t.day, note: t.note || "" })),
+    left: db.left.filter(e => e.date < since).concat(store.oilLeft || []),
+    thefts: db.thefts.filter(e => e.date < since).concat(thefts) });
+}
+
+/**
  * Today's note for a customer, or "". A note shows the day it is written and all of the next day
  * (Jim writes them the evening before a route), then clears; the newest wins. Checked on every
  * draw, so a page left open overnight drops it too.
@@ -638,32 +1086,34 @@ function opsTodayNote(id) {
  * or emptying it removes yesterday's row, which would otherwise show again. Throws when not saved.
  */
 async function opsSaveNotes(id, now, was) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to edit notes");
-  const notes = now.notes.trim(), today = now.today.trim(), day = todayIso();
-  if (notes !== (was.notes || "").trim()) {
-    const { error } = await c.from("customers").update({ notes: notes || null }).eq("id", id);
-    if (error) throw new Error(error.message);
-    const row = opsDb.rows && opsDb.rows.customers && opsDb.rows.customers.find(r => r.id === id);
-    if (row) row.notes = notes;
-  }
-  if (today !== (was.today || "").trim()) {
-    // Write today's first, then clear older ones, so a failed save never loses the note.
-    const yesterday = opsDayBefore(day);
-    if (today) {
-      const { error } = await c.from("daily_notes").upsert({ customer_id: id, day, note: today }, { onConflict: "customer_id,day" });
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to edit notes");
+    opsNeedsSent(id);
+    const notes = now.notes.trim(), today = now.today.trim(), day = todayIso();
+    if (notes !== (was.notes || "").trim()) {
+      const { error } = await c.from("customers").update({ notes: notes || null }).eq("id", id);
       if (error) throw new Error(error.message);
+      opsPatchCustomer(id, { notes });
     }
-    const { error } = today
-      ? await c.from("daily_notes").delete().eq("customer_id", id).eq("day", yesterday)
-      : await c.from("daily_notes").delete().eq("customer_id", id).gte("day", yesterday);
-    if (error) throw new Error(error.message);
-    if (opsDb.rows) {
-      opsDb.rows.dailyNotes = (opsDb.rows.dailyNotes || []).filter(r => !(r.customer_id === id && r.day >= yesterday));
-      if (today) opsDb.rows.dailyNotes.push({ customer_id: id, day, note: today });
+    if (today !== (was.today || "").trim()) {
+      // Write today's first, then clear older ones, so a failed save never loses the note.
+      const yesterday = opsDayBefore(day);
+      if (today) {
+        const { error } = await c.from("daily_notes").upsert({ customer_id: id, day, note: today }, { onConflict: "customer_id,day" });
+        if (error) throw new Error(error.message);
+      }
+      const { error } = today
+        ? await c.from("daily_notes").delete().eq("customer_id", id).eq("day", yesterday)
+        : await c.from("daily_notes").delete().eq("customer_id", id).gte("day", yesterday);
+      if (error) throw new Error(error.message);
+      if (opsDb.rows) {
+        opsDb.rows.dailyNotes = (opsDb.rows.dailyNotes || []).filter(r => !(r.customer_id === id && r.day >= yesterday));
+        if (today) opsDb.rows.dailyNotes.push({ customer_id: id, day, note: today });
+      }
     }
-  }
-  return { notes, today };
+    return { notes, today };
+  });
 }
 
 /* ── Collected with: a one-off town's customer picked up on another town's run ── */
@@ -681,13 +1131,15 @@ function opsCollectedWithText(cw) {
 
 /** Set or clear (empty) the town whose run collects this customer. Throws when not saved. */
 async function opsSaveCollectedWith(id, town) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to change this");
-  const value = String(town || "").trim() || null;
-  const { error } = await c.from("customers").update({ collected_with_town: value }).eq("id", id);
-  if (error) throw new Error(error.message);
-  const row = opsDb.rows && opsDb.rows.customers && opsDb.rows.customers.find(r => r.id === id);
-  if (row) row.collected_with_town = value;
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to change this");
+    opsNeedsSent(id);
+    const value = String(town || "").trim() || null;
+    const { error } = await c.from("customers").update({ collected_with_town: value }).eq("id", id);
+    if (error) throw new Error(error.message);
+    opsPatchCustomer(id, { collected_with_town: value });
+  });
 }
 
 /* ── Customer page edits: name, town, capacity, address, phones ── */
@@ -699,7 +1151,7 @@ async function opsSaveCollectedWith(id, town) {
  * value is kept beside each (_jamaal_name, ...) so clearing an edit restores it.
  */
 function opsApplySiteEdits(snap, index, customers) {
-  const by = new Map((customers || []).filter(c => c.id > 0).map(c => [c.id, c]));
+  const by = new Map((customers || []).map(c => [c.id, c]));
   const fix = (obj, key, value) => {
     const orig = `_jamaal_${key}`;
     if (!(orig in obj)) obj[orig] = obj[key];
@@ -716,8 +1168,9 @@ function opsApplySiteEdits(snap, index, customers) {
   if (index) by.forEach((c, id) => {
     const row = index.get(id);
     if (!row || row.id !== id || row.members) return;   // a shared barrel's row keeps its group name
-    fix(row, "name", c.site_name);
-    fix(row, "town", c.site_town);
+    // One added on the site has no source site: its own name and town are the site's.
+    fix(row, "name", c.site_name || (id < 0 ? c.name : null));
+    fix(row, "town", c.site_town || (id < 0 ? c.city : null));
     // A status marked since the projections were built shows at once; after
     // that the nightly's row says it (and knows when a closed season reopens).
     const fresh = c.site_status && c.site_status !== "open" && c.site_status_since
@@ -752,19 +1205,63 @@ function opsSiteStatus(id, lastPickup = "") {
 
 /** Set (or clear, with null) a customer's status from `since`. Throws when not saved. */
 async function opsSaveStatus(id, status, since) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to change this");
-  const up = { site_status: status || null, site_status_since: status ? since : null };
-  const { error } = await c.from("customers").update(up).eq("id", id);
-  if (error) throw new Error(error.message);
-  const k = opsDb.rows && opsDb.rows.customers ? opsDb.rows.customers.findIndex(r => r.id === id) : -1;
-  if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], ...up };
-  opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to change this");
+    opsNeedsSent(id);
+    const up = { site_status: status || null, site_status_since: status ? since : null };
+    const { error } = await c.from("customers").update(up).eq("id", id);
+    if (error) throw new Error(error.message);
+    opsPatchCustomer(id, up);
+    opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
+  });
 }
 
-/** This customer's database row, or null. */
+/**
+ * This customer's database row, or null. One added on the site and not read back yet stands in
+ * from the store, with nothing edited, so the customer page offers every field from the start.
+ */
 function opsCustomerDbRow(id) {
-  return (opsDb && opsDb.rows && (opsDb.rows.customers || []).find(r => r.id === id)) || null;
+  if (!opsDb || !opsDb.rows) return null;
+  const row = (opsDb.rows.customers || []).find(r => r.id === id);
+  if (row || !(id < 0)) return row || null;
+  const c = ((opsDb.store && opsDb.store.added) || []).find(a => a.customer_id === id);
+  return c ? { site_name: null, site_town: null, site_capacity: null, site_region: null, site_themes: null,
+    site_status: null, site_status_since: null, site_model: null, site_season: null, ...opsCustomerRow(c) } : null;
+}
+
+/**
+ * Throws while a customer added on the site is still waiting to be sent: an update would match no
+ * row, or the waiting row would land after it with the old values. Starts the send.
+ */
+function opsNeedsSent(id) {
+  if (id < 0 && opsDb.queue && opsDb.queue.some(op => op.t === "customer" && op.row.id === id)) {
+    opsFlush();
+    throw new Error("this customer is still being sent; try again in a moment");
+  }
+}
+
+/**
+ * Put saved columns (`up`) into this device's copies of a customer. One added on the site is also
+ * in the store, which is sent whole (opsCustomerRow) when it changes: the store and the copy last
+ * sent both follow, or a later save would put the old values back.
+ */
+function opsPatchCustomer(id, up) {
+  const rows = opsDb.rows && opsDb.rows.customers;
+  if (rows) {
+    const k = rows.findIndex(r => r.id === id);
+    if (k >= 0) rows[k] = { ...rows[k], ...up };
+    else if (opsCustomerDbRow(id)) rows.push({ ...opsCustomerDbRow(id), ...up });
+  }
+  if (!(id < 0)) return;
+  const own = { name: "name", city: "city", address: "address", capacity: "capacity", phone: "phone",
+    notes: "notes", collected_with_town: "collected_with" };
+  const text = new Set(["city", "address", "phone", "notes"]);
+  [opsDb.store, opsDb.synced].forEach(st => ((st && st.added) || []).forEach(a => {
+    if (a.customer_id !== id) return;
+    Object.entries(own).forEach(([col, key]) => { if (col in up) a[key] = text.has(col) ? up[col] || "" : up[col]; });
+  }));
+  if (opsDb.store && opsDb.user) opsCacheStore(opsDb.store);
 }
 
 /** "(802) 555-0100" or "802-555-0100" as +18025550100; anything not 10 digits as typed. */
@@ -775,52 +1272,54 @@ function opsPhoneStored(text) {
 }
 
 /**
- * Save the customer page's edit form for a source-site customer (id > 0).
+ * Save the customer page's edit form, whoever added the customer.
  * `now` and `opened` hold name, town, capacity, address, phone and
  * collected_with: now and as the form opened. A name, town or capacity is only
  * touched when it was changed: set to the source site's own value (the row's
  * name, city, capacity, which the nightly keeps writing) it empties the site_
  * column, so the source site is followed again; anything else is kept as the
  * site's edit. An address change empties `loc`: the nightly moves the pin.
- * Throws when not saved.
+ * One added on the site (id < 0) has no source site to follow: its own name,
+ * city and capacity change. Throws when not saved.
  */
 async function opsSaveCustomer(id, now, opened) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to edit");
-  const row = opsCustomerDbRow(id) || {};
-  const up = {};
-  const set = (col, value) => { if ((row[col] ?? null) !== value) up[col] = value; };
-  [["name", "site_name", "name"], ["town", "site_town", "city"], ["capacity", "site_capacity", "capacity"]]
-    .forEach(([field, col, theirs]) => {
-      if (now[field] === opened[field]) return;
-      const v = now[field];
-      set(col, v === "" || v === null || v === (row[theirs] ?? null) ? null : v);
-    });
-  if (now.region !== undefined && now.region !== opened.region) set("site_region", now.region || null);
-  if (now.themes !== undefined && (now.themes || []).join(";") !== (opened.themes || []).join(";")) {
-    up.site_themes = [...now.themes];   // an explicit list: [] = in neither theme
-  }
-  set("collected_with_town", now.collected_with || null);
-  if (now.model !== undefined && (now.model !== opened.model || now.season !== opened.season)) {
-    // The projection type (db/schema.sql, site_model): a season only for seasonal.
-    set("site_model", now.model || null);
-    set("site_season", now.model === "seasonal" ? now.season : null);
-  }
-  const address = now.address.trim() || null;
-  if ((row.address || null) !== address) { up.address = address; up.loc = null; }
-  const phone = opsPhoneStored(now.phone) || null;
-  if ((row.phone || null) !== phone) {
-    Object.assign(up, { phone, phone_source: phone ? "site" : null, phone_checked: phone ? todayIso() : null });
-  }
-  if (!Object.keys(up).length) return row;
-  const { error } = await c.from("customers").update(up).eq("id", id);
-  if (error) throw new Error(error.message);
-  if (opsDb.rows && opsDb.rows.customers) {
-    const k = opsDb.rows.customers.findIndex(r => r.id === id);
-    if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], ...up };
-    opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows.customers);
-  }
-  return { ...row, ...up };
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to edit");
+    opsNeedsSent(id);
+    const row = opsCustomerDbRow(id) || {};
+    const up = {};
+    const set = (col, value) => { if ((row[col] ?? null) !== value) up[col] = value; };
+    [["name", "site_name", "name"], ["town", "site_town", "city"], ["capacity", "site_capacity", "capacity"]]
+      .forEach(([field, col, theirs]) => {
+        if (now[field] === opened[field]) return;
+        const v = now[field];
+        if (id < 0) { set(theirs, v === "" ? null : v); return; }
+        set(col, v === "" || v === null || v === (row[theirs] ?? null) ? null : v);
+      });
+    if (now.region !== undefined && now.region !== opened.region) set("site_region", now.region || null);
+    if (now.themes !== undefined && (now.themes || []).join(";") !== (opened.themes || []).join(";")) {
+      up.site_themes = [...now.themes];   // an explicit list: [] = in neither theme
+    }
+    set("collected_with_town", now.collected_with || null);
+    if (now.model !== undefined && (now.model !== opened.model || now.season !== opened.season)) {
+      // The projection type (db/schema.sql, site_model): a season only for seasonal.
+      set("site_model", now.model || null);
+      set("site_season", now.model === "seasonal" ? now.season : null);
+    }
+    const address = now.address.trim() || null;
+    if ((row.address || null) !== address) { up.address = address; up.loc = null; }
+    const phone = opsPhoneStored(now.phone) || null;
+    if ((row.phone || null) !== phone) {
+      Object.assign(up, { phone, phone_source: phone ? "site" : null, phone_checked: phone ? todayIso() : null });
+    }
+    if (!Object.keys(up).length) return row;
+    const { error } = await c.from("customers").update(up).eq("id", id);
+    if (error) throw new Error(error.message);
+    opsPatchCustomer(id, up);
+    opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
+    return { ...row, ...up };
+  });
 }
 
 /**
@@ -830,17 +1329,19 @@ async function opsSaveCustomer(id, now, opened) {
  * Throws when not saved.
  */
 async function opsSaveCapacity(ids, capacity) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to change the capacity");
-  for (const id of ids) {
-    const row = opsCustomerDbRow(id) || {};
-    const value = capacity === (row.capacity ?? null) ? null : capacity;
-    const { error } = await c.from("customers").update({ site_capacity: value }).eq("id", id);
-    if (error) throw new Error(error.message);
-    const k = opsDb.rows && opsDb.rows.customers ? opsDb.rows.customers.findIndex(r => r.id === id) : -1;
-    if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], site_capacity: value };
-  }
-  opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to change the capacity");
+    for (const id of ids) {
+      const row = opsCustomerDbRow(id) || {};
+      const value = capacity === (row.capacity ?? null) ? null : capacity;
+      const { error } = await c.from("customers").update({ site_capacity: value }).eq("id", id);
+      if (error) throw new Error(error.message);
+      const k = opsDb.rows && opsDb.rows.customers ? opsDb.rows.customers.findIndex(r => r.id === id) : -1;
+      if (k >= 0) opsDb.rows.customers[k] = { ...opsDb.rows.customers[k], site_capacity: value };
+    }
+    opsApplySiteEdits(opsDb.snap, opsDb.index, opsDb.rows && opsDb.rows.customers);
+  });
 }
 
 /** A customer's other phone numbers (customer_contacts), oldest first; [] when signed out or none. */
@@ -858,24 +1359,27 @@ async function opsContactsLoad(id) {
  * missing ones removed. Throws when not saved.
  */
 async function opsContactsSave(id, now, was) {
-  const c = opsDb && opsDb.client;
-  if (!c) throw new Error("sign in to edit");
-  const keep = new Set(now.filter(p => p.id).map(p => p.id));
-  for (const p of now) {
-    const value = opsPhoneStored(p.value), label = (p.label || "").trim() || null;
-    if (!value) continue;
-    const old = p.id && was.find(w => w.id === p.id);
-    if (old && old.value === value && (old.label || null) === label) continue;
-    const { error } = old
-      ? await c.from("customer_contacts").update({ value, label }).eq("id", p.id)
-      : await c.from("customer_contacts").insert({ customer_id: id, kind: "phone", value, label, source: "site" });
-    if (error) throw new Error(error.message.includes("duplicate") ? `${value} is already listed` : error.message);
-  }
-  const gone = was.filter(w => !keep.has(w.id)).map(w => w.id);
-  if (gone.length) {
-    const { error } = await c.from("customer_contacts").delete().in("id", gone);
-    if (error) throw new Error(error.message);
-  }
+  return opsDirectWrite(async () => {
+    const c = opsDb && opsDb.client;
+    if (!c) throw new Error("sign in to edit");
+    opsNeedsSent(id);
+    const keep = new Set(now.filter(p => p.id).map(p => p.id));
+    for (const p of now) {
+      const value = opsPhoneStored(p.value), label = (p.label || "").trim() || null;
+      if (!value) continue;
+      const old = p.id && was.find(w => w.id === p.id);
+      if (old && old.value === value && (old.label || null) === label) continue;
+      const { error } = old
+        ? await c.from("customer_contacts").update({ value, label }).eq("id", p.id)
+        : await c.from("customer_contacts").insert({ customer_id: id, kind: "phone", value, label, source: "site" });
+      if (error) throw new Error(error.message.includes("duplicate") ? `${value} is already listed` : error.message);
+    }
+    const gone = was.filter(w => !keep.has(w.id)).map(w => w.id);
+    if (gone.length) {
+      const { error } = await c.from("customer_contacts").delete().in("id", gone);
+      if (error) throw new Error(error.message);
+    }
+  });
 }
 
 /* ── Taking over from ── */
@@ -896,12 +1400,49 @@ function opsPredecessors(id) {
 
 /* ── Live updates ────────────────────────────────────────── */
 
+/*
+ * A remote redraw never overwrites an unacknowledged local write (2026-12-01). A read returns the
+ * database as it stood when the read BEGAN; a save that lands after that is missing from its rows,
+ * so drawing them put a just-saved stop back to uncollected until the save's own echo redrew it.
+ * Every local write bumps opsWriteGen when it is made and again when the database acknowledges it;
+ * a read notes the count (and its own number) when it begins, and its rows are used only if nothing
+ * was written since, nothing is still waiting, and no newer read has already been drawn.
+ */
+let opsWriteGen = 0;       // bumped as a local write is made and as it is acknowledged
+let opsDirectWrites = 0;   // writes sent straight to the database (notes, customer edits) not yet answered
+let opsReadCount = 0;      // each read's number; the newest one drawn is opsDb.drawnRead
+
+/** Mark the start of a read: pass the mark to opsReadIsStale when its rows arrive. */
+function opsFreshRead() { return { write: opsWriteGen, read: ++opsReadCount }; }
+
+/** True when rows from the read marked `mark` are older than what this page holds. */
+function opsReadIsStale(mark) {
+  return mark.write !== opsWriteGen || opsDb.queue.length > 0 || opsDirectWrites > 0 || mark.read < (opsDb.drawnRead || 0);
+}
+
+/** A read's rows are now what the page shows: an older read still on its way is dropped. */
+function opsReadDrawn(mark) { opsDb.drawnRead = Math.max(opsDb.drawnRead || 0, mark.read); }
+
+/**
+ * Run a write sent straight to the database (not through the queue), so a refresh reading
+ * meanwhile is dropped and read again once it is answered.
+ */
+async function opsDirectWrite(write) {
+  opsWriteGen++;
+  opsDirectWrites++;
+  try { return await write(); } finally {
+    opsDirectWrites--;
+    opsWriteGen++;
+    if (!opsDirectWrites && opsDb && opsDb.refreshWanted && !opsDb.queue.length) { opsDb.refreshWanted = false; opsRefresh(); }
+  }
+}
+
 let opsRefreshTimer = null;
 
 function opsListen() {
   // A phone left asleep misses live updates, and a route edited from its old
-  // copy would send yesterday's stops back over someone else's edits (until
-  // the cutover, over the 7am reset): reload whenever the page is shown again.
+  // copy would send yesterday's stops back over the 7am reset
+  // (refresh-routes.yml): reload whenever the page is shown again.
   if (typeof document !== "undefined" && document.addEventListener) {
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") opsRefresh();
@@ -924,29 +1465,68 @@ function opsListen() {
 async function opsRefresh() {
   if (!opsDb || !opsDb.person || !opsDb.onRemote) return;
   if (opsDb.queue.length) { opsDb.refreshWanted = true; return; }   // the flush calls back once the queue is empty
-  const typing = document.activeElement && document.activeElement.matches("input, textarea, select");
-  if (typing) {
-    document.activeElement.addEventListener("blur", () => setTimeout(opsRefresh, 50), { once: true });
-    return;
-  }
+  if (opsDirectWrites) { opsDb.refreshWanted = true; return; }     // opsDirectWrite calls back once answered
+  if (opsRefreshWhenFree()) return;
+  const mark = opsFreshRead();
   let rows;
   try { rows = await opsFetchRows(); } catch (err) { opsDb.offline = true; opsShowStatus(); return; }
-  if (opsDb.queue.length) { opsDb.refreshWanted = true; return; }   // a save went in while loading
+  if (opsReadIsStale(mark)) {
+    // Written to meanwhile (a Save during the read): these rows predate it. Read again once
+    // every write is answered; a newer read already drawn needs nothing more.
+    opsLog("refresh dropped: a local write landed during the read");
+    if (mark.read < (opsDb.drawnRead || 0)) return;
+    if (opsDb.queue.length || opsDirectWrites) { opsDb.refreshWanted = true; return; }
+    return opsRefresh();
+  }
+  // Checked again now the rows are here: a box tapped or a swipe begun while they were on their
+  // way would be torn down by the redraw (the keyboard popped up and dropped, 2026-12-01).
+  if (opsRefreshWhenFree()) return;
+  opsReadDrawn(mark);
   const store = opsStoreFromRows(rows, opsDb.snap, { my: opsDb.store ? opsDb.store.my : null });
   opsApplySiteEdits(opsDb.snap, opsDb.index, rows.customers);
   const withTowns = r => (r && r.customers || []).filter(c => c.collected_with_town || c.site_name || c.site_town ||
     c.site_capacity != null || c.site_region || c.site_themes || c.site_status || c.site_model).map(c => [c.id,
     c.collected_with_town, c.site_name, c.site_town, c.site_capacity, c.site_region, c.site_themes, c.site_status,
     c.site_status_since, c.site_model, c.site_season]);
+  // Every customer's address, pin, notes and phone (opsFillDetails): an edit to only these on
+  // another device was dropped here, so an open route kept showing the old address.
+  const details = r => (r && r.customers || []).map(c => [c.id, c.address, c.notes, c.phone, c.lat, c.lon, c.loc]);
   const sameNotes = JSON.stringify(rows.dailyNotes) === JSON.stringify(opsDb.rows && opsDb.rows.dailyNotes)
-    && JSON.stringify(withTowns(rows)) === JSON.stringify(withTowns(opsDb.rows));
-  if (sameNotes && JSON.stringify(opsSharedPart(store)) === JSON.stringify(opsDb.synced)) return;   // nothing new
+    && JSON.stringify(rows.marks) === JSON.stringify(opsDb.rows && opsDb.rows.marks)
+    && JSON.stringify(withTowns(rows)) === JSON.stringify(withTowns(opsDb.rows))
+    && JSON.stringify(details(rows)) === JSON.stringify(details(opsDb.rows));
+  if (sameNotes && opsSameShared(opsSharedPart(store), opsDb.synced)) return;   // nothing new: no redraw
   opsDb.rows = rows;
   opsDb.store = store;
   opsDb.synced = opsSharedPart(store);
   opsDb.offline = false;
   opsCacheStore(store);
-  opsDb.onRemote(store);
+  opsKeepRows();
+  opsFillDetails(rows.customers);
+  opsRedraw(() => opsDb.onRemote(store));
+}
+
+/**
+ * While someone types or holds, drags or swipes, a refresh waits: it runs again once the box is
+ * left or the finger lifts (opsGestureDone). True when it is waiting.
+ */
+function opsRefreshWhenFree() {
+  const busy = opsPageBusy();
+  if (busy === "typing") {
+    if (!opsDb.refreshOnBlur) {   // one waiting refresh per box, however many updates arrive
+      opsDb.refreshOnBlur = true;
+      document.activeElement.addEventListener("blur", () => { opsDb.refreshOnBlur = false; setTimeout(opsRefresh, 50); }, { once: true });
+    }
+    opsLog("refresh waits: typing");
+    return true;
+  }
+  if (busy === "gesture") { opsDb.refreshAfterGesture = true; opsLog("refresh waits: finger down"); return true; }
+  return false;
+}
+
+/** A page's hold, drag or swipe has ended: a refresh that waited for it runs now. */
+function opsGestureDone() {
+  if (opsDb && opsDb.refreshAfterGesture) { opsDb.refreshAfterGesture = false; setTimeout(opsRefresh, 0); }
 }
 
 /* ── Banner, sign-in ─────────────────────────────────────── */
@@ -954,20 +1534,21 @@ async function opsRefresh() {
 function opsStatusText() {
   if (!opsDb) return "";
   const parts = [];
-  if (opsDb.queue.length) parts.push(`${opsDb.queue.length} waiting to send`);
-  if (opsDb.failed.length) parts.push(`${opsDb.failed.length} not saved`);
+  if (opsDb.queue.length) parts.push(`${opsDb.queue.length} to send`);   // short: the banner is one line on a phone (Sarge, 2026-12-01)
+  if (opsDebugOn && opsDb.failed.length) parts.push(`${opsDb.failed.length} not saved`);
   if (opsDb.offline) parts.push("offline");
-  return parts.length ? parts.join(" · ") : "all saved";
+  else if (opsDb.stale) parts.push("updating");
+  return parts.length ? parts.join(" · ") : opsDb.failed.length ? "up to date" : "all saved";   // never "saved" over a refused change
 }
 
 function opsShowStatus() {
   const el = document.getElementById("ops-sync-status");
   if (el) {
     el.textContent = opsStatusText();
-    el.className = opsDb && (opsDb.queue.length || opsDb.failed.length || opsDb.offline) ? "ops-sync-wait" : "";
+    el.className = opsDb && (opsDb.queue.length || opsDb.offline) ? "ops-sync-wait" : "";
   }
   const review = document.getElementById("ops-failed-review");
-  if (review) review.hidden = !(opsDb && opsDb.failed.length);
+  if (review) review.hidden = !(opsDebugOn && opsDb && opsDb.failed.length);
   const panel = document.querySelector && document.querySelector("[data-ops-failed-panel]");
   if (panel) panel.outerHTML = opsFailedPanelHtml();
 }
@@ -981,18 +1562,26 @@ function opsFailedLabel(op) {
   };
   const day = iso => (iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}` : "");   // "11/13"
   const r = op.row || op.values || {};
-  const gal = g => (g <= 3 && typeof codeText === "function" ? codeText(g) : `${g} gal`);   // "Barrel delivery", "52 gal"
+  const gal = g => (typeof isCodeQty === "function" ? isCodeQty(g) : g <= 3) && typeof codeText === "function" ? codeText(g) : `${g} gal`;   // "Barrel delivery", "52 gal"
   switch (op.t) {
     case "pickup-new": return `Pickup · ${who(r.customer_id)} · ${day(r.picked_on)} · ${gal(r.gallons)}`;
     case "pickup-edit": return `Pickup change · ${who(r.customer_id)} · ${day(r.picked_on)} · ${gal(r.gallons)}`;
-    case "task-set": return `Task · ${r.kind === "barrel_drop" ? `Barrel drop · ${who(r.customer_id)}` : r.text}`;
+    case "task-set": return `Task · ${r.kind === "task" ? r.text : `${taskTitle(r)} · ${who(r.customer_id)}`}`;
     case "pickup-delete": return "Pickup deleted";
-    case "left-set": return `Oil Left · ${who(r.customer_id)} · ${day(r.checked_on)} · ${r.gallons_left} gal`;
+    case "left-set": return `Oil Left · ${who(r.customer_id)} · ${day(r.checked_on)}`
+      + `${r.gallons_left == null ? "" : ` · ${r.gallons_left} gal`}${r.tallow ? " · tallow" : ""}${r.ice_food ? " · ice/food" : ""}`;
     case "left-delete": return `Oil Left removed · ${who(op.customer_id)} · ${day(op.day)}`;
     case "outgoing-new": return "Outgoing entry";
     case "outgoing-delete": return "Outgoing entry deleted";
-    case "stops": return `Route stops · route ${op.route_id}`;
+    case "time-new": case "time-edit": {
+      const at = iso => new Date(iso).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+      const parts = [r.start_at && `in ${at(r.start_at)}`, r.stop_at && `out ${at(r.stop_at)}`, r.removed_at && "deleted"].filter(Boolean);
+      return ["Time clock", ...parts].join(" · ");
+    }
+    case "stops": case "route-stops": return `Route stops · route ${op.route_id}`;
     case "route-new": case "route-name": return `Route · ${op.name}`;
+    case "route-site-name": return `Route name · ${op.name || "the source site's"}`;
+    case "route-remove": return `Route removed · route ${op.id}`;
     case "customer": return `Customer · ${r.name || `#${r.id}`}`;
     case "truck": case "truck-clear": return `Truck · route ${op.route_id} · ${day(op.day)}`;
     default: return op.t;
@@ -1021,6 +1610,7 @@ function opsFailedPanelHtml() {
 function opsRetryFailed(i) {
   if (!opsDb || !opsDb.failed[i]) return Promise.resolve();
   const [f] = opsDb.failed.splice(i, 1);
+  opsWriteGen++;
   opsDb.queue.push(f.op);
   opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
   opsWriteJson(OPS_FAILED_KEY, opsDb.failed);
@@ -1039,12 +1629,15 @@ function opsDismissFailed(i) {
 /** The shared-mode banner, or null when the page is on this browser's copy. */
 function opsDbBannerHtml() {
   if (!opsDb || !opsDb.person) return null;
+  // One line, whatever the status says: "1 waiting to send" wrapped it to two lines for a moment
+  // after every Save and the page jumped down and back (2026-12-01). The name gives way first.
   return `<div class="ops-shadow ops-shared px-3 py-1 d-flex align-items-center gap-2">
-    <span class="flex-grow-1"><strong>Shared</strong> · ${escapeHtml(opsDb.person.name)} ·
-      <span id="ops-sync-status" class="${opsDb.queue.length || opsDb.failed.length || opsDb.offline
+    <span class="ops-shared-line"><strong>Shared</strong><span class="ops-shared-sep">·</span><span
+      class="ops-shared-name">${escapeHtml(opsDb.person.name)}</span><span class="ops-shared-sep">·</span><span
+      id="ops-sync-status" class="${opsDb.queue.length || opsDb.offline
         ? "ops-sync-wait" : ""}">${escapeHtml(opsStatusText())}</span>
       <button type="button" id="ops-failed-review" class="btn btn-sm btn-warning py-0 ms-1" data-ops-failed-toggle
-        ${opsDb.failed.length ? "" : "hidden"}>Review</button></span>
+        ${opsDebugOn && opsDb.failed.length ? "" : "hidden"}>Review</button></span>
     <button type="button" class="btn btn-sm btn-outline-dark py-0" data-ops-password>Password</button>
     <button type="button" class="btn btn-sm btn-outline-dark py-0" data-ops-signout>Sign out</button>
   </div>`;
@@ -1077,13 +1670,13 @@ function opsWireSignIn(container) {
         <button class="btn btn-sm btn-dark">Save password</button>
         <span class="small" data-ops-password-msg>At least 8 characters.</span>
       </form>`);
-      container.querySelector("[data-ops-password-form] input").focus();
+      opsFocus(container.querySelector("[data-ops-password-form] input"));
     } else if (e.target.closest("[data-ops-signout]")) {
-      const unsent = opsDb ? (opsDb.queue || []).length + (opsDb.failed || []).length : 0;
+      const unsent = opsDb ? (opsDb.queue || []).length : 0;
       if (unsent && !window.confirm(`${unsent} change(s) have not been saved yet. Sign out and lose them?`)) return;
       await opsDbClient.auth.signOut();
       gateRemember(null);
-      [OPS_QUEUE_KEY, OPS_FAILED_KEY, OPS_CACHE_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
+      [OPS_QUEUE_KEY, OPS_FAILED_KEY, OPS_CACHE_KEY, OPS_ROWS_KEY, OPS_TIME_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
       window.location.reload();
     }
   });
@@ -1100,10 +1693,28 @@ function opsWireSignIn(container) {
 }
 
 /** Full notes, addresses and phones for the details panels, from the database (signed-in members only). */
-async function opsDbCustomerDetails() {
+/*
+ * One details object per page, refilled in place whenever fresh rows arrive (so My Route's
+ * addresses and notes follow the database instead of staying as the page opened).
+ */
+const opsDetails = {};
+function opsFillDetails(customers) {
+  Object.keys(opsDetails).forEach(k => { delete opsDetails[k]; });
+  (customers || []).forEach(c => { opsDetails[String(c.id)] = { address: c.address || "", notes: c.notes || "", phone: c.phone || "", lat: c.lat, lon: c.lon, loc: c.loc }; });
+  return opsDetails;
+}
+
+async function opsDbCustomerDetails({ instant = false } = {}) {
+  if (instant) {
+    const kept = opsReadJson(OPS_ROWS_KEY, null);
+    const uid = opsKeptUserId();
+    if (opsDb && opsDb.rows) return opsDetails;
+    if (uid && kept && kept.user_id === uid && kept.rows && kept.rows.customers) return opsFillDetails(kept.rows.customers);
+  }
   const session = await opsDbSession;
   if (!session || !session.person) return null;
-  const rows = opsDb && opsDb.rows ? opsDb.rows.customers : await (async () => {
+  const early = opsRowsEarly && await opsRowsEarly;   // the same read opsOpenStore uses: customers once
+  const rows = opsDb && opsDb.rows ? opsDb.rows.customers : early ? early.customers : await (async () => {
     const out = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await opsDbClient.from("customers").select("id,address,notes,phone,lat,lon,loc")
@@ -1113,7 +1724,5 @@ async function opsDbCustomerDetails() {
       if (data.length < 1000) return out;
     }
   })();
-  const out = {};
-  rows.forEach(c => { out[String(c.id)] = { address: c.address || "", notes: c.notes || "", phone: c.phone || "", lat: c.lat, lon: c.lon, loc: c.loc }; });
-  return out;
+  return opsFillDetails(rows);
 }

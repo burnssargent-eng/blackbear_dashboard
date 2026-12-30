@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="ops.webmanifest">
+  <meta name="theme-color" content="#f8f9fa">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Black Bear">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>Time Clock — Black Bear Biodiesel</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
+  <link rel="stylesheet" href="ops.css?v=f0ce3767">
+</head>
+
+<body>
+<div id="nav"></div>
+<div id="banner"></div>
+<script src="back-link.js?v=408c9537"></script>
+<div class="container py-3" id="page">Loading…</div>
+<div id="undo"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
+<script src="dashboard-utils.js?v=c25b090a"></script>
+<script src="route-utils.js?v=706b607d"></script>
+<script src="ops-common.js?v=64817129"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+<script src="site-gate.js?v=21b161d5"></script>
+<script src="ops-db.js?v=6e851984"></script>
+<script src="ops-time.js?v=2af4ee73"></script>
+<script src="ops-search.js?v=9e424859"></script>
+<script>
+/*
+ * Time Clock (Sarge, 2026-12-29). Punch in, punch out, and the week's or month's shifts below. Each time is a
+ * box that follows the clock until it is tapped; a tap opens its rollers, so scrolling the page past them
+ * never changes a time. A shift's times and note stay editable afterwards.
+ *
+ * The drivers see only their own hours. Sarge, SJ, Jim and Erin also see everyone's; Sarge, Jim and
+ * Erin can correct them, and never punch in: no card, not listed, and they open on everyone's
+ * month, which is what Erin downloads for pay. The database enforces who reads and changes what
+ * (time_entries' policies), not this page. Saves go through
+ * ops-db.js's queue, so a punch with no signal is kept with its own time and sent later.
+ */
+
+const TIME_COLS = "client_id,user_id,start_at,stop_at,note,removed_at";
+const TIME_UNDO_MS = 3000;   // the Undo bar (Sarge, 2026-12-29)
+const TIME_WAIT_MS = 8000;   // the first read gives up after this: this device's copy stands, as offline
+
+let rows = [];            // shifts read so far
+let since = "";           // every shift from this day on has been read
+let people = [];          // who punches: [{ user_id, name }], for those who see everyone
+let ready = false;        // the first read has answered (or failed): punching is allowed
+let missing = false;      // the database has no time_entries table yet
+let offline = false, wantLoad = false, wantDraw = false;
+let loading = null;       // the read under way
+let today = todayIso(), failedSeen = 0;
+let unit = "week", start = timePeriodOf("week", todayIso());   // the week or month shown
+let who = "";             // whose hours: a user id, or "all"
+let stopAt = null, startAt = null;   // times set by hand for the next punch; null = now
+let noteText = null, noteFor = null;   // the open shift's note as typed, until saved, and which shift
+let edit = null;          // the shift open in the form: { id (null: new), user, day, start, stop, note }
+let roll = null;          // the rollers open: { form: "punch" | "edit", field: "start" | "stop" }
+let openedAt = null;      // where the page was when the form opened: { find, top, y }
+let msg = "", editMsg = "", undo = null, undoTimer = null, lastPunch = 0;
+
+const page = document.getElementById("page");
+const me = () => opsDb.user.id;
+const NO_PUNCH = ["admin", "office"];   // Sarge, Jim and Erin don't (Sarge, 2026-12-30)
+const punches = () => !NO_PUNCH.includes(opsViewRole());
+const seesAll = () => ["admin", "office", "manager"].includes(opsViewRole());
+const fixesAll = () => ["admin", "office"].includes(opsViewRole());           // SJ only looks
+const nameOf = id => (people.find(p => p.user_id === id) || {}).name || (id === me() ? opsDb.person.name : "Someone");
+
+/** A finger on the rollers, or a form open: a redraw nobody asked for waits (Rendering rules). */
+function opsGestureBusy() { return !!roll || !!edit; }
+
+/* ── Reading and saving ─────────────────────────────────── */
+
+/** This person's own recent shifts, kept on the device to open with no signal. Never anyone else's. */
+function keepRows() {
+  const from = timeAddDays(todayIso(), -40);
+  opsWriteJson(OPS_TIME_KEY, { user_id: me(),
+    rows: rows.filter(e => e.user_id === me() && !e.removed_at && (!e.stop_at || timeDay(e.start_at) >= from)) });
+  opsClockMark();
+}
+
+/** Every row of a read, a thousand at a time (the database's own limit). */
+async function readAll(query) {
+  const out = [];
+  for (;;) {
+    const { data, error } = await query().order("start_at").order("client_id").range(out.length, out.length + 999)
+      .abortSignal(AbortSignal.timeout(TIME_WAIT_MS));
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < 1000) return out;
+  }
+}
+
+/**
+ * Read every shift since last month began (or since the period shown, if older) and every open one,
+ * then redraw. One read covers the usual weeks and months, so the arrows answer at once.
+ */
+function load() {
+  loading = (loading || Promise.resolve()).then(readShifts).finally(() => { loading = null; });
+  return loading;
+}
+
+async function readShifts() {
+  wantLoad = false;
+  const from = [start, since || start, timeWeekOf(timePeriodOf("month", todayIso(), -1))].sort()[0];
+  try {
+    await opsDbSession;
+    await opsFlush();
+    if (opsDb.queue.length) throw new Error("changes waiting to send");
+    const mark = opsWriteGen;
+    const read = () => opsDb.client.from("time_entries").select(TIME_COLS).is("removed_at", null);
+    const [recent, open, team] = await Promise.all([
+      readAll(() => read().gte("start_at", timeOn(from, { h: 0, m: 0 }).toISOString())),
+      readAll(() => read().is("stop_at", null)),
+      seesAll() && !people.length ? opsDb.client.from("people").select("user_id,name,role").order("name") : { data: null },
+    ]);
+    missing = offline = false;
+    if (team.data) people = team.data.filter(p => !NO_PUNCH.includes(p.role));
+    // A save made while this read was on its way is not in it: read again (Rendering rules).
+    if (mark !== opsWriteGen) { wantLoad = true; return; }
+    const got = new Map([...recent, ...open].map(e => [e.client_id, e]));
+    rows = rows.filter(e => !got.has(e.client_id) && e.stop_at && timeDay(e.start_at) < from).concat([...got.values()]);
+    since = since && since < from ? since : from;
+    keepRows();
+  } catch (err) {
+    missing = ["42P01", "PGRST205"].includes(err.code);
+    offline = !missing;
+    wantLoad = !missing;
+  } finally {
+    ready = true;
+    if (opsPageBusy()) wantDraw = true; else opsRedraw(render);
+  }
+}
+
+/** Queue a change, show it at once, and offer Undo. */
+function save(op, undoText = "", undoOp = null) {
+  if (!opsQueueOps([op])) { msg = "Not saved: this device is not signed in."; return false; }
+  if (op.t === "time-new") rows.push({ ...op.row, removed_at: null });
+  else rows = rows.map(e => (e.client_id === op.client_id ? { ...e, ...op.values } : e));
+  keepRows();
+  if (undoText) showUndo(undoText, undoOp);
+  opsFlush().then(() => { wantLoad = true; });   // read back what the database holds (the tick below)
+  return true;
+}
+
+function showUndo(text, op) {
+  undo = op;
+  document.getElementById("undo").innerHTML = `<div class="ops-undo" role="status"><span class="ops-undo-text">${escapeHtml(text)}</span>
+    ${op ? `<button type="button" class="btn btn-link ops-undo-btn" data-undo>Undo</button>` : ""}</div>`;
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { undo = null; document.getElementById("undo").innerHTML = ""; }, TIME_UNDO_MS);
+}
+
+/* ── Punching ───────────────────────────────────────────── */
+
+const forgot = (e, now) => (now - new Date(e.start_at)) / 60000 > TIME_FORGOT_MIN;
+
+async function punch() {
+  // A phone back out of a pocket may still be reading what changed elsewhere: punch on what that says.
+  if (loading && ready) {
+    const was = timeOpen(rows, me());
+    await loading;
+    const is = timeOpen(rows, me());
+    if ((was && was.client_id) !== (is && is.client_id)) { msg = "This changed on another device. Check it, then tap again."; return render(); }
+  }
+  // The same button is Punch In, then Punch Out: a double tap (gloves) must not do both.
+  if (!ready || missing || !punches() || Date.now() - lastPunch < 1500) return;
+  const now = new Date(), open = timeOpen(rows, me());
+  if (!open) {
+    const start = startAt ? timeStartFor(startAt, now) : timeFloor(now);
+    msg = timeProblem(start, null, now);
+    if (msg) return render();
+    const row = { client_id: opsRandomId(), user_id: me(), start_at: start.toISOString(), stop_at: null, note: null };
+    if (!save({ t: "time-new", row }, `Punched in ${timeText(start)}`,
+      { t: "time-edit", client_id: row.client_id, values: { removed_at: now.toISOString() } })) return render();
+  } else {
+    if (forgot(open, now) && !stopAt) { msg = "Set the time you stopped first."; return render(); }
+    const start = new Date(open.start_at);
+    const stop = stopAt ? timeStopFor(start, stopAt) : new Date(Math.max(timeFloor(now), start));
+    msg = timeProblem(start, stop, now);
+    if (msg) return render();
+    const values = { stop_at: stop.toISOString() };
+    if (noteText !== null && noteFor === open.client_id) values.note = noteText.trim() || null;
+    if (!save({ t: "time-edit", client_id: open.client_id, values },
+      `Punched out ${timeText(stop)} · ${timeSpan(timeWorked({ ...open, ...values }, now))}`,
+      { t: "time-edit", client_id: open.client_id, values: { stop_at: null } })) return render();
+    noteText = null;
+  }
+  lastPunch = Date.now();
+  startAt = stopAt = roll = null;
+  render();
+}
+
+/** The open shift's note, saved when the box is left or the phone is put away. */
+function saveNote() {
+  const open = opsDb && timeOpen(rows, me());
+  if (!open || noteText === null || noteFor !== open.client_id) return;
+  const note = noteText.trim() || null;
+  noteText = null;
+  if (note !== (open.note || null)) save({ t: "time-edit", client_id: open.client_id, values: { note } });
+}
+
+/* ── The form for one shift ─────────────────────────────── */
+
+function openEdit(e) {
+  const find = e ? `[data-edit="${e.client_id}"]` : "[data-act=add]", from = page.querySelector(find);
+  openedAt = { find, top: from ? from.getBoundingClientRect().top : 0, y: window.scrollY };
+  roll = null; editMsg = "";
+  if (e) edit = { id: e.client_id, user: e.user_id, day: timeDay(e.start_at), start: timeOf(e.start_at),
+    stop: e.stop_at ? timeOf(e.stop_at) : null, note: e.note || "" };
+  else {
+    const last = timeAddDays(timePeriodOf(unit, start, 1), -1), today = todayIso(), t = timeOf(new Date());
+    // For the person shown; from Everyone the form asks whose. SJ adds only their own.
+    const user = !fixesAll() ? me() : who === "all" ? "" : who;
+    edit = { id: null, user, ask: !user, day: last < today ? last : today, start: t, stop: t, note: "" };
+  }
+  render();
+  centreEdit();
+}
+
+/** Bootstrap makes every scroll a glide; here the page and what is drawn change together. */
+const jumpTo = y => window.scrollTo({ top: y, behavior: "instant" });
+
+/**
+ * Bring the form to the middle of the screen, above the tab bar (Sarge, 2026-12-29). Once, as it opens:
+ * a later redraw, the rollers or typing never move the page. At the foot of the page it adds the room it needs.
+ */
+function centreEdit() {
+  const box = document.getElementById("edit-form"), room = page.querySelector(".ops-time");
+  room.style.paddingBottom = "";
+  const at = box.getBoundingClientRect();
+  const y = timeCentre(at.top + window.scrollY, at.height, window.innerHeight - opsBottomBarHeight());
+  const short = y + window.innerHeight - document.documentElement.scrollHeight;
+  if (short > 0) room.style.paddingBottom = `${Math.ceil(short)}px`;
+  jumpTo(y);
+}
+
+/** The form is done with: the shift, or the Add button, goes back to where it was tapped. */
+function closeEdit() {
+  edit = roll = null;
+  render();
+  if (!openedAt) return;
+  const el = page.querySelector(openedAt.find);
+  if (el) jumpTo(window.scrollY + el.getBoundingClientRect().top - openedAt.top);
+  else jumpTo(openedAt.y);   // deleted, or moved to another week
+  openedAt = null;
+}
+
+function saveEdit() {
+  const now = new Date();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(edit.day)) { editMsg = "Pick a day."; return render(); }
+  if (!edit.user) { editMsg = "Pick whose shift this is."; return render(); }
+  const from = timeOn(edit.day, edit.start), stop = edit.stop && timeStopFor(from, edit.stop);
+  editMsg = !edit.id && +from === +stop ? "Set the start and stop times." : timeProblem(from, stop, now);
+  if (editMsg) return render();
+  const values = { start_at: from.toISOString(), stop_at: stop ? stop.toISOString() : null, note: edit.note.trim() || null };
+  if (edit.id) {
+    const was = rows.find(e => e.client_id === edit.id), changed = {}, before = {};
+    Object.keys(values).forEach(k => {
+      const same = /_at$/.test(k) ? +new Date(was[k] || 0) === +new Date(values[k] || 0) : (was[k] || null) === (values[k] || null);
+      if (!same) { changed[k] = values[k]; before[k] = was[k]; }
+    });
+    if (Object.keys(changed).length && !save({ t: "time-edit", client_id: edit.id, values: changed }, "Shift saved",
+      { t: "time-edit", client_id: edit.id, values: before })) { editMsg = msg; return render(); }
+  } else {
+    const row = { client_id: opsRandomId(), user_id: edit.user, ...values };
+    if (!save({ t: "time-new", row }, "Shift added",
+      { t: "time-edit", client_id: row.client_id, values: { removed_at: now.toISOString() } })) { editMsg = msg; return render(); }
+    start = timePeriodOf(unit, edit.day);
+    if (who !== "all") who = edit.user;
+    if (since && start < since) wantLoad = true;
+  }
+  closeEdit();
+}
+
+/* ── Drawing ────────────────────────────────────────────── */
+
+/** A time as a box that opens its rollers. `live`: it says the current time until set. */
+function timeBoxHtml(form, field, label, text, { live = false, sub = "" } = {}) {
+  const on = roll && roll.form === form && roll.field === field;
+  return `<div class="ops-time-field"><span class="ops-time-label">${label}</span>
+    <button type="button" class="ops-time-box${on ? " ops-time-on" : ""}" data-roll="${form}:${field}" aria-expanded="${on}"
+      aria-label="${label} ${text}, change"><span${live ? " data-now" : ""} data-box="${form}:${field}">${text}</span></button>
+    <span class="ops-time-sub" data-sub="${form}:${field}">${sub}</span></div>`;
+}
+
+const rolling = form => (roll && roll.form === form ? " ops-time-rolling" : "");
+
+/** The time a box's rollers open at. */
+function rollTime() {
+  const now = timeOf(new Date());
+  if (roll.form === "edit") return edit[roll.field] || now;
+  const open = timeOpen(rows, me());
+  if (roll.field === "start") return startAt || (open ? timeOf(open.start_at) : now);
+  return stopAt || now;
+}
+
+function rollHtml(form) {
+  if (!roll || roll.form !== form) return "";
+  const live = form === "punch" && !(roll.field === "start" && timeOpen(rows, me()));
+  return `<div class="ops-roll-wrap">${timeRollerHtml(rollTime(), roll.field === "start" ? "Start time" : "Stop time")}
+    <div class="ops-roll-btns">${live ? `<button type="button" class="btn btn-outline-secondary" data-act="roll-now">Use now</button>` : ""}
+      <button type="button" class="btn btn-dark" data-act="roll-done">Done</button></div></div>`;
+}
+
+function punchHtml(now) {
+  if (missing) return `<div class="alert alert-warning">The time clock isn't switched on in the database yet: db/schema.sql has to be run in Supabase first.</div>`;
+  if (!punches()) return "";
+  const open = timeOpen(rows, me());
+  const button = (text, cls) => `<button type="button" class="btn ${cls} ops-time-punch" data-act="punch"${ready ? "" : " disabled"}>${text}</button>`;
+  const err = `<div class="ops-time-msg" role="alert">${escapeHtml(msg)}</div>`;
+  if (!open) {
+    const start = startAt && timeStartFor(startAt, now);
+    return `<div class="ops-time-card${rolling("punch")}"><div class="ops-time-status">${ready ? "Not punched in" : "Updating…"}</div>
+      <div class="ops-time-pair">${timeBoxHtml("punch", "start", "Start", timeText(startAt || now), { live: !startAt,
+        sub: startAt && start && timeDay(start) !== timeDay(now) ? "yesterday" : "" })}</div>
+      ${rollHtml("punch")}${err}${button("Punch In", "btn-success")}</div>`;
+  }
+  const late = forgot(open, now), day = timeDay(open.start_at);
+  return `<div class="ops-time-card ops-time-in${rolling("punch")}">
+    <div class="ops-time-status">On the clock · <span data-elapsed>${timeSpan(timeWorked(open, now))}</span></div>
+    ${late ? `<div class="ops-time-late">Punched in ${timeDayText(day)}. Did you forget to punch out? Set the time you stopped.</div>` : ""}
+    <div class="ops-time-pair">
+      ${timeBoxHtml("punch", "start", "Start", timeText(open.start_at), { sub: day === timeDay(now) ? "" : timeDayText(day) })}
+      ${timeBoxHtml("punch", "stop", "Stop", stopAt ? timeText(stopAt) : late ? "Set time" : timeText(now), { live: !stopAt && !late,
+        sub: stopAt ? stopSub(open.start_at, stopAt) : "" })}</div>
+    ${rollHtml("punch")}
+    <label class="ops-time-label" for="punch-note">Summary / notes</label>
+    <textarea class="form-control ops-time-note" id="punch-note" rows="3" maxlength="2000"
+      placeholder="What did you work on?">${escapeHtml((noteFor === open.client_id ? noteText : null) ?? open.note ?? "")}</textarea>
+    ${err}${button("Punch Out", "btn-dark")}</div>`;
+}
+
+/** "Tue 12/29" under a stop that falls on a later day than its start. */
+function stopSub(start, t) {
+  const day = timeDay(timeStopFor(start, t));
+  return day === timeDay(start) ? "" : timeDayText(day);
+}
+
+function editHtml() {
+  return `<form class="ops-time-card${rolling("edit")}" id="edit-form">
+    <div class="ops-time-status">${edit.id ? "Edit shift" : "Add shift"}${edit.ask || edit.user === me() ? "" : ` · ${escapeHtml(nameOf(edit.user))}`}</div>
+    ${edit.ask ? `<label class="ops-time-label" for="edit-user">Who</label><select class="form-select ops-ctl" id="edit-user">
+      <option value="">Pick a person</option>${people.map(p => `<option value="${p.user_id}"${p.user_id === edit.user ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("")}</select>` : ""}
+    <label class="ops-time-label" for="edit-day">Day</label>
+    <input type="date" class="form-control ops-ctl ops-time-day" id="edit-day" value="${edit.day}" max="${todayIso()}" required>
+    <div class="ops-time-pair">
+      ${timeBoxHtml("edit", "start", "Start", timeText(edit.start))}
+      ${timeBoxHtml("edit", "stop", "Stop", edit.stop ? timeText(edit.stop) : "On the clock",
+        { sub: edit.stop && edit.day ? stopSub(timeOn(edit.day, edit.start), edit.stop) : "" })}</div>
+    ${rollHtml("edit")}
+    <label class="ops-time-label" for="edit-note">Summary / notes</label>
+    <textarea class="form-control ops-time-note" id="edit-note" rows="3" maxlength="2000">${escapeHtml(edit.note)}</textarea>
+    <div class="ops-time-msg" role="alert">${escapeHtml(editMsg)}</div>
+    <div class="ops-time-btns">${edit.id ? `<button type="button" class="btn btn-danger ops-time-delete" data-act="delete">Delete</button>` : ""}
+      <button type="button" class="btn btn-outline-secondary" data-act="cancel">Cancel</button>
+      <button class="btn btn-success">Save</button></div></form>`;
+}
+
+function shiftHtml(e, twice, now) {
+  if (edit && edit.id === e.client_id) return editHtml();
+  const later = e.stop_at && timeDay(e.stop_at) !== timeDay(e.start_at);
+  const mine = e.user_id === me() || fixesAll();   // SJ reads the others' shifts, no more
+  return `<${mine ? `button type="button" data-edit="${e.client_id}"` : "div"} class="ops-time-row">
+    <span class="ops-time-when">${timeText(e.start_at)} – ${e.stop_at ? timeText(e.stop_at) + (later ? ` (${timeDayText(timeDay(e.stop_at))})` : "")
+      : `<strong>on the clock</strong>`}</span>
+    <span class="ops-time-sum"${e.stop_at || forgot(e, now) ? "" : ` data-worked="${e.client_id}"`}>${!e.stop_at && forgot(e, now) ? "–" : timeSpan(timeWorked(e, now))}</span>
+    ${twice ? `<span class="ops-time-more ops-new">Overlaps another shift</span>` : ""}
+    ${!e.stop_at && forgot(e, now) ? `<span class="ops-time-more ops-new">No punch out</span>` : ""}
+    ${e.note ? `<span class="ops-time-more">${escapeHtml(e.note)}</span>` : ""}</${mine ? "button" : "div"}>`;
+}
+
+/** Minutes in a set of shifts: finished ones, and one still running; never a forgotten punch out. */
+const sumOf = (list, now) => list.filter(e => e.stop_at || !forgot(e, now)).reduce((n, e) => n + timeWorked(e, now), 0);
+
+const totalHtml = min => `${timeSpan(min)} <span class="ops-muted">(${timeHours(min)})</span>`;
+
+/** The weeks or months to pick from, newest first: half a year of weeks, a year of months, and the one shown. */
+function periodOptions() {
+  const now = timePeriodOf(unit, todayIso());
+  const list = Array.from({ length: unit === "week" ? 26 : 12 }, (_, i) => timePeriodOf(unit, now, -i));
+  if (!list.includes(start)) list.push(start);
+  return list.map(d => `<option value="${d}"${d === start ? " selected" : ""}>${timePeriodText(unit, d)}</option>`).join("");
+}
+
+function hoursHtml(now) {
+  if (missing) return "";
+  const have = since && start >= since;   // no Download until every shift is here: pay is worked out from it
+  const picker = seesAll() && people.length ? `<select class="form-select ops-ctl ops-time-who" id="who" aria-label="Whose hours">
+    ${punches() ? `<option value="${me()}"${who === me() ? " selected" : ""}>My hours</option>` : ""}<option value="all"${who === "all" ? " selected" : ""}>Everyone</option>
+    ${people.filter(p => p.user_id !== me()).map(p => `<option value="${p.user_id}"${p.user_id === who ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("")}</select>` : "";
+  const nav = `<div class="ops-seg ops-time-unit">${["week", "month"].map(u =>
+      `<button type="button" data-unit="${u}" aria-pressed="${u === unit}">${u === "week" ? "Week" : "Month"}</button>`).join("")}</div>
+    <div class="ops-time-nav"><button type="button" class="ops-time-arrow" data-step="-1" aria-label="Earlier ${unit}">‹</button>
+    <select class="form-select ops-ctl" id="period" aria-label="Which ${unit}">${periodOptions()}</select>
+    <button type="button" class="ops-time-arrow" data-step="1" aria-label="Later ${unit}"${start >= timePeriodOf(unit, todayIso()) ? " disabled" : ""}>›</button></div>`;
+  let list, all;
+  if (who === "all") {
+    all = people.flatMap(p => timePeriodRows(rows, p.user_id, unit, start));
+    list = people.map(p => {
+      const open = timeOpen(rows, p.user_id), min = sumOf(timePeriodRows(rows, p.user_id, unit, start), now);
+      return `<button type="button" class="ops-time-row" data-who="${p.user_id}"><span class="ops-time-when">${escapeHtml(p.name)}</span>
+        <span class="ops-time-sum">${totalHtml(min)}</span>${open ? `<span class="ops-time-more ops-new">${forgot(open, now) ? "No punch out since" : "On the clock since"} ${
+          timeDay(open.start_at) === todayIso() ? "" : `${timeDayText(timeDay(open.start_at))} `}${timeText(open.start_at)}</span>` : ""}</button>`;
+    }).join("");
+  } else {
+    all = timePeriodRows(rows, who, unit, start);
+    const twice = timeOverlaps(all, now);
+    const days = [...new Set(all.map(e => timeDay(e.start_at)))].reverse();
+    list = days.map(d => {
+      const mine = all.filter(e => timeDay(e.start_at) === d);
+      return `<div class="ops-time-dayhead"><span>${timeDayText(d)}</span>${mine.length > 1 ? `<span>${timeSpan(sumOf(mine, now))}</span>` : ""}</div>
+        ${mine.map(e => shiftHtml(e, twice.has(e.client_id), now)).join("")}`;
+    }).join("");
+  }
+  // Below the controls, so nothing above it moves when the shifts arrive.
+  const status = have ? (list ? "" : `No shifts this ${unit}.`) : offline ? "No signal: only what this device has kept." : "Loading…";
+  return `<div class="ops-time-head"><h2>Hours</h2>${picker}</div>${nav}${list}
+    ${status ? `<div class="text-muted py-2">${status}</div>` : ""}
+    ${all.length ? `<div class="ops-time-total"><span>${unit === "week" ? "Week" : "Month"} total</span><span>${totalHtml(sumOf(all, now))}</span></div>` : ""}
+    ${edit && !edit.id ? editHtml() : `<div class="ops-time-btns">${all.length && have ? `<button type="button" id="csv" class="btn btn-outline-success" data-act="csv">Download</button>` : ""}
+      <button type="button" class="btn btn-outline-primary" data-act="add"${ready ? "" : " disabled"}>+ Add shift</button></div>`}`;
+}
+
+function render() {
+  wantDraw = false;
+  const now = new Date();
+  if (edit && edit.id && !rows.some(e => e.client_id === edit.id && !e.removed_at)) edit = roll = null;
+  if (!document.getElementById("t-hours")) {
+    page.innerHTML = `<div class="ops-time"><h1 class="ops-page-title mb-2">Time Clock</h1>
+      <div id="t-punch"></div><div id="t-hours"></div></div>`;
+  }
+  document.getElementById("t-punch").innerHTML = punchHtml(now);
+  if (!edit) page.querySelector(".ops-time").style.paddingBottom = "";   // centreEdit's room
+  // The arrows and dropdowns stay the same elements while their week changes, so a tap never blinks.
+  const hours = document.getElementById("t-hours"), html = hoursHtml(now);
+  if (hours.querySelector("form") || edit) hours.innerHTML = html;
+  else opsPatch(hours, html);
+  [["who", who], ["period", start]].forEach(([id, v]) => { const s = document.getElementById(id); if (s) s.value = v; });
+  const el = page.querySelector(".ops-roll");
+  if (el) timeRollerWire(el, rollTime(), rolled);
+}
+
+/** Show another week or month; read it only when it is older than what this page has. */
+function show(day) {
+  closeRoll();   // a start being changed on the clock is kept, as when Done is tapped
+  start = day;
+  edit = null;
+  render();
+  if (!since || start < since) load();
+}
+
+/** The rollers turned: show it in the box above; nothing is saved until Done, Save or the punch. */
+function rolled(t) {
+  if (!roll) return;
+  const key = `${roll.form}:${roll.field}`;
+  const box = page.querySelector(`[data-box="${key}"]`);
+  box.textContent = timeText(t);
+  box.removeAttribute("data-now");
+  if (roll.form === "edit") edit[roll.field] = t;
+  else if (roll.field === "stop") stopAt = t;
+  else startAt = t;
+  const now = new Date(), open = timeOpen(rows, me());
+  const set = (k, text) => { const s = page.querySelector(`[data-sub="${k}"]`); if (s) s.textContent = text; };
+  if (roll.form === "edit") {
+    if (edit.stop && edit.day) set("edit:stop", stopSub(timeOn(edit.day, edit.start), edit.stop));
+  } else if (roll.field === "stop") set(key, stopSub(open.start_at, t));
+  else if (!open) { const s = timeStartFor(t, now); set(key, s && timeDay(s) !== timeDay(now) ? "yesterday" : ""); }
+}
+
+/** Close the rollers, taking the time they show. A start changed on the clock is saved here. */
+function closeRoll() {
+  const el = page.querySelector(".ops-roll");
+  if (!roll || !el) { roll = null; return true; }
+  const t = timeRollerRead(el), { form, field } = roll, open = timeOpen(rows, me());
+  if (form === "edit") { if (edit[field] || page.querySelector(`[data-box="edit:${field}"]`).textContent !== "On the clock") edit[field] = t; }
+  else if (field === "stop") stopAt = stopAt ? t : null;   // opened and closed untouched: still now
+  else if (!open) startAt = startAt ? t : null;
+  else {
+    const start = timeOn(timeDay(open.start_at), t), touched = startAt;
+    startAt = null;
+    if (touched && +start !== +new Date(open.start_at)) {
+      msg = timeProblem(start, null, new Date());
+      if (!msg) save({ t: "time-edit", client_id: open.client_id, values: { start_at: start.toISOString() } }, `Start changed to ${timeText(start)}`,
+        { t: "time-edit", client_id: open.client_id, values: { start_at: open.start_at } });
+    }
+  }
+  roll = null;
+  return !msg;
+}
+
+/** Every few seconds: the times that follow the clock, and a read that was put off. Only their text changes. */
+function tick() {
+  const now = new Date(), open = opsDb && timeOpen(rows, me());
+  const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+  page.querySelectorAll("[data-now]").forEach(el => { if (!roll || !el.closest(".ops-time-field").querySelector(".ops-time-on")) put(el, timeText(now)); });
+  if (open) put(page.querySelector("[data-elapsed]"), timeSpan(timeWorked(open, now)));
+  page.querySelectorAll("[data-worked]").forEach(el => {
+    const e = rows.find(x => x.client_id === el.dataset.worked);
+    if (e) put(el, timeSpan(timeWorked(e, now)));
+  });
+  if (!opsDb) return;
+  // A change the database refused, or took on a second try (the banner's Review): read what it holds.
+  if (opsDb.failed.length !== failedSeen) { failedSeen = opsDb.failed.length; wantLoad = true; }
+  if (opsPageBusy()) return;
+  // A page left open overnight: on to the new week or month, and no time set by hand yesterday.
+  if (todayIso() !== today) {
+    if (start === timePeriodOf(unit, today)) start = timePeriodOf(unit, todayIso());
+    today = todayIso();
+    startAt = stopAt = null;
+    wantDraw = wantLoad = true;
+  }
+  if (wantDraw) opsRedraw(render);
+  if (wantLoad && !loading && !opsDb.queue.length) load();
+}
+
+function download() {
+  const list = (who === "all" ? people.map(p => p.user_id) : [who]).flatMap(id => timePeriodRows(rows, id, unit, start));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + timeCsv(list, nameOf, new Date())], { type: "text/csv" }));
+  a.download = `hours-${unit === "month" ? start.slice(0, 7) : start}${who === "all" ? "" : `-${nameOf(who).replace(/[^\w]+/g, "-")}`}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+/* ── Wiring ─────────────────────────────────────────────── */
+
+function wire() {
+  page.addEventListener("click", ev => {
+    const t = ev.target.closest && ev.target.closest("[data-act],[data-roll],[data-edit],[data-step],[data-unit],[data-who]");
+    if (!t) return;
+    const d = t.dataset;
+    if (d.roll) {
+      const [form, field] = d.roll.split(":"), same = roll && roll.form === form && roll.field === field;
+      if (form === "punch") msg = "";
+      closeRoll();
+      roll = same ? null : { form, field };
+      render();
+    } else if (d.edit) { closeRoll(); openEdit(rows.find(e => e.client_id === d.edit)); }
+    else if (d.step) show(timePeriodOf(unit, start, Number(d.step)));
+    else if (d.unit) {
+      // This week goes to this month and back; an older one to where it began.
+      const day = start === timePeriodOf(unit, todayIso()) ? todayIso() : start;
+      unit = d.unit;
+      show(timePeriodOf(unit, day));
+    } else if (d.who) {
+      who = d.who;
+      show(start);
+    } else if (d.act === "punch") { msg = ""; if (closeRoll()) punch(); else render(); }
+    else if (d.act === "roll-done") { closeRoll(); render(); }
+    else if (d.act === "roll-now") { if (roll.field === "stop") stopAt = null; else startAt = null; roll = null; msg = ""; render(); }
+    else if (d.act === "add") { if (!edit || edit.id) { closeRoll(); openEdit(null); } }   // a second tap keeps what is typed
+    else if (d.act === "cancel") { closeRoll(); closeEdit(); }
+    else if (d.act === "csv") download();
+    else if (d.act === "delete") {
+      const id = edit.id;
+      save({ t: "time-edit", client_id: id, values: { removed_at: new Date().toISOString() } }, "Shift deleted",
+        { t: "time-edit", client_id: id, values: { removed_at: null } });
+      closeEdit();
+    }
+  });
+  page.addEventListener("submit", ev => { ev.preventDefault(); closeRoll(); saveEdit(); });
+  page.addEventListener("input", ev => {
+    if (ev.target.id === "punch-note") { noteText = ev.target.value; noteFor = timeOpen(rows, me())?.client_id; }
+    else if (ev.target.id === "edit-note") edit.note = ev.target.value;
+  });
+  page.addEventListener("change", ev => {
+    if (ev.target.id === "punch-note") saveNote();
+    else if (ev.target.id === "edit-day") edit.day = ev.target.value;
+    else if (ev.target.id === "edit-user") edit.user = ev.target.value;
+    else if (ev.target.id === "who" || ev.target.id === "period") {
+      ev.target.blur();   // iPhone leaves a used dropdown focused, which counts as typing and held every redraw
+      if (ev.target.id === "who") { who = ev.target.value; show(start); } else show(ev.target.value);
+    }
+  });
+  document.getElementById("undo").addEventListener("click", ev => {
+    if (!ev.target.closest("[data-undo]") || !undo) return;
+    const op = undo;
+    showUndo("Undone", null);
+    save(op);
+    render();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveNote();
+    else { tick(); if (!opsPageBusy()) load(); }
+  });
+  window.addEventListener("pagehide", saveNote);
+  // Back to a page the phone kept whole: its list of unsent changes may be older than the other pages'.
+  window.addEventListener("pageshow", ev => { if (ev.persisted) window.location.reload(); });
+  setInterval(tick, 5000);
+}
+
+async function init() {
+  document.getElementById("nav").innerHTML = opsNavHtml("time");
+  const fail = text => { page.innerHTML = `<div class="alert alert-danger">${escapeHtml(text)}</div>`; };
+  let opsData, store;
+  try {
+    opsData = await loadOpsData({ instant: true });
+    store = await opsOpenStore(opsData.snap, { instant: true, onRemote: () => {} });
+  } catch (err) { return fail(err.message); }
+  if (!opsShared()) return fail("The time clock needs the team database, which did not load. Check the connection and reload.");
+  const banner = document.getElementById("banner");
+  banner.innerHTML = shadowBannerHtml(store, opsData.snap);
+  wireShadowReset(banner, opsData.snap, () => {});
+  // Sarge, Jim and Erin open on everyone's month (pay is monthly); the rest on their own week.
+  who = punches() ? me() : "all";
+  if (!punches()) { unit = "month"; start = timePeriodOf(unit, todayIso()); }
+  const kept = opsReadJson(OPS_TIME_KEY, null);
+  if (kept && kept.user_id === me()) rows = kept.rows;
+  wire();
+  render();
+  load();
+}
+
+init();
+</script>
+</body>
+</html>

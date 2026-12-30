@@ -51,11 +51,32 @@ ok(sync.edit_lines(added) == [[-9, "New Bakery", "Montpelier", 55, "", "", "", "
                               [-8, "Renamed", "Barre City", 80, "", "", "", "", "", ""]],
    "a site-added customer's own name, town and capacity are exported (its pickups reach the build since the "
    "cutover), a site_* edit still wins, and a source-site customer's own fields never are")
+ok(sync.ending_lines([
+    {"id": 7, "end_reason": "lost", "end_detail": "Baker", "end_next": 9, "end_set_on": "2026-12-10", "end_note": "private"},
+    {"id": 8, "end_reason": "changed_hands", "end_detail": None, "end_next": 12, "end_set_on": "2026-12-10"},
+    {"id": 9, "end_reason": None, "replaced_by": 14},
+    {"id": 10, "end_reason": None, "replaced_by": None},
+    {"id": -3, "end_reason": "closed"},
+]) == [[-3, "closed", "", "", ""], [7, "lost", "Baker", "", "2026-12-10"], [8, "changed_hands", "", 12, "2026-12-10"], [9, "changed_hands", "", 14, ""]],
+   "endings: reason, detail, successor only where it links, a takeover as changed_hands; a site-added customer's too; never the note")
+import pandas as pd  # noqa: E402
+picks = pd.DataFrame({"customer_id": [1, 1, 2, 3, -4], "date": pd.to_datetime(
+    ["2026-10-01", "2026-12-01", "2026-12-20", "2026-12-01", "2026-12-10"])})
+marks = {1: {"status": "inactive", "status_since": "2026-12-01"}, 2: {"status": "inactive", "status_since": "2026-12-14"},
+         3: {"status": "closed_season", "status_since": "2026-12-05"}, -4: {"status": "inactive", "status_since": "2026-12-15"},
+         9: {"status": "inactive", "status_since": "2026-12-15"}}
+ok(scraper.site_inactive_ids(picks, marks) == {1, -4},
+   "marked Inactive on the site is inactive in the data, unless a pickup came later; closed for the season is not")
 ok(sync.lapsed_statuses([{"id": 1, "site_status": "inactive", "site_status_since": "2026-10-01"},
                          {"id": 2, "site_status": "closed_season", "site_status_since": "2026-10-01"},
                          {"id": 3, "site_status": "open", "site_status_since": "2026-10-05"}],
                         {1: "2026-10-02", 2: "2026-10-01", 3: "2026-09-30"}) == [1],
    "a pickup after a status's day ends it; one on the day or before does not")
+ok(sync.latest_real_pickup([{"picked_on": "2026-10-03", "gallons": 7},
+                            {"picked_on": "2026-10-02", "gallons": 40}]) == "2026-10-02"
+   and sync.latest_real_pickup([{"picked_on": "2026-10-03", "gallons": 7}]) is None
+   and sync.latest_real_pickup([{"picked_on": "2024-04-30", "gallons": 7}]) == "2024-04-30",
+   "a closing code (7 from 2024-05-01) never ends a status; a 7 before then is 7 gallons")
 
 pins = sync.pins_wanted([
     {"id": 1, "address": "2 B St", "jamaal_address": "1 A St, Barre, VT", "loc": None},   # edited here
@@ -88,10 +109,10 @@ try:
        "the roster takes a site name, else the scraped one")
     scraper.SITE_EDITS = {1496: {"region": "Central", "themes": "Ski Slopes"}, 901: {"region": "", "themes": "none"}}
     ok(scraper.region_labels({"customer_id": 1496, "geo_town": "New Haven", "city": "Middlebury"})
-       == ["Central", "Ski Slopes", "Winter / Summer Combined"],
+       == ["Central", "Ski Slopes", "Winter/Summer Combined"],
        "a site region replaces the town's (Route 7), a site theme is added, the composite follows")
     ok(scraper.region_labels({"customer_id": 901, "geo_town": "Dover", "city": "West Dover"})
-       == ["Southern Ski Slopes", "South / Ski Combined"],
+       == ["Southern Ski Slopes", "South/Ski Combined"],
        "themes 'none' takes a ski slope out of Ski Slopes and Winter / Summer, its town region stays")
     ok(scraper.region_labels({"customer_id": 901, "geo_town": "Dover", "city": "West Dover"})
        == scraper.region_labels({"customer_id": 901, "geo_town": "Dover", "city": "West Dover"}), "stable")

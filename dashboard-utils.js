@@ -36,6 +36,24 @@ async function loadOilData() {
  */
 let _collectionsPayload = null;
 
+/**
+ * Each record takes its customer's display name and town from the roster.
+ * Name: a record keeps the source site's, so a customer renamed on the
+ * customer page showed the old one in these pages' lists (2026-12-29).
+ * Town: the official town, else an out-of-state place such as "Berlin, NH",
+ * else the site's city. A record's raw `city` can be the site's wrong
+ * "Burlington", which is what a table showed for out-of-state customers.
+ */
+function recordsFromRoster(payload) {
+  const roster = new Map((payload.customers || []).map(c => [c.customer_id, c]));
+  (payload.records || []).forEach(r => {
+    const c = roster.get(r.customer_id) || {};
+    r.name = c.name || r.name;
+    r.town = c.town || r.geo_town || r.city || "";
+  });
+  return payload;
+}
+
 /** Fetches the detail file once and reuses it for every accessor below. */
 async function loadCollectionsPayload(data) {
   if (_collectionsPayload) return _collectionsPayload;
@@ -50,15 +68,7 @@ async function loadCollectionsPayload(data) {
 
   _collectionsPayload = await resp.json();
 
-  // Each record takes its customer's display town from the roster (`town`:
-  // the official town, else an out-of-state place such as "Berlin, NH", else
-  // the site's city). A record's raw `city` can be the site's wrong
-  // "Burlington", which is what a table showed for out-of-state customers.
-  const towns = new Map((_collectionsPayload.customers || [])
-    .filter(c => c.town).map(c => [c.customer_id, c.town]));
-  (_collectionsPayload.records || []).forEach(r => {
-    r.town = towns.get(r.customer_id) || r.geo_town || r.city || "";
-  });
+  recordsFromRoster(_collectionsPayload);
   return _collectionsPayload;
 }
 
@@ -93,18 +103,21 @@ async function loadCustomerHistory(data) {
 }
 
 const END_REASON_LABELS = {
-  lost: "Lost", closed: "Closed", changed_hands: "Changed hands", moved: "Moved",
-  continued: "Continued", non_recurring: "One-off", unknown: "Unclassified", current: "Current"
+  lost: "Lost", dropped: "Dropped", idle: "Idle", closed: "Closed", changed_hands: "Changed hands", moved: "Moved",
+  continued: "Continued", non_recurring: "One-off", other: "Other", unknown: "Unclassified", current: "Current"
 };
 
 /** Plain words for each ending, for a footnote or a tooltip. */
 const END_REASON_HELP = {
   lost: "still in business and stopped using us",
+  dropped: "we closed the account; not their choice, so not churn",
+  idle: "still ours, barrel out, but too little oil to collect; not churn",
   closed: "closed, and no customer of ours has the site",
   changed_hands: "a successor took the site and is our customer",
   moved: "moved somewhere we do not collect",
   unknown: "ended (inactive or dormant) and not yet classified",
-  non_recurring: "an event or one-off, left out of every count"
+  non_recurring: "an event or one-off, left out of every count",
+  other: "something else (see the note); counted as unclassified"
 };
 
 function endReasonBadge(reason) {
@@ -272,6 +285,48 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+/**
+ * A customer's name linked to its page (ops-customer.html). Inside a
+ * .data-table it reads like the town links: white, green and underlined on
+ * hover. Without an id the name stays plain text.
+ */
+function customerLink(id, name) {
+  const text = escapeHtml(name);
+  if (id === null || id === undefined || id === "") return text;
+  return `<a href="ops-customer.html?id=${encodeURIComponent(id)}">${text}</a>`;
+}
+
+/** The town labels that have a town page (any pickup on record), from oil_data.json. */
+const knownTownsCache = new WeakMap();
+function knownTowns(data) {
+  if (!data || typeof data !== "object") return new Set();
+  if (!knownTownsCache.has(data)) {
+    knownTownsCache.set(data, new Set((data.monthly_by_town || [])
+      .map(r => townLabel(r.geo_town).toLowerCase()).filter(Boolean)));
+  }
+  return knownTownsCache.get(data);
+}
+
+/**
+ * A town as a link to its town page, like the town columns of the customer tables
+ * (Sarge, 2026-12-10). Plain text when the town has no page: an out-of-state place,
+ * a raw city, a blank. `data` is oil_data.json.
+ */
+function townLinkHtml(town, data, blank = "—") {
+  const label = townLabel(town);
+  if (!label) return escapeHtml(blank);
+  if (!knownTowns(data).has(label.toLowerCase())) return escapeHtml(label);
+  return `<a href="town.html?town=${encodeURIComponent(label)}">${escapeHtml(label)}</a>`;
+}
+
+/** A region as a link to its region page; plain text for a name region.html does not know. */
+function regionLinkHtml(region, data) {
+  const known = (data && data.region_names) || [];
+  const catchAll = data && data.other_region;
+  if (!region || !(known.includes(region) || region === catchAll)) return escapeHtml(region || "");
+  return `<a href="region.html?region=${encodeURIComponent(region)}">${escapeHtml(region)}</a>`;
 }
 
 /* ─────────────────────────────────────────────
@@ -594,23 +649,31 @@ function renderState(el, kind, message, detail) {
  * point somewhere real rather than a hardcoded value.
  */
 function navHtml(current, latestYear, defaultRegion) {
+  // A driver's own few links in place of all of them (site-gate.js; Jim, 2026-12-22).
+  const own = typeof gateNavHtml === "function" ? gateNavHtml(current) : "";
+  if (own) return own;
   const year = latestYear || new Date().getFullYear();
-  const region = defaultRegion || "Burlington / South Burlington";
+  const region = defaultRegion || "Burlington/South Burlington";
 
-  const links = [
-    { key: "dashboard", href: "index.html", label: "Dashboard" },
-    { key: "projections", href: "projections.html", label: "Projections" },
+  // Regions, Years and Customers sit under "Historical ▸" (Sarge, 2026-11-25), which opens
+  // them below it; dash-search.js opens and closes it (and lists them in its phone menu).
+  const historical = [
     { key: "region", href: `region.html?region=${encodeURIComponent(region)}`, label: "Regions" },
     { key: "year", href: `year.html?year=${encodeURIComponent(year)}`, label: "Years" },
     { key: "customers", href: "customers.html", label: "Customers" },
-    { key: "former", href: "former.html", label: "Former" },
-    { key: "schmootz", href: "schmootz.html", label: "Schmutz" },
-    { key: "ops", href: "ops-assign.html", label: "Ops" }
   ];
-
-  return links
-    .map(l => `<a href="${l.href}"${l.key === current ? ' class="active"' : ""}>${l.label}</a>`)
-    .join("");
+  const link = l => `<a href="${l.href}"${l.key === current ? ' class="active"' : ""}>${l.label}</a>`;
+  const histOn = historical.some(l => l.key === current);
+  return [
+    link({ key: "dashboard", href: "index.html", label: "Dashboard" }),
+    link({ key: "projections", href: "projections.html", label: "Projections" }),
+    `<span class="nav-group"><button type="button" class="nav-group-btn${histOn ? " active" : ""}" data-nav-group
+      aria-expanded="false">Historical<span class="nav-arrow" aria-hidden="true">▸</span></button><span
+      class="nav-group-menu" hidden>${historical.map(link).join("")}</span></span>`,
+    link({ key: "schmootz", href: "schmootz.html", label: "Schmutz" }),
+    `<a href="ops-myroute.html" class="nav-ops${current === "ops" ? " active" : ""}">Ops</a>`,
+    link({ key: "about", href: "about.html", label: "About" }),
+  ].join("");
 }
 
 /** Fill the #main-nav element on a detail page. */
@@ -633,11 +696,11 @@ function renderNav(current, data) {
   el.innerHTML = navHtml(current, latestYear, defaultRegion);
 }
 
-/** Shows "Updated: ..." in the header, matching the homepage. */
+/** Shows "Updated Tue 15 Dec, 9:43 PM" in the header, matching the homepage. */
 function renderLastUpdated(data) {
   const el = document.getElementById("last-updated");
   if (!el || !data || !data.last_updated) return;
-  el.textContent = "Updated: " + new Date(data.last_updated).toLocaleString();
+  el.textContent = "Updated " + (d => d.toLocaleDateString("en-US", { weekday: "short" }) + " " + d.getDate() + " " + d.toLocaleDateString("en-US", { month: "short" }) + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))(new Date(data.last_updated));
 }
 
 /** Sets the centered page name in the detail-page header. */
@@ -649,18 +712,6 @@ function renderPageName(text) {
 /* ─────────────────────────────────────────────
  * Shared footnote wording
  * ───────────────────────────────────────────── */
-
-/** Shown anywhere lifecycle figures appear. */
-const LIFECYCLE_FOOTNOTE =
-  "Lifecycle metrics are based on qualifying oil pickups of 4+ gallons. " +
-  "Lost customers are assigned to the year of their last qualifying pickup, " +
-  "based on current source-site status and the dormant cutoff as of the " +
-  "latest scrape.";
-
-/** The footnote as a styled note block, for dropping straight into a page. */
-function lifecycleFootnoteHtml(extra) {
-  return `<div class="note">${escapeHtml(LIFECYCLE_FOOTNOTE)}${extra || ""}</div>`;
-}
 
 /**
  * Renders the shared top-producing-customers table.
@@ -823,7 +874,7 @@ function customerTableHtml(rows, options) {
     return `
       <tr>
         <td class="rank">${i + 1}</td>
-        <td>${escapeHtml(c.name)}</td>
+        <td>${customerLink(c.customer_id, c.name)}</td>
         ${showTown ? `<td>${town}</td>` : ""}
         ${showCounty ? `<td>${escapeHtml(c.county || "—")}</td>` : ""}
         <td class="gal">${formatNumber(c.gallons)}</td>

@@ -9,6 +9,51 @@ finishes**, so a fresh session does not redo or skip it.
 
 ## In flight
 
+### Route-total accuracy (started 2026-11-30)
+
+Goal (Sarge): per route-day, projected minus collected near 0; a light number on
+every stop beats none. Studied on `build_row` at every pickup, scored on
+route-days (date × geographic region).
+
+- **Closers between seasons:** a closed closer gets its own off-season trickle,
+  and a season-open closer with no pickup yet ramps to its typical pickup from
+  the opening (`analysis/README.md`, 2026-11-30; `closer_estimates.md`). Merged
+  #158 (2026-11-30).
+- **Month factor** Nov ×0.95, Dec ×0.92, Jan ×0.93, Mar–Apr ×1.05 on top of
+  ×1.04 (`MONTH_FACTORS`; `analysis/README.md`, 2026-11-30 and 2026-12-01;
+  `month_factors.md`, `month_factors_dec_jan.md`). Dec/Jan are weak on accuracy
+  (no CI excludes 0). **Watch:** December 2026's live bias on the live test's
+  "Current model" row (model version 2026-12-01), not the 30-day row. If it runs
+  under, go back to 0.95; a month-by-month factor for the year and a fall-oil
+  correction were rejected (2026-12-01).
+- **Rejected: a cap on the season-open estimate** at the customer's own first-of-
+  season pickup (worse on 2024–26). Cousins (Mt. Snow) stays about 2× high until
+  its first pickup.
+- **Will-calls past 180 days** stay projected to 1.5× their usual gap, capped at
+  365 (2026-12-10; `will_call_stale.md`). **Watch:** the 5 rows it brought back
+  (Sarkys part 2, The Hatchery, Maple Soul, Fox Farm, Essex HS) on the live test.
+  Fox Farm left the will-calls on 2026-12-17: it is part of Suicide 6's barrel.
+- **Next (Sarge, 2026-12-10): four projection types** — Steady, Seasonal, Seasonal
+  (true closer), Will call; event-driven / on-demand keep their labels; limited
+  data, stale and inactive stay states. Barre Country Club's closer label is off
+  (2026-12-10); still to do: auto-demote a true closer on an in-season-closed
+  pickup, no closer with limited data, an evidence field checked by validate_data.
+- **Held: 181–365-day returns.** Their estimate runs about −25%, but a flat
+  average pickup or a 14-day ramp to it only fixed the bias; route-day WAPE did
+  not move (CIs cross 0), and more customers got worse than better.
+
+### Closer detector leans steady (2026-11-18)
+
+Every one of the last 2 complete years, 3+ months, plus the first January
+pickup once it arrives (`analysis/README.md`, 2026-11-18). Texas Roadhouse also
+has a year-round override (#125).
+
+- **Registry, 2026-11-19 (Sarge):** Cravens Food Truck (1346) Jun–Nov true
+  closer, Gondola's (1352) and White Cottage (824) Apr–Nov semi-closers, Mad
+  Taco-Middlebury (724) year-round.
+- **Watch:** customers with one complete year get no detected season until
+  their second; mark a seasonal one closed on the customer page meanwhile.
+
 ### Will-call and limited-data projections (2026-11-02)
 
 Merged #87 (sparsity weight, estimates) and then made the estimates these rows'
@@ -23,20 +68,35 @@ them as "limited data" / "will-call".
 - **Parked:** Arlington Dairy Bar (1137) as a May–Oct true closer and its theft
   dates (waiting on Sarge).
 
-### Cycle blend live check (started 2026-10-29)
+### Cycle blend live check (started 2026-10-29; kept 2026-12-01)
 
 The projection now leans toward each customer's typical pickup as its usual gap
 nears, ×1.04 (`CYCLE_BLEND`, `CYCLE_FACTOR`; `analysis/README.md`, 2026-10-29).
-The live test logs the old straight line beside it (`projected_line`), and the
-Projections page's live test shows the two side by side.
+The live test logs the old straight line beside it (`projected_line`).
+
+- **2026-12-01 (Sarge):** kept; the side-by-side leaves the Projections page and
+  `oil_live_test.json` (trust in the current model). The comparison keeps
+  running in `analysis/live_vs_line.md` (stops and route-days, rewritten
+  nightly); `projected_line` stays in the log. At the switch the LINE led on
+  route-days live: route-day WAPE 14.3% vs 16.8%, bias +1.5% vs +5.9% (36
+  route-days, mostly November's overshoot, before the month factor). The
+  route-day backtest (`line_vs_blend.md`) settles it for the blend: −2.3 points
+  route-day WAPE over 2018–26, every year, 11 of 12 months; the live window
+  went to the line only in 2022, another high November.
 
 - Since the sparsity weight (2026-11-02) each served row carries its own
   `cycle_weight`; older files score at 0.5.
 - **Decide around 2026-11-26:** keep it if the blend's live bias is better than
   about −2% and its WAPE no worse than the line's; otherwise set the blend to 0
   and the factor to 1 (the straight line again).
-- **Then:** the spring factor (Mar–Apr ×1.05) as its own PR before March.
-- Once settled, drop the side-by-side table and `projected_line`.
+- **Then:** the spring factor; done as the month factor (2026-11-30), under
+  "Route-total accuracy" above.
+- **2026-11-30 reading (route-accuracy study):** live 30-day bias +4.8%, the
+  line's +0.3%; blend WAPE minus line's +1.0 (CI −0.4 to +2.5), so no worse on
+  the evidence so far. The overshoot is December's seasonal one, which ×1.04
+  shows in the backtest too. Recommended: keep. Sarge to decide.
+- Settled 2026-12-01: the table is gone; `projected_line` stays for
+  `live_vs_line.md`.
 
 ### Route planner beta (started 2026-10-17)
 
@@ -64,7 +124,8 @@ runs on a copy of its data, and every change stays in the viewer's browser.
 
 - Target nav: Assign Routes · My Route · Calendar · Outgoing · Dashboard ·
   Projections · Historical Totals (Regions, Years, Customers) · Schmutz.
-- Dropped: Ms. Lucy, Timeclock and Home.
+- Dropped: Ms. Lucy and Home. (Timeclock was dropped too; Sarge asked for our own on
+  2026-12-29: `ops-time.html`.)
 - Built (checkpoint 1):
   - `ops-assign.html`: the list by town or by urgency, region filter, a
     running total of ticked customers, route before/after against its truck,
@@ -355,9 +416,9 @@ on the site. `SHARED_CONTAINERS` in the builder shows each barrel as one row.
 4. Answered 2026-10-07: **Farmhouse/Ken's Pizza** share a parking lot but
    not a barrel — separate. **Agave** looks inactive and was never shared
    with Grazers. **Fox Farm/Suicide 6 DO share** (Fox Farm dumps at Suicide
-   6, ~30 gal/yr) — not grouped yet: Suicide 6 (817) is a true-closer
-   override, and `_check_registries` forbids an id in both registries.
-   Decide whether the group takes the override.
+   6, ~30 gal/yr): ~~not grouped yet~~ grouped 2026-12-17 (16th group, under
+   817); the group takes Suicide 6's true-closer override, now allowed on a
+   group's lowest id. Barrel size still to confirm (site: 150 vs 50).
 5. Duo/Tulip (300 gal, Brattleboro) shows as stale: no pickup since
    2026-03-30. Still a customer?
 
@@ -467,3 +528,35 @@ be). Sarge also wants to look at the route-entry tool on the source site
 reordering instead of finicky drag and drop, and each route showing capacity,
 expected gallons (e.g. 15/45, 33%) and days until the 75% pickup point.
 **Parked until the two phases above are done.**
+
+## Open follow-ups for Jim
+
+Moved from the root CLAUDE.md on 2026-11-16. Raised by the data, not yet decided by Jim.
+
+Raised by the data, not yet decided by Jim:
+
+- **Rutland has collected nothing in 2026.** Jim put it in Route 7 on
+  2026-09-21 and its 11,123 all-time gallons are real, but the last pickup was
+  2025-09-10. Service dates went 19 in 2023, 15 in 2024, 4 in 2025, 0 since,
+  and the three accounts still flagged active — Hannaford, Mad Rose, Uncle
+  Sam's — all stopped on that same day, on a combined run. Three accounts
+  lapsing separately would stop on three dates; this reads as the route being
+  dropped. Ask Jim whether that was deliberate. Re-checked 2026-11-14:
+  `oil_non_pickups.csv` has no 0-3 entry for them after 2025-09-10 either (the
+  last, an empty check, was 2025-03-05), so no recorded contact at all since.
+- **Towns with no region: placed by Sarge on 2026-11-14, out to Jim for
+  review** (draft for Jim written 2026-11-14; the closest calls were Hanover NH in Route 2
+  East / Route 5 by its pickup days though it borders West Lebanon, Bakersfield
+  Route 15 vs Northwest, Westford Outer Burlington vs Northwest). The 30
+  customers with no geographic region (26,325 gal) went into Route 7, Southern
+  Ski Slopes, South, Central South, Route 2 East/Route 5, Central, Route 15
+  and Outer Burlington; `REQUIRED_TOWN_REGION` asserts each town. `Other` is
+  now one customer, 1095 in Pawtucket RI (a person, 42 gal), left there on
+  purpose. Mount Holly's year-round cafe moved Southern Ski Slopes' Nov-Mar
+  share from 81% to 79%, one more failure in the already-failing
+  `seasonality_test`. Eleven held name-only Burlington accounts got towns by id
+  the same day (129 and 216 by zip, nine from the place in the name; all
+  inactive); 1002 (Enfield, NH or CT?) and 1019 ("NY") are still held.
+- **The Add customer Town list still asks City or Town** for Newport, Rutland
+  and Saint Albans (`SPLIT_TOWNS`, `ops-common.js`); only Barre is accepted as
+  one name. Re-checked 2026-11-14; unchanged.
