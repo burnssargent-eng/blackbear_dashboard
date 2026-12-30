@@ -613,7 +613,7 @@ const calScript = calHtml.slice(calHtml.indexOf("<script>\n/*") + 8, calHtml.las
   .replace(/\n\s*init\(\);\s*$/, "\n");
 const cal = new Function("window", "document", code + "\n" + calScript + `
   opsStoreSince = () => "2026-10-31";
-  return { signOut() { opsDb = null; }, dayGallons, indexCollections, opsPickupRecords, parseNonPickups, set(b) { byDay = b; }, monthTotal, shiftMonth, gridHtml,
+  return { signOut() { opsDb = null; }, loadOlder(d, rows) { opsSiteDay = async () => rows; return loadOlderDay(d); }, dayGallons, indexCollections, opsPickupRecords, parseNonPickups, set(b) { byDay = b; }, monthTotal, shiftMonth, gridHtml,
     shiftAnchor, anchorLabel, monthOptions, setStore(s) { store = s; }, dayGroups, dayHtml,
     setDay(d, rows, codes, siteRows, drivers, sn) {
       byDay = rows.length ? new Map([[d, { gallons: rows.reduce((s, r) => s + r.gallons, 0), rows }]]) : new Map();
@@ -978,6 +978,14 @@ ok(api.daysBracketHtml(28.4).includes("[28]") && api.daysBracketHtml(90).include
     ok(!api.openReplace(st, a.customer_id) && f.done_at && on(swapId, a) === 0, "Swapped closes it and takes the stop off Swap tote");
     api.clearDrop(st, sw.client_id);
     ok(api.openReplace(st, a.customer_id) === f && on(swapId, a) === 1, "undoing the swap opens it again, back on Swap tote");
+    // Two phones each flagged it before syncing: one Swapped closes both, and its Undo opens both.
+    st.tasks.push({ ...f, client_id: "other-phone" });
+    const both = api.recordDrop(st, a, r.route_id, { swap: true });
+    ok(!api.openReplace(st, a.customer_id) && on(swapId, a) === 0, "two open Replaces: one Swapped closes both");
+    api.clearDrop(st, both.client_id);
+    ok(st.tasks.filter(t => t.kind === "barrel_replace" && t.customer_id === a.customer_id && !t.done_at).length === 2 && on(swapId, a) === 1,
+      "its Undo opens both again, the stop on Swap tote once");
+    st.tasks = st.tasks.filter(t => t.client_id !== "other-phone");
     api.recordDrop(st, a, swapId);
     ok(!api.openReplace(st, a.customer_id) && on(swapId, a) === 1, "Dropped closes it too; driving Swap tote itself, the stop stays for the day");
     api.assignToRoute(st, swapId, [b], false);
@@ -1021,5 +1029,15 @@ ok(api.daysBracketHtml(28.4).includes("[28]") && api.daysBracketHtml(90).include
   ok(api.routeTasks(s, r.route_id).includes(t1), "Undo puts it back");
 }
 
-console.log(fails ? `${fails} FAILED` : "all shadow site checks passed");
-process.exit(fails ? 1 : 0);
+// Calendar, past the store's 60 days: an empty answer means every entry was deleted; no answer keeps the file's.
+(async () => {
+  const OLDER = "2026-10-28", sn = { routes: [], route_names: [] };
+  cal.setDay(OLDER, [{ customer_id: 2, name: "Birch", gallons: 70 }], [], [], [], sn);
+  await cal.loadOlder(OLDER, null);
+  ok(cal.dayGallons(OLDER) === 70, "an older day that cannot be read stays as the nightly file has it");
+  await cal.loadOlder(OLDER, []);
+  ok(cal.dayGallons(OLDER) === 0, "an older day whose only pickup was deleted shows none");
+})().catch(err => ok(false, `older days: ${err.message}`)).then(() => {
+  console.log(fails ? `${fails} FAILED` : "all shadow site checks passed");
+  process.exit(fails ? 1 : 0);
+});

@@ -1515,8 +1515,8 @@ function recordDrop(store, customer, routeId = null, { swap = false, now = new D
     extra: true, ...(swap ? { swap: true } : {}), route_id: at ? at.routeId : null,
     assignment_id: null, client_id: newClientId() };
   store.collections.push(entry);
-  const replace = openReplace(store, customer.customer_id);
-  if (replace) {
+  // Every open one: two phones that each flagged it before syncing leave two (2026-12-30).
+  for (let replace; (replace = openReplace(store, customer.customer_id));) {
     Object.assign(replace, { done_at: now.toISOString(), drop_client_id: entry.client_id });
     if (String(routeId) !== String(replace.route_id)) takeOffRoute(store, replace.route_id, customer.customer_id);
   }
