@@ -497,6 +497,12 @@ fake database in `tests/ops_db_test.js`. The tests cannot see a page move: check
   page moves up JUST enough for the box + ~3 matches (Sarge: the box at the very top was too much of a
   lurch); a short page gets only the missing pixels below it; the matches run down the page, never in
   a scroll box of their own. A new search box like it calls it too, and `opsKeyboardDone()` when it closes.
+- **No signal is not signed out, and no answer is not an empty table** (2026-12-30): `getSession()` returns no session
+  AND an error when the hour-long login lapsed in a dead zone (`opsDbSession`, `gateMember`: work on, offline); a read
+  with no answer keeps the page's copy (`opsFetchRows`' fallbacks are only for a missing table or column).
+- **Going Back can show a page the phone kept whole**, its queue and store as it left them: `opsPageShown` reloads it when
+  this device's copies have moved on, or its next save drops the other page's.
+- **A box for a stop is named by its customer id**, never its place in the route, and `renderDriver` keeps unsaved gallons.
 - **A new bottom-fixed bar uses the safe-area inset** (see `.ops-assign-bar`) **and `--foot-gap`** (or `--ops-lift`,
   which includes it): an iPhone can leave the page shifted after its keyboard closes, and a bar at `bottom: 0` then
   sits mid-screen (Jim, 2026-12-30). `foot-bar.js`, on every page, measures the shift. A box is blurred before a

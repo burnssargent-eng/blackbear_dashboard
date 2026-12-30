@@ -506,7 +506,7 @@
   </style>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="site-gate.js?v=21b161d5" data-protect></script>
+  <script src="site-gate.js?v=44091a69" data-protect></script>
   <link rel="stylesheet" href="dash-search.css?v=dc24d2dd">
   <script src="dash-search.js?v=1552bb4c" defer></script>
 </head>
@@ -1092,6 +1092,14 @@ async function loadAll() {
 }
 
 /**
+ * Whether the projection says anything yet. In January a day or two stands for a year (one ordinary day
+ * read "-67%"), and before the year's first pickup it is still last year's. Same rule in region.html.
+ */
+function projectionReady(p) {
+  return !!p && Number(p.current_year) === new Date().getFullYear() && String(p.latest_data_date || "").slice(5, 7) !== "01";
+}
+
+/**
  * Secondary line inside the "This Year" card: where the year is on pace to
  * land, and how that compares with the previous full year.
  *
@@ -1102,6 +1110,7 @@ async function loadAll() {
 function renderProjection(projection) {
   const el = document.getElementById("stat-projection");
   if (!el) return;
+  if (projection && !projectionReady(projection)) { el.textContent = "Projection starts in February"; return; }
 
   if (!projection || !Number.isFinite(Number(projection.projected_current_year))) {
     el.textContent = "Projection unavailable";
@@ -1701,7 +1710,7 @@ function buildSeasonalityChart(byYear, presentYears) {
 
   // Scale to the projected current-year total when available, otherwise to the
   // average of the complete years, so the axis reads as plausible gallons.
-  const projected = allData && allData.projection
+  const projected = allData && projectionReady(allData.projection)
     ? Number(allData.projection.projected_current_year)
     : null;
   const averageAnnual = completeYears

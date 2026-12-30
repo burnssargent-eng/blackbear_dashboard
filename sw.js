@@ -28,7 +28,7 @@
  * caches. To retire the app, replace the body with self.registration.unregister().
  */
 
-const VERSION = "ops-pwa-6";
+const VERSION = "ops-pwa-7";
 const DATA_WAIT_MS = 1000;   // how long a data file waits for GitHub before the kept copy
 const CACHE = `bb-${VERSION}`;
 
@@ -140,8 +140,19 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith("bb-") && k !== CACHE).map(k => caches.delete(k)));
+    const old = (await caches.keys()).filter(k => k.startsWith("bb-") && k !== CACHE);
+    const cache = await caches.open(CACHE);
+    // What the new version did not fetch (the data files; a page the signal dropped) comes along: deleting it
+    // left the app unable to open with no signal until every file had been read again.
+    for (const name of old) {
+      const from = await caches.open(name);
+      for (const req of await from.keys()) {
+        if (await keptCopy(cache, req)) continue;
+        const resp = await keptCopy(from, req);
+        if (resp) await cache.put(req, resp);
+      }
+    }
+    await Promise.all(old.map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });

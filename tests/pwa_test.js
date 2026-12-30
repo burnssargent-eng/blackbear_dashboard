@@ -104,6 +104,31 @@ ok(fs.existsSync("apple-touch-icon.png"), "apple-touch-icon.png exists");
   ok((await sw2.fetchPage(cache, page)) === null && (await (await cache.match(page)).text()) === before,
     "an empty page does not replace the kept one");
 
+  // A new version keeps what it did not fetch itself: the data files, or the app cannot open with no signal.
+  {
+    const made = new Map();
+    const box = () => {
+      const m = new Map(), k = x => String(x.url || x);
+      return { match: async x => (m.has(k(x)) ? m.get(k(x)).clone() : undefined), put: async (x, r) => { m.set(k(x), r); },
+        keys: async () => [...m.keys()].map(url => ({ url })), delete: async x => m.delete(k(x)) };
+    };
+    const all = { open: async n => { if (!made.has(n)) made.set(n, box()); return made.get(n); },
+      keys: async () => [...made.keys()], delete: async n => made.delete(n) };
+    const on = {};
+    const me = { ...self, addEventListener: (type, fn) => { on[type] = fn; }, clients: { claim: async () => {} } };
+    const now = new Function("self", "caches", "fetch", `${src}\nreturn CACHE;`)(me, all, async () => { throw new Error("no signal"); });
+    const data = `${self.registration.scope}oil_projections.json`;
+    await (await all.open("bb-ops-pwa-0")).put(data, new Response("{}", { status: 200 }));
+    await (await all.open("bb-ops-pwa-0")).put(page, new Response("old page", { status: 200 }));
+    await (await all.open(now)).put(page, new Response("new page", { status: 200 }));
+    let done;
+    on.activate({ waitUntil: p => { done = p; } });
+    await done;
+    const cacheNow = await all.open(now);
+    ok(made.size === 1 && (await cacheNow.match(data)) && (await (await cacheNow.match(page)).text()) === "new page",
+      "a new app version brings the kept data files along and keeps its own newer pages");
+  }
+
   if (fails) { console.log(`${fails} FAILED`); process.exit(1); }
   console.log(`all ${checks} app checks passed`);
 })();

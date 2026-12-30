@@ -431,8 +431,8 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   // Search: a driver finds only the driver's own tabs' pages; SJ finds everything.
   const search = fs.readFileSync("ops-search.js", "utf8");
   ok(/OPS_SEARCH_PAGES\.filter\(p => opsPageSearchable\(p\.href\)\)/.test(search) && /opsSearchPlaces\(customers, d\.index\)\.filter\(p => opsPageSearchable\(p\.href\)\)/.test(search) &&
-    /OPS_SEARCH_ACTIONS\.filter\(a => !a\.href \|\| opsPageAllowed\(a\.href\)\)/.test(search),
-    "search lists only the pages and actions the view may open");
+    /OPS_SEARCH_ACTIONS\.filter\(a => \(!a\.href \|\| opsPageAllowed\(a\.href\)\)\s+&& !\(a\.act === "newroute" && opsRoutesGoOnly\(\)\)\)/.test(search),
+    "search lists only the pages and actions the view may open (no New route for a driver, who cannot name or fill one)");
 
   // Projections hidden: "(300) [28]", no ~gallons, no colour.
   const row = api.buildIndex(JSON.parse(fs.readFileSync("oil_projections.json", "utf8")).customers);
@@ -890,6 +890,14 @@ ok(api.todaysCollection(s2, -999).assignment_id === null, "an entry for a custom
   ok(lines.filter(l => !l.site).every(l => l.client_id === undefined) && lines.filter(l => !l.site).length === 2,
     "the source site's own pickups carry no id, so they are not editable here");
   ok(api.collectionLines(history, []).length === history.length, "without site entries the list is the source site's");
+  // Since the switch the nightly files are the site's own entries: one deleted or moved since is not history.
+  {
+    const nightly = [{ date: "2026-12-20", gallons: 50 }, { date: "2026-12-01", gallons: 3, code: true }, { date: "2026-10-25", gallons: 60 }];
+    const mine = [{ client_id: "a", date: "2026-12-21", gallons: 50 }, { client_id: "b", date: "2026-12-01", gallons: 3, extra: true, swap: true }];
+    ok(api.collectionLines(nightly, mine, "2026-10-26").map(l => `${l.date}:${l.gallons}`).join() === "2026-12-21:50,2026-12-01:3,2026-10-25:60",
+      "a pickup deleted or moved since the nightly does not come back, and a barrel swap shows once");
+    ok(api.collectionLines(nightly, mine).length === 5, "with no complete list of site entries the files still show everything");
+  }
 }
 
 // ── No page posts to the source site ──

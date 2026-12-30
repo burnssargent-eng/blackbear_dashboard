@@ -30,12 +30,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=f026cb42"></script>
+<script src="ops-common.js?v=6b73aded"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=21b161d5"></script>
+<script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=ddbfb8a1"></script>
-<script src="ops-search.js?v=9e424859"></script>
+<script src="ops-db.js?v=745ff0bc"></script>
+<script src="ops-search.js?v=11245e26"></script>
 <script src="ops-photos.js?v=f678854f"></script>
 <script>
 /*
@@ -366,7 +366,9 @@ function setRouteUndo(u) {
  * and lost the number being typed, 2026-12-01); the page redraws once the box is left.
  */
 function undoExpired() {
-  if (opsPageBusy() !== "typing") { opsRedraw(render); return; }
+  const busy = opsPageBusy();
+  if (busy === "gesture") { setTimeout(undoExpired, 300); return; }   // a redraw under the finger broke the drag
+  if (busy !== "typing") { opsRedraw(render); return; }
   document.querySelectorAll("#page .ops-undo").forEach(el => el.remove());
   const box = document.activeElement;
   box.addEventListener("blur", () => setTimeout(() => { if (opsPageBusy() !== "typing") opsRedraw(render); }, 50), { once: true });
@@ -751,6 +753,9 @@ function renderDriver() {
   const light = Math.min(100 - solid, share(live.remaining));
   const over = truck && live.projected > truck.capacity;
 
+  // Gallons typed and not saved yet outlast any redraw (More, Barrel, Compact, another stop's Save). The box
+  // is named by its customer, so a number never lands on another stop.
+  const typed = [...document.querySelectorAll("#page input[id^='gal-']")].filter(el => el.value).map(el => [el.id, el.value]);
   document.getElementById("page").innerHTML = `
     ${driveHeadHtml(route)}
     ${tasksBlockHtml(route.route_id)}
@@ -772,6 +777,10 @@ function renderDriver() {
     <div id="route-map" class="ops-map mt-3 mb-1"></div>
     <div class="ops-muted mb-3" id="map-note"></div>
     ${footBarHtml()}`;
+  typed.forEach(([id, value]) => {
+    const box = document.getElementById(id);
+    if (box && !box.value) box.value = value;
+  });
   drawRouteMap(lines, done);
 }
 
@@ -909,24 +918,24 @@ async function saveNote() {
   if (typeof text === "string") n.text = text;
   const today = (document.getElementById(`today-${n.id}`) || {}).value;
   if (typeof today === "string") n.today = today;
-  n.busy = true; n.msg = ""; render();
+  n.busy = true; n.msg = ""; opsRedraw(render);
   try {
     const saved = await opsSaveNotes(n.id, { notes: n.text, today: n.today },
       { notes: (details[String(n.id)] || {}).notes, today: todayNoteFor(n.id) });
     details[String(n.id)] = { ...(details[String(n.id)] || {}), notes: saved.notes };
   } catch (err) {
-    n.busy = false; n.msg = `Not saved (${err.message}).`; render(); return;
+    n.busy = false; n.msg = `Not saved (${err.message}).`; opsRedraw(render); return;
   }
   noteEdit = null;
   openDetails = null;
-  render();
+  opsRedraw(render);   // someone may be typing the next stop's gallons by now (Rendering rules)
 }
 
 /** Pick a photo (from the tap itself, as iPhone requires), upload it, reload the strip. */
 function addPhoto(id) {
   opsPhotoPick(async file => {
     photoAdd = { id, msg: "" };
-    render();
+    opsRedraw(render);
     try {
       await opsPhotoUpload(id, file, "");
       photoAdd = null;
@@ -936,7 +945,7 @@ function addPhoto(id) {
     } catch (err) {
       photoAdd = { id, msg: err.message };
     }
-    render();
+    opsRedraw(render);
   });
 }
 
@@ -1001,9 +1010,9 @@ function stopHtml(l, k, c, showing) {
     ${theft && theft.note && !theftForm ? `<div class="ops-theft-note">${escapeHtml(theft.note)}</div>` : ""}
     ${left && !leftForm ? `<div class="ops-left-note">${oilLeftText(left)}</div>` : ""}
     ${leftForm ? `<div class="ops-left-form">
-      <label for="left-gal-${k}">Oil Left. Gallons left in the barrel:</label>
+      <label for="left-gal-${id}">Oil Left. Gallons left in the barrel:</label>
       <div class="ops-left-row">
-        <input type="number" inputmode="numeric" min="0" class="form-control" id="left-gal-${k}" placeholder="gal"
+        <input type="number" inputmode="numeric" min="0" class="form-control" id="left-gal-${id}" placeholder="gal"
           value="${left && left.gallons != null ? left.gallons : ""}">
         ${oilLeftTagsHtml(k, left)}
       </div>
@@ -1012,11 +1021,11 @@ function stopHtml(l, k, c, showing) {
         <button type="button" class="btn ops-plain-btn" data-act="left-cancel">Cancel</button>
       </div>
     </div>` : theftForm ? `<div class="ops-theft-form">
-      <label for="theft-gal-${k}" class="ops-theft-label">Theft. Gallons collected:</label>
-      <input type="number" inputmode="numeric" min="0" class="form-control" id="theft-gal-${k}" placeholder="gal"
+      <label for="theft-gal-${id}" class="ops-theft-label">Theft. Gallons collected:</label>
+      <input type="number" inputmode="numeric" min="0" class="form-control" id="theft-gal-${id}" placeholder="gal"
         value="${theft || (c && !isCodeQty(c.gallons)) ? c.gallons : ""}">
-      <label for="theft-note-${k}">Note <span class="text-muted">(optional)</span></label>
-      <textarea class="form-control" id="theft-note-${k}" rows="2" placeholder="What happened?">${theft ? escapeHtml(theft.note) : ""}</textarea>
+      <label for="theft-note-${id}">Note <span class="text-muted">(optional)</span></label>
+      <textarea class="form-control" id="theft-note-${id}" rows="2" placeholder="What happened?">${theft ? escapeHtml(theft.note) : ""}</textarea>
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-danger" data-act="theft-save" data-i="${k}">Save</button>
         <button type="button" class="btn ops-plain-btn" data-act="theft-cancel">Cancel</button>
@@ -1026,7 +1035,7 @@ function stopHtml(l, k, c, showing) {
              <button type="button" class="btn ops-plain-btn" data-act="theft" data-id="${id}">Edit</button>`
         : c ? `<span>${entryText(c.gallons)} ✓</span>
              <button type="button" class="btn ops-plain-btn" data-act="undo" data-id="${id}">Edit</button>`
-          : `<input type="number" inputmode="numeric" min="0" class="form-control" id="gal-${k}" placeholder="gal"
+          : `<input type="number" inputmode="numeric" min="0" class="form-control" id="gal-${id}" placeholder="gal"
                aria-label="Gallons for ${escapeHtml(l.stop.name)}">
              <button type="button" class="btn btn-success" data-act="save" data-i="${k}">Save</button>`}
       <button type="button" class="btn ops-plain-btn ops-more-btn" data-act="details" data-id="${id}"
@@ -1036,8 +1045,12 @@ function stopHtml(l, k, c, showing) {
   </div>`;
 }
 
+let routeMap = null;   // the map drawn last: closed before the next, or each redraw left one running all day
 function drawRouteMap(lines, done) {
-  const map = L.map("route-map", { scrollWheelZoom: false });
+  opsMapClose(routeMap);
+  routeMap = null;
+  if (typeof L === "undefined") return;   // the map library did not load: the stops still work
+  const map = routeMap = L.map("route-map", { scrollWheelZoom: false });
   opsTileLayer().addTo(map);
   const pts = [];
   let townOnly = 0, missing = 0;
@@ -1203,7 +1216,7 @@ async function saveCapBar() {
   const cap = parseInt((document.getElementById("cap-new") || {}).value, 10);
   if (!Number.isFinite(cap) || cap <= 0) { b.msg = "Type the new capacity in gallons."; render(); return; }
   const real = b.ids.filter(x => x > 0), mine = b.ids.filter(x => x < 0);
-  b.busy = true; b.msg = ""; render();
+  b.busy = true; b.msg = ""; opsRedraw(render);
   try {
     if (real.length) {
       if (typeof opsSaveCapacity !== "function") throw new Error("sign in to change the capacity");
@@ -1214,12 +1227,12 @@ async function saveCapBar() {
       saveStore(store);
     }
   } catch (err) {
-    b.busy = false; b.msg = `Not saved (${err.message}).`; render(); return;
+    b.busy = false; b.msg = `Not saved (${err.message}).`; opsRedraw(render); return;
   }
   footBar = { kind: "cap", saved: cap, name: b.name, ids: b.ids, timer: setTimeout(() => {
-    if (footBar && footBar.saved) { footBar = null; render(); }
+    if (footBar && footBar.saved) { footBar = null; undoExpired(); }
   }, UNDO_MS) };
-  render();
+  opsRedraw(render);
 }
 
 /** The bar at the foot of the driver view, if any. */
@@ -1402,7 +1415,7 @@ function onAct(b) {
     case "set": store.my = { routeId }; stopAdd = false; activeId = null; openDetails = null; theftOpen = null; leftOpen = null; window.scrollTo(0, 0); break;
     case "save": {
       const stop = storeStops(store, store.my.routeId)[i];
-      const typed = parseInt(document.getElementById(`gal-${i}`).value, 10);
+      const typed = parseInt(document.getElementById(`gal-${stop.customer_id}`).value, 10);
       if (!Number.isFinite(typed) || typed < 0) return;
       // 0 and 1 save as Empty, 2 as a sign-up call (with a check), 3 as a barrel delivery.
       recordCollection(store, stop, typedEntry(typed));
@@ -1546,7 +1559,7 @@ function onAct(b) {
       break;
     case "left-save": {
       const stop = storeStops(store, store.my.routeId)[i];
-      const box = document.getElementById(`left-gal-${i}`);
+      const box = document.getElementById(`left-gal-${stop.customer_id}`);
       const entry = oilLeftEntry(box.value, oilLeftTagsIn(box.closest(".ops-left-form")));
       if (!entry) return;   // blank gallons need a tag
       recordOilLeft(store, stop, entry.gallons, entry);
@@ -1560,10 +1573,10 @@ function onAct(b) {
       break;
     case "theft-save": {
       const stop = storeStops(store, store.my.routeId)[i];
-      const typed = document.getElementById(`theft-gal-${i}`).value.trim();
+      const typed = document.getElementById(`theft-gal-${stop.customer_id}`).value.trim();
       const gallons = typed === "" ? 0 : parseInt(typed, 10);
       if (!Number.isFinite(gallons) || gallons < 0) return;
-      recordTheft(store, stop, gallons, document.getElementById(`theft-note-${i}`).value.trim());
+      recordTheft(store, stop, gallons, document.getElementById(`theft-note-${stop.customer_id}`).value.trim());
       theftOpen = null;
       activeId = null;      // on to the next stop to collect
       openDetails = null;

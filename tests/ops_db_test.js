@@ -29,7 +29,7 @@ const api = new Function("window", "const document = { getElementById: () => nul
     opsApplySiteEdits, opsSaveCustomer, opsPhoneStored, opsCustomerDbRow, opsSiteStatus, opsSaveStatus,
     opsRetryFailed, opsDismissFailed, opsFailedLabel, opsFailedPanelHtml, opsStatusText, opsDbBannerHtml, OPS_FAILED_KEY,
     addTask, setTaskDone, setTaskRemoved, recordDrop, recordReplace, opsTaskRow,
-    opsRefresh, opsDbSave, opsListen, opsFetchRows, opsReadChanges, OPS_QUEUE_KEY };`)(window);
+    opsRefresh, opsCatchUp, opsPageShown, opsCacheStore, opsDbSave, opsListen, opsFetchRows, opsReadChanges, OPS_QUEUE_KEY };`)(window);
 
 let fails = 0;
 const ok = (cond, msg) => {
@@ -1021,12 +1021,79 @@ async function raceTests() {
     ok(onRoute(fake).join() === String(stops[2].customer_id) && !db.failed.length, "an old queued whole-route change still sends");
   }
 
+  // 5b. One request with no answer is not an empty table; "no such column" still falls back.
+  for (const [status, empties] of [[0, false], [503, false], [400, true]]) {
+    const fake = fakeSupabase({ ...baseTables(), route_drivers: [{ route_id: rid, day: today, driver: "Greg" }] });
+    const { db, draws } = await openPage(fake);
+    const from = fake.client.from;
+    fake.client.from = name => {
+      const t = from(name);
+      if (name !== "route_drivers") return t;
+      return { ...t, select: (...a) => { const q = t.select(...a);
+        q.range = () => Promise.resolve({ data: null, error: { message: "x" }, status }); return q; } };
+    };
+    await api.opsRefresh();
+    await settle();
+    ok(empties ? !db.store.drivers[rid] : db.store.drivers[rid] === "Greg" && db.offline && !draws.length,
+      empties ? "a table the database lacks still reads as empty" : `a read with no answer (${status}) keeps the page's copy, as offline`);
+    fake.client.from = from;
+    if (!empties) {   // the signal is back, with nothing queued and nothing new
+      await api.opsCatchUp();
+      ok(db.offline === false, "a page that went offline with nothing to send recovers by itself");
+    }
+  }
+
+  // 5c. Places with a gap in the database: a stop added at the end stays at the end.
+  {
+    const fake = fakeSupabase(baseTables());
+    fake.tables.route_stops.forEach((s, k) => { s.position = [1, 5, 9][k]; });
+    const { db } = await openPage(fake);
+    const extra = snap.assign_list.find(a => !stops.some(s => s.customer_id === a.customer_id));
+    api.assignToRoute(db.store, rid, [extra], false);
+    api.saveStore(db.store);
+    await settle();
+    const placed = fake.tables.route_stops.filter(s => s.route_id === rid).sort((a, b) => a.position - b.position).map(s => s.customer_id);
+    ok(placed.join() === [...stops.map(s => s.customer_id), extra.customer_id].join(), "a stop added to a route with gaps lands last");
+  }
+
+  // 5d. Back to a page the phone kept whole: reloaded only when this device's copies moved on.
+  {
+    const fake = fakeSupabase(baseTables());
+    const { db } = await openPage(fake);
+    let reloads = 0;
+    window.location = { reload: () => { reloads++; } };
+    db.user = { id: "u1" };
+    api.opsCacheStore(db.store);
+    memory[api.OPS_QUEUE_KEY] = "[]";
+    api.opsPageShown({ persisted: false });
+    api.opsPageShown({ persisted: true });
+    ok(reloads === 0, "Back to a page nothing has changed since: it returns as it was left");
+    memory[api.OPS_QUEUE_KEY] = JSON.stringify([{ t: "pickup-new", row: { client_id: "z" } }]);
+    api.opsPageShown({ persisted: true });
+    ok(reloads === 1, "Back after a save on another page: loaded afresh, so its next save cannot drop that one");
+    memory[api.OPS_QUEUE_KEY] = "[]";
+  }
+
+  // 5e. The login lapsed with no signal to renew it: still signed in, offline. Signed out: the card.
+  for (const kept of [true, false]) {
+    const mem = kept ? { "sb-x-auth-token": JSON.stringify({ user: { id: "u1" } }) } : {};
+    const w = { localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; },
+        key: i => Object.keys(mem)[i], get length() { return Object.keys(mem).length; } },
+      supabase: { createClient: () => ({ auth: { getSession: async () => ({ data: { session: null }, error: { name: "AuthRetryableFetchError" } }) } }) } };
+    const key = new Function("window", "document", code + "\nreturn OPS_CACHE_KEY;")(window, { getElementById: () => null });
+    mem[key] = JSON.stringify({ user_id: "u1", person: { name: "Greg", role: "driver_basic" }, store: {} });
+    const s = await new Function("window", "document", code + "\nreturn opsDbSession;")(w, { getElementById: () => null });
+    ok(kept ? s && s.offline && s.person.name === "Greg" && s.user.id === "u1" : s === null,
+      kept ? "no signal to renew a lapsed login: the driver keeps working offline" : "no login on the device: the sign-in card");
+  }
+
   // 6. Every remote-redraw path goes through the one guard.
   {
     const src = fs.readFileSync("ops-db.js", "utf8");
     const body = name => { const at = src.indexOf(`function ${name}(`); return src.slice(at, src.indexOf("\n}\n", at)); };
     ok(/opsFreshRead\(\)/.test(body("opsRefresh")) && /opsFreshRead\(\)|opsReadIsStale\(/.test(body("opsInstantFinish")),
       "opsRefresh and opsInstantFinish both check that no local write landed since their read began");
+    ok((body("opsInstantFinish").match(/opsStartSync\(\)/g) || []).length === 2, "a page opened with unsent changes starts syncing too");
     ["opsSaveNotes", "opsSaveCollectedWith", "opsSaveStatus", "opsSaveCustomer", "opsSaveCapacity", "opsContactsSave"]
       .forEach(fn => ok(/opsDirectWrite\(/.test(body(fn)), `${fn} marks its write, so a refresh reading meanwhile is dropped`));
   }
