@@ -603,6 +603,29 @@ alter table public.outgoing add constraint outgoing_source_check check (source i
 alter table public.outgoing add column if not exists jamaal_key text unique;
 alter table public.outgoing alter column entered_at drop not null;
 
+-- Barr Hill's two stillage tanks (Jim, 2026-12-30): how full each is, judged by eye, one row per
+-- reading. Everyone reads and adds; a wrong reading is put right by the next one, so nothing is
+-- changed or deleted from the site. `read_at` is when it was entered, not when a late signal sent it.
+create table if not exists public.tank_levels (
+  id         bigint generated always as identity primary key,
+  client_id  uuid not null unique,
+  read_at    timestamptz not null default now(),
+  big_pct    smallint not null check (big_pct between 0 and 100),
+  small_pct  smallint not null check (small_pct between 0 and 100),
+  entered_by uuid default auth.uid() references public.people (user_id) on delete set null,
+  entered_at timestamptz not null default now()
+);
+alter table public.tank_levels enable row level security;
+drop policy if exists "members read tanks" on public.tank_levels;
+create policy "members read tanks" on public.tank_levels
+  for select to authenticated using ((select public.is_member()));
+drop policy if exists "members add tanks" on public.tank_levels;
+create policy "members add tanks" on public.tank_levels
+  for insert to authenticated with check ((select public.is_member()));
+revoke all on public.tank_levels from anon, authenticated;
+grant select on public.tank_levels to authenticated;
+grant insert (client_id, read_at, big_pct, small_pct) on public.tank_levels to authenticated;
+
 -- Row-level security: on for every table, one "members only" policy each.
 alter table public.people       enable row level security;
 alter table public.customers    enable row level security;
@@ -689,7 +712,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['route_stops', 'route_trucks', 'route_drivers', 'collections', 'outgoing', 'oil_left', 'daily_notes',
-                           'route_tasks'] loop
+                           'route_tasks', 'tank_levels'] loop
     if not exists (select 1 from pg_publication_tables
                    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);

@@ -22,7 +22,7 @@ const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js", "site-gat
   .map(f => fs.readFileSync(f, "utf8")).join("\n");
 const api = new Function("window", "const document = { getElementById: () => null };\n" + code + `
   return { opsOfficePhones, gateCardHtml, setDb: v => { opsDb = v; }, getDb: () => opsDb, opsFlush, freshStore, saveStore, loadStore, assignToRoute, moveStop, removeStop, recordCollection, recordTheft,
-    recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, oilLeftEntry, oilLeftLastTagged, oilLeftTagNote, addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, todaysCollection, todayIso, opsDiff, opsSharedPart,
+    recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, oilLeftEntry, oilLeftLastTagged, oilLeftTagNote, addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, todaysCollection, todayIso, opsDiff, opsSameShared, opsSharedPart,
     opsEnsureClientIds, opsStoreFromRows, opsDbAvailable, opsShared, opsWhere, shadowBannerHtml, OPS_STORAGE_KEY,
     opsTodayNote, opsSaveNotes, opsDayBefore, opsCollectedWith, opsCollectedWithText, opsSaveCollectedWith,
     takeOverCustomer, undoTakeOver, isReplaced, opsPredecessors,
@@ -453,6 +453,30 @@ ok(ops.length === 1 && ops[0].t === "outgoing-new" && ops[0].row.gallons === 300
 s.outgoing = s.outgoing.filter(e => e.client_id !== "o-old");
 ops = send(synced, s);
 ok(ops.some(o => o.t === "outgoing-delete" && o.client_id === "o-old"), "removing a logged run deletes it");
+
+{
+  // Barr Hill's tanks: a reading is one added row, and its echo (the database's time format, a run's
+  // own entered_at) is not a change that redraws the page.
+  const at = "2026-12-30T15:00:00.123Z";
+  s = JSON.parse(JSON.stringify(shared));
+  s.tanks.push({ at, big: 65, small: 40, by: "Jim" });
+  s.outgoing.push({ id: s.nextId--, date: today, at, kind: "stillage", truck: "babybird" });
+  ops = send(synced, s);
+  const tank = ops.find(o => o.t === "tank-new"), run = ops.find(o => o.t === "outgoing-new");
+  ok(ops.length === 2 && tank.row.read_at === at && tank.row.big_pct === 65 && tank.row.small_pct === 40 && !("entered_by" in tank.row),
+    "a tank reading sends one row, with its own time");
+  ok(run.row.entered_at === at, "a run is sent with the time it was logged, so one sent late is not \"since\" a later reading");
+  const back = api.opsStoreFromRows({ ...rows,
+    outgoing: rows.outgoing.concat([{ ...run.row, entered_at: "2026-12-30T15:00:00.123+00:00" }]),
+    tanks: [{ ...tank.row, read_at: "2026-12-30T15:00:00.123+00:00", people: { name: "Jim" } }] }, snap, {});
+  ok(back.tanks[0].at === at && back.tanks[0].by === "Jim" && api.opsSameShared(api.opsSharedPart(s), api.opsSharedPart(back)),
+    "read back, the reading and the run are the same data");
+  const fast = api.opsStoreFromRows({ ...rows, tanks: [{ ...tank.row, read_at: "2027-03-01T00:00:00Z", entered_at: "2026-12-30T15:00:00Z", people: null }] }, snap, {});
+  ok(fast.tanks[0].at === "2026-12-30T15:00:00.000Z" && fast.tanks[0].by === "", "a phone with a fast clock never pins its reading to the top");
+  back.tanks[0].big = 70;
+  ok(!api.opsSameShared(api.opsSharedPart(s), api.opsSharedPart(back)), "a different level is a change");
+  ok(shared.tanks.length === 0, "before the tank_levels table exists the store still loads");
+}
 
 s = JSON.parse(JSON.stringify(shared));
 const rNew = api.createRoute(s);
