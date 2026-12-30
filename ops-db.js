@@ -50,6 +50,12 @@ const OPS_FAILED_KEY = "bbb-ops-failed-v1";
 // This person's last time clock rows (ops-time.html), so the page opens with no signal. The name starts
 // like OPS_ROWS_KEY's, so site-gate.js's sign-out clears it too.
 const OPS_TIME_KEY = "bbb-ops-rows-time-v1";
+// What a page reads from the database after it has drawn (a stop's photos, a customer's other phones,
+// why accounts ended), as last read, so the first draw has them and nothing jumps when they land
+// (Sarge, 2026-12-30). Named like OPS_ROWS_KEY for the same reason as above.
+const OPS_LATE_KEY = "bbb-ops-rows-late-v1";
+const OPS_LATE_IDS = 300;             // customers kept per part, the latest ones
+const OPS_LATE_MAX_CHARS = 300000;    // the unsent queue always has room (OPS_ROWS_MAX_CHARS)
 const OPS_COLLECTION_DAYS = 60;   // how far back pickups are loaded
 const OPS_STUCK_TRIES = 5;
 const OPS_SEND_MS = 15000;        // one write gives up after this and is retried
@@ -337,6 +343,25 @@ function opsWriteJson(key, value) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage blocked */ }
 }
 
+/** One part of OPS_LATE_KEY as this member last read it, or null. */
+function opsLateKept(part) {
+  const kept = opsDb && opsDb.user ? opsReadJson(OPS_LATE_KEY, null) : null;
+  return kept && kept.user_id === opsDb.user.id && Array.isArray(kept[part]) ? kept[part] : null;
+}
+function opsLateKeep(part, list) {
+  if (!opsDb || !opsDb.user) return;
+  const kept = opsReadJson(OPS_LATE_KEY, null);
+  const all = kept && kept.user_id === opsDb.user.id ? kept : { user_id: opsDb.user.id };
+  all[part] = list;
+  if (JSON.stringify(all).length <= OPS_LATE_MAX_CHARS) { opsWriteJson(OPS_LATE_KEY, all); return; }
+  try { window.localStorage.removeItem(OPS_LATE_KEY); } catch (err) { /* storage blocked */ }
+}
+/** Lists by customer, kept as [[id, list], ...], the ones just read last; the oldest drop off. */
+function opsLateKeepFor(part, entries) {
+  const now = new Set(entries.map(([id]) => id));
+  opsLateKeep(part, [...(opsLateKept(part) || []).filter(([id]) => !now.has(id)), ...entries].slice(-OPS_LATE_IDS));
+}
+
 /**
  * The unsent or refused changes kept on this device, less any pickup delete with no id. A page
  * from before 2026-12-15 made those (#233); they name no pickup, so the database refuses them
@@ -426,11 +451,17 @@ const opsDbSession = (async () => {
  * works where the truck has no signal; [] when signed out or before the table exists.
  */
 const OPS_OFFICE_PHONES_KEY = "bbb-ops-office-phones";
+const opsOfficeMine = (list, me) => (typeof opsPreviewRole === "function" && opsPreviewRole() ? list : list.filter(p => p.name !== me));
+/** The numbers last kept on this device, at once: Call ▾ is in the first draw. */
+function opsKeptOfficePhones() {
+  const kept = opsReadJson(OPS_OFFICE_PHONES_KEY, null);
+  return opsDb && opsDb.person && kept && kept.user_id === opsDb.user.id && Array.isArray(kept.list)
+    ? opsOfficeMine(kept.list, opsDb.person.name) : [];
+}
 async function opsOfficePhones() {
   const session = await opsDbSession;
   if (!opsDbClient || !session || !session.person) return [];
-  const previewing = typeof opsPreviewRole === "function" && opsPreviewRole();
-  const mine = list => (previewing ? list : list.filter(p => p.name !== session.person.name));
+  const mine = list => opsOfficeMine(list, session.person.name);
   const cached = opsReadJson(OPS_OFFICE_PHONES_KEY, null);
   try {
     const { data, error } = await opsDbClient.from("office_phones").select("name,phone,position").order("position");
@@ -608,11 +639,32 @@ function opsKeptUserId() {
 // (about 5 MB on an iPhone) always has room for the queue of unsent changes.
 const OPS_ROWS_MAX_CHARS = 1000000;
 function opsKeepRows() {
+  opsPhotosAhead((opsDb.rows.stops || []).map(s => s.customer_id));
   try {
     const text = JSON.stringify({ user_id: opsDb.user.id, rows: opsDb.rows });
     if (text.length > OPS_ROWS_MAX_CHARS) { window.localStorage.removeItem(OPS_ROWS_KEY); opsLog("rows copy not kept:", text.length, "chars"); return; }
     window.localStorage.setItem(OPS_ROWS_KEY, text);
   } catch (err) { /* storage full or blocked: no copy, the page loads the normal way */ }
+}
+
+/**
+ * Which photos the stops on every route have, read ahead on any Ops page for stops this device has not
+ * seen (rows only: no pictures, no links), so a stop just assigned opens on My Route with its photo's
+ * place already there (Sarge, 2026-12-30). Asks only about new ones; My Route reads them all afresh.
+ */
+let opsAheadBusy = false;
+async function opsPhotosAhead(stopIds) {
+  if (opsAheadBusy || !opsDb || !opsDb.client) return;
+  const seen = new Set((opsLateKept("photos") || []).map(([id]) => id));
+  const ids = [...new Set(stopIds)].filter(id => !seen.has(id)).slice(0, OPS_LATE_IDS);
+  if (!ids.length) return;
+  opsAheadBusy = true;
+  try {
+    const { data, error } = await opsDb.client.from("photos").select("id,customer_id,storage_path,caption,taken_at,uploaded_by,uploaded_at")
+      .in("customer_id", ids).is("removed_at", null).order("uploaded_at", { ascending: false });
+    if (!error) opsLateKeepFor("photos", ids.map(id => [id, (data || []).filter(r => r.customer_id === id)]));
+  } catch (err) { /* offline: My Route loads them itself */ }
+  opsAheadBusy = false;
 }
 
 /*
@@ -1023,6 +1075,7 @@ function opsFlush() {
         if (opsDb.synced && !opsDb.stale) opsDb.refreshWanted = true;
       }
       opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
+      if (op.t === "route-stops" && result !== "failed") opsPhotosAhead((op.set || []).map(s => s.customer_id));
     }
   };
   opsDb.flushing = run().finally(() => {
@@ -1344,13 +1397,20 @@ async function opsSaveCapacity(ids, capacity) {
   });
 }
 
-/** A customer's other phone numbers (customer_contacts), oldest first; [] when signed out or none. */
+/** A customer's other phones as last read on this device, for the first draw. */
+function opsContactsKept(id) {
+  return ((opsLateKept("contacts") || []).find(([cid]) => cid === id) || [])[1] || [];
+}
+
+/** A customer's other phone numbers (customer_contacts), oldest first; [] when signed out or none; offline, the kept ones. */
 async function opsContactsLoad(id) {
   const c = opsDb && opsDb.client;
   if (!c) return [];
   const { data, error } = await c.from("customer_contacts").select("id,value,label")
     .eq("customer_id", id).eq("kind", "phone").order("id");
-  return error ? [] : data;
+  if (error) return opsContactsKept(id);
+  opsLateKeepFor("contacts", [[id, data]]);
+  return data;
 }
 
 /**
@@ -1676,7 +1736,7 @@ function opsWireSignIn(container) {
       if (unsent && !window.confirm(`${unsent} change(s) have not been saved yet. Sign out and lose them?`)) return;
       await opsDbClient.auth.signOut();
       gateRemember(null);
-      [OPS_QUEUE_KEY, OPS_FAILED_KEY, OPS_CACHE_KEY, OPS_ROWS_KEY, OPS_TIME_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
+      [OPS_QUEUE_KEY, OPS_FAILED_KEY, OPS_CACHE_KEY, OPS_ROWS_KEY, OPS_TIME_KEY, OPS_LATE_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
       window.location.reload();
     }
   });

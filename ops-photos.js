@@ -20,7 +20,7 @@ const PHOTO_LINK_SECONDS = 3600;
 const PHOTO_MAX_BYTES = 1900000;          // under the bucket's 2 MB limit (db/schema.sql)
 const PHOTO_RESIGN_MS = 45 * 60 * 1000;   // re-sign thumbnails before their links lapse
 
-const opsPhotos = { byCustomer: new Map(), urls: new Map(), people: new Map(), signedAt: 0, ids: [] };
+const opsPhotos = { byCustomer: new Map(), urls: new Map(), people: new Map(), signedAt: 0, ids: [], loaded: new Set() };
 
 /** Signed in as a team member, with the storage library loaded. */
 function opsPhotosOn() {
@@ -32,11 +32,22 @@ const opsThumbPath = path => path.replace(/\.jpg$/, "_t.jpg");
 /** Accounts a customer took over from (ops-db.js), whose photos it shows too: same barrel, same spot. */
 const opsPhotoPredecessors = id => (typeof opsPredecessors === "function" ? opsPredecessors(id) : []);
 
+/**
+ * One account's photos: as loaded, else as this device last read them (grey boxes until their links
+ * are signed), so a strip has its place from the first draw and pushes no stop down (Sarge, 2026-12-30).
+ */
+function opsPhotosOf(id) {
+  const rows = opsPhotos.byCustomer.get(id);
+  if (rows || opsPhotos.loaded.has(id) || typeof opsLateKept !== "function") return rows || [];
+  if (!opsPhotos.kept) opsPhotos.kept = new Map(opsLateKept("photos") || []);
+  return opsPhotos.kept.get(id) || [];
+}
+
 /** This customer's photos, and those of any account it took over from, newest first (empty until opsPhotosLoad has run). */
 function opsPhotosFor(customerId) {
   const ids = [customerId, ...opsPhotoPredecessors(customerId)];
-  if (ids.length === 1) return opsPhotos.byCustomer.get(customerId) || [];
-  return ids.flatMap(id => opsPhotos.byCustomer.get(id) || [])
+  if (ids.length === 1) return opsPhotosOf(customerId);
+  return ids.flatMap(opsPhotosOf)
     .sort((a, b) => String(b.uploaded_at).localeCompare(String(a.uploaded_at)));
 }
 
@@ -62,6 +73,11 @@ async function opsPhotosLoad(customerIds) {
       if (!opsPhotos.byCustomer.has(r.customer_id)) opsPhotos.byCustomer.set(r.customer_id, []);
       opsPhotos.byCustomer.get(r.customer_id).push(r);
     });
+    opsPhotos.loaded = new Set(customerIds);
+    if (typeof opsLateKeepFor === "function") {
+      opsLateKeepFor("photos", customerIds.map(id => [id, opsPhotos.byCustomer.get(id) || []]));
+      opsPhotos.kept = null;
+    }
     const thumbs = rowsRes.data.map(r => opsThumbPath(r.storage_path));
     opsPhotos.urls = new Map();
     if (thumbs.length) {

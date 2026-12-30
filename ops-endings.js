@@ -41,15 +41,22 @@ let opsEndings = null;
 async function opsLoadEndings() {
   const c = typeof opsDb !== "undefined" && opsDb && opsDb.client;
   if (!c) return null;
+  // As last read on this device, at once (called before a page's first draw), so nothing moves when the
+  // answer lands; offline they stand.
+  const kept = opsEndings === null && typeof opsLateKept === "function" ? opsLateKept("endings") : null;
+  if (kept) opsEndings = new Map(kept.map(r => [r.id, r]));
   try {
     const { data, error } = await c.from("customers")
       .select("id,end_reason,end_detail,end_next,end_note,end_set_on").not("end_reason", "is", null);
     if (error) throw error;
     opsEndings = new Map((data || []).map(r => [r.id, r]));
-  } catch (err) {
-    opsEndings = null;
-  }
+    opsEndingsKeep();
+  } catch (err) { /* the kept ones, or null */ }
   return opsEndings;
+}
+
+function opsEndingsKeep() {
+  if (typeof opsLateKeep === "function") opsLateKeep("endings", [...opsEndings.values()]);
 }
 
 /** This customer's ending, or null: none given, or a real pickup since (`lastPickup`, ISO). */
@@ -212,6 +219,7 @@ async function opsSaveEnding(id, st) {
     if (opsEndings) {
       if (up.end_reason) opsEndings.set(id, { id, ...up });
       else opsEndings.delete(id);
+      opsEndingsKeep();
     }
   });
 }

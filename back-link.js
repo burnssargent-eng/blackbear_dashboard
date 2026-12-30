@@ -15,6 +15,28 @@
  * Loaded with a plain <script> right where the link belongs, so the link is in the first paint.
  * Inside the dashboard's search frame (search-frame.html) it only arms the customer links (#27).
  */
+/*
+ * First, what the header will be, so its place is held. Here because this is the one script that runs
+ * before the page's first paint. A dashboard page: its name as last shown at this address (dashboard-utils.js
+ * keeps it). An Ops page, for ops.css: Signed in on this device before (site-gate.js
+ * keeps the member's id): the green banner's line. Previewing a view (OPS_PREVIEWS): its strip.
+ */
+(function firstPaint() {
+  try {
+    const name = document.querySelector(".page-name[data-named]:empty");
+    if (name) {
+      const at = window.location.pathname.split("/").pop() + window.location.search;
+      name.textContent = (JSON.parse(window.localStorage.getItem("bbb-page-names") || "[]").find(([k]) => k === at) || [])[1] || "";
+    }
+    if (!document.getElementById("nav")) return;
+    const kept = k => window.localStorage.getItem(k);
+    if (kept("bbb-gate-member")) document.documentElement.classList.add("ops-member");
+    if (["admin", "office"].includes(kept("bbb-gate-role")) && ["manager", "driver", "driver_basic"].includes(kept("bbb-view-as"))) {
+      document.documentElement.classList.add("ops-previewing");
+    }
+  } catch (err) { /* storage blocked: no reserved place */ }
+})();
+
 (function backLink() {
   if (typeof window === "undefined") return;
   const KEY_ARMED = "bbb-back-armed";       // the note an approved click leaves: { to, from, label }

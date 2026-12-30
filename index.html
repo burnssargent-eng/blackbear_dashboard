@@ -507,7 +507,7 @@
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
   <script src="site-gate.js?v=21b161d5" data-protect></script>
-  <link rel="stylesheet" href="dash-search.css?v=d89ee36a">
+  <link rel="stylesheet" href="dash-search.css?v=2a352613">
   <script src="dash-search.js?v=1552bb4c" defer></script>
 </head>
 
@@ -544,8 +544,24 @@
        onerror="this.style.display='none'">
   <div class="last-updated" id="last-updated">Loading...</div>
 </header>
-<script src="back-link.js?v=408c9537"></script>
+<script src="back-link.js?v=060b83ca"></script>
 
+<script>
+// Parts whose words arrive with the data keep the height they had last time at this width, so the map
+// and the panel under them do not drop when it loads (Sarge, 2026-12-30). heightKeep, once filled.
+const heightKey = sel => `bbb-height:${sel}:${window.innerWidth}`;
+function heightHold(sel, prop = "minHeight") {
+  try {
+    const h = Number(window.localStorage.getItem(heightKey(sel)));
+    if (h > 0) document.querySelector(sel).style[prop] = `${h}px`;
+  } catch (err) { /* storage blocked */ }
+}
+function heightKeep(sel, prop = "minHeight") {
+  const el = document.querySelector(sel);
+  if (prop === "minHeight") el.style.minHeight = "";   // the map's own height stays: fitVermont just set it
+  try { if (el.offsetHeight) window.localStorage.setItem(heightKey(sel), el.offsetHeight); } catch (err) { /* storage blocked */ }
+}
+</script>
 <div class="stats-bar">
   <div class="stat">
     <div class="stat-val" id="stat-alltime">—</div>
@@ -568,11 +584,13 @@
     <div class="stat-sub" id="stat-active"></div>
   </div>
 </div>
+<script>heightHold(".stats-bar");</script>
 
 <div class="main">
 
   <div class="map-panel">
     <div id="map"></div>
+    <script>if (window.innerWidth <= 860) heightHold(".map-panel", "height");   // fitVermont sets it again</script>
 
     <div class="map-legend">
       <div class="legend-title">Gallons</div>
@@ -619,6 +637,7 @@
 
       <div class="chart-title">Seasonality-adjusted monthly profile</div>
       <div class="tab-caption" id="seasonality-caption"></div>
+      <script>heightHold("#seasonality-caption");</script>
       <div class="chart-container">
         <canvas id="chart-seasonality"></canvas>
       </div>
@@ -1066,7 +1085,9 @@ async function loadAll() {
   }
 
   renderMap(currentIdx);
+  heightKeep(".stats-bar");
   buildCharts();
+  heightKeep("#seasonality-caption");
 }
 
 /**
@@ -1410,6 +1431,7 @@ function renderMap(idx) {
   // zoom the moment the slider moved.
   if (!hasFitBounds) {
     fitVermont();
+    heightKeep(".map-panel", "height");
     hasFitBounds = true;
   }
 

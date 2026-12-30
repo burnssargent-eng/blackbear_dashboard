@@ -473,8 +473,11 @@ fake database in `tests/ops_db_test.js`. The tests cannot see a page move: check
   Never focus a box straight after a dropdown choice ("+ New Route…"): iPhone's closing picker takes
   the keyboard down again. Show the box; the person taps it.
 - **Nothing moves when data or a status arrives:** a line filled late keeps its height from the
-  first paint (`.last-updated`, `.page-name[data-named]`, `html.ops-member #banner:empty`); status text
-  never wraps (the banner is one 29px line; the name gives way first).
+  first paint (`.last-updated`, `.page-name[data-named]`, `#nav:empty`, `html.ops-member #banner:empty`); status text
+  never wraps (the banner is one 29px line; the name gives way first). Anything read AFTER the first draw
+  (Call ▾'s numbers, stop photos, a customer's other phones, endings) starts from this device's last copy
+  (`opsLateKept` / `opsLateKeep`, ops-db.js; cleared by Sign out) and redraws only if it changed (Sarge, 2026-12-30);
+  photos of stops just assigned are read ahead (`opsPhotosAhead`).
 - **A tap that opens a page answers at once** (Sarge, 2026-12-17): iPhone keeps the old page up until
   the new one has drawn, so a search row tapped into the customer page sat there with no sign of the
   tap. A row that opens a page goes grey 70 ms after the touch and stays grey until the page leaves

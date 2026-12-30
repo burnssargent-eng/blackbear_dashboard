@@ -11,14 +11,6 @@
 
 const OPS_STORAGE_KEY = "bbb-ops-shadow-v1";
 
-// Signed in on this device before (site-gate.js keeps the member's id): the green banner's place is
-// kept from the first paint (ops.css, html.ops-member), so the page does not drop when it arrives.
-try {
-  if (typeof document !== "undefined" && document.documentElement && window.localStorage.getItem("bbb-gate-member")) {
-    document.documentElement.classList.add("ops-member");
-  }
-} catch (err) { /* storage blocked: no reserved place */ }
-
 // The installable app (Sarge, 2026-11-30): sw.js keeps the pages and their files on the phone,
 // so they open with no signal and show a merge on the next open. Https or localhost only.
 if (typeof navigator !== "undefined" && navigator.serviceWorker && typeof window !== "undefined" && window.isSecureContext) {
