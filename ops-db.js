@@ -47,6 +47,9 @@ const OPS_ROWS_KEY = "bbb-ops-rows-v1";
 // the queue (Sarge, 2026-11-14): until then they lived only in the open page,
 // so a reload lost the pickup for good.
 const OPS_FAILED_KEY = "bbb-ops-failed-v1";
+// This person's last time clock rows (ops-time.html), so the page opens with no signal. The name starts
+// like OPS_ROWS_KEY's, so site-gate.js's sign-out clears it too.
+const OPS_TIME_KEY = "bbb-ops-rows-time-v1";
 const OPS_COLLECTION_DAYS = 60;   // how far back pickups are loaded
 const OPS_SEND_MS = 15000;        // one write gives up after this and is retried
 
@@ -910,6 +913,17 @@ async function opsSend(op) {
     case "outgoing-new":
       res = await c.from("outgoing").upsert(op.row, { onConflict: "client_id", ignoreDuplicates: true }); break;
     case "outgoing-delete": res = await c.from("outgoing").delete().eq("client_id", op.client_id); break;
+    // A shift (ops-time.html). An edit sends only what changed, so a punch out never undoes a start
+    // the office corrected meanwhile; removing sets removed_at, never a delete.
+    case "time-new":
+      res = await c.from("time_entries").upsert(op.row, { onConflict: "client_id", ignoreDuplicates: true }); break;
+    case "time-edit":
+      res = await c.from("time_entries").update(op.values).eq("client_id", op.client_id).select("client_id");
+      if (!res.error && Array.isArray(res.data) && !res.data.length) {
+        opsDb.lastRefusal = "that shift is not in the database, or is not yours to change";
+        return "failed";
+      }
+      break;
     case "left-set":
       res = await c.from("oil_left").upsert(op.row, { onConflict: "customer_id,checked_on" }); break;
     case "left-delete":
@@ -1515,6 +1529,11 @@ function opsFailedLabel(op) {
     case "left-delete": return `Oil Left removed · ${who(op.customer_id)} · ${day(op.day)}`;
     case "outgoing-new": return "Outgoing entry";
     case "outgoing-delete": return "Outgoing entry deleted";
+    case "time-new": case "time-edit": {
+      const at = iso => new Date(iso).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+      const parts = [r.start_at && `in ${at(r.start_at)}`, r.stop_at && `out ${at(r.stop_at)}`, r.removed_at && "deleted"].filter(Boolean);
+      return ["Time clock", ...parts].join(" · ");
+    }
     case "stops": case "route-stops": return `Route stops · route ${op.route_id}`;
     case "route-new": case "route-name": return `Route · ${op.name}`;
     case "route-site-name": return `Route name · ${op.name || "the source site's"}`;
@@ -1613,7 +1632,7 @@ function opsWireSignIn(container) {
       if (unsent && !window.confirm(`${unsent} change(s) have not been saved yet. Sign out and lose them?`)) return;
       await opsDbClient.auth.signOut();
       gateRemember(null);
-      [OPS_QUEUE_KEY, OPS_FAILED_KEY, OPS_CACHE_KEY, OPS_ROWS_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
+      [OPS_QUEUE_KEY, OPS_FAILED_KEY, OPS_CACHE_KEY, OPS_ROWS_KEY, OPS_TIME_KEY, OPS_OFFICE_PHONES_KEY].forEach(k => { try { window.localStorage.removeItem(k); } catch (err) { /* */ } });
       window.location.reload();
     }
   });

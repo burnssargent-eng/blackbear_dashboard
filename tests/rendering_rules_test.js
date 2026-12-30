@@ -92,6 +92,10 @@ pages.forEach(f => {
 ok(/again\(`truck:/.test(read("ops-outgoing.html")) && /again\(`schmutz:/.test(read("ops-outgoing.html")),
   "Outgoing ignores a second press of the same entry within 1.5 s");
 
+// The time clock's one button is Punch In, then Punch Out: a double tap must not do both.
+ok(/Date\.now\(\) - lastPunch < 1500/.test(read("ops-time.html")) && /function opsGestureBusy\(\)/.test(read("ops-time.html")),
+  "Time Clock ignores a second punch within 1.5 s, and holds redraws while the rollers or the form are open");
+
 // A tap that opens a page shows at once (Sarge, 2026-12-17: a search row opened its customer after a
 // long wait with no sign of the tap). Every kind of row in OPS_PRESS has a pressed look, light and dark,
 // and no double-tap wait; the search's tappable rows are on the list.

@@ -38,7 +38,7 @@
     "index": "Dashboard", "projections": "Projections", "region": "Regions", "year": "Years",
     "customers": "Customers", "former": "Former customer", "town": "Town", "schmootz": "Schmutz",
     "about": "About", "planner": "Planner", "ops-myroute": "My Route", "ops-assign": "Assign Routes",
-    "ops-calendar": "Calendar", "ops-outgoing": "Outgoing", "ops-inactive": "Inactive",
+    "ops-calendar": "Calendar", "ops-outgoing": "Outgoing", "ops-time": "Time Clock", "ops-inactive": "Inactive",
     "ops-customer": "Customer",
   };
   const store = {

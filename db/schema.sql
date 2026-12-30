@@ -651,6 +651,66 @@ begin
   end if;
 end $$;
 
+-- Time clock (Sarge, 2026-12-29; ops-time.html): one row per shift. `stop_at` empty = still on the
+-- clock. A shift is never deleted: the page sets
+-- `removed_at`, and every change goes to activity_log (who, when, before and after).
+-- Hours are private: a person reads and writes only their own; the office (admin, office) everyone's;
+-- SJ (manager) reads everyone's and changes only SJ's (Sarge, 2026-12-29).
+create table if not exists public.time_entries (
+  id         bigint generated always as identity primary key,
+  client_id  uuid not null unique,
+  user_id    uuid not null default auth.uid() references public.people (user_id),
+  start_at   timestamptz not null,
+  stop_at    timestamptz check (stop_at >= start_at and stop_at <= start_at + interval '24 hours'),
+  note       text check (char_length(note) <= 2000),
+  removed_at timestamptz,
+  created_at timestamptz not null default now(),
+  created_by uuid default auth.uid()
+);
+-- Breaks were dropped before the page went live: the whole run is paid.
+alter table public.time_entries drop column if exists break_min;
+create index if not exists time_entries_idx on public.time_entries (start_at, user_id);
+
+create or replace function public.is_office()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.people where user_id = (select auth.uid()) and role in ('admin', 'office'));
+$$;
+revoke all on function public.is_office() from public, anon;
+grant execute on function public.is_office() to authenticated;
+
+create or replace function public.sees_hours()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.people where user_id = (select auth.uid()) and role in ('admin', 'office', 'manager'));
+$$;
+revoke all on function public.sees_hours() from public, anon;
+grant execute on function public.sees_hours() to authenticated;
+
+alter table public.time_entries enable row level security;
+drop policy if exists "own hours, or the office: read" on public.time_entries;
+create policy "own hours, or the office: read" on public.time_entries for select to authenticated
+  using ((select public.is_member()) and (user_id = (select auth.uid()) or (select public.sees_hours())));
+drop policy if exists "own hours, or the office: add" on public.time_entries;
+create policy "own hours, or the office: add" on public.time_entries for insert to authenticated
+  with check ((select public.is_member()) and (user_id = (select auth.uid()) or (select public.is_office())));
+drop policy if exists "own hours, or the office: change" on public.time_entries;
+create policy "own hours, or the office: change" on public.time_entries for update to authenticated
+  using ((select public.is_member()) and (user_id = (select auth.uid()) or (select public.is_office())))
+  with check ((select public.is_member()) and (user_id = (select auth.uid()) or (select public.is_office())));
+revoke all on public.time_entries from anon, authenticated;
+grant select on public.time_entries to authenticated;
+grant insert (client_id, user_id, start_at, stop_at, note) on public.time_entries to authenticated;
+grant update (start_at, stop_at, note, removed_at) on public.time_entries to authenticated;
+
 -- What the nightly sync found (supabase_sync.py): where the site and the source
 -- site disagree on routes, and pickups entered in one but not the other.
 -- 'routes' rows are the 7am reset (below): what the site had that it replaced.
@@ -947,7 +1007,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['collections', 'oil_left', 'daily_notes', 'route_stops', 'customers',
-                           'route_tasks', 'route_trucks', 'route_drivers', 'routes'] loop
+                           'route_tasks', 'route_trucks', 'route_drivers', 'routes', 'time_entries'] loop
     execute format('drop trigger if exists %I on public.%I', t || '_activity', t);
     execute format('create trigger %I after insert or update or delete on public.%I
                     for each row execute function public.log_activity()', t || '_activity', t);

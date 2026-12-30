@@ -36,6 +36,7 @@ const OPS_NAV = [
   { key: "assign", label: "Assign Routes", short: "Assign", href: "ops-assign.html", always: true },
   { key: "calendar", label: "Calendar", href: "ops-calendar.html", always: true },
   { key: "outgoing", label: "Outgoing", href: "ops-outgoing.html", group: "Ops" },
+  { key: "time", label: "Time Clock", short: "Clock", href: "ops-time.html", group: "Ops" },
   { key: "inactive", label: "Inactive", href: "ops-inactive.html", group: "Ops" },
   { key: "dashboard", label: "Dashboard", href: "index.html", group: "Analytics" },
   { key: "projections", label: "Projections", href: "projections.html", group: "Analytics" },
@@ -95,21 +96,21 @@ function opsDeviceRole() {
  *                (opsRoutesGoOnly); left out: each route unfolds to its stops, crew and ⋯ menu
  *   emptyRoutes  true: My Route also lists the routes with no stops (Sarge and Jim only, 2026-12-29)
  */
-const OPS_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-customer.html", "search-frame.html", "index.html", "region.html", "year.html", "town.html"];
+const OPS_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-time.html", "ops-customer.html", "search-frame.html", "index.html", "region.html", "year.html", "town.html"];
 const OPS_VIEWS = {
   admin:   { tabs: ["myroute", "assign", "calendar"], emptyRoutes: true, projections: true, stats: "full", accountLinks: true, pages: null,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg"],
-             more: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"] },
+             more: ["outgoing", "time", "inactive", "dashboard", "projections", "history", "schmootz", "about"] },
   // Jim's order (2026-12-14): his tabs, and More's tiles; Erin sees the same.
   office:  { tabs: ["assign", "myroute", "calendar", "projections"], emptyRoutes: true, projections: true, stats: "full", accountLinks: true, pages: null,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg", "Towing"],
-             more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
+             more: ["outgoing", "time", "dashboard", "history", "inactive", "schmootz", "about"] },
   manager: { tabs: ["assign", "myroute", "calendar", "projections"], projections: false, stats: "actuals", accountLinks: true, pages: null,
              maps: "apple", calls: ["Jim", "Patrick", "Greg", "Towing"],
-             more: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] },
-  driver:  { tabs: ["myroute", "outgoing", "dashboard"], routes: "go", projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
+             more: ["outgoing", "time", "dashboard", "history", "inactive", "schmootz", "about"] },
+  driver:  { tabs: ["myroute", "outgoing", "time", "dashboard"], routes: "go", projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
              maps: "google", calls: ["SJ", "Jim", "Greg", "Towing"], more: null },
-  driver_basic: { tabs: ["myroute", "outgoing", "dashboard"], routes: "go", projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
+  driver_basic: { tabs: ["myroute", "outgoing", "time", "dashboard"], routes: "go", projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Towing"], more: null },
 };
 
@@ -221,6 +222,7 @@ const OPS_TAB_ICONS = {
   assign: '<path d="M4 6h11M4 12h11M4 18h7M18 13v8M14 17h8"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   outgoing: '<path d="M2.5 16.5V7h11v9.5M13.5 10h4.2l3.3 3.4v3.1"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="17" cy="17.5" r="1.9"/>',
+  time: '<circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/>',
   projections: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
   inactive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
   dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>',
@@ -264,6 +266,7 @@ function opsNavHtml(current, role = opsViewRole()) {
   opsNavDrawn = { current, role };
   const view = opsView(role);
   if (typeof document !== "undefined" && document.documentElement) document.documentElement.classList.add("ops-tabbar-on");
+  opsClockMark();
   const real = opsDeviceRole();
   const preview = opsPreviewRole(real) === role ? role : null;
   const canPreview = !preview && (real === "admin" || real === "office") && !!view.more;
@@ -317,6 +320,21 @@ function opsNavHtml(current, role = opsViewRole()) {
     ${tabbar}
   </nav>`;
 }
+
+/**
+ * The green dot on the Clock tab while this person is on the clock (Sarge, 2026-12-29), so a
+ * forgotten punch out shows on every page. Read from their own shifts as the Time Clock page last
+ * kept them on this device (OPS_TIME_KEY, ops-db.js): no signal needed.
+ */
+function opsClockMark() {
+  if (typeof document === "undefined" || !document.documentElement || !document.documentElement.classList.toggle) return;
+  let on = false;
+  try {
+    on = JSON.parse(window.localStorage.getItem("bbb-ops-rows-time-v1") || "{}").rows.some(e => !e.stop_at && !e.removed_at);
+  } catch (err) { /* none kept */ }
+  document.documentElement.classList.toggle("ops-on-clock", on);
+}
+if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("pageshow", opsClockMark);
 
 const OPS_TYPING_FIELDS = 'textarea, [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="button"])' +
   ':not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"])';

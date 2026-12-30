@@ -28,14 +28,14 @@
  * caches. To retire the app, replace the body with self.registration.unregister().
  */
 
-const VERSION = "ops-pwa-5";
+const VERSION = "ops-pwa-6";
 const DATA_WAIT_MS = 1000;   // how long a data file waits for GitHub before the kept copy
 const CACHE = `bb-${VERSION}`;
 
 // Opened offline from the home screen, these must already be here.
 const PAGES = [
   "ops-myroute.html", "ops-assign.html", "ops-calendar.html",
-  "ops-outgoing.html", "ops-customer.html", "ops-inactive.html",
+  "ops-outgoing.html", "ops-customer.html", "ops-inactive.html", "ops-time.html",
 ];
 const CDN_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com"];
 

@@ -57,6 +57,7 @@ TABLES = {
     "daily_notes": "customer_id,day",
     "photos": "id",
     "outgoing": "id",
+    "time_entries": "id",
     "sync_reports": "id",
     "customer_contacts": "id",
     "office_phones": "name",
