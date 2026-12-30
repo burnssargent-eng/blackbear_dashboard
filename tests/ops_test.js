@@ -257,7 +257,8 @@ const nav = api.opsNavHtml("assign");
 ["Assign Routes", "My Route", "Calendar", "Dashboard", "Projections", "Historical Totals", "Regions",
   "Years", "Customers", "Schmutz"].forEach(label => ok(nav.includes(label), `nav has ${label}`));
 ok(nav.includes('href="ops-calendar.html"'), "Calendar is linked");
-ok(!/Lucy|Time ?clock/i.test(nav), "nav leaves out Ms. Lucy and Timeclock");
+ok(!/Lucy/i.test(nav), "nav leaves out Ms. Lucy");
+ok(nav.includes('href="ops-time.html"') && />Time Clock</.test(nav), "Time Clock is linked (Sarge, 2026-12-29)");
 ok(nav.includes('href="ops-outgoing.html"'), "Outgoing is linked");
 ok(nav.includes('href="ops-inactive.html"') && />Inactive</.test(nav), "Inactive is linked, named Inactive");
 ok(nav.includes("data-ops-search-open") && nav.includes("data-ops-menu"), "the header has search, the bar has More");
@@ -278,9 +279,9 @@ ok(/ops-hdr-tab active" aria-current="page"><span class="ops-hdr-long">Assign Ro
     "admin (Sarge): My Route, Assign, Calendar");
   ok(/ops-tab ops-tab-more[^"]*" data-ops-menu[^]*<span>More<\/span>/.test(barOf(office)) && barOf(office).includes("ops-tabbar-5"),
     "office: More is the fifth tab, the bar's words one size smaller");
-  ok(JSON.stringify(tileHrefs(office)) === JSON.stringify(["ops-outgoing.html", "index.html", "region.html", "year.html",
+  ok(JSON.stringify(tileHrefs(office)) === JSON.stringify(["ops-outgoing.html", "ops-time.html", "index.html", "region.html", "year.html",
     "customers.html", "ops-inactive.html", "schmootz.html", "about.html"]), "office: More's tiles in Jim's order, Historical's three as tiles");
-  ok(JSON.stringify(tileHrefs(admin)) === JSON.stringify(["ops-outgoing.html", "ops-inactive.html", "index.html", "projections.html",
+  ok(JSON.stringify(tileHrefs(admin)) === JSON.stringify(["ops-outgoing.html", "ops-time.html", "ops-inactive.html", "index.html", "projections.html",
     "region.html", "year.html", "customers.html", "schmootz.html", "about.html"]), "admin: More's tiles in the menu's order");
   ok(!/data-ops-menu-group|ops-menu-group|▸/.test(moreOf(office)), "More opens nothing inside itself: no dropdown to move a row");
   ok(/ops-tab-more active/.test(api.opsNavHtml("inactive", "office")) && /ops-more-tile active"\s*href="ops-inactive\.html"/.test(api.opsNavHtml("inactive", "office")),
@@ -290,10 +291,10 @@ ok(/ops-hdr-tab active" aria-current="page"><span class="ops-hdr-long">Assign Ro
   const sj = api.opsNavHtml("assign", "manager");
   ok(JSON.stringify(tabHrefs(sj)) === JSON.stringify(tabHrefs(office)) && JSON.stringify(tileHrefs(sj)) === JSON.stringify(tileHrefs(office)),
     "SJ: Jim's tabs and Jim's More tiles (Jim, 2026-12-22)");
-  for (const [role, want] of [["driver", ["ops-myroute.html", "ops-outgoing.html", "index.html"]],
-    ["driver_basic", ["ops-myroute.html", "ops-outgoing.html", "index.html"]]]) {
+  for (const [role, want] of [["driver", ["ops-myroute.html", "ops-outgoing.html", "ops-time.html", "index.html"]],
+    ["driver_basic", ["ops-myroute.html", "ops-outgoing.html", "ops-time.html", "index.html"]]]) {
     const h = api.opsNavHtml("myroute", role);
-    ok(JSON.stringify(tabHrefs(h)) === JSON.stringify(want) && !h.includes("ops-tab-more") && !h.includes("ops-tabbar-5"),
+    ok(JSON.stringify(tabHrefs(h)) === JSON.stringify(want) && !h.includes("ops-tab-more") && h.includes("ops-tabbar-5") === (want.length >= 5),
       `${role}: ${want.join(", ")} in the bar, no More`);
     ok(!/<svg[^>]*><\/svg>/.test(barOf(h)), `${role}: every tab has its icon`);
   }
@@ -329,8 +330,8 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   const tabsOf = html => [...html.matchAll(/class="ops-hdr-tab[^"]*"/g)].length;
   const office = api.opsNavHtml("myroute", "office");
   ok(office.includes("data-ops-menu") && tabsOf(office) === 4, "office: four tabs and More");
-  for (const [role, n, not] of [["driver", 3, /ops-assign\.html|ops-calendar|Projections|Inactive|Schmutz|region\.html|year\.html|about\.html|customers\.html/],
-    ["driver_basic", 3, /ops-assign\.html|ops-calendar|Projections|Inactive|Schmutz|region\.html|year\.html|about\.html|customers\.html/]]) {
+  for (const [role, n, not] of [["driver", 4, /ops-assign\.html|ops-calendar|Projections|Inactive|Schmutz|region\.html|year\.html|about\.html|customers\.html/],
+    ["driver_basic", 4, /ops-assign\.html|ops-calendar|Projections|Inactive|Schmutz|region\.html|year\.html|about\.html|customers\.html/]]) {
     const h = api.opsNavHtml("myroute", role);
     ok(tabsOf(h) === n && h.includes("data-ops-search-open"), `${role}: ${n} tabs and search`);
     ok(!h.includes("data-ops-menu") && !h.includes('id="ops-menu"') && !not.test(h), `${role}: no menu and no other links`);
@@ -850,7 +851,7 @@ ok(api.todaysCollection(s2, -999).assignment_id === null, "an entry for a custom
 }
 
 // ── No page posts to the source site ──
-["ops-assign.html", "ops-myroute.html", "ops-calendar.html", "ops-outgoing.html", "ops-customer.html", "ops-common.js"].forEach(f => {
+["ops-assign.html", "ops-myroute.html", "ops-calendar.html", "ops-outgoing.html", "ops-time.html", "ops-customer.html", "ops-common.js"].forEach(f => {
   const text = fs.readFileSync(f, "utf8");
   ok(!/<form[^>]+action=|method=["']?post|\.php["'?]?\s*,\s*\{|delete_routes|update_order|add_to_route/i.test(text),
     `${f} never submits to the source site`);

@@ -211,6 +211,10 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
   .dash-tabbar-5 .dash-tab, .dash-tabbar-5 .dash-tab:hover, .dash-tabbar-5 .dash-tab.active { font-size: 11px; }
   .dash-tab svg { width: 24px; height: 24px; display: block; flex: none; }
   .dash-tab span { white-space: nowrap; }
+  /* On the clock: ops.css's green dot, on the dark bar. */
+  .dash-tab[href="ops-time.html"] { position: relative; }
+  html.ops-on-clock .dash-tab[href="ops-time.html"]::after { content: ""; position: absolute; top: 7px; left: calc(50% + 8px);
+    width: 10px; height: 10px; border-radius: 50%; background: #3fb950; border: 1.5px solid #161b22; }
   .dash-more { display: block; position: fixed; left: 10px; right: 10px; bottom: calc(58px + 8px + env(safe-area-inset-bottom));
     z-index: 1450; padding: 10px; max-height: calc(100vh - 90px - env(safe-area-inset-bottom));
     max-height: calc(100dvh - 90px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain;

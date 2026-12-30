@@ -165,7 +165,7 @@ views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role 
                      sees: tabs, More's tiles, projections, Stats, linked accounts, pages, maps app, Call ▾ order.
                      Admin: My Route · Assign · Calendar + More. Office and manager: Assign · My Route · Calendar ·
                      Projections + More (Outgoing, Dashboard, Historical's three, Inactive, Schmutz, About).
-                     Patrick and Greg (the same since 2026-12-29): My Route · Outgoing · Dashboard + search, no More.
+                     Patrick and Greg (the same since 2026-12-29): My Route · Outgoing · Clock · Dashboard + search, no More.
                      Their My Route list (routes: "go", opsRoutesGoOnly) is the same bars without the ›: a tap opens the active route, no
                      unfolding, crew pickers, ⋯, dragging or removing. The active route is everyone's.
                      Routes with no stops are on My Route's list for admin and office only (emptyRoutes, opsShowEmptyRoutes).
@@ -306,6 +306,20 @@ route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is
                      Every route dropdown follows OPS_ROUTE_ORDER (ops-common.js: by area, busiest first,
                      no headings; site routes matched by NAME; unlisted ones last). My Route's own list
                      still sorts by most stops.
+ops-time.html        Time Clock (Sarge, 2026-12-29; ops-time.js has the sums and the rollers): punch in / out at now or a
+                     time set on rollers (they open on a tap, so a scroll never changes a time),
+                     summary/notes, hours by week (Monday-Sunday) or month, by the day a shift started. Total run
+                     time: no breaks, no overtime (Sarge, 2026-12-29). Edit any of your own shifts, any age; add
+                     (bottom right, beside Download), delete, Undo. The form opens mid-screen, once (centreEdit); closing
+                     it puts the shift back where it was tapped. Pay is monthly: Jim and Erin (office) never punch, open on everyone's month and
+                     Erin pays from the CSV (totals, then shifts). Table `time_entries`: PRIVATE, a person's own
+                     rows; admin/office/manager read everyone's (sees_hours()), only admin/office change them
+                     (is_office()): policies, not the page.
+                     Never deleted (removed_at); every change in activity_log. Saves go through ops-db.js's
+                     queue (time-new, time-edit: only the changed fields). On the clock past 16 h asks for the
+                     real stop time and counts in no total. Every role has it: a tab ("Clock", with a
+                     green dot on every page while on the clock: opsClockMark, dash-search.js) for the drivers,
+                     in More for the rest.
 ops-inactive.html    Inactive Accounts (nav: "Inactive"): every account off the source site's Assign list,
                      from customer_history.json (name, town, last pickup, gallons, how it ended), plus Assign-list
                      customers marked Inactive on the customer page. "Needs a reason": a Why? button per

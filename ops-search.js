@@ -43,6 +43,7 @@ const OPS_SEARCH_PAGES = [
   { label: "My Route", href: "ops-myroute.html", sub: "Ops", aliases: ["todays routes", "driver"] },
   { label: "Calendar", href: "ops-calendar.html", sub: "Ops · pickups by day", aliases: [] },
   { label: "Outgoing", href: "ops-outgoing.html", sub: "Ops · stillage runs", aliases: ["stillage", "gebbie"] },
+  { label: "Time Clock", href: "ops-time.html", sub: "Ops · hours", aliases: ["timeclock", "punch in", "punch out", "timesheet", "hours"] },
   { label: "Inactive Accounts", href: "ops-inactive.html", sub: "Ops", aliases: ["inactive", "former", "closed"] },
   { label: "Dashboard", href: "index.html", sub: "Analytics", aliases: ["home", "gallons", "totals"] },
   { label: "Projections", href: "projections.html", sub: "Analytics", aliases: ["projected", "forecast"] },

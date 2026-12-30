@@ -22,17 +22,17 @@
      pages. These pages do not load ops-common.js, so its lists and icons are copied here:
      tests/ops_test.js fails when TAB_SETS, MORE_SETS or the icons differ from OPS_VIEWS'. */
   const TAB_HREF = { myroute: ["My Route", "ops-myroute.html"], assign: ["Assign", "ops-assign.html"],
-    calendar: ["Calendar", "ops-calendar.html"], outgoing: ["Outgoing", "ops-outgoing.html"], projections: ["Projections", "projections.html"],
+    calendar: ["Calendar", "ops-calendar.html"], outgoing: ["Outgoing", "ops-outgoing.html"], time: ["Clock", "ops-time.html"], projections: ["Projections", "projections.html"],
     dashboard: ["Dashboard", "index.html"], customers: ["Customers", "customers.html"] };
   const TAB_SETS = { admin: ["myroute", "assign", "calendar"], office: ["assign", "myroute", "calendar", "projections"],
-    manager: ["assign", "myroute", "calendar", "projections"], driver: ["myroute", "outgoing", "dashboard"],
-    driver_basic: ["myroute", "outgoing", "dashboard"] };
-  const MORE_SETS = { admin: ["outgoing", "inactive", "dashboard", "projections", "history", "schmootz", "about"],
-    office: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"],
-    manager: ["outgoing", "dashboard", "history", "inactive", "schmootz", "about"] };
+    manager: ["assign", "myroute", "calendar", "projections"], driver: ["myroute", "outgoing", "time", "dashboard"],
+    driver_basic: ["myroute", "outgoing", "time", "dashboard"] };
+  const MORE_SETS = { admin: ["outgoing", "time", "inactive", "dashboard", "projections", "history", "schmootz", "about"],
+    office: ["outgoing", "time", "dashboard", "history", "inactive", "schmootz", "about"],
+    manager: ["outgoing", "time", "dashboard", "history", "inactive", "schmootz", "about"] };
   const PREVIEWS = { manager: "SJ", driver: "Patrick", driver_basic: "Greg" };
   const MORE_ITEMS = {
-    outgoing: ["Outgoing", "ops-outgoing.html"], inactive: ["Inactive", "ops-inactive.html"], dashboard: ["Dashboard", "index.html"],
+    outgoing: ["Outgoing", "ops-outgoing.html"], time: ["Time Clock", "ops-time.html"], inactive: ["Inactive", "ops-inactive.html"], dashboard: ["Dashboard", "index.html"],
     projections: ["Projections", "projections.html"], schmootz: ["Schmutz", "schmootz.html"], about: ["About", "about.html"],
     history: [null, null, [["Regions", "region.html"], ["Years", "year.html"], ["Customers", "customers.html"]]],
   };
@@ -41,6 +41,7 @@
     assign: '<path d="M4 6h11M4 12h11M4 18h7M18 13v8M14 17h8"/>',
     calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     outgoing: '<path d="M2.5 16.5V7h11v9.5M13.5 10h4.2l3.3 3.4v3.1"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="17" cy="17.5" r="1.9"/>',
+    time: '<circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/>',
     projections: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
     inactive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
     dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>',
@@ -112,6 +113,14 @@
     }
     if (role !== real) previewStrip(PREVIEWS[role]);
     document.documentElement.classList.add("dash-tabbar-on");
+    // On the clock: the Clock tab's green dot, from the same copy as opsClockMark (ops-common.js).
+    const clock = () => {
+      let on = false;
+      try { on = JSON.parse(window.localStorage.getItem("bbb-ops-rows-time-v1") || "{}").rows.some(e => !e.stop_at && !e.removed_at); } catch (err) { /* none kept */ }
+      document.documentElement.classList.toggle("ops-on-clock", on);
+    };
+    clock();
+    window.addEventListener("pageshow", clock);
     // Typing on a phone: the bar steps aside rather than float over the keyboard (as ops-common.js).
     const typing = el => !!(el && el.matches && el.matches('textarea, input:not([type="checkbox"]):not([type="radio"])' +
       ':not([type="button"]):not([type="submit"]):not([type="range"]):not([type="hidden"])'));

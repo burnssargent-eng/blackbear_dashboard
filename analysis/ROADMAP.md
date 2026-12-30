@@ -124,7 +124,8 @@ runs on a copy of its data, and every change stays in the viewer's browser.
 
 - Target nav: Assign Routes · My Route · Calendar · Outgoing · Dashboard ·
   Projections · Historical Totals (Regions, Years, Customers) · Schmutz.
-- Dropped: Ms. Lucy, Timeclock and Home.
+- Dropped: Ms. Lucy and Home. (Timeclock was dropped too; Sarge asked for our own on
+  2026-12-29: `ops-time.html`.)
 - Built (checkpoint 1):
   - `ops-assign.html`: the list by town or by urgency, region filter, a
     running total of ticked customers, route before/after against its truck,
