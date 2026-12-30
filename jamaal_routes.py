@@ -87,13 +87,15 @@ def parse_routes(html):
             if link is None or box is None:
                 raise RoutesParseError(f"unreadable stop on route {heading.get_text(strip=True)!r}")
             cust = re.search(r"id=(\d+)", link["href"])
-            text = li.get_text(" ", strip=True)
+            name = link.get_text(" ", strip=True)
+            # After the name only: a name can hold a number of its own, "GOOD MEASURE!!!!-(1980)" (2026-12-29).
+            text = li.get_text(" ", strip=True).split(name, 1)[-1]
             cap = CAPACITY_RE.search(text)
             over = DAYS_OVER_RE.search(text)
             stops.append({
                 "assignment_id": int(box["value"]) if str(box.get("value", "")).isdigit() else None,
                 "customer_id": int(cust.group(1)),
-                "name": link.get_text(" ", strip=True),
+                "name": name,
                 "capacity": int(cap.group(1)) if cap else None,
                 "days_over": int(over.group(1)) if over else None,
                 "must_get": "hotlist" in (link.get("class") or []),
