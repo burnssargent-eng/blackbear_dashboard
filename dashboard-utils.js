@@ -707,6 +707,19 @@ function renderLastUpdated(data) {
 function renderPageName(text) {
   const el = document.getElementById("page-name");
   if (el) el.textContent = text || "";
+  pageNamesKept(text || "");
+}
+
+/**
+ * Keep this address's page name on the device: back-link.js puts it back before the next first paint. A
+ * long region name takes two lines on a phone, and the page under it dropped when it arrived (Sarge, 2026-12-30).
+ */
+function pageNamesKept(text) {
+  try {
+    const at = window.location.pathname.split("/").pop() + window.location.search;
+    const kept = JSON.parse(window.localStorage.getItem("bbb-page-names") || "[]");
+    window.localStorage.setItem("bbb-page-names", JSON.stringify([[at, text], ...kept.filter(([k]) => k !== at)].slice(0, 60)));
+  } catch (err) { /* storage blocked, or a test */ }
 }
 
 /* ─────────────────────────────────────────────

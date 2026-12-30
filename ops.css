@@ -18,8 +18,13 @@ body { background: #fff; }
 /* The banner is one line at any width and any status (its height never moves the page): the
    person's name shortens first, then the status; the buttons never do. */
 .ops-shared { flex-wrap: nowrap; white-space: nowrap; height: 29px; }
+/* The header's place from the first paint, before its script draws it (56px and a line; 68 from 1200px;
+   36 more for "Viewing as"): the page dropped 57px on a slow phone (Sarge, 2026-12-30). */
+#nav:empty { box-sizing: border-box; height: calc(57px + var(--ops-preview-h, 0px)); background: #f8f9fa; border-bottom: 1px solid #dee2e6; }
+html.ops-previewing { --ops-preview-h: 36px; }
+@media (min-width: 1200px) { #nav:empty { height: calc(69px + var(--ops-preview-h, 0px)); } }
 /* A device signed in before keeps the banner's place from the first paint, so the page does not
-   drop when the database answers (ops-common.js sets ops-member). */
+   drop when the database answers (back-link.js sets ops-member and ops-previewing). */
 html.ops-member #banner:empty { height: 29px; background: #e8f5e9; border-bottom: 1px solid #a5d6a7; }
 .ops-shared-line { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; overflow: hidden; }
 .ops-shared-sep { flex: 0 0 auto; padding: 0 0.3em; }
@@ -725,6 +730,8 @@ body.ops-dragging .ops-undo { display: none; }
   border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, .15); }
 .ops-call-list .btn { height: 44px; padding: 0 16px; font-size: 16px; font-weight: 600;
   display: inline-flex; align-items: center; gap: 8px; }
+/* As tall as Call ▾ even before it is there, so the name and the stops never move. */
+.ops-drive-head { min-height: 31px; }
 .ops-drive-title { font-size: 20px; font-weight: 600; line-height: 1.2; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* All routes on an open route (Sarge, 2026-12-07): the look back-link.js copies on every page. */

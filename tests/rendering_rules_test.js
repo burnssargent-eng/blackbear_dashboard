@@ -81,9 +81,26 @@ pages.forEach(f => {
   const css = read("ops.css"), dash = read("dash-search.css");
   ok(/\.ops-shared \{[^}]*white-space: nowrap;[^}]*height: 29px;/.test(css),
     "the green banner is one line of fixed height, whatever its status says");
-  ok(/html\.ops-member #banner:empty \{[^}]*height: 29px/.test(css) && /classList\.add\("ops-member"\)/.test(read("ops-common.js")),
+  ok(/html\.ops-member #banner:empty \{[^}]*height: 29px/.test(css) && /classList\.add\("ops-member"\)/.test(read("back-link.js")),
     "a device signed in before keeps the banner's place from the first paint");
   ok(/\.last-updated \{ min-height: 1lh; \}/.test(dash), "the dashboard's Updated line has its height before the data fills it");
+  // Sarge, 2026-12-30: going from Assign to My Route, the route name and the stops dropped when Call ▾,
+  // then a stop's photos, arrived. Whatever a page reads after drawing starts from this device's copy.
+  ok(/\.page-name\[data-named\]:empty \{ display: block; \}/.test(dash),
+    "the page name's kept row really shows (dashboard.css hides an empty one)");
+  ok(/#nav:empty \{[^}]*height: calc\(57px/.test(css) && /\.ops-hdr-bar \{[^}]*min-height: 56px/.test(css)
+    && /#nav:empty \{ height: calc\(69px/.test(css) && /\.ops-hdr-bar \{ min-height: 68px/.test(css),
+    "the header's place is kept before it is drawn, at its own height (phone and computer)");
+  ok(/\.ops-drive-head \{ min-height: 31px/.test(css) && /\.ops-call-office > \.btn \{ height: 31px/.test(css),
+    "an open route's title row is as tall as Call ▾ before it is there");
+  const mr = read("ops-myroute.html"), cust = read("ops-customer.html"), inact = read("ops-inactive.html"), db = read("ops-db.js");
+  const before = (src, a, b) => src.indexOf(a) > 0 && src.indexOf(a) < src.lastIndexOf(b);
+  ok(before(mr, "officePhones = opsKeptOfficePhones()", "\n  render();"), "Call ▾ is in My Route's first draw");
+  ok(before(cust, "contacts = opsContactsKept(id)", "\n  render();\n  opsPageMark"), "a customer's other phones are in the first draw");
+  ok(before(inact, "const endings = opsLoadEndings()", "\n  render();\n  // The Why?"), "Inactive's endings are in the first draw");
+  ok(/opsPhotosAhead\(/.test(body(db, "opsKeepRows")) && /"route-stops" && result !== "failed"\) opsPhotosAhead/.test(db),
+    "a stop just put on a route has its photos' place read ahead");
+  ok(/OPS_LATE_KEY = "bbb-ops-rows/.test(db) && /OPS_TIME_KEY, OPS_LATE_KEY/.test(db), "those copies go with Sign out, on both sign-out paths");
   pages.filter(f => f.endsWith(".html") && /renderPageName\(/.test(read(f))).forEach(f =>
     ok(/id="page-name" data-named/.test(read(f)), `${f}: its page name's row is kept from the first paint (data-named)`));
 }

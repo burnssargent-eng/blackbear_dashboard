@@ -36,6 +36,16 @@ ok(!strip.includes("<b>") && strip.includes("&lt;b&gt;"), "captions are escaped"
 ok(!/ops-photo-cap/.test(on.opsPhotoStripHtml(12)), "My Route's strip leaves captions to the full view");
 ok(on.opsPhotoByline(on.opsPhotosFor(12)[0]) === "Added by Jim · Oct 20, 2026", "the full view says who added it and when");
 
+// ── Before they load: the photos this device last read keep their place, as grey boxes (2026-12-30) ──
+{
+  const row = { id: 9, customer_id: 30, storage_path: "30/z.jpg", caption: null, uploaded_at: "2026-12-01T00:00:00Z" };
+  const kept = new Function("opsDb", "document", "opsLateKept", code + "\nreturn { opsPhotoStripHtml, opsPhotos };")(
+    { person: {}, user: { id: "u1" }, client: { storage: {} } }, {}, part => (part === "photos" ? [[30, [row]]] : null));
+  ok(/data-photo="9"/.test(kept.opsPhotoStripHtml(30)) && !/<img/.test(kept.opsPhotoStripHtml(30)), "a kept photo shows its box, no picture yet");
+  kept.opsPhotos.loaded = new Set([30]);
+  ok(kept.opsPhotoStripHtml(30) === "", "once loaded, a photo removed elsewhere is gone");
+}
+
 // ── The database: Remove hides, nothing deletes, the bucket takes small JPEGs only ──
 const schema = fs.readFileSync("db/schema.sql", "utf8");
 const revoke = schema.indexOf("revoke update, delete on public.photos from authenticated");
