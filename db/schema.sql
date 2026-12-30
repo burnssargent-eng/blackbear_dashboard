@@ -931,6 +931,37 @@ create trigger customers_edit_rebuild
          new.end_reason, new.end_detail, new.end_next, new.end_set_on))
   execute function public.dispatch_edit_rebuild();
 
+-- The day's pickups reach the dashboard and Projections within the half hour (Sarge, 2026-12-30):
+-- at :10 and :40, 6am to 10pm Vermont time, the same rebuild starts if anyone saved, changed or
+-- deleted a pickup, a theft or an Oil Left since the last look. Nothing entered, nothing started.
+-- 35 minutes, not 30, so a save in the second a look runs is never missed; a second run finds
+-- nothing new and commits nothing. A failed call is caught by the next save or the nightly.
+-- To start it now: select public.dispatch_day_rebuild();
+create or replace function public.dispatch_day_rebuild()
+returns bigint
+language sql
+security definer
+set search_path = ''
+as $$
+  select net.http_post(
+    url := 'https://api.github.com/repos/burnssargent-eng/blackbear_dashboard/actions/workflows/rebuild-edits.yml/dispatches',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                      where name = 'github_dispatch_token'),
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'blackbear-day-rebuild'),
+    body := '{"ref": "main"}'::jsonb)
+  where exists (select 1 from public.activity_log
+                where table_name in ('collections', 'oil_left') and changed_at > now() - interval '35 minutes');
+$$;
+revoke all on function public.dispatch_day_rebuild() from public, anon, authenticated;
+
+select cron.schedule('day-rebuild', '10,40 * * * *', $cron$
+  select public.dispatch_day_rebuild()
+  where extract(hour from now() at time zone 'America/New_York') between 6 and 21
+$cron$);
+
 -- A customer's other numbers and emails (a manager's cell, the kitchen line),
 -- beside the main `customers.phone`. Empty until Jim's contacts are checked
 -- against the web lookup's secondary numbers. Members only, like customers.

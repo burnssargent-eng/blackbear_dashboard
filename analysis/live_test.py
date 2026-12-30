@@ -27,9 +27,10 @@ How one served oil_projections.json scores a pickup:
 
 Run modes:
   python3 analysis/live_test.py             nightly: score the oil_projections.json
-                                            on disk. Run AFTER the scrape and
-                                            BEFORE the projection build, so the
-                                            file is still the one that was served.
+                                            the LAST NIGHTLY published, read from
+                                            git (the daytime rebuilds replace the one
+                                            on disk). Run AFTER the pickup export and
+                                            BEFORE this night's commit.
   python3 analysis/live_test.py --backfill  one-off: walk every served version in
                                             git (first-parent main), newest first,
                                             so each pickup is scored by the latest
@@ -142,6 +143,22 @@ def served_versions():
 # ─────────────────────────────────────────────
 # Scoring
 # ─────────────────────────────────────────────
+
+def last_nightly_projections():
+    """
+    The projections the last nightly published, from git. The data is rebuilt during the day too
+    (rebuild-edits.yml, 2026-12-30), so the file on disk may already hold the pickups to score.
+    The file on disk when git has no nightly commit to read.
+    """
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    sha = git("log", "-1", "--format=%H", "--grep=^Nightly oil data update$").stdout.strip()
+    shown = git("show", f"{sha}:{PROJECTIONS.name}") if sha else None
+    if shown is None or shown.returncode:
+        print("No nightly commit in this checkout: scoring the projections on disk")
+        return json.loads(PROJECTIONS.read_text())
+    return json.loads(shown.stdout)
+
 
 def score_version(payload, gallons, log):
     """
@@ -486,7 +503,7 @@ def main():
         for payload in served_versions():
             score_version(payload, gallons, log)
     else:
-        score_version(json.loads(PROJECTIONS.read_text()), gallons, log)
+        score_version(last_nightly_projections(), gallons, log)
 
     refresh_actuals(log, gallons, oil_left_by_date())
     write_log(log)

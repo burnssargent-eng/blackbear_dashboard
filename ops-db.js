@@ -877,6 +877,9 @@ function opsDbSave(store) {
     gaps: id => ((opsDb.rows && opsDb.rows.stops) || []).filter(s => s.route_id === id)
       .map(s => s.position).sort((a, b) => a - b).some((p, k) => p !== k + 1),
     projectedFor: id => {
+      // The files are rebuilt during the day: once today's pickup is in them the row starts from it, so one
+      // deleted and typed again would freeze what is left after it, not what the barrel held.
+      if ((row(id) || {}).last_pickup === todayIso()) return null;
       const est = stopEstimate(row(id));
       return est.kind === "projected" ? Math.round(est.gal) : null;
     } });
