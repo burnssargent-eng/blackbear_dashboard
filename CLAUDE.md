@@ -8,6 +8,8 @@ Live from `main`. **Merging a PR deploys.**
 
 ## Since the cutover from Jamaal (CUTOVER.md)
 
+Switched 2026-12-30 (#269). What is still open: CUTOVER.md, "Status".
+
 **The site is the source of every pickup.** The nightly no longer reads the
 source site: `supabase_sync.py --export-collections --since 2026-10-26` writes
 the site's pickups and 0-3 codes into `oil_collections_raw.csv` and

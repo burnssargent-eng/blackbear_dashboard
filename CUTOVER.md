@@ -2,7 +2,18 @@
 
 The switch that makes this site the only place pickups are entered, and the
 nightly build the dashboard and projections from the site's own records.
-Prepared 2026-11-15 on the branch `cutover`, held until the day.
+Prepared 2026-11-15 on the branch `cutover`; switched 2026-12-30.
+
+## Status, 2026-12-30
+
+- [x] Merged to `main` at 12:48am (#269). The 7am reset cannot run: its workflow is gone.
+- [x] First nightly from the site, by hand at 12:52am: every step green, 658 pickups
+      and 100 codes since 2026-10-26, `validate_data.py` without a FAIL.
+- [ ] `db/schema.sql` pasted into Supabase (removes the leftover 7am timer).
+- [ ] The next automatic nightly green. Until then Jim keeps the Jamaal account.
+- [ ] Patrick, Greg and Erin signed in on their own phones.
+- [ ] Remove route on every route (its own PR, with a phone test).
+- [ ] PR #245 (retry the morning routes) is pointless now: close it on Sarge's yes.
 
 ## Ready when
 
@@ -25,10 +36,6 @@ switch happens as soon as this branch is up to date and tested.
 - [x] The shop pump-out (BBB- Pump oil @ Shop, 1078): whoever pumps it logs it.
 - [x] To-dos kept as "BBB-..." customers stay for now; made site tasks later.
 - [x] Supabase usage: database 25 MB of 500 MB, files 73 MB of 1 GB.
-
-Until the switch, new pickups are missing from the dashboard and projections
-(the nightly still reads Jamaal), and the 7am reset still copies Jamaal's
-routes over any route not edited on the site.
 
 ## On the day
 
