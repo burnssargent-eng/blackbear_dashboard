@@ -395,7 +395,10 @@ create or replace function public.collections_route() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if new.source = 'site' and new.route_id is null and new.picked_on >= date '2026-12-28' then
-    new.route_id := public.pickup_route(new.customer_id, new.picked_on);
+    begin
+      new.route_id := public.pickup_route(new.customer_id, new.picked_on);
+    exception when others then null;   -- never stop a pickup from saving over its route
+    end;
   end if;
   return new;
 end $$;
