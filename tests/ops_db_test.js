@@ -29,12 +29,26 @@ const api = new Function("window", "const document = { getElementById: () => nul
     opsApplySiteEdits, opsSaveCustomer, opsPhoneStored, opsCustomerDbRow, opsSiteStatus, opsSaveStatus,
     opsRetryFailed, opsDismissFailed, opsFailedLabel, opsFailedPanelHtml, opsStatusText, opsDbBannerHtml, OPS_FAILED_KEY,
     addTask, setTaskDone, setTaskRemoved, recordDrop, recordReplace, opsTaskRow,
-    opsRefresh, opsDbSave, opsListen, opsFetchRows };`)(window);
+    opsRefresh, opsDbSave, opsListen, opsFetchRows, opsReadChanges, OPS_QUEUE_KEY };`)(window);
 
 let fails = 0;
 const ok = (cond, msg) => {
   if (!cond) { fails++; console.log("  FAIL " + msg); } else console.log("  ok   " + msg);
 };
+
+// ── A pickup delete with no id, left on a phone by a page from before 2026-12-15 ──
+{
+  const idless = { t: "pickup-delete", client_id: null }, real = { t: "pickup-delete", client_id: "c1" };
+  const other = { t: "left-delete", customer_id: 5, day: "2026-12-29" };
+  memory[api.OPS_FAILED_KEY] = JSON.stringify([idless, real, other].map(op => ({ op, at: "2026-12-29T23:58:00Z", reason: "x" })));
+  memory[api.OPS_QUEUE_KEY] = JSON.stringify([idless, real, other]);
+  ok(api.opsReadChanges(api.OPS_FAILED_KEY).map(f => f.op.t).join() === "pickup-delete,left-delete" &&
+    api.opsReadChanges(api.OPS_FAILED_KEY)[0].op.client_id === "c1", "a refused delete with no id is dropped; every other refused change is kept");
+  ok(api.opsReadChanges(api.OPS_QUEUE_KEY).length === 2, "and it is dropped from the unsent changes too");
+  delete memory[api.OPS_FAILED_KEY];
+  delete memory[api.OPS_QUEUE_KEY];
+  ok(api.opsReadChanges(api.OPS_FAILED_KEY).length === 0, "nothing kept on the device reads as no changes");
+}
 
 // ── Taps wait while the page shows the device's copy (opsHoldTaps) ──
 {
@@ -529,7 +543,7 @@ ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device
     "refused: each change is set aside and the queue moves on (not treated as offline)");
   ok(stored.length === 2 && stored[0].op.row.client_id === "p-1" && /check constraint/.test(stored[0].reason) && stored[0].at,
     "refused changes are stored on the device with when and why, so a reload keeps them");
-  ok(/opsReadJson\(OPS_FAILED_KEY, \[\]\)/.test(fs.readFileSync("ops-db.js", "utf8")),
+  ok((fs.readFileSync("ops-db.js", "utf8").match(/failed: opsReadChanges\(OPS_FAILED_KEY\)/g) || []).length === 2,
     "a page opening reads the stored refused changes back");
   ok(api.opsStatusText() === "2 not saved", "the banner counts them");
   ok(api.opsFailedLabel(pickupOp) === "Pickup · Test <Diner> · 11/13 · 40 gal", "a refused pickup reads as who, day and gallons");

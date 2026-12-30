@@ -336,6 +336,18 @@ function opsWriteJson(key, value) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage blocked */ }
 }
 
+/**
+ * The unsent or refused changes kept on this device, less any pickup delete with no id. A page
+ * from before 2026-12-15 made those (#233); they name no pickup, so the database refuses them
+ * every time, and Try again only gave the old one a new date (Jim's phone, 2026-12-29).
+ */
+function opsReadChanges(key) {
+  return opsReadJson(key, []).filter(x => {
+    const op = x && (x.op || x);   // a refused change is { op, at, reason }; a queued one is the op
+    return !(op && op.t === "pickup-delete" && !op.client_id);
+  });
+}
+
 /* ── Sync recorder: ?debug on a page's address shows a timed log of every
    request, send, login renewal and connection change, with a Copy button. ── */
 const opsDebugOn = typeof location !== "undefined" && /[?&]debug\b/.test(location.search);
@@ -518,7 +530,7 @@ function opsPrefetchRows() {
   if (!opsRowsEarly) opsRowsEarly = (async () => {
     const session = await opsDbSession;
     if (!opsDbClient || !session || !session.person || session.offline) return null;
-    if (opsReadJson(OPS_QUEUE_KEY, []).length) return null;
+    if (opsReadChanges(OPS_QUEUE_KEY).length) return null;
     return opsFetchRows();
   })().catch(() => null);
   return opsRowsEarly;
@@ -541,7 +553,7 @@ async function opsOpenStore(snap, { index = null, onRemote = null, instant = fal
   const cache = opsReadJson(OPS_CACHE_KEY, null);
   const mine = cache && cache.user_id === session.user.id ? cache : null;
   opsDb = { client: opsDbClient, user: session.user, person: session.person, snap, index, onRemote,
-    queue: opsReadJson(OPS_QUEUE_KEY, []), failed: opsReadJson(OPS_FAILED_KEY, []), offline: false, synced: null, store: null,
+    queue: opsReadChanges(OPS_QUEUE_KEY), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null, store: null,
     rows: null, flushing: null, refreshWanted: false };
   await opsFlush();
   let store;
@@ -616,7 +628,7 @@ function opsInstantStore(snap, index, onRemote) {
   if (!uid || !kept || kept.user_id !== uid || !kept.rows || !kept.rows.customers ||
       !cache || cache.user_id !== uid || !cache.store || !cache.person) return null;
   opsDb = { client: opsDbClient, user: { id: uid }, person: cache.person, snap, index, onRemote,
-    queue: opsReadJson(OPS_QUEUE_KEY, []), failed: opsReadJson(OPS_FAILED_KEY, []), offline: false, synced: null,
+    queue: opsReadChanges(OPS_QUEUE_KEY), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null,
     store: cache.store, rows: kept.rows, flushing: null, refreshWanted: false, stale: true, filesChanged: false,
     instantRead: opsFreshRead() };
   opsApplySiteEdits(snap, index, kept.rows.customers);
