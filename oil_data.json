@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-29T16:48:23-05:00",
+  "last_updated": "2026-12-30T00:53:00-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -56676,7 +56676,7 @@
   "collections_file": "oil_collections.json",
   "collections_count": 28521,
   "out_of_state_total": 42315,
-  "active_customer_count": 539,
+  "active_customer_count": 536,
   "projection": {
     "latest_data_date": "2026-12-28",
     "current_year": 2026,
@@ -56696,7 +56696,7 @@
     },
     "Central": {
       "customers": 103,
-      "active": 70
+      "active": 68
     },
     "Central South": {
       "customers": 55,
@@ -56732,7 +56732,7 @@
     },
     "Route 2 East/Route 5": {
       "customers": 59,
-      "active": 40
+      "active": 39
     },
     "Route 7": {
       "customers": 60,
@@ -56849,8 +56849,8 @@
       "year": 2026,
       "places_serviced": 490,
       "gained": 54,
-      "lost": 10,
-      "net": 44
+      "lost": 13,
+      "net": 41
     }
   ],
   "dormant_cutoff": "2025-01-01",
@@ -58094,13 +58094,13 @@
       "lost": 2,
       "dropped": 0,
       "idle": 0,
-      "closed": 8,
+      "closed": 11,
       "changed_hands": 2,
       "moved": 0,
       "unknown": 0,
       "moved_followed": 0,
       "gained": 58,
-      "ended": 12,
+      "ended": 15,
       "churn": 0.0042,
       "churn_high": 0.0042,
       "history_start": false,
@@ -58118,14 +58118,14 @@
     "dropped_total": 6,
     "idle_total": 11,
     "unknown_total": 8,
-    "ended_total": 271,
-    "site_retention": 0.1193,
+    "ended_total": 274,
+    "site_retention": 0.1176,
     "site_handovers": 26,
-    "site_closures": 218,
+    "site_closures": 221,
     "avg_gained": 59.6,
     "avg_gained_new": 57.8,
     "avg_gained_successor": 1.8,
     "median_years_served": 1.9,
-    "current_businesses": 517
+    "current_businesses": 514
   }
 }
