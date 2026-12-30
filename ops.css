@@ -439,11 +439,15 @@ body.ops-dragging .ops-undo { display: none; }
 .cal-green { background-color: #198754; }
 .cal-list { list-style: disc; padding-left: 1.4em; margin-bottom: 4px; }
 
+/* A truck's runs ("MB (2)") stay on one line: some fitted a phone's cell and some broke after "MD". */
+.cal-run { white-space: nowrap; }
+
 /* Phones keep the source site's 100px days and 16px totals; only the day names
    tighten so "WED" fits a seventh of the screen. */
 @media (max-width: 576px) {
   .cal-name { padding: 10px 2px; text-align: center; }
   .cal-day { padding: 3px; }
+  .cal-run { font-size: clamp(11px, 3.3vw, 15px); }
 }
 
 /* Outgoing (Sarge, 2026-11-30): the four truck buttons on one line and the Schmutz box with its
@@ -1271,7 +1275,7 @@ a.ops-undo-btn { display: inline-flex; align-items: center; text-decoration: non
    and come down while a phone's keyboard is up (html.ops-typing: the bar steps aside). */
 .ops-tabbar, .ops-hdr-searchbox { display: none; }
 @media (max-width: 1199.98px) {
-  html.ops-tabbar-on { --ops-tb: calc(58px + env(safe-area-inset-bottom)); --ops-lift: var(--ops-tb); }
+  html.ops-tabbar-on { --ops-tb: calc(58px + env(safe-area-inset-bottom)); --ops-lift: calc(var(--ops-tb) - var(--foot-gap, 0px)); }
   html.ops-tabbar-on.ops-typing { --ops-lift: 0px; }
   html.ops-tabbar-on body { padding-bottom: var(--ops-tb); }
   .ops-hdr-tab, .ops-hdr-btns, .ops-hdr-gap { display: none; }
@@ -1280,7 +1284,7 @@ a.ops-undo-btn { display: inline-flex; align-items: center; text-decoration: non
     margin: 0 0 0 10px; padding: 0 14px; border: 1px solid #ced4da; border-radius: 20px; background: #fff; color: #6c757d;
     font: inherit; font-size: 16px; }
   .ops-hdr-searchbox svg { width: 18px; height: 18px; flex: none; }
-  .ops-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1400; height: var(--ops-tb);
+  .ops-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: calc(0px - var(--foot-gap, 0px)); z-index: 1400; height: var(--ops-tb);
     padding: 0 4px env(safe-area-inset-bottom); border-top: 1px solid #adb5bd; background: rgba(248, 249, 250, 0.82);
     -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); }
   html.ops-typing .ops-tabbar, html.ops-typing .ops-more { display: none; }
@@ -1300,7 +1304,7 @@ a.ops-undo-btn { display: inline-flex; align-items: center; text-decoration: non
   html.ops-tabbar-on .ops-assign-bar { bottom: var(--ops-lift); padding-bottom: 12px; }
   html.ops-tabbar-on .ops-undo, html.ops-tabbar-on .ops-hold-note { bottom: calc(var(--ops-lift) + 12px); }
   /* More: tiles, three across, in a card just above the bar; scrolls if a phone on its side is short. */
-  .ops-more { position: fixed; left: 10px; right: 10px; bottom: calc(var(--ops-tb) + 8px); padding: 10px;
+  .ops-more { position: fixed; left: 10px; right: 10px; bottom: calc(var(--ops-lift) + 8px); padding: 10px;
     max-height: calc(100vh - var(--ops-tb) - 24px); max-height: calc(100dvh - var(--ops-tb) - 24px); overflow-y: auto;
     overscroll-behavior: contain; background: #fff; border: 1px solid #dee2e6; border-radius: 16px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }

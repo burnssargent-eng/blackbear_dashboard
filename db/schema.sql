@@ -357,6 +357,53 @@ create trigger collections_client_id before insert on public.collections
   for each row execute function public.collections_client_id();
 update public.collections set client_id = gen_random_uuid() where source = 'site' and client_id is null;
 
+-- A site pickup saved without a route takes the one its customer was a stop on that day (Jim,
+-- 2026-12-30: the Calendar's "No route recorded"): the stops now, or since cleared, from
+-- activity_log. Covers entries for an earlier day and rows put in by hand; the pages do the same
+-- for today (stopForPickup, ops-common.js). A tote route (9, 15, Swap tote) counts only when it
+-- is the only one; on two routes, or none, it stays empty: never guessed. From 2026-12-28, when
+-- the log is complete (the 7am reset, gone since, was not logged).
+create or replace function public.pickup_route(cust integer, on_day date) returns integer
+language sql stable security definer set search_path = '' as $$
+  with stops as (
+    select s.route_id, 'infinity'::timestamptz as gone_at
+      from public.route_stops s where s.customer_id = cust
+    union all
+    select (a.old_row->>'route_id')::integer, a.changed_at
+      from public.activity_log a
+     where a.table_name = 'route_stops' and a.op = 'delete' and (a.old_row->>'customer_id')::integer = cust
+       and a.changed_at >= on_day::timestamp at time zone 'America/New_York'
+  ), that_day as (
+    -- on the route before the day ended: put on by then, or before the log began
+    select distinct s.route_id, (s.route_id in (9, 15) or lower(btrim(r.name)) = 'swap tote') as tote
+      from stops s join public.routes r on r.id = s.route_id
+     where coalesce((select max(i.changed_at) from public.activity_log i
+                      where i.table_name = 'route_stops' and i.op = 'insert'
+                        and (i.new_row->>'customer_id')::integer = cust
+                        and (i.new_row->>'route_id')::integer = s.route_id
+                        and i.changed_at < s.gone_at), '-infinity')
+           < (on_day + 1)::timestamp at time zone 'America/New_York'
+  ), pool as (
+    select route_id from that_day where not tote or not exists (select 1 from that_day where not tote)
+  )
+  select case when count(*) = 1 then min(route_id) end from pool
+$$;
+revoke all on function public.pickup_route(integer, date) from public, anon, authenticated;
+
+-- SECURITY DEFINER: reads activity_log, which the site cannot.
+create or replace function public.collections_route() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.source = 'site' and new.route_id is null and new.picked_on >= date '2026-12-28' then
+    new.route_id := public.pickup_route(new.customer_id, new.picked_on);
+  end if;
+  return new;
+end $$;
+revoke all on function public.collections_route() from public, anon, authenticated;
+drop trigger if exists collections_route on public.collections;
+create trigger collections_route before insert or update on public.collections
+  for each row execute function public.collections_route();
+
 -- Supabase's own "auto-enable RLS" helper (made by the dashboard, not by this file) is a
 -- SECURITY DEFINER function open to the API roles; nothing here calls it (review 2026-12-16).
 do $$ begin

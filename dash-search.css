@@ -205,7 +205,7 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
 @media (max-width: 1199.98px) {
   html.dash-tabbar-on body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); box-sizing: border-box; }
   html.dash-tabbar-on .dash-menu-btn { display: none !important; }
-  .dash-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1400;
+  .dash-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: calc(0px - var(--foot-gap, 0px)); z-index: 1400;
     height: calc(58px + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom);
     border-top: 1px solid #6e7681; background: rgba(22, 27, 34, 0.82);
     -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px);
@@ -226,7 +226,7 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
   .dash-tab[href="ops-time.html"] { position: relative; }
   html.ops-on-clock .dash-tab[href="ops-time.html"]::after { content: ""; position: absolute; top: 7px; left: calc(50% + 8px);
     width: 10px; height: 10px; border-radius: 50%; background: #3fb950; border: 1.5px solid #161b22; }
-  .dash-more { display: block; position: fixed; left: 10px; right: 10px; bottom: calc(58px + 8px + env(safe-area-inset-bottom));
+  .dash-more { display: block; position: fixed; left: 10px; right: 10px; bottom: calc(58px + 8px + env(safe-area-inset-bottom) - var(--foot-gap, 0px));
     z-index: 1450; padding: 10px; max-height: calc(100vh - 90px - env(safe-area-inset-bottom));
     max-height: calc(100dvh - 90px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain;
     border: 1px solid #30363d; border-radius: 16px; background: #161b22; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
@@ -264,5 +264,5 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
 @media (max-width: 1199.98px) and (display-mode: standalone) {
   html.dash-tabbar-on body { padding-bottom: calc(58px + max(env(safe-area-inset-bottom) - 20px, 0px)); }
   .dash-tabbar { height: calc(58px + max(env(safe-area-inset-bottom) - 20px, 0px)); padding-bottom: max(env(safe-area-inset-bottom) - 20px, 0px); }
-  .dash-more { bottom: calc(58px + 8px + max(env(safe-area-inset-bottom) - 20px, 0px)); }
+  .dash-more { bottom: calc(58px + 8px + max(env(safe-area-inset-bottom) - 20px, 0px) - var(--foot-gap, 0px)); }
 }

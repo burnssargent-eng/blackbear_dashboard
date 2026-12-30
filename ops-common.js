@@ -1425,21 +1425,36 @@ function calendarGridHtml(ym, selectedDay, cell) {
 /* ── Gallons entered in the shadow copy ─────────────────── */
 
 /**
+ * The stop a pickup belongs to, as { routeId, stop }, or null: the route being driven when the
+ * customer is on it, else the one route they are on. Until 2026-12-30 only My Route counted, so a
+ * pickup typed in search or on the customer page for any other route was saved with none, and the
+ * Calendar split that route in two. A tote route (Drop, Pickup, Swap) counts only when it is the only
+ * one; on two routes it is not guessed. db/schema.sql does the same for whatever arrives without one.
+ */
+function stopForPickup(store, customerId, first = store.my ? store.my.routeId : null) {
+  const at = id => ({ routeId: Number(id), stop: storeStops(store, id).find(s => s.customer_id === customerId) });
+  if (first !== null && first !== undefined && at(first).stop) return at(first);
+  const on = Object.keys(store.routes || {}).map(at).filter(x => x.stop);
+  const swap = (store.newRoutes || []).filter(r => String(r.name).trim().toLowerCase() === SWAP_ROUTE.toLowerCase()).map(r => r.route_id);
+  const oil = on.filter(x => ![9, 15, ...swap].includes(x.routeId));
+  const pool = oil.length ? oil : on;
+  return pool.length === 1 ? pool[0] : null;
+}
+
+/**
  * Record today's collection for a customer, as the source site's Add
  * Collection does (it stamps the day of entry). Codes 0-3 are stored as typed.
- * When the customer is a stop on My Route the entry is tied to that stop, so
- * the route shows it as done. A second entry the same day replaces the first.
+ * The entry is tied to the customer's stop (stopForPickup), so the Calendar
+ * groups it under its route. A second entry the same day replaces the first.
  */
 function recordCollection(store, customer, gallons) {
   const today = todayIso();
-  const routeId = store.my ? Number(store.my.routeId) : null;
-  const stop = routeId !== null
-    ? storeStops(store, routeId).find(s => s.customer_id === customer.customer_id) : null;
+  const at = stopForPickup(store, customer.customer_id);
   const prev = todaysCollection(store, customer.customer_id);
   clearTodaysEntry(store, customer.customer_id);
   // A re-save keeps the entry's id, so the shared database records an edit.
   store.collections.push({ customer_id: customer.customer_id, name: customer.name, gallons, date: today,
-    route_id: stop ? routeId : null, assignment_id: stop ? stop.assignment_id : null,
+    route_id: at ? at.routeId : (prev ? prev.route_id ?? null : null), assignment_id: at ? at.stop.assignment_id : null,
     ...(prev && prev.client_id ? { client_id: prev.client_id } : {}) });
 }
 
@@ -1495,9 +1510,9 @@ function todaysDrop(store, customerId) {
 function recordDrop(store, customer, routeId = null, { swap = false, now = new Date() } = {}) {
   const had = todaysDrop(store, customer.customer_id);
   if (had) return had;
-  const onRoute = routeId !== null && storeStops(store, routeId).some(s => s.customer_id === customer.customer_id);
+  const at = stopForPickup(store, customer.customer_id, routeId);
   const entry = { customer_id: customer.customer_id, name: customer.name, gallons: 3, date: todayIso(),
-    extra: true, ...(swap ? { swap: true } : {}), route_id: onRoute ? Number(routeId) : null,
+    extra: true, ...(swap ? { swap: true } : {}), route_id: at ? at.routeId : null,
     assignment_id: null, client_id: newClientId() };
   store.collections.push(entry);
   const replace = openReplace(store, customer.customer_id);

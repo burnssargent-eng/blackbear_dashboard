@@ -1,7 +1,7 @@
 name: Nightly Oil Data Update
 
 # Since the cutover from the source site (CUTOVER.md) every pickup comes from
-# the site: nothing here reads the source site any more.
+# the site. Only the leftovers check, until February 2027, still looks at the source site.
 #
 # Started at 2am Vermont time by the shared database (db/schema.sql, public.dispatch_nightly;
 # Sarge, 2026-12-10): GitHub started this schedule 9-15 hours late. The schedule stays as a
@@ -163,6 +163,15 @@ jobs:
         run: |
           python supabase_sync.py --statuses || { echo "::warning::Site statuses not cleared; the next night retries"; echo "Clear site statuses ended by a pickup: Site statuses not cleared; the next night retries" >> "$RUNNER_TEMP/nightly-failures.txt"; }
 
+      # Entries typed into Jamaal by habit since the switch never reach this site
+      # (2026-12-29: a whole route). Reads Jamaal's calendar only, writes nothing;
+      # does nothing after January 2027 (jamaal_leftovers.py, UNTIL).
+      - name: Check for entries left in Jamaal
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          python jamaal_leftovers.py || { echo "::warning::Entries in Jamaal are missing here (days listed above)"; echo "Check for entries left in Jamaal: pickups or runs in Jamaal are not on the site; the step lists the days" >> "$RUNNER_TEMP/nightly-failures.txt"; }
+
       - name: Commit updated data files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -196,7 +205,7 @@ jobs:
       # matters after the switch from the source site adds a line to
       # nightly-failures.txt when it fails; this step, after the commit, fails
       # the run if any did, so GitHub emails the owner and the run page lists
-      # them. Since the cutover no step reads the source site.
+      # them.
       - name: Report failed steps
         if: always()
         run: |

@@ -81,6 +81,9 @@ It runs `supabase_backup.py` against a stand-in database: every table in
 nothing, photos are copied once and never removed, only counts are printed,
 and `backup.yml` pushes to the private repo and never logs or uploads contents.
 
+`jamaal_leftovers_test.py` is Python too: `python3 tests/jamaal_leftovers_test.py`. It checks what
+`jamaal_leftovers.py` reports as missing, on made-up pages and rows.
+
 `nightly_alerts_test.py` is Python too: `python3 tests/nightly_alerts_test.py`. It
 runs each nightly step's own shell commands with `python` failing: every step
 carries on and records the failure, nothing reads the source site (since the
