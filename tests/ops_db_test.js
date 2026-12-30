@@ -29,7 +29,8 @@ const api = new Function("window", "const document = { getElementById: () => nul
     opsApplySiteEdits, opsSaveCustomer, opsPhoneStored, opsCustomerDbRow, opsSiteStatus, opsSaveStatus,
     opsRetryFailed, opsDismissFailed, opsFailedLabel, opsFailedPanelHtml, opsStatusText, opsDbBannerHtml, OPS_FAILED_KEY,
     addTask, setTaskDone, setTaskRemoved, recordDrop, recordReplace, opsTaskRow,
-    opsRefresh, opsCatchUp, opsPageShown, opsCacheStore, opsDbSave, opsListen, opsFetchRows, opsReadChanges, OPS_QUEUE_KEY };`)(window);
+    opsRefresh, opsCatchUp, opsPageShown, opsCacheStore, opsDbSave, opsListen, opsFetchRows, opsReadChanges, OPS_QUEUE_KEY, OPS_CACHE_KEY,
+    opsSplitQueue, opsKeepQueue, opsQueueOps, opsSendHeld, opsHeldHtml };`)(window);
 
 let fails = 0;
 const ok = (cond, msg) => {
@@ -576,9 +577,12 @@ ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device
      && api.opsFailedPanelHtml() === "" && /id="ops-failed-review"[^>]*hidden/.test(api.opsDbBannerHtml()),
     "Dismiss drops it from the device; the banner reads all saved and hides Review");
   refuse = false;
-  ok(/\[OPS_QUEUE_KEY, OPS_FAILED_KEY,/.test(fs.readFileSync("ops-db.js", "utf8"))
-     && !/queue \|\| \[\]\)\.length \+ \(opsDb\.failed/.test(fs.readFileSync("ops-db.js", "utf8")),
-    "Sign out clears refused changes with the queue, and asks only about unsent ones");
+  {
+    const src = fs.readFileSync("ops-db.js", "utf8"), out = src.slice(src.indexOf('closest("[data-ops-signout]")'));
+    const cleared = out.slice(0, out.indexOf("removeItem"));
+    ok(/OPS_CACHE_KEY/.test(cleared) && !/OPS_QUEUE_KEY|OPS_FAILED_KEY/.test(cleared),
+      "Sign out clears this person's copies but never an unsent or refused change");
+  }
 
   // One change the server keeps failing on must not hold up the ones behind it (2026-12-30).
   {
@@ -1085,6 +1089,107 @@ async function raceTests() {
     const s = await new Function("window", "document", code + "\nreturn opsDbSession;")(w, { getElementById: () => null });
     ok(kept ? s && s.offline && s.person.name === "Greg" && s.user.id === "u1" : s === null,
       kept ? "no signal to renew a lapsed login: the driver keeps working offline" : "no login on the device: the sign-in card");
+  }
+
+  // 5f. A cleared driver or truck stays cleared, over an earlier day's choice.
+  for (const blanks of [true, false]) {   // false: a database whose check still refuses a blank
+    const old = [{ route_id: rid, day: "2026-12-01", driver: "Greg" }], oldTruck = [{ route_id: rid, day: "2026-12-01", truck: "mammabear" }];
+    const fake = fakeSupabase({ ...baseTables(), route_drivers: old, route_trucks: oldTruck });
+    const from = fake.client.from;
+    if (!blanks) fake.client.from = name => ({ ...from(name), upsert: (row, o) => (row.driver === "" || row.truck === ""
+      ? { abortSignal: () => Promise.resolve({ error: { code: "23514", message: "violates check constraint" }, status: 400 }) } : from(name).upsert(row, o)) });
+    const { db } = await openPage(fake);
+    ok(db.store.drivers[rid] === "Greg" && db.store.trucks[rid] === "Mamma Bear", "an earlier day's driver and truck carry over");
+    db.store.drivers[rid] = ""; db.store.trucks[rid] = "";
+    api.saveStore(db.store);
+    await settle();
+    await api.opsRefresh();
+    ok(blanks ? !db.store.drivers[rid] && !db.store.trucks[rid] : db.store.drivers[rid] === "Greg" && !db.failed.length && !db.queue.length,
+      blanks ? "cleared, they stay cleared after a fresh read" : "a database from before the change takes the clear as it did, refusing nothing");
+    if (blanks) {
+      db.store.drivers[rid] = "Patrick";
+      api.saveStore(db.store);
+      await settle();
+      ok(fake.tables.route_drivers.filter(d => d.day === today).map(d => d.driver).join() === "Patrick", "and a new pick the same day takes the blank's place");
+    }
+  }
+
+  // 5g. Unsent changes belong to the person who made them.
+  {
+    const Q = api.OPS_QUEUE_KEY, C = api.OPS_CACHE_KEY;
+    const pickup = (id, by) => ({ t: "pickup-new", row: { client_id: id, customer_id: 1, picked_on: today, gallons: 50 }, ...(by ? { by } : {}) });
+    const shift = by => ({ t: "time-edit", client_id: "shift", values: { stop_at: "x" }, by });
+    const pat = { id: "pat", name: "Patrick" }, greg = { id: "greg", name: "Greg" };
+    const kept = () => JSON.parse(memory[Q]);
+    const signIn = async (who, fake) => {
+      const split = api.opsSplitQueue({ id: who.id }, { name: who.name });
+      const page = await openPage(fake, { user: { id: who.id }, person: { name: who.name }, ...split });
+      return page.db;
+    };
+    const ids = fake => fake.tables.collections.map(c => c.client_id).join();
+
+    memory[Q] = JSON.stringify([pickup("a", pat), shift(pat), pickup("b", greg)]);
+    let fake = fakeSupabase({ ...baseTables(), time_entries: [{ client_id: "shift", user_id: "pat" }] });
+    let db = await signIn(greg, fake);
+    await api.opsFlush();
+    ok(ids(fake) === "b" && kept().map(o => o.by.id).join() === "pat,pat", "Greg signed in: Greg's pickup goes, Patrick's changes stay on the phone");
+    ok(/1 unsent from Patrick/.test(api.opsHeldHtml()) && /1 time clock change from Patrick/.test(api.opsHeldHtml())
+      && api.opsHeldHtml().length && api.opsDbBannerHtml().includes("data-ops-held-send"), "the banner says whose they are, with Send now");
+    ok(api.opsStatusText() === "all saved", "and they do not count as Greg's unsent changes");
+    api.opsQueueOps([pickup("c")]);
+    ok(kept().map(o => o.by.name).join() === "Patrick,Patrick,Greg", "a new save is Greg's, and writing it keeps Patrick's");
+    await api.opsFlush();
+    await api.opsSendHeld();
+    ok(ids(fake) === "b,c,a" && kept().length === 1 && kept()[0].t === "time-edit" && !/data-ops-held-send/.test(api.opsHeldHtml()),
+      "Send now sends the pickup under Greg; Patrick's shift still waits");
+    ok(!fake.tables.collections.some(c => "by" in c), "the name stays on the phone: it is never sent as a column");
+    db = await signIn(pat, fake);
+    await api.opsFlush();
+    ok(fake.tables.time_entries[0].stop_at === "x" && kept().length === 0 && api.opsHeldHtml() === "", "Patrick signs in again: the shift goes by itself");
+
+    // Offline: Send now loses nothing.
+    memory[Q] = JSON.stringify([pickup("d", pat)]);
+    fake = fakeSupabase(baseTables());
+    db = await signIn(greg, fake);
+    const from = fake.client.from;
+    fake.client.from = () => ({ upsert: () => ({ abortSignal: () => Promise.resolve({ error: { message: "Load failed" }, status: 0 }) }) });
+    await api.opsSendHeld();
+    ok(db.queue.length === 1 && kept().length === 1 && kept()[0].row.client_id === "d", "Send now with no signal: it waits, still on the phone");
+    fake.client.from = from;
+
+    // A queue from before names were kept: the last person this phone knew, else whoever is signed in.
+    memory[Q] = JSON.stringify([pickup("e")]);
+    memory[C] = JSON.stringify({ user_id: "pat", person: { name: "Patrick" }, store: {} });
+    let split = api.opsSplitQueue({ id: "greg" }, { name: "Greg" });
+    ok(split.held.length === 1 && split.held[0].by.name === "Patrick" && kept()[0].by.id === "pat", "an old unnamed change goes to the last person the phone knew, named on the phone at once");
+    delete memory[C];
+    ok(api.opsSplitQueue({ id: "greg" }, { name: "Greg" }).held.length === 1, "and stays theirs once that copy is gone");
+    memory[Q] = JSON.stringify([pickup("f")]);
+    split = api.opsSplitQueue({ id: "greg" }, { name: "Greg" });
+    ok(split.queue.length === 1 && !split.held.length, "with nobody remembered it is sent as before");
+
+    // Someone else signed in from another tab: this page's changes must not go under that name.
+    memory[Q] = JSON.stringify([pickup("g", pat)]);
+    fake = fakeSupabase(baseTables());
+    db = await signIn(pat, fake);
+    memory["sb-x-auth-token"] = JSON.stringify({ user: { id: "greg" } });
+    window.localStorage.key = i => Object.keys(memory)[i];
+    Object.defineProperty(window.localStorage, "length", { configurable: true, get: () => Object.keys(memory).length });
+    await api.opsFlush();
+    ok(!fake.tables.collections.length && kept().length === 1, "a page left open after another sign-in sends nothing under the new name");
+    delete memory["sb-x-auth-token"];
+    memory[Q] = "[]";
+  }
+
+  // 5h. The database's side (db/schema.sql), as text; run for real by hand when it changes.
+  {
+    const sql = fs.readFileSync("db/schema.sql", "utf8");
+    const job = sql.slice(sql.indexOf("cron.schedule('swap-tote-clear'")).split("$cron$")[1];
+    ok(/::date\s+< \(now\(\)/.test(job) && /s\.updated_at < t\.done_at/.test(job), "the 3am job clears any earlier swap, never a stop put on after it");
+    const trig = sql.slice(sql.indexOf("create trigger customers_edit_rebuild"), sql.indexOf("execute function public.dispatch_edit_rebuild"));
+    ok(/new\.id < 0 and \(old\.name, old\.city, old\.capacity\)/.test(trig) && /name, city, capacity\s+on public/.test(trig),
+      "an edit to a site-added customer's own name, town or capacity starts the rebuild");
+    ok(/'tundy', ''\)\)/.test(sql) && /route_drivers_driver_check\s+check \(char_length\(driver\) <= 40\)/.test(sql), "a blank truck and driver are allowed");
   }
 
   // 6. Every remote-redraw path goes through the one guard.

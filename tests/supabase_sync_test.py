@@ -94,33 +94,41 @@ snap = json.load(open(ss.ROUTES_FILE))
 assign_ids = {a["customer_id"] for a in snap["assign_list"]}
 stop_ids = {s["customer_id"] for r in snap["routes"] for s in r["stops"] if s["customer_id"] is not None}
 
-# ── Seed into an empty database ──
+# ── A first sync into an empty database, then the source site's stops, as the site began (2026-10-24) ──
+def first_fill(d):
+    ss.sync(d, today=date(2026, 10, 24))
+    ok(not d.t.get("route_stops"), "a sync writes no stops, even into an empty database")
+    d.insert("route_stops", ss.stop_rows(snap))
+
+
 db = FakeDb()
-report = ss.sync(db, seed=True, today=date(2026, 10, 24))
+first_fill(db)
+report = ss.sync(db, today=date(2026, 10, 24))
 cust = {r["id"]: r for r in db.t["customers"]}
 ok(set(cust) >= assign_ids | stop_ids, "every Assign-list and on-route customer is copied")
 ok(all(not cust[c]["active"] for c in set(cust) - assign_ids - stop_ids),
    "the others (customers only in the source site's history) are not active")
 ok(all(cust[c]["active"] for c in assign_ids), "Assign-list customers are active")
 ok(all(not cust[c]["active"] for c in stop_ids - assign_ids), "an on-route customer missing from Assign is kept, not active")
-ok(all("notes" in cust[c] for c in assign_ids | stop_ids), "a seed writes notes for every current customer")
-ok(len(db.t["route_stops"]) == len(ss.stop_rows(snap)) > 0, "the seed copies the source site's stops")
+ok(all("notes" in cust[c] for c in assign_ids | stop_ids), "the first sync writes notes for every current customer")
+ok(len(db.t["route_stops"]) == len(ss.stop_rows(snap)) > 0, "stop_rows holds the source site's stops")
 # A route with 2+ stops (the tests below use the second): the live file's first had one on 2026-11-16.
 first = next(r for r in snap["routes"] if sum(1 for x in r["stops"] if x["customer_id"]) >= 2)
 seeded = sorted((s for s in db.t["route_stops"] if s["route_id"] == first["route_id"]), key=lambda s: s["position"])
 ok([s["customer_id"] for s in seeded] == [s["customer_id"] for s in first["stops"] if s["customer_id"]],
    "stops keep the source site's order")
-ok(report["routes"] == [], "right after a seed the routes match")
+ok(report["routes"] == [], "with the source site's stops the routes match")
 ok({r["id"] for r in db.t["routes"]} >= {r["route_id"] for r in snap["routes"]}, "every route id is copied")
 dup = [r for r in db.t["routes"] if r["id"] == 15]
 ok(len(dup) == 1, "route 15, listed twice by the source site, is one route")
-ok(db.t["sync_reports"][-1]["kind"] == "seed", "the seed leaves a report")
+ok(db.t["sync_reports"][-1]["kind"] == "nightly", "a sync leaves a report")
 
-# ── A second seed never writes over the site's routes ──
+# ── The first fill cannot be run again: it would put the source site's data over the site's own ──
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ok(not os.path.exists(os.path.join(root, ".github/workflows/supabase-seed.yml")), "the seed workflow is gone")
+ok(not any("--seed" in open(os.path.join(root, ".github/workflows", f)).read()
+           for f in os.listdir(os.path.join(root, ".github/workflows"))), "and no workflow asks for one")
 db.t["route_stops"] = [s for s in db.t["route_stops"] if s is not seeded[0]]
-n_before = len(db.t["route_stops"])
-ss.sync(db, seed=True, today=date(2026, 10, 24))
-ok(len(db.t["route_stops"]) == n_before, "a seed into a non-empty table adds nothing")
 
 # ── Nightly: notes only for new customers; differences reported ──
 db.writes = []
@@ -296,7 +304,7 @@ ss.DETAILS_FILE = saved
 from datetime import datetime, timedelta  # noqa: E402
 read_at = datetime.fromisoformat(snap["scraped_at"])
 mdb = FakeDb()
-ss.sync(mdb, seed=True, today=date(2026, 10, 24))
+first_fill(mdb)
 by_route = lambda d, rid: [s["customer_id"] for s in sorted((s for s in d.t["route_stops"] if s["route_id"] == rid),
                                                             key=lambda s: s["position"])]
 want = {r["route_id"]: [s["customer_id"] for s in r["stops"] if s["customer_id"] is not None] for r in snap["routes"]}

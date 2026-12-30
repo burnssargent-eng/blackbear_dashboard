@@ -4,7 +4,7 @@ Keep the shared database (Supabase, db/schema.sql) in step with the source site.
 
 SINCE THE CUTOVER (CUTOVER.md) the site no longer follows the source site: the
 nightly runs only --export-site-edits, --export-collections, --export-oil-left,
---export-thefts, --place-pins and --statuses. The plain sync, --routes, --seed,
+--export-thefts, --place-pins and --statuses. The plain sync, --routes,
 --history, --sweep and --export-details below mirror the source site and are
 not run; they are kept for the record and for a rollback.
 
@@ -14,14 +14,13 @@ Routes are the one exception, by --routes (below). The nightly:
 
   customers  upserts the source site's active customers (name, town, capacity,
              periodicity, address, map position) and marks ones no longer
-             active. Notes go in only for a customer new to the database (all
-             of them on --seed): they
+             active. Notes go in only for a customer new to the database: they
              are the full notes, codes included, from customer_notes.local.json
              (written by jamaal_customers.py on this machine, never committed),
              else the published ones.
   routes     upserts the source site's route ids and names.
-  stops      --seed only, and only into an empty table: the source site's
-             assigned routes as the starting point.
+  stops      never (only --routes, below). The first fill, 2026-10-24, came from the
+             source site; its --seed went after the cutover (2026-12-30).
   history    the source site's whole record (Sarge, 2026-10-24): every pickup
              and 0-3 code from the scrape, and its outgoing log, as rows with
              source = 'jamaal'. The first run copies everything; after that the
@@ -108,7 +107,6 @@ and the projection builder runs as usual. It refuses, writing nothing, when
 the database returns under half the pickups the file holds for the window.
 Not in the nightly yet: until the switch the scrape stays the source.
 
-    python3 supabase_sync.py --seed  # first fill (run after jamaal_customers.py --refresh)
     python3 supabase_sync.py --export-details   # nightly, first: the details files from the database
     python3 supabase_sync.py --export-oil-left  # nightly, before the projections: oil_left.csv
     python3 supabase_sync.py --export-thefts    # nightly, before the projections: thefts.csv
@@ -298,7 +296,7 @@ def full_notes(cid, details, local_notes):
 
 
 def stop_rows(snap):
-    """The source site's assigned routes as route_stops rows (--seed and --routes)."""
+    """The source site's assigned routes as route_stops rows (--routes)."""
     out = []
     for r in snap.get("routes", []):
         seen = set()
@@ -1027,7 +1025,7 @@ def check_inactive_shrink(gone, existing):
                     "site really dropped them, run the nightly with \"Allow a smaller scrape\" ticked.")
 
 
-def sync(db, seed=False, today=None, history=False):
+def sync(db, today=None, history=False):
     if not os.path.exists(DETAILS_FILE):
         raise SyncError(f"{DETAILS_FILE} is missing (run --export-details first): nothing synced, "
                         "so no address is blanked")
@@ -1047,8 +1045,7 @@ def sync(db, seed=False, today=None, history=False):
     existing = {r["id"]: r for r in db.select("customers", "select=id,active,name")}
     renames = renamed_customers(existing, wanted)
     names.update({r["id"]: r["name"] for r in existing.values()})
-    # A seed writes everyone's notes (it runs after a full re-read of the customer pages).
-    with_notes = lambda cid: seed or cid not in existing
+    with_notes = lambda cid: cid not in existing
     new = [{**r, "notes": full_notes(cid, details, local_notes)} for cid, r in wanted.items() if with_notes(cid)]
     known = [r for cid, r in wanted.items() if not with_notes(cid)]
     gone = sorted(cid for cid, r in existing.items() if cid > 0 and r["active"] and cid not in wanted)
@@ -1079,16 +1076,7 @@ def sync(db, seed=False, today=None, history=False):
               "outgoing": sync_history(db, "outgoing", "day", jamaal_outgoing_rows(), since),
               "customers_added": len(added)}
 
-    seeded = 0
     db_stops = db.select("route_stops", "select=route_id,customer_id,position,must_get")
-    if seed:
-        if db_stops:
-            print(f"route_stops already holds {len(db_stops)} stop(s): not seeding over the site's routes")
-        else:
-            stops = stop_rows(snap)
-            db.insert("route_stops", stops)
-            seeded = len(stops)
-            db_stops = stops
 
     # The report: this site's entries against the source site's.
     through = (now - timedelta(days=1)).isoformat()
@@ -1102,10 +1090,10 @@ def sync(db, seed=False, today=None, history=False):
     report = {"routes_read_at": snap.get("scraped_at"), "pickups_since": since, "pickups_through": through,
               "routes": routes, "pickups": pickups, "renames": renames,
               "customers": {"with_notes": len(new), "without_notes": len(known), "marked_inactive": len(gone)},
-              "stops_seeded": seeded, "history": copied}
-    db.insert("sync_reports", [{"kind": "seed" if seed else "nightly", "summary": summary, "report": report}])
+              "history": copied}
+    db.insert("sync_reports", [{"kind": "nightly", "summary": summary, "report": report}])
     print(f"Customers: {len(new)} with notes, {len(known)} without, {len(gone)} marked inactive. "
-          f"Routes: {len(route_rows(snap))}. Stops seeded: {seeded}. "
+          f"Routes: {len(route_rows(snap))}. "
           f"Source-site history ({copied['collections']['since']}): {copied['collections']['rows']} pickups and codes, "
           f"{copied['outgoing']['rows']} outgoing, {copied['collections']['removed'] + copied['outgoing']['removed']} "
           f"removed, {copied['customers_added']} customers added. {summary}.")
@@ -1382,7 +1370,6 @@ def mirror_routes(db, now=None, release=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--seed", action="store_true", help="also copy the source site's routes into an empty route_stops")
     ap.add_argument("--dry-run", action="store_true", help="read the database, write nothing")
     ap.add_argument("--routes", action="store_true",
                     help="set the site's routes to the source site's Today's Routes, and nothing else")
@@ -1435,7 +1422,7 @@ def main():
         elif args.sweep:
             sweep_details(db)
         else:
-            sync(db, seed=args.seed, history=args.history)
+            sync(db, history=args.history)
             try:
                 clear_lapsed_statuses(db)
             except SyncError as exc:   # before db/schema.sql adds site_status
