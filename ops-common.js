@@ -1741,6 +1741,8 @@ function oilLeftEntry(typed, tags) {
 }
 
 /**
+ * No page uses this or oilLeftTagNote since 2026-12-30 (My Route shows marks.js's line), but a phone's
+ * kept copy of the older My Route calls both and can be paired with this file: remove them later.
  * The last visit's tags, for the next visit's stop (Sarge, 2026-12-15): the latest tagged
  * reading before today, unless a later visit came after it (an Oil Left reading, a site pickup,
  * or `lastPickup`, the nightly's last pickup day). A pickup the same day (liquid pumped, solid

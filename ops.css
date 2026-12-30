@@ -592,14 +592,17 @@ body.ops-dragging .ops-undo { display: none; }
 .ops-done .ops-line-sub, .ops-done .graytext, .ops-done .text-muted { color: #3d444b !important; }
 .ops-done .ops-left-note, .ops-done .ops-auto-notes a { color: #083f91; }
 .ops-done .ops-today-note b { color: #59339d; }
+.ops-done .ops-theft-note { color: #8c1220; }
 .ops-done .text-danger { color: #a30000 !important; }
 .ops-line.ops-current { border-color: #0d6efd; box-shadow: 0 0 0 1px #0d6efd; cursor: default; }
 .ops-line-head { display: flex; align-items: baseline; gap: 6px; }
+/* Long figures ("closed for the season ...") take a second line, so the name never shrinks to "Th...". */
 .ops-line-name { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 500; color: #212529;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-line-name.hotlist { color: #d00; }
 .ops-done .ops-line-name.hotlist { color: #a30000; }
-.ops-line-figs { flex: 0 0 auto; white-space: nowrap; font-size: 13px; }
+.ops-line-figs .ops-proj, .ops-line-figs .ops-days { white-space: nowrap; }
+.ops-line-figs { flex: 0 0 auto; max-width: 62%; text-align: right; font-size: 13px; }
 .ops-line-sub { font-size: 13px; color: #6c757d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-line-figs .ops-proj, .ops-line-figs .ops-days, .ops-line-figs .graytext, .ops-line-figs .ops-muted { font-size: 13px; }
 /* The control row (Sarge, 2026-12-30): small Maps, gallons, Save, More ▾ and the › of
@@ -617,6 +620,12 @@ body.ops-dragging .ops-undo { display: none; }
 .ops-row .ops-maps-btn { padding: 0 4px; font-size: 13px; color: #212529; border: 2px solid transparent;
   background: linear-gradient(#fff, #fff) padding-box,
     conic-gradient(from 210deg, #4285F4, #EA4335, #FBBC04, #34A853, #4285F4) border-box; }
+/* A 320px phone (or a larger one with Display Zoom): the five controls fit, or the page slides sideways. */
+@media (max-width: 359.98px) {
+  .ops-row { gap: 4px; }
+  .ops-row .form-control, .ops-row .btn[data-act="save"] { flex-basis: 54px; width: 54px; }
+  .ops-row .btn, .ops-row .ops-maps-btn, .ops-row .ops-pick-page { padding: 0 5px; min-width: 0; }
+}
 .ops-row .ops-maps-btn:hover, .ops-row .ops-maps-btn:focus { color: #000;
   background: linear-gradient(#f1f3f5, #f1f3f5) padding-box,
     conic-gradient(from 210deg, #4285F4, #EA4335, #FBBC04, #34A853, #4285F4) border-box; }
@@ -656,7 +665,10 @@ body.ops-dragging .ops-undo { display: none; }
 .ops-act-block + .ops-auto-notes, .ops-act-block + div + .ops-auto-notes { margin-top: 12px; }
 .ops-note-edit { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; cursor: default; }
 .ops-note-edit textarea { font-size: 16px; }
-.ops-auto-notes { margin-top: 6px; font-size: 14px; cursor: default; }
+.ops-auto-notes { margin-top: 6px; font-size: 14px; cursor: default; overflow-wrap: anywhere; }
+/* A closed stop's notes (compact): tight under the name, and part of the line's tap. */
+.ops-auto-notes.ops-notes-closed { margin-top: 1px; cursor: pointer; }
+.ops-note-lines { white-space: pre-line; }
 /* A theft at a stop: red once saved, red outline while the form is open. The
    note under the name is cut to 2 lines here; the customer page shows it whole. */
 .ops-line.ops-theft { background: #fdecea; border-color: #f1aeb5; }
