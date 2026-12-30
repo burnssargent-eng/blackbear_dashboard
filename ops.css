@@ -602,18 +602,19 @@ body.ops-dragging .ops-undo { display: none; }
 .ops-line-figs { flex: 0 0 auto; white-space: nowrap; font-size: 13px; }
 .ops-line-sub { font-size: 13px; color: #6c757d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-line-figs .ops-proj, .ops-line-figs .ops-days, .ops-line-figs .graytext, .ops-line-figs .ops-muted { font-size: 13px; }
-/* The control row: Maps, gallons and Save together on the left (gallons as wide as Save, 64px);
-   More ▾ evenly between Save and Page › at the right end (an auto margin before each). 33px tall,
-   gloved-thumb wide. Maps: a pin and a ring in Google Maps' four colours, blended, on white. */
+/* The control row (Sarge, 2026-12-30): small Maps, gallons, Save, More ▾ and the › of
+   Assign Routes. The gallons box takes the room left over (100px on a 390px phone, 70px at 360px;
+   160px at most), so the row fits any phone from 360px; past that the auto margins space More ▾ and ›. 33px tall. Maps: a pin and a ring in Google Maps' four colours, blended, on white. */
 .ops-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
-.ops-row .form-control { flex: 0 0 64px; width: 64px; height: 33px; min-height: 33px;
+.ops-row .form-control { flex: 1 1 64px; width: 64px; min-width: 48px; max-width: 160px; height: 33px; min-height: 33px;
   padding: 2px 8px; font-size: 16px; }
 .ops-row .btn { height: 33px; padding: 0 10px; white-space: nowrap; font-size: 14px;
   display: inline-flex; align-items: center; justify-content: center; }
 .ops-row .btn[data-act="save"] { width: 64px; padding: 0; font-size: 15px; font-weight: 600; }
 .ops-row .ops-more-btn, .ops-row .ops-pick-page { margin-left: auto; }
-.ops-row .ops-pick-page { width: auto; min-width: 44px; height: 33px; padding: 0 8px; font-size: 14px; }
-.ops-row .ops-maps-btn { padding: 0 8px; color: #212529; border: 2px solid transparent;
+.ops-row .ops-pick-page { width: 36px; padding: 0; font-size: 16px; }
+.ops-row .ops-maps-btn .ops-btn-icon { width: 12px; height: 14px; margin-right: 2px; }
+.ops-row .ops-maps-btn { padding: 0 4px; font-size: 13px; color: #212529; border: 2px solid transparent;
   background: linear-gradient(#fff, #fff) padding-box,
     conic-gradient(from 210deg, #4285F4, #EA4335, #FBBC04, #34A853, #4285F4) border-box; }
 .ops-row .ops-maps-btn:hover, .ops-row .ops-maps-btn:focus { color: #000;
