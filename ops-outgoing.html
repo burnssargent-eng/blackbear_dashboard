@@ -13,7 +13,7 @@
   <title>Outgoing (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=6ca304bc">
+  <link rel="stylesheet" href="ops.css?v=dffc9a61">
 </head>
 
 <body>
@@ -41,9 +41,9 @@
  * Shop -> Gebbie block). Barr Hill -> Gebbie is kept by Erin in a separate
  * spreadsheet and never logged here. Neither is ever part of collection totals.
  *
- * Real history comes from outgoing.json (jamaal_outgoing.py, read-only). What
- * is logged on this page stays in this browser's shadow copy and shows in
- * yellow, apart from the real log.
+ * History is outgoing.json, the source site's log, frozen at the cutover
+ * (2026-12-30); since then runs are logged here only. The page shows one log
+ * (Sarge, 2026-12-30: all green): a run in both shows once, see dayLog.
  */
 
 const OUTGOING_FILE = "outgoing.json";
@@ -62,21 +62,43 @@ function realDay(date) {
   return (outgoing && outgoing.days[date]) || { stillage: {}, schmutz: [] };
 }
 
-/** Shadow entries for a day, in the order logged. */
-function shadowDay(date) {
+/** This site's entries for a day, in the order logged. */
+function siteDay(date) {
   return ((store && store.outgoing) || []).filter(e => e.date === date);
 }
 
-/** Runs per truck and Schmutz gallons for a month, real log only. */
-function monthSummary(ym) {
-  const runs = {};
-  let schmutz = 0;
-  Object.entries((outgoing && outgoing.days) || {}).forEach(([date, d]) => {
-    if (date.slice(0, 7) !== ym) return;
-    Object.entries(d.stillage).forEach(([k, n]) => { runs[k] = (runs[k] || 0) + n; });
-    schmutz += d.schmutz.reduce((a, b) => a + b, 0);
+/**
+ * A day's log: the source site's entries, then this site's that it lacks. While both sites were
+ * used a run was logged on each, so the first of a truck's runs (or of a Schmutz volume) here is
+ * the same one there; only the extra ones are added. `id` is on those, the ones Remove can take off.
+ */
+function dayLog(date) {
+  const real = realDay(date);
+  const items = [...Object.entries(real.stillage).flatMap(([truck, n]) => Array.from({ length: n }, () => ({ kind: "stillage", truck }))),
+    ...real.schmutz.map(gallons => ({ kind: "schmutz", gallons }))];
+  const keyOf = e => (e.kind === "stillage" ? `s:${e.truck}` : `g:${e.gallons}`);
+  const inBoth = new Map();
+  items.forEach(e => inBoth.set(keyOf(e), (inBoth.get(keyOf(e)) || 0) + 1));
+  siteDay(date).forEach(e => {
+    const left = inBoth.get(keyOf(e)) || 0;
+    if (left) inBoth.set(keyOf(e), left - 1);
+    else items.push(e);
   });
-  return { runs, schmutz };
+  return items;
+}
+
+/** Runs per truck in a list of entries. */
+function runsOf(items) {
+  const out = {};
+  items.filter(e => e.kind === "stillage").forEach(e => { out[e.truck] = (out[e.truck] || 0) + 1; });
+  return out;
+}
+
+/** Runs per truck and Schmutz gallons for a month, as the grid shows them. */
+function monthSummary(ym) {
+  const items = [];
+  for (let d = 1; d <= 31; d++) items.push(...dayLog(`${ym}-${String(d).padStart(2, "0")}`));
+  return { runs: runsOf(items), schmutz: items.reduce((n, e) => n + (e.kind === "schmutz" ? e.gallons : 0), 0) };
 }
 
 /** "MD (2)" labels for a day's runs, in the truck list's order. */
@@ -85,46 +107,31 @@ function runLabels(stillage) {
   return keys.filter(k => stillage[k]).map(k => `${truckByKey(k).abbr} (${stillage[k]})`);
 }
 
-function shadowStillage(entries) {
-  const out = {};
-  entries.filter(e => e.kind === "stillage").forEach(e => { out[e.truck] = (out[e.truck] || 0) + 1; });
-  return out;
-}
-
 /* ── Rendering ──────────────────────────────────────────── */
 
 function gridHtml(ym) {
   return calendarGridHtml(ym, day, date => {
-    const real = realDay(date);
-    const shadow = shadowDay(date);
-    const realEvents = [...runLabels(real.stillage), ...real.schmutz.map(String)];
-    const shadowEvents = [...runLabels(shadowStillage(shadow)),
-      ...shadow.filter(e => e.kind === "schmutz").map(e => String(e.gallons))];
+    const items = dayLog(date);
+    const events = [...runLabels(runsOf(items)), ...items.filter(e => e.kind === "schmutz").map(e => String(e.gallons))];
     return {
-      clickable: realEvents.length + shadowEvents.length > 0,
-      html: realEvents.map(t => `<div class="cal-event cal-green">${escapeHtml(t)}</div>`).join("") +
-        shadowEvents.map(t => `<div class="cal-event cal-yellow" title="${opsShared() ? "Logged on this site" : "Logged in this browser"}">${escapeHtml(t)}</div>`).join(""),
+      clickable: events.length > 0,
+      html: events.map(t => `<div class="cal-event cal-green">${escapeHtml(t)}</div>`).join(""),
     };
   });
 }
 
 function dayHtml(date) {
   if (!date) return "";
-  const real = realDay(date);
-  const items = [];
-  TRUCKS.map(t => t.key).concat(Object.keys(real.stillage).filter(k => !TRUCKS.some(t => t.key === k)))
-    .forEach(k => { for (let i = 0; i < (real.stillage[k] || 0); i++) items.push(`Stillage: ${truckByKey(k).name}`); });
-  real.schmutz.forEach(g => items.push(`Schmutz: ${formatNumber(g)}`));
-  const shadow = shadowDay(date);
+  // Stillage in the truck list's order (a truck not on it last), then Schmutz.
+  const place = e => (e.kind === "schmutz" ? TRUCKS.length + 1 : TRUCKS.some(t => t.key === e.truck) ? TRUCKS.findIndex(t => t.key === e.truck) : TRUCKS.length);
+  const items = dayLog(date).sort((a, b) => place(a) - place(b));
   return `
     <h3 class="mt-4" id="day">Outgoing for ${escapeHtml(formatDate(date))}</h3>
-    ${items.length ? `<ul class="list-group mb-2">${items.map(t =>
-      `<li class="list-group-item">${escapeHtml(t)}</li>`).join("")}</ul>`
-      : `<div class="text-muted mb-2">Nothing in the source site's log.</div>`}
-    ${shadow.length ? `<div class="ops-new mt-2">${opsShared() ? "Logged on this site:" : "Logged in this browser (shadow copy, not real):"}</div>
-      <ul class="list-group">${shadow.map(e => `<li class="list-group-item d-flex justify-content-between align-items-center">
+    ${items.length ? `<ul class="list-group mb-2">${items.map(e =>
+      `<li class="list-group-item d-flex justify-content-between align-items-center">
         ${e.kind === "stillage" ? `Stillage: ${escapeHtml(truckByKey(e.truck).name)}` : `Schmutz: ${formatNumber(e.gallons)}`}
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-remove="${e.id}">Remove</button></li>`).join("")}</ul>` : ""}`;
+        ${e.id !== undefined ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-remove="${e.id}">Remove</button>` : ""}</li>`).join("")}</ul>`
+      : `<div class="text-muted mb-2">Nothing logged.</div>`}`;
 }
 
 /**
