@@ -161,11 +161,13 @@ Barrel (My Route)    (Sarge, 2026-12-29) More ▾'s Barrel button opens Dropped 
                      or at 3am if Swap tote is the route being driven (pg_cron `swap-tote-clear`). A stop taken off the
                      route by hand stays in the region.
 Calendar day list    (Sarge, 2026-12-29) grouped by route · driver, each with its total, in the order ENTERED on the site
-                     (dayGroups, ops-calendar.html). The source site's pickups have no route or time: each takes both from
-                     this site's entry for that customer and day, and keeps its own gallons where they differ. No route:
-                     "No route recorded", last, A to Z, never guessed; a day with none is the plain list. The driver shows
-                     only when picked that day (route_drivers), never carried forward. Days past the store's 60 are read
-                     on opening (opsSiteDay). The grid's green/yellow figures are unchanged.
+                     (dayGroups, ops-calendar.html). No route: "No route recorded", last, A to Z, never guessed; a day with
+                     none is the plain list. The driver shows only when picked that day (route_drivers), never carried
+                     forward. Days past the store's 60 are read on opening (opsSiteDay).
+                     One green figure per day, LIVE (Sarge, 2026-12-30; the yellow boxes and "only on this site" notes are
+                     gone): grid, month total and day list all read dayLines, so they agree. Signed in, the store's 60
+                     days are this site's entries as they stand (isLive), not last night's file; older days are the
+                     files. Outgoing likewise: outgoing.json plus the site's runs it lacks, one in both once (dayLog).
 site-gate.js         the sign-in card in front of EVERY page (email + password, team list in `people`; one
                      sign-in per device until Sign out). Analytics pages load it with data-protect and stay
                      hidden until a member signs in. A screen, not a lock: the JSON files are still public.

@@ -437,7 +437,6 @@ body.ops-dragging .ops-undo { display: none; }
 .cal-event { margin-top: 5px; border-radius: 4px; color: #fff; text-align: center;
   font-size: 15px; font-weight: bold; line-height: 24px; overflow: hidden; }
 .cal-green { background-color: #198754; }
-.cal-yellow { background-color: #f7c30d; }
 .cal-list { list-style: disc; padding-left: 1.4em; margin-bottom: 4px; }
 
 /* Phones keep the source site's 100px days and 16px totals; only the day names
@@ -539,7 +538,6 @@ body.ops-dragging .ops-undo { display: none; }
 .cal-route-total { font-weight: 600; }
 .cal-daytotal { font-weight: 700; margin-top: 16px; }
 .cal-quiet { color: #6c757d; }
-.cal-site { color: #b35c00; }
 
 
 /* Map pins: numbered red dots, green once collected today. */
@@ -659,6 +657,24 @@ body.ops-dragging .ops-undo { display: none; }
 .ops-drop-btn { color: #6f4e37; background: #fff; border: 1px solid #6f4e37; }
 .ops-drop-btn:hover, .ops-drop-btn:focus { color: #4e3626; background: #f6efe9; border-color: #6f4e37; }
 .ops-drop-btn.ops-drop-on, .ops-drop-btn.ops-drop-on:hover { color: #fff; background: #6f4e37; }
+/* A stop's buttons keep their resting colours under :hover and :focus (Sarge, 2026-12-30): tapping a
+   closed stop opens it with a button right where the finger was, and the browser counted that button
+   as hovered, so it opened already grey. Only a real press (:active) darkens one. */
+.ops-line .ops-plain-btn:is(:hover, :focus):not(:active) { color: #212529; background: #f1f3f5; border-color: #ced4da; }
+.ops-line .ops-plain-btn:active { color: #000; background: #e2e6ea; }
+.ops-line .ops-row .ops-maps-btn:is(:hover, :focus):not(:active) { color: #212529; border-color: transparent;
+  background: linear-gradient(#fff, #fff) padding-box,
+    conic-gradient(from 210deg, #4285F4, #EA4335, #FBBC04, #34A853, #4285F4) border-box; }
+.ops-line .ops-row .ops-maps-btn:active { color: #000; border-color: transparent;
+  background: linear-gradient(#f1f3f5, #f1f3f5) padding-box,
+    conic-gradient(from 210deg, #4285F4, #EA4335, #FBBC04, #34A853, #4285F4) border-box; }
+.ops-line .ops-act-tile:is(:hover, :focus):not(:active) { color: #495057; background: #f8f9fa; }
+.ops-line .ops-call-btn:is(:hover, :focus):not(:active) { background: #34C759; border-color: #34C759; }
+.ops-line .ops-drop-btn:not(.ops-drop-on):is(:hover, :focus):not(:active) { color: #6f4e37; background: #fff; }
+.ops-line .btn-success:is(:hover, :focus):not(:active) { background-color: #198754; border-color: #198754; }
+.ops-line .btn-primary:is(:hover, :focus):not(:active) { background-color: #0d6efd; border-color: #0d6efd; }
+.ops-line .btn-danger:is(:hover, :focus):not(:active) { background-color: #dc3545; border-color: #dc3545; }
+.ops-line .btn-outline-primary:is(:hover, :focus):not(:active) { color: #0d6efd; background-color: transparent; }
 /* Barrel opened: Dropped · Swapped · Replace, right under the row its button is in. */
 .ops-barrel-row { grid-column: 1 / -1; display: flex; gap: 6px; }
 .ops-barrel-row .btn { flex: 1 1 0; }

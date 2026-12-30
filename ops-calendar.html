@@ -13,7 +13,7 @@
   <title>Calendar (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=766bfcd3">
+  <link rel="stylesheet" href="ops.css?v=572ef3ce">
 </head>
 
 <body>
@@ -41,10 +41,12 @@
  * One deliberate difference: the source site adds the 0-3 codes into a day's
  * total as if they were gallons. Here a day's total is gallons collected only
  * (EMPTY_QTYS, oil_scraper.py), and the codes are listed in the day as what
- * they mean. In the grid, gallons entered on this site show separately, in
- * yellow, and are never mixed into the green totals. In the day's list a pickup
- * both sites have is one line with the source site's gallons; one only this site
- * has is on its route, marked, and the day's total says how much of it that is.
+ * they mean.
+ *
+ * One green figure per day, live (Sarge, 2026-12-30, the cutover): the grid, the
+ * month's total and the day's list all read dayLines, so they always agree. A day
+ * the store holds is this site's entries as they stand now; an older one is the
+ * nightly files (see isLive).
  */
 
 const NON_PICKUP_FILE = "oil_non_pickups.csv";
@@ -52,7 +54,6 @@ const NON_PICKUP_FILE = "oil_non_pickups.csv";
 let byDay = new Map();      // "YYYY-MM-DD" -> { gallons, rows: [{customer_id, name, gallons}] }
 let codesByDay = new Map(); // "YYYY-MM-DD" -> [{customer_id, name, qty}]
 let names = new Map();      // customer id -> name
-let latestDay = "";
 let store = null, snap = null;
 let anchor = "";            // "YYYY-MM-DD": the source site's startdate; its month is shown
 let day = "";               // selected "YYYY-MM-DD", or ""
@@ -60,6 +61,8 @@ let olderDays = new Map();  // "YYYY-MM-DD" -> this site's entries, for days old
 
 // The first day a pickup was entered with its route; before it there is nothing to group by.
 const FIRST_ROUTED_DAY = "2026-10-27";
+// From here on the nightly files are built from this site's entries (CUTOVER_SINCE, nightly-update.yml).
+const FIRST_SITE_DAY = "2026-10-26";
 
 /* ── Data ───────────────────────────────────────────────── */
 
@@ -86,23 +89,37 @@ function parseNonPickups(text) {
   return out;
 }
 
-/** Total gallons for a month from the per-day index. */
+/** A day's gallons, codes not counted. */
+function dayGallons(date) {
+  return dayLines(date).reduce((s, l) => s + (l.code ? 0 : l.qty), 0);
+}
+
+/** Total gallons for a month: its days as the grid shows them. */
 function monthTotal(ym) {
   let sum = 0;
-  byDay.forEach((d, date) => { if (date.slice(0, 7) === ym) sum += d.gallons; });
+  for (let d = 1; d <= 31; d++) sum += dayGallons(`${ym}-${String(d).padStart(2, "0")}`);
   return sum;
 }
 
-/** Shadow-copy entries for a day (gallons above 3 count as collected). */
-function shadowEntries(date) {
+/** This site's entries for a day, in the order entered. */
+function siteEntries(date) {
   return olderDays.get(date) || ((store && store.collections) || []).filter(c => c.date === date);
+}
+
+/**
+ * Whether this site's entries are the whole of a day: signed in, and a day the store holds (60 days,
+ * all of them since the site became the only place pickups are entered) or one read since. The nightly
+ * files hold the same entries as of last night, so a pickup corrected or deleted since is right here.
+ */
+function isLive(date) {
+  return olderDays.has(date) || (opsShared() && date >= FIRST_SITE_DAY && date >= opsStoreSince());
 }
 
 /** A day the store no longer holds (60 days): its site entries from the database, then redraw. */
 async function loadOlderDay(date) {
   if (!date || date < FIRST_ROUTED_DAY || date >= opsStoreSince() || olderDays.has(date)) return;
   const rows = await opsSiteDay(date).catch(() => null);
-  if (!rows) return;   // signed out or offline: the day stays as the source site has it
+  if (!rows || !rows.length) return;   // signed out or offline: the day stays as the nightly files have it
   olderDays.set(date, rows);
   if (day === date) opsRedraw(render);
 }
@@ -122,38 +139,24 @@ function driverOn(id, date) {
 }
 
 /**
- * A day's lines, one per pickup or code. The source site's records carry no route or time, so
- * each takes both from this site's entry for the same customer that day (the one with the same
- * gallons first). Its gallons stand where the two differ. An entry the source site lacks is a
- * line of its own (`siteOnly` when the source site has that day at all).
+ * A day's lines, one per pickup or code: this site's entries for a live day, else the nightly files'
+ * (which carry no route or order). A day those files lack falls back to whatever was entered here.
  */
 function dayLines(date) {
-  const site = shadowEntries(date).map((c, at) => ({ c, at, used: false }));
   const real = byDay.get(date);
   // A 0 is the source site's own entry when a customer is reactivated, not a person's: hidden.
   const codes = (codesByDay.get(date) || []).filter(c => Number(c.qty) !== 0);
-  const lines = (real ? real.rows : []).map(r => ({ id: r.customer_id, name: r.name, qty: r.gallons, code: false }))
-    .concat(codes.map(c => ({ id: c.customer_id, name: names.get(c.customer_id), qty: Number(c.qty), code: true })));
-  const pair = fits => lines.forEach(l => {
-    if (l.site) return;
-    const e = site.find(x => !x.used && x.c.customer_id === l.id && fits(x.c, l));
-    if (e) { e.used = true; l.site = e; }
-  });
-  pair((c, l) => c.gallons === l.qty);
-  pair(c => !c.extra);
-  const covered = lines.length > 0;
-  lines.forEach(l => {
-    // A barrel dropped beside a pickup carries the route when the pickup itself was not entered here.
-    const at = l.site || site.find(x => x.c.customer_id === l.id);
-    Object.assign(l, { at: at ? at.at : null, route: at ? at.c.route_id : null,
-      text: !l.code ? formatNumber(l.qty) : l.site && l.site.c.extra ? siteCodeText(l.site.c) : sourceCodeText(l.qty) });
-  });
-  site.filter(x => !x.used).forEach(({ c, at }) => {
+  if (!isLive(date) && (real || codes.length)) {
+    return (real ? real.rows : []).map(r => ({ id: r.customer_id, name: r.name, qty: r.gallons, code: false, at: null, route: null,
+      text: formatNumber(r.gallons) }))
+      .concat(codes.map(c => ({ id: c.customer_id, name: names.get(c.customer_id), qty: Number(c.qty), code: true, at: null, route: null,
+        text: sourceCodeText(Number(c.qty)) })));
+  }
+  return siteEntries(date).map((c, at) => {
     const code = !!c.extra || isCodeQty(c.gallons);
-    lines.push({ id: c.customer_id, name: c.name, qty: c.gallons, code, at, route: c.route_id, siteOnly: covered,
-      text: code ? siteCodeText(c) : formatNumber(c.gallons) });
+    return { id: c.customer_id, name: c.name, qty: c.gallons, code, at, route: c.route_id,
+      text: code ? siteCodeText(c) : formatNumber(c.gallons) };
   });
-  return lines;
 }
 
 /**
@@ -184,15 +187,13 @@ function monthOptions(thisMonth) {
 
 function gridHtml(ym) {
   return calendarGridHtml(ym, day, date => {
-    const real = byDay.get(date);
-    const entries = shadowEntries(date);
-    const shadow = entries.reduce((s, c) => s + (isCodeQty(c.gallons) ? 0 : c.gallons), 0);
+    const lines = dayLines(date);
+    const gallons = lines.reduce((s, l) => s + (l.code ? 0 : l.qty), 0);
     return {
-      // A day with only a site-entered code (Empty, Closing, Barrel delivery) opens too: the day view lists it.
-      clickable: !!(real || entries.length || codesByDay.has(date)),
+      // A day with only a code (Empty, Closing, Barrel delivery) opens too: the day view lists it.
+      clickable: lines.length > 0,
       // Plain numbers in the grid ("1345"), as on the source site, so they fit a phone.
-      html: (real ? `<div class="cal-event cal-green">${real.gallons}</div>` : "") +
-        (shadow ? `<div class="cal-event cal-yellow" title="${opsShared() ? "Entered on this site" : "Entered in this browser"}">${shadow}</div>` : ""),
+      html: gallons ? `<div class="cal-event cal-green">${gallons}</div>` : "",
     };
   });
 }
@@ -214,11 +215,7 @@ function dayHtml(date) {
   if (!date) return "";
   const groups = dayGroups(date);
   const lines = groups.flatMap(g => g.lines);
-  const sum = list => list.reduce((s, l) => s + (l.code ? 0 : l.qty), 0);
-  const siteOnly = sum(lines.filter(l => l.siteOnly));
-  const only = opsShared() ? "only on this site" : "only in this browser, not real";
-  const lineHtml = l => `<li${l.code ? ' class="cal-quiet"' : ""}>${nameHtml(l.id, l.name)}: ${l.text}` +
-    `${l.siteOnly ? ` <span class="cal-site">(${only})</span>` : ""}</li>`;
+  const lineHtml = l => `<li${l.code ? ' class="cal-quiet"' : ""}>${nameHtml(l.id, l.name)}: ${l.text}</li>`;
   // A day with no route at all (every day before 2026-10-27) is one plain list, with no header over it.
   const headed = groups.some(g => g.route !== null);
   const headHtml = g => {
@@ -231,9 +228,8 @@ function dayHtml(date) {
     ${groups.map(g => `${headed ? headHtml(g) : ""}
       <ul class="cal-list">${g.lines.map(lineHtml).join("")}</ul>
       ${headed && g.lines.some(l => !l.code) ? `<div class="cal-route-total">Total: ${formatNumber(g.gallons)} gal</div>` : ""}`).join("")}
-    ${!lines.length ? `<div class="text-muted">No gallons recorded${date > latestDay ? " yet: the data runs through " + escapeHtml(formatDate(latestDay)) : ""}.</div>`
-      : `<div class="cal-daytotal">${headed ? "Day total" : "Total"}: ${formatNumber(sum(lines))} gal` +
-        `${siteOnly ? ` <span class="cal-site">(${formatNumber(siteOnly)} ${only})</span>` : ""}</div>`}`;
+    ${!lines.length ? `<div class="text-muted">No gallons recorded.</div>`
+      : `<div class="cal-daytotal">${headed ? "Day total" : "Total"}: ${formatNumber(dayGallons(date))} gal</div>`}`;
 }
 
 /** "Total: 17,761 gal · Nov 2025: 20,186 gal", as My Route writes its total. */
@@ -290,7 +286,6 @@ async function init() {
         roster = ops.customers || [];
         byDay = indexCollections(opsPickupRecords(ops));
         codesByDay = parseNonPickups(codesText);
-        latestDay = [...byDay.keys()].sort().pop() || todayIso();
         fillNames();
       }, { instant: true }),
       loadOpsData({ instant: true }).then(d => { opsData = d; }),
