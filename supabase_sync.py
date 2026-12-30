@@ -763,6 +763,14 @@ def export_collections(db, since, raw_file=RAW_FILE, codes_file=NON_PICKUP_FILE)
         raise SyncError(f"--since must be a YYYY-MM-DD day, not {since!r}")
     collections = db.select("collections", "select=customer_id,picked_on,gallons"
                                            f"&source=eq.site&picked_on=gte.{since}&order=id")
+    # A phone with a wrong clock can save a day that has not come: one such pickup dated the whole projections
+    # file to that day and moved the check below off the real pickups. Left out, and said out loud.
+    today = datetime.now(VERMONT).date().isoformat()
+    ahead = [r for r in collections if r["picked_on"] > today]
+    if ahead:
+        print(f"::warning::{len(ahead)} pickup(s) dated after today left out: customer(s) "
+              + ", ".join(sorted({str(r["customer_id"]) for r in ahead})))
+        collections = [r for r in collections if r["picked_on"] <= today]
     customers = db.select("customers", "select=id,name,city,active&order=id")
     old = read_csv_rows(raw_file)
     raw, codes, window = site_collection_files(collections, customers, old, read_csv_rows(codes_file), since)
@@ -908,6 +916,9 @@ def export_endings(db, out=ENDINGS_FILE):
             "customers", "select=id,end_reason,end_detail,end_next,end_set_on,replaced_by"
                          "&or=(end_reason.not.is.null,replaced_by.not.is.null)"))
     except SyncError as exc:
+        # Only a missing column (42703); an outage must fail the step, not leave yesterday's file in silence.
+        if "(42703)" not in str(exc):
+            raise
         print(f"Endings not exported: {exc}")
         return None
     tmp = out + ".tmp"
