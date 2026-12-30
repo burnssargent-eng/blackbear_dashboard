@@ -177,14 +177,27 @@ function gateShow(client, session, message = "") {
   if (first) first.focus({ preventScroll: true });   // the card is fixed: no scroll (Rendering rules)
 }
 
+/** The user id in the login supabase-js keeps on this device, or null: no network. */
+function gateKeptUser() {
+  try {
+    const key = Object.keys(window.localStorage).find(k => /^sb-.+-auth-token$/.test(k));
+    const saved = key && JSON.parse(window.localStorage.getItem(key));
+    return (saved && saved.user && saved.user.id) || null;
+  } catch (err) { return null; }
+}
+
 /**
  * The signed-in user and their team-list row: { user, person } (person null
  * when not on the list), or null when not signed in. Offline, `error` is set.
  */
 async function gateMember(client) {
-  const { data } = await client.auth.getSession();
+  const { data, error: authError } = await client.auth.getSession();
   const user = data && data.session && data.session.user;
-  if (!user) return null;
+  if (!user) {
+    // A lapsed login with no signal to renew it stays on the device (a refused one is deleted): offline, not signed out.
+    const kept = authError && gateKeptUser();
+    return kept ? { user: { id: kept }, person: null, error: authError } : null;
+  }
   const { data: people, error } = await client.from("people").select("name,role").eq("user_id", user.id);
   if (error) return { user, person: null, error };
   return { user, person: people.length ? people[0] : null };
@@ -202,9 +215,9 @@ if (typeof document !== "undefined" && document.currentScript && document.curren
   if (!client) unlock();   // the library did not load: the page stays as it always was
   else {
     (async () => {
-      const { data } = await client.auth.getSession();
-      const user = data && data.session && data.session.user;
-      if (user && gateRemembered() === user.id) unlock();   // confirmed before: open now, re-check below
+      // Confirmed before: open now, re-check below. Not after getSession, which retries for 25 s with no signal.
+      const kept = gateKeptUser();
+      if (kept && gateRemembered() === kept) unlock();
       const member = await gateMember(client);
       const show = (who, msg = "") => (document.body ? gateShow(client, who, msg)
         : document.addEventListener("DOMContentLoaded", () => gateShow(client, who, msg)));

@@ -6,6 +6,8 @@ name: Run Watchdog
 # that token expires they all stop with no message. This runs on GitHub's own schedule,
 # which needs no token (late by hours some days, which is fine for a check like this), and
 # fails, so GitHub emails, when the nightly has gone 26 hours without a success.
+# The database backup is checked too (2026-12-30): since the switch the database is the only record of
+# new pickups, and nothing noticed if its copy never started.
 # (The 7am routes were checked too until the cutover, CUTOVER.md.)
 on:
   schedule:
@@ -24,13 +26,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cutoff=$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          # GitHub starts the backup itself, up to 11 hours late some days (Dec 2026), so it gets longer.
+          cutoff2=$(date -u -d '38 hours ago' +%Y-%m-%dT%H:%M:%SZ)
           bad=0
-          for wf in "nightly-update.yml|Nightly Oil Data Update"; do
-            file=${wf%%|*}; name=${wf#*|}
+          for wf in "nightly-update.yml|Nightly Oil Data Update|$cutoff" "backup.yml|Database Backup|$cutoff2"; do
+            IFS='|' read -r file name since <<< "$wf"
             last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$file" --status success \
               --limit 1 --json createdAt -q '.[0].createdAt // ""')
-            if [ -z "$last" ] || [[ "$last" < "$cutoff" ]]; then
-              echo "::error::$name has not succeeded in 26 hours (last success: ${last:-none})"
+            if [ -z "$last" ] || [[ "$last" < "$since" ]]; then
+              echo "::error::$name has not succeeded in time (last success: ${last:-none})"
               bad=1
             else
               echo "$name: last success $last"

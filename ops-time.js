@@ -12,9 +12,7 @@ const TIME_FORGOT_MIN = 16 * 60;    // on the clock longer than this: a punch ou
 
 /** A date with its seconds dropped. */
 function timeFloor(d) {
-  const x = new Date(d);
-  x.setSeconds(0, 0);
-  return x;
+  return new Date(Math.floor(+new Date(d) / 60000) * 60000);   // not setSeconds: it moved the second 1am hour of November's clock change
 }
 
 function timeDay(d) {

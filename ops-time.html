@@ -28,12 +28,12 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=ecb47270"></script>
+<script src="ops-common.js?v=950e577d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=21b161d5"></script>
-<script src="ops-db.js?v=82030905"></script>
-<script src="ops-time.js?v=2af4ee73"></script>
-<script src="ops-search.js?v=9e424859"></script>
+<script src="site-gate.js?v=44091a69"></script>
+<script src="ops-db.js?v=76e8a7d3"></script>
+<script src="ops-time.js?v=2f1ce98d"></script>
+<script src="ops-search.js?v=11245e26"></script>
 <script>
 /*
  * Time Clock (Sarge, 2026-12-29). Punch in, punch out, and the week's or month's shifts below. Each time is a
@@ -49,6 +49,7 @@
 
 const TIME_COLS = "client_id,user_id,start_at,stop_at,note,removed_at";
 const TIME_UNDO_MS = 3000;   // the Undo bar (Sarge, 2026-12-29)
+const TIME_REREAD_MS = 60000;
 const TIME_WAIT_MS = 8000;   // the first read gives up after this: this device's copy stands, as offline
 
 let rows = [];            // shifts read so far
@@ -66,6 +67,9 @@ let noteText = null, noteFor = null;   // the open shift's note as typed, until 
 let edit = null;          // the shift open in the form: { id (null: new), user, day, start, stop, note }
 let roll = null;          // the rollers open: { form: "punch" | "edit", field: "start" | "stop" }
 let openedAt = null;      // where the page was when the form opened: { find, top, y }
+let drawnOpen = null;     // the open shift the punch button was drawn for
+let readAt = 0;           // when the last read was asked for
+let csvMsg = "", csvBusy = false;   // Download reads the shifts first
 let msg = "", editMsg = "", undo = null, undoTimer = null, lastPunch = 0;
 
 const page = document.getElementById("page");
@@ -112,6 +116,7 @@ function load() {
 
 async function readShifts() {
   wantLoad = false;
+  readAt = Date.now();
   const from = [start, since || start, timeWeekOf(timePeriodOf("month", todayIso(), -1))].sort()[0];
   try {
     await opsDbSession;
@@ -122,8 +127,9 @@ async function readShifts() {
     const [recent, open, team] = await Promise.all([
       readAll(() => read().gte("start_at", timeOn(from, { h: 0, m: 0 }).toISOString())),
       readAll(() => read().is("stop_at", null)),
-      seesAll() && !people.length ? opsDb.client.from("people").select("user_id,name,role").order("name") : { data: null },
+      seesAll() && !people.length ? opsDb.client.from("people").select("user_id,name,role").order("name").abortSignal(AbortSignal.timeout(TIME_WAIT_MS)) : { data: null },
     ]);
+    if (team.error) throw team.error;   // or Everyone read as nobody, "No shifts"
     missing = offline = false;
     if (team.data) people = team.data.filter(p => !NO_PUNCH.includes(p.role));
     // A save made while this read was on its way is not in it: read again (Rendering rules).
@@ -173,6 +179,8 @@ async function punch() {
     const is = timeOpen(rows, me());
     if ((was && was.client_id) !== (is && is.client_id)) { msg = "This changed on another device. Check it, then tap again."; return render(); }
   }
+  // The office closed (or opened) the shift while this page was busy and not redrawn: the button says the other thing.
+  if (((timeOpen(rows, me()) || {}).client_id || null) !== drawnOpen) { msg = "This changed on another device. Check it, then tap again."; return render(); }
   // The same button is Punch In, then Punch Out: a double tap (gloves) must not do both.
   if (!ready || missing || !punches() || Date.now() - lastPunch < 1500) return;
   const now = new Date(), open = timeOpen(rows, me());
@@ -216,7 +224,9 @@ function openEdit(e) {
   const find = e ? `[data-edit="${e.client_id}"]` : "[data-act=add]", from = page.querySelector(find);
   openedAt = { find, top: from ? from.getBoundingClientRect().top : 0, y: window.scrollY };
   roll = null; editMsg = "";
-  if (e) edit = { id: e.client_id, user: e.user_id, day: timeDay(e.start_at), start: timeOf(e.start_at),
+  // `was`: the shift as the form opened. Only what is changed here is sent, so a punch out made on the
+  // person's own phone meanwhile is never undone by a note saved here.
+  if (e) edit = { id: e.client_id, was: { ...e }, user: e.user_id, day: timeDay(e.start_at), start: timeOf(e.start_at),
     stop: e.stop_at ? timeOf(e.stop_at) : null, note: e.note || "" };
   else {
     const last = timeAddDays(timePeriodOf(unit, start, 1), -1), today = todayIso(), t = timeOf(new Date());
@@ -264,8 +274,16 @@ function saveEdit() {
   editMsg = !edit.id && +from === +stop ? "Set the start and stop times." : timeProblem(from, stop, now);
   if (editMsg) return render();
   const values = { start_at: from.toISOString(), stop_at: stop ? stop.toISOString() : null, note: edit.note.trim() || null };
+  // 8 PM to 4 PM saves as 20 hours, straight into the pay total: said once, a second Save keeps it.
+  const long = stop && (stop - from) / 60000 > TIME_FORGOT_MIN ? `${+from}-${+stop}` : "";
+  if (long && edit.long !== long) {
+    edit.long = long;
+    editMsg = `That is ${timeSpan((stop - from) / 60000)}. Check AM and PM, or tap Save again to keep it.`;
+    return render();
+  }
+  if (edit.id && !rows.some(e => e.client_id === edit.id && !e.removed_at)) return closeEdit();   // deleted on another device
   if (edit.id) {
-    const was = rows.find(e => e.client_id === edit.id), changed = {}, before = {};
+    const was = edit.was, changed = {}, before = {};
     Object.keys(values).forEach(k => {
       const same = /_at$/.test(k) ? +new Date(was[k] || 0) === +new Date(values[k] || 0) : (was[k] || null) === (values[k] || null);
       if (!same) { changed[k] = values[k]; before[k] = was[k]; }
@@ -431,12 +449,13 @@ function hoursHtml(now) {
   return `<div class="ops-time-head"><h2>Hours</h2>${picker}</div>${nav}${list}
     ${status && !beside ? `<div class="text-muted py-2">${status}</div>` : ""}
     ${all.length ? `<div class="ops-time-total"><span>${unit === "week" ? "Week" : "Month"} total</span><span>${totalHtml(sumOf(all, now))}</span></div>` : ""}
-    ${edit && !edit.id ? editHtml() : `<div class="ops-time-btns">${beside ? `<span class="text-muted align-self-center me-auto">${status}</span>` : ""}${all.length && have ? `<button type="button" id="csv" class="btn btn-outline-success" data-act="csv">Download</button>` : ""}
-      <button type="button" class="btn btn-outline-primary" data-act="add"${ready ? "" : " disabled"}>+ Add shift</button></div>`}`;
+    ${edit && !edit.id ? editHtml() : `<div class="ops-time-btns">${beside ? `<span class="text-muted align-self-center me-auto">${status}</span>` : ""}${all.length && have ? `<button type="button" id="csv" class="btn btn-outline-success" data-act="csv"${csvBusy ? " disabled" : ""}>Download</button>` : ""}
+      <button type="button" class="btn btn-outline-primary" data-act="add"${ready ? "" : " disabled"}>+ Add shift</button></div>${csvMsg ? `<div class="text-danger small mt-1">${csvMsg}</div>` : ""}`}`;
 }
 
 function render() {
   wantDraw = false;
+  drawnOpen = (timeOpen(rows, me()) || {}).client_id || null;
   const now = new Date();
   if (edit && edit.id && !rows.some(e => e.client_id === edit.id && !e.removed_at)) edit = roll = null;
   if (!document.getElementById("t-hours")) {
@@ -459,6 +478,7 @@ function show(day) {
   closeRoll();   // a start being changed on the clock is kept, as when Done is tapped
   start = day;
   edit = null;
+  csvMsg = "";
   render();
   if (!since || start < since) load();
 }
@@ -477,7 +497,7 @@ function rolled(t) {
   const set = (k, text) => { const s = page.querySelector(`[data-sub="${k}"]`); if (s) s.textContent = text; };
   if (roll.form === "edit") {
     if (edit.stop && edit.day) set("edit:stop", stopSub(timeOn(edit.day, edit.start), edit.stop));
-  } else if (roll.field === "stop") set(key, stopSub(open.start_at, t));
+  } else if (roll.field === "stop") { if (open) set(key, stopSub(open.start_at, t)); }
   else if (!open) { const s = timeStartFor(t, now); set(key, s && timeDay(s) !== timeDay(now) ? "yesterday" : ""); }
 }
 
@@ -523,11 +543,21 @@ function tick() {
     startAt = stopAt = null;
     wantDraw = wantLoad = true;
   }
+  // Each minute: a punch made on another phone, and the totals of a shift still running.
+  if (Date.now() - readAt > TIME_REREAD_MS && document.visibilityState !== "hidden") wantLoad = true;
   if (wantDraw) opsRedraw(render);
   if (wantLoad && !loading && !opsDb.queue.length) load();
 }
 
-function download() {
+/** The CSV is what pay is worked out from: read the shifts afresh first, and no file without that. */
+async function download() {
+  if (csvBusy) return;
+  csvBusy = true; csvMsg = "";
+  render();
+  await load();
+  csvBusy = false;
+  if (offline || missing || wantLoad) { csvMsg = "Not downloaded: could not read the latest shifts. Try again with signal."; opsRedraw(render); return; }
+  opsRedraw(render);
   const list = (who === "all" ? people.map(p => p.user_id) : [who]).flatMap(id => timePeriodRows(rows, id, unit, start));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + timeCsv(list, nameOf, new Date())], { type: "text/csv" }));

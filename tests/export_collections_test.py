@@ -151,6 +151,9 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(ss.read_csv_rows(rf) == out, "written raw file reads back as the rows")
     ok(open(cf, "rb").read().startswith(b"customer_id,date,qty\r\n"), "codes file keeps the scraper's \\r\\n")
     ok(b"\r" not in open(rf, "rb").read(), "raw file keeps pandas' \\n")
+    # A phone with a wrong clock: a pickup dated ahead is left out, the rest are written.
+    ss.export_collections(FakeDb(SITE + [site(1, "2099-03-28", 60)]), SINCE, rf, cf)
+    ok(ss.read_csv_rows(rf) == out, "a pickup dated after today is left out")
 
 # A customer page that fails to load keeps its committed pickups (oil_scraper.keep_failed_pickups).
 import pandas as pd  # noqa: E402

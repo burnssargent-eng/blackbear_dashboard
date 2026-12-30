@@ -134,12 +134,23 @@ jobs:
           done
           git add customer_edits.csv customer_endings.csv oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_projections.json
           git commit -m "Rebuild after customer edits" || { echo "No changes to commit"; exit 0; }
-          # A nightly that started meanwhile exported these edits itself and will commit the
-          # same files: leave them to it rather than make its push conflict.
-          busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-update.yml --limit 5 \
-            --json status -q '[.[] | select(.status != "completed")] | length')
-          if [ "$busy" != "0" ]; then echo "A nightly started meanwhile; it will publish these edits"; exit 0; fi
+          # A nightly that started meanwhile exported these edits itself and commits the same files: leave
+          # them to it. But a nightly that finds its work done already skips itself and publishes nothing
+          # (three a day), so wait and see whether main got its commit (2026-12-30).
           git checkout -- .
+          base=$(git rev-parse HEAD~1)
+          for i in $(seq 1 120); do
+            busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-update.yml --limit 5 \
+              --json status -q '[.[] | select(.status != "completed")] | length')
+            [ "$busy" = "0" ] && break
+            echo "A nightly is running; waiting ($i)"
+            sleep 30
+          done
+          git fetch origin main
+          done_by_nightly=$(git log --format=%s "$base..origin/main" | grep -cx "Nightly oil data update" || true)
+          if [ "$done_by_nightly" != "0" ]; then
+            echo "A nightly published meanwhile, these edits with it"; exit 0
+          fi
           # Two lines, not `pull && push`: bash -e ignores a failure on the left of &&, so a
           # conflicted rebase skipped the push and the step still showed green (review 2026-12-16).
           git pull --rebase origin main

@@ -30,13 +30,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=ecb47270"></script>
+<script src="ops-common.js?v=950e577d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-<script src="site-gate.js?v=21b161d5"></script>
+<script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=82030905"></script>
+<script src="ops-db.js?v=76e8a7d3"></script>
 <script src="ops-endings.js?v=13711e42"></script>
-<script src="ops-search.js?v=9e424859"></script>
+<script src="ops-search.js?v=11245e26"></script>
 <script src="ops-photos.js?v=f678854f"></script>
 <script>
 /*
@@ -84,6 +84,8 @@ let themeRegions = [], regionNames = [];   // from oil_data.json
 const cwReady = typeof opsCollectedWith === "function";
 let siteFigures = null;   // { capacity, periodicity_days } from capacity_cache.csv
 let history = [];         // [{ date, gallons, code }] newest first
+let pageMap = null;            // the Home tab's map, closed before the next is drawn
+let siteOldRead = false;    // siteOld has been read: siteRows() is every site entry this customer has
 let siteOld = [];         // this site's pickups older than the store holds (any age)
 let leftOld = [];         // this customer's Oil Left checks of any age, from the database (signed in)
 let editing = null;       // client_id whose edit form is open, or "left:<day>" for an Oil Left check
@@ -144,12 +146,20 @@ function siteRows() {
     .concat(siteOld.filter(r => !held.has(r.client_id)));
 }
 
+/** The day from which siteRows() is complete (collectionLines), or null in this browser's own copy. */
+function siteFrom() {
+  if (!editReady || !store.shared) return null;
+  const since = opsStoreSince();
+  return siteOldRead || since < OPS_SITE_RECORD_FROM ? OPS_SITE_RECORD_FROM : since;
+}
+
 /** Load this customer's site pickups of any age (signed in); the list redraws. */
 async function loadSiteOld() {
   if (!editReady) return;
   const rows = await opsSitePickups(customer.customer_id);
   if (!rows) return;
   siteOld = rows;
+  siteOldRead = true;
   if (tab === "collections" && !editing) opsRedraw(render);   // a form being filled in keeps what is typed
 }
 
@@ -304,6 +314,8 @@ function addEntry(kind, gallons, date, note) {
   saveStore(store);
 }
 
+// Dates start at the switch from Jamaal: the nightly takes this site's entries from that day on, so an
+// earlier one saved here never reached the dashboard, and nothing said so.
 function addFormHtml() {
   return `<form class="ops-edit-pick mb-3" data-add-form autocomplete="off">
     <div class="d-flex gap-2 flex-wrap">
@@ -312,7 +324,7 @@ function addFormHtml() {
       </select></label>
       <label>Gallons <input type="number" inputmode="numeric" min="0" name="gallons" class="form-control"
         style="width: 90px" required></label>
-      <label>Date <input type="date" name="date" class="form-control" value="${todayIso()}" max="${todayIso()}" required></label>
+      <label>Date <input type="date" name="date" class="form-control" value="${todayIso()}" min="${OPS_SITE_RECORD_FROM}" max="${todayIso()}" required></label>
     </div>
     <label class="d-block mt-2" data-add-note hidden>Note <span class="text-muted">(optional)</span>
       <textarea class="form-control" name="note" rows="2" placeholder="What happened?"></textarea></label>
@@ -346,6 +358,7 @@ function deletePickup(clientId) {
       opsQueueOps([{ t: "pickup-new", row: { customer_id: customer.customer_id, picked_on: old.date,
         gallons: old.gallons, route_id: old.route_id ?? null, theft: !!old.theft, theft_note: old.theft_note || null,
         client_id: old.client_id, projected_gal: old.projected_gal ?? null,
+        ...(old.extra ? { extra: true } : {}), ...(old.swap ? { swap: true } : {}),
         ...(old.entered_at ? { entered_at: old.entered_at } : {}) } }]);
     } };
   }
@@ -353,15 +366,17 @@ function deletePickup(clientId) {
 }
 
 function editFormHtml(line) {
+  // A barrel dropped or swapped beside the day is a 3 and never gallons or a theft: only its day changes.
   return `<form class="ops-edit-pick" data-edit-form="${escapeHtml(line.client_id)}" autocomplete="off">
     <div class="d-flex gap-2">
-      <label>Gallons <input type="number" inputmode="numeric" min="0" name="gallons" class="form-control"
-        style="width: 90px" value="${line.gallons}" required></label>
-      <label>Date <input type="date" name="date" class="form-control" value="${line.date}" max="${todayIso()}" required></label>
+      ${line.extra ? `<input type="hidden" name="gallons" value="3">` : `<label>Gallons <input type="number" inputmode="numeric" min="0" name="gallons" class="form-control"
+        style="width: 90px" value="${line.gallons}" required></label>`}
+      <label>Date <input type="date" name="date" class="form-control" value="${line.date}"
+        min="${line.date < OPS_SITE_RECORD_FROM ? line.date : OPS_SITE_RECORD_FROM}" max="${todayIso()}" required></label>
     </div>
-    <label class="d-block mt-2"><input type="checkbox" name="theft" data-edit-theft ${line.theft ? "checked" : ""}> Theft</label>
+    ${line.extra ? "" : `<label class="d-block mt-2"><input type="checkbox" name="theft" data-edit-theft ${line.theft ? "checked" : ""}> Theft</label>
     <label class="d-block" data-edit-note ${line.theft ? "" : "hidden"}>Note
-      <textarea class="form-control" name="note" rows="2" placeholder="What happened?">${escapeHtml(line.theft_note || "")}</textarea></label>
+      <textarea class="form-control" name="note" rows="2" placeholder="What happened?">${escapeHtml(line.theft_note || "")}</textarea></label>`}
     <div class="d-flex gap-2 align-items-center mt-2">
       <button class="btn btn-primary">Update</button>
       <button type="button" class="btn ops-plain-btn" data-edit-cancel>Cancel</button>
@@ -376,7 +391,7 @@ function editFormHtml(line) {
  * form; the source site's own pickups are plain (they are fixed there).
  */
 function collectionsHtml() {
-  const picks = collectionLines(history, siteRows());
+  const picks = collectionLines(history, siteRows(), siteFrom());
   // Oil Left checks sit among the pickups by day (after a pickup the same day), in no total.
   const lines = picks.concat(leftRows().map(e => ({ date: e.date, gallons: e.gallons, ...oilLeftTagsOf(e), left: true })))
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -398,7 +413,7 @@ function collectionsHtml() {
       ${editing === h.client_id ? editFormHtml(h) : ""}</li>`).join("")}</ul>
     <div>Total: ${formatNumber(total)}</div>
     ${lines.some(h => h.site || h.left) ? `<div class="ops-muted mt-2">Blue numbers were entered on this site and can be edited.
-      The rest come from Jamaal: fix those there, and the change arrives overnight.</div>` : ""}`;
+      The rest came from Jamaal, before this site took over.</div>` : ""}`;
 }
 
 /** The photos on Home: a strip with Add photo, and the caption form for a picked one. */
@@ -1103,8 +1118,10 @@ function render() {
       ${undo.closeDay ? `<button type="button" class="btn ops-undo-btn" data-close-inactive="${undo.closeDay}">Mark inactive…</button>` : ""}
       <button type="button" class="btn ops-undo-btn" data-undo-bar>${escapeHtml(undo.label || "Undo")}</button></div>` : ""}`;
 
-  if (tab === "home" && details.lat != null) {
-    const map = L.map("map", { scrollWheelZoom: false }).setView([details.lat, details.lon], details.loc === "town" ? 12 : 15);
+  opsMapClose(pageMap);   // or each redraw left one running
+  pageMap = null;
+  if (tab === "home" && details.lat != null && typeof L !== "undefined") {
+    const map = pageMap = L.map("map", { scrollWheelZoom: false }).setView([details.lat, details.lon], details.loc === "town" ? 12 : 15);
     opsTileLayer().addTo(map);
     L.marker([details.lat, details.lon], { icon: routePinIcon("•", !!today) }).addTo(map);
   }
@@ -1181,6 +1198,10 @@ async function init() {
       store = s;
       // Fresh rows refill the shared details: an address or note changed elsewhere shows here too.
       if (allDetails[String(id)]) details = allDetails[String(id)];
+      if (!customer) {   // "No customer": one just added on another phone has now arrived, or there is nothing to draw
+        if (applyCustomer(id)) window.location.reload();
+        return;
+      }
       if (id < 0) applyCustomer(id);   // its name, town and capacity come from the store
       render(); loadSiteOld(); loadLeftOld();
     } });
@@ -1206,7 +1227,7 @@ async function init() {
     const day = param("inactive");
     if (day !== null && day !== undefined && day !== "") {
       openClosing(day);
-      try { history.replaceState(null, "", `ops-customer.html?id=${encodeURIComponent(customer.customer_id)}`); } catch (err) { /* keep the URL */ }
+      try { window.history.replaceState(null, "", `ops-customer.html?id=${encodeURIComponent(customer.customer_id)}`); } catch (err) { /* keep the URL */ }
     }
   });
 
@@ -1472,10 +1493,12 @@ async function init() {
     }
     if (e.target.closest("[data-left-undo]")) {
       clearOilLeft(store, customer.customer_id);
+      leftOld = leftOld.filter(r => r.date !== todayIso());   // the older read holds it too: Collections kept listing it
       saveStore(store);
       render();
     } else if (e.target.closest("[data-undo]")) {
       clearTodaysEntry(store, customer.customer_id);
+      siteOld = siteOld.filter(r => r.date !== todayIso() || r.extra);
       saveStore(store);
       render();
     } else if (e.target.closest("[data-assign]")) {

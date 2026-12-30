@@ -1578,10 +1578,12 @@ function recordReplace(store, customer) {
 
 /** Undo for recordReplace: the flag off, and the stop off Swap tote if Replace put it there. */
 function clearReplace(store, customerId) {
-  const task = openReplace(store, customerId);
-  if (!task) return;
-  setTaskRemoved(store, task.client_id, true);
-  if (task.position) takeOffRoute(store, task.route_id, customerId);
+  // Two phones can each have flagged it before they synced: every open one goes.
+  (store.tasks || []).filter(t => t.kind === "barrel_replace" && t.customer_id === customerId && !t.done_at && !t.removed_at)
+    .forEach(task => {
+      setTaskRemoved(store, task.client_id, true);
+      if (task.position) takeOffRoute(store, task.route_id, customerId);
+    });
 }
 
 /* ── Route tasks ────────────────────────────────────────── */
@@ -1818,6 +1820,11 @@ function routePinIcon(n, done) {
   });
 }
 
+/** Close a map its page has drawn over: a moment later, since one closed in the middle of a zoom throws. */
+function opsMapClose(map) {
+  if (map) setTimeout(() => map.remove(), 1000);
+}
+
 function opsTileLayer() {
   return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18, attribution: "&copy; OpenStreetMap contributors",
@@ -1831,8 +1838,14 @@ function opsTileLayer() {
  * record the same pickups (gallons go into both systems), so on a day with a
  * site entry the site's entries stand in for the source site's and are never
  * added to them. Site lines carry `client_id`, which makes them editable.
+ *
+ * `siteFrom`: the day from which `siteRows` holds every entry. The nightly files are built from this
+ * site's own entries since OPS_SITE_RECORD_FROM, so from that day a file's line with no entry behind it
+ * is one deleted or moved to another day since the nightly: not listed.
  */
-function collectionLines(history, siteRows) {
+const OPS_SITE_RECORD_FROM = "2026-10-26";   // CUTOVER_SINCE, nightly-update.yml
+function collectionLines(history, siteRows, siteFrom = null) {
+  if (siteFrom) history = history.filter(h => h.date < siteFrom);
   // A barrel drop beside the day (`extra`) does not stand in for the source site's pickup that day.
   const siteDays = new Set(siteRows.filter(r => !r.extra).map(r => r.date));
   // A source-site 0 is written by the source site itself when a customer is reactivated (Jim,

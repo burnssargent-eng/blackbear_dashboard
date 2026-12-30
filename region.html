@@ -9,7 +9,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous"></script>
   <!-- Sign-in card: the page stays hidden until a team member signs in (site-gate.js). -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="site-gate.js?v=21b161d5" data-protect></script>
+  <script src="site-gate.js?v=44091a69" data-protect></script>
   <link rel="stylesheet" href="dash-search.css?v=dc24d2dd">
   <script src="dash-search.js?v=1552bb4c" defer></script>
 </head>
@@ -305,15 +305,17 @@ function render(page, region, options, monthly, yearly, named, regionStats,
   // offer a period this region has no data for.
   // Seasonal shape for this region, scaled to its own projected current year.
   // oil_data.json only carries a company-wide projection, so it is derived here.
+  // Not in January, when a day or two stands for a year (projectionReady, index.html).
+  const january = String(latestDataDate || "").slice(5, 7) === "01";
+  const projection = january ? null : regionProjection(monthTotals, latestDataDate);
   const seasonality = seasonalityProfile(
     monthTotals,
     latestDataDate,
-    (regionProjection(monthTotals, latestDataDate) || {}).projected
+    (projection || {}).projected
   );
   const highlights = seasonalityHighlights(seasonality);
 
   // Secondary lines for the stat cards, matching the homepage treatment.
-  const projection = regionProjection(monthTotals, latestDataDate);
   const priorMonth = priorMonthGallons(monthTotals, latestMonth, months[0]);
   const collectedThisYear =
     activeCollectedThisYear(regionRecords, Number(currentYear));
@@ -368,7 +370,7 @@ function render(page, region, options, monthly, yearly, named, regionStats,
           <span class="stat-sub-value">${formatNumber(Math.round(projection.projected))}</span>
           <span class="${projection.percent >= 0 ? "up" : "down"}">(${projection.percent >= 0 ? "+" : ""}${(projection.percent * 100).toFixed(1)}%
           vs ${escapeHtml(String(projection.previousYear))})</span>`
-          : "Projection unavailable"}</div>
+          : january ? "Projection starts in February" : "Projection unavailable"}</div>
       </div>
       <div class="stat">
         <div class="stat-val">${formatNumber(monthTotals[latestMonth])}</div>

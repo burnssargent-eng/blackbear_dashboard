@@ -337,7 +337,8 @@ function opsSearchResults(query, d, store) {
       // A driver finds only the pages on its own tabs, so no towns or regions either (OPS_VIEWS; Jim, 2026-12-22).
       places: pick(opsSearchPlaces(customers, d.index).filter(p => opsPageSearchable(p.href)), p => [p.label]),
       pages: pick(OPS_SEARCH_PAGES.filter(p => opsPageSearchable(p.href)), p => [p.label, ...p.aliases], true),
-      actions: pick(OPS_SEARCH_ACTIONS.filter(a => !a.href || opsPageAllowed(a.href)), a => [a.label, ...a.aliases], true),
+      actions: pick(OPS_SEARCH_ACTIONS.filter(a => (!a.href || opsPageAllowed(a.href))
+        && !(a.act === "newroute" && opsRoutesGoOnly())), a => [a.label, ...a.aliases], true),
     };
   };
   const exact = run(false);

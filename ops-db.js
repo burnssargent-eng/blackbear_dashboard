@@ -132,7 +132,7 @@ function opsCustomerRow(c) {
  * (routes and customers before the stops and pickups that point at them).
  * `projectedFor(customerId)` freezes the projection on a new pickup.
  */
-function opsDiff(prev, next, { today, projectedFor = () => null }) {
+function opsDiff(prev, next, { today, projectedFor = () => null, gaps = () => false }) {
   const ops = [];
   const prevRoutes = new Map((prev.newRoutes || []).map(r => [r.route_id, r]));
   (next.newRoutes || []).forEach(r => {
@@ -189,9 +189,12 @@ function opsDiff(prev, next, { today, projectedFor = () => null }) {
     const after = stopRows((next.routes || {})[id]);
     const afterIds = new Set(after.map(r => r.customer_id));
     const remove = [...before.keys()].filter(cid => !afterIds.has(cid));
-    const set = after.filter(r => JSON.stringify(before.get(r.customer_id)) !== JSON.stringify(r));
+    let set = after.filter(r => JSON.stringify(before.get(r.customer_id)) !== JSON.stringify(r));
     if (!remove.length && !set.length) return;
     const added = set.filter(r => !before.has(r.customer_id)).map(r => r.customer_id);
+    // Places in the database with a gap (the 3am Swap tote job takes stops out): this device counts 1..n, so a
+    // stop added at the end would land among the others. Then every stop's place goes.
+    if (gaps(Number(id))) set = after;
     ops.push({ t: "route-stops", route_id: Number(id), remove, set, added });
   });
 
@@ -443,10 +446,15 @@ if (opsDbClient && opsDebugOn) {
 const opsDbSession = (async () => {
   if (!opsDbClient) return null;
   try {
-    const { data } = await opsDbClient.auth.getSession();
+    const { data, error: authError } = await opsDbClient.auth.getSession();
     const user = data && data.session && data.session.user;
-    if (!user) return null;
     const cache = opsReadJson(OPS_CACHE_KEY, null);
+    if (!user) {
+      // The hour-long login lapsed where there is no signal to renew it: still this person, offline (2026-12-30:
+      // the sign-in card covered the route after 25 s). A refused login is deleted from the device, so it shows the card.
+      const uid = authError ? opsKeptUserId() : null;
+      return uid && cache && cache.user_id === uid && cache.person ? { user: { id: uid }, person: cache.person, offline: true } : null;
+    }
     const { data: people, error } = await opsDbClient.from("people").select("name,role").eq("user_id", user.id);
     if (error) {
       // Offline: trust a copy this same person loaded before.
@@ -506,13 +514,16 @@ function opsLeftRow(e, prev) {
   return row;
 }
 
+/** Whether a read's status means nobody answered (no signal, a lapsed login, an outage), not "no such column". */
+const opsUnanswered = status => !status || [401, 408, 429, 502, 503, 504].includes(status);
+
 async function opsFetchRows() {
   const since = opsStoreSince();
   const all = async (q, label) => {
     const out = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await q().range(from, from + 999);
-      if (error) throw new Error(`${label}: ${error.message}`);
+      const { data, error, status } = await q().range(from, from + 999);
+      if (error) throw Object.assign(new Error(`${label}: ${error.message}`), { unanswered: opsUnanswered(status) });
       out.push(...data);
       if (data.length < 1000) return out;
     }
@@ -521,49 +532,52 @@ async function opsFetchRows() {
   const pickupCols = "customer_id,picked_on,gallons,route_id,client_id,theft,theft_note,entered_at";
   // A ticked task shows to the end of its day: two days back covers any time zone.
   const tasksSince = new Date(Date.now() - 2 * 86400000).toISOString();
+  // The fallbacks below are for a table or column the database does not have yet. A request that got no
+  // answer is not that: it fails the whole read, so the page keeps its copy instead of showing no tasks.
+  const without = next => err => { if (err.unanswered) throw err; return next(); };
   const [routes, stops, customers, collections, outgoing, trucks, oilLeft, dailyNotes, tasks, drivers, markLeft, markThefts, tanks] = await Promise.all([
     // site_name and removed_at arrive with db/schema.sql (2026-12-01); until it is pasted, without them.
     all(() => c.from("routes").select("id,name,sort,site_name,removed_at").order("id"), "routes")
-      .catch(() => all(() => c.from("routes").select("id,name,sort").order("id"), "routes")),
+      .catch(without(() => all(() => c.from("routes").select("id,name,sort").order("id"), "routes"))),
     all(() => c.from("route_stops").select("id,route_id,customer_id,position,must_get,jamaal_assignment_id").order("id"), "stops"),
     // Before collected_with_town and replaced_by exist (db/schema.sql not yet pasted) the pages load without them;
     // likewise site_model and site_season (the projection type).
     all(() => c.from("customers").select(`${OPS_CUSTOMER_COLS},collected_with_town,replaced_by,${OPS_SITE_EDIT_COLS},site_model,site_season`).order("id"), "customers")
-      .catch(() => all(() => c.from("customers").select(`${OPS_CUSTOMER_COLS},collected_with_town,replaced_by,${OPS_SITE_EDIT_COLS}`).order("id"), "customers"))
-      .catch(() => all(() => c.from("customers").select(`${OPS_CUSTOMER_COLS},collected_with_town,replaced_by`).order("id"), "customers"))
-      .catch(() => all(() => c.from("customers").select(`${OPS_CUSTOMER_COLS},collected_with_town`).order("id"), "customers"))
-      .catch(() => all(() => c.from("customers").select(OPS_CUSTOMER_COLS).order("id"), "customers")),
+      .catch(without(() => all(() => c.from("customers").select(`${OPS_CUSTOMER_COLS},collected_with_town,replaced_by,${OPS_SITE_EDIT_COLS}`).order("id"), "customers")))
+      .catch(without(() => all(() => c.from("customers").select(`${OPS_CUSTOMER_COLS},collected_with_town,replaced_by`).order("id"), "customers")))
+      .catch(without(() => all(() => c.from("customers").select(`${OPS_CUSTOMER_COLS},collected_with_town`).order("id"), "customers")))
+      .catch(without(() => all(() => c.from("customers").select(OPS_CUSTOMER_COLS).order("id"), "customers"))),
     // Only this site's entries: the source site's history is in the database
     // too (source 'jamaal'), but the pages already show it from the nightly files.
     // `extra` (barrel drops) and `swap` only once db/schema.sql has added them.
     all(() => c.from("collections").select(`${pickupCols},extra,swap`)
       .eq("source", "site").gte("picked_on", since).order("id"), "pickups")
-      .catch(() => all(() => c.from("collections").select(`${pickupCols},extra`)
-        .eq("source", "site").gte("picked_on", since).order("id"), "pickups"))
-      .catch(() => all(() => c.from("collections").select(pickupCols)
-        .eq("source", "site").gte("picked_on", since).order("id"), "pickups")),
+      .catch(without(() => all(() => c.from("collections").select(`${pickupCols},extra`)
+        .eq("source", "site").gte("picked_on", since).order("id"), "pickups")))
+      .catch(without(() => all(() => c.from("collections").select(pickupCols)
+        .eq("source", "site").gte("picked_on", since).order("id"), "pickups"))),
     all(() => c.from("outgoing").select("client_id,day,kind,truck,gallons,entered_at").eq("source", "site").order("id"), "outgoing"),
     all(() => c.from("route_trucks").select("route_id,day,truck"), "trucks"),
     // Before the oil_left table exists the pages still load, without it.
     // The tags only once db/schema.sql has added them (2026-12-15).
     all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id,tallow,ice_food")
       .gte("checked_on", since).order("id"), "oil left")
-      .catch(() => all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id")
-        .gte("checked_on", since).order("id"), "oil left"))
-      .catch(() => []),
+      .catch(without(() => all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id")
+        .gte("checked_on", since).order("id"), "oil left")))
+      .catch(without(() => [])),
     // Notes written yesterday or today (older ones have cleared); none before the table exists.
     all(() => c.from("daily_notes").select("customer_id,day,note").gte("day", opsDayBefore(todayIso()))
-      .order("customer_id"), "today's notes").catch(() => []),
+      .order("customer_id"), "today's notes").catch(without(() => [])),
     // Route tasks not removed and not ticked before yesterday; none before the table exists.
     all(() => c.from("route_tasks").select(OPS_TASK_COLS).is("removed_at", null)
-      .or(`done_at.is.null,done_at.gte.${tasksSince}`).order("id"), "tasks").catch(() => []),
+      .or(`done_at.is.null,done_at.gte.${tasksSince}`).order("id"), "tasks").catch(without(() => [])),
     // Who drives each route; none before the table exists (db/schema.sql, 2026-12-07).
-    all(() => c.from("route_drivers").select("route_id,day,driver"), "drivers").catch(() => []),
+    all(() => c.from("route_drivers").select("route_id,day,driver"), "drivers").catch(without(() => [])),
     // Oil Left and thefts of ANY age, read-only (marks.js): one with no pickup since stays in the
     // Notes however old it is, past the store's own OPS_COLLECTION_DAYS.
-    all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,tallow,ice_food").order("id"), "marks").catch(() => []),
+    all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,tallow,ice_food").order("id"), "marks").catch(without(() => [])),
     all(() => c.from("theft_log").select("customer_id,found_on,collected,theft_note,projected_gal,capacity").order("id"), "thefts")
-      .catch(() => []),
+      .catch(without(() => [])),
     // Barr Hill's tank readings (db/schema.sql, 2026-12-30). If only this read fails, the ones already here stand.
     all(() => c.from("tank_levels").select("client_id,read_at,entered_at,big_pct,small_pct,people(name)").order("id"), "tanks")
       .catch(() => (opsDb && opsDb.rows && opsDb.rows.tanks) || []),
@@ -628,6 +642,37 @@ async function opsOpenStore(snap, { index = null, onRemote = null, instant = fal
   return store;
 }
 
+/** Send what waits and read afresh, when there is something to send or the page went offline; one at a time. */
+let opsCatching = false;
+async function opsCatchUp() {
+  if (opsCatching || !(opsDb.queue.length || opsDb.offline)) return;
+  opsCatching = true;
+  try { await opsFlush(); await opsRefresh(); } finally { opsCatching = false; }
+}
+
+/** A page left open overnight: yesterday's collected stops are not today's, so it draws again. */
+let opsDrawnDay = todayIso();
+function opsNewDay() {
+  if (todayIso() === opsDrawnDay || !opsDb || opsDb.stale || !opsDb.store || !opsDb.onRemote || opsPageBusy()) return;
+  opsDrawnDay = todayIso();
+  opsRedraw(() => opsDb.onRemote(opsDb.store));
+}
+
+/**
+ * Back to a page the phone kept whole (back-link.js goes by history): its unsent changes and store are as it
+ * left them, and saving from them dropped what the page after it saved, or sent a deleted pickup again. If
+ * this device's copies have moved on since, load it afresh; otherwise it returns as it was left.
+ */
+function opsPageShown(ev) {
+  if (!ev.persisted || !opsDb || !opsDb.person) return;
+  const cache = opsReadJson(OPS_CACHE_KEY, null);
+  const moved = JSON.stringify(opsReadChanges(OPS_QUEUE_KEY)) !== JSON.stringify(opsDb.queue) ||
+    !cache || cache.user_id !== opsDb.user.id || !opsDb.store ||
+    !opsSameShared(opsSharedPart(cache.store), opsSharedPart(opsDb.store));
+  if (moved) window.location.reload();
+}
+if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("pageshow", opsPageShown);
+
 /** Live updates and the send retries, once a page's store is open. */
 let opsSyncStarted = false;
 function opsStartSync() {
@@ -636,8 +681,8 @@ function opsStartSync() {
   opsListen();
   // "online" fires a moment before the connection works, so try a few times.
   window.addEventListener("online", () => [1000, 4000, 10000].forEach(ms =>
-    setTimeout(() => { if (opsDb.queue.length) opsFlush().then(opsRefresh); }, ms)));
-  setInterval(() => { if (opsDb.queue.length) opsFlush().then(opsRefresh); }, 10000);
+    setTimeout(opsCatchUp, ms)));
+  setInterval(() => { opsNewDay(); opsCatchUp(); }, 10000);
 }
 
 /** The signed-in user's id as supabase-js saved it on this device: no network. */
@@ -745,6 +790,7 @@ async function opsInstantFinish() {
       opsHoldNote(false);
       if (opsDb.queue.length || opsDirectWrites) { opsDb.refreshWanted = true; opsFlush(); } else opsRefresh();
       opsShowStatus();
+      opsStartSync();
       return;
     }
     opsReadDrawn(opsDb.instantRead);
@@ -847,6 +893,8 @@ function opsDbSave(store) {
   opsEnsureClientIds(store, opsRandomId);
   const row = opsDb.index ? id => opsDb.index.get(id) : () => null;
   const ops = opsDiff(opsDb.synced, opsSharedPart(store), { today: todayIso(),
+    gaps: id => ((opsDb.rows && opsDb.rows.stops) || []).filter(s => s.route_id === id)
+      .map(s => s.position).sort((a, b) => a - b).some((p, k) => p !== k + 1),
     projectedFor: id => {
       const est = stopEstimate(row(id));
       return est.kind === "projected" ? Math.round(est.gal) : null;
@@ -1526,7 +1574,7 @@ function opsListen() {
   // (refresh-routes.yml): reload whenever the page is shown again.
   if (typeof document !== "undefined" && document.addEventListener) {
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") opsRefresh();
+      if (document.visibilityState === "visible") { opsNewDay(); opsRefresh(); }
     });
   }
   if (!opsDb.client.channel) return;
@@ -1563,6 +1611,7 @@ async function opsRefresh() {
   // way would be torn down by the redraw (the keyboard popped up and dropped, 2026-12-01).
   if (opsRefreshWhenFree()) return;
   opsReadDrawn(mark);
+  if (opsDb.offline) { opsDb.offline = false; opsShowStatus(); }   // answered, even if nothing is new
   const store = opsStoreFromRows(rows, opsDb.snap, { my: opsDb.store ? opsDb.store.my : null });
   opsApplySiteEdits(opsDb.snap, opsDb.index, rows.customers);
   const withTowns = r => (r && r.customers || []).filter(c => c.collected_with_town || c.site_name || c.site_town ||
