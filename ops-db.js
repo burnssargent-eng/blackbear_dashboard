@@ -13,9 +13,9 @@
  * a device stays signed in until Sign out). Only if the library cannot load
  * does a page fall back to this browser's own copy, as before.
  *
- * Kept on the device: the queue, the changes the database refused (until
- * someone tries them again or dismisses them: "N not saved" › Review in the
- * banner), the last copy loaded (to open offline), and which route is My
+ * Kept on the device: the queue, the last changes the database refused (no
+ * warning: the page goes on and shows what the database holds; Sarge,
+ * 2026-12-30. ?debug on the address lists them, with Review), the last copy loaded (to open offline), and which route is My
  * Route (each phone drives its own).
  */
 
@@ -51,6 +51,7 @@ const OPS_FAILED_KEY = "bbb-ops-failed-v1";
 // like OPS_ROWS_KEY's, so site-gate.js's sign-out clears it too.
 const OPS_TIME_KEY = "bbb-ops-rows-time-v1";
 const OPS_COLLECTION_DAYS = 60;   // how far back pickups are loaded
+const OPS_STUCK_TRIES = 5;
 const OPS_SEND_MS = 15000;        // one write gives up after this and is retried
 
 let opsDb = null;   // set once signed in as a team member: { client, user, person, ... }
@@ -336,6 +337,20 @@ function opsWriteJson(key, value) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* storage blocked */ }
 }
 
+/**
+ * The unsent or refused changes kept on this device, less any pickup delete with no id. A page
+ * from before 2026-12-15 made those (#233); they name no pickup, so the database refuses them
+ * every time, and Try again only gave the old one a new date (Jim's phone, 2026-12-29).
+ */
+function opsReadChanges(key) {
+  const kept = opsReadJson(key, []);
+  const list = Array.isArray(kept) ? kept : [];
+  return (key === OPS_FAILED_KEY ? list.slice(-50) : list).filter(x => {
+    const op = x && (x.op || x);   // a refused change is { op, at, reason }; a queued one is the op
+    return !!op && typeof op.t === "string" && !(op.t === "pickup-delete" && !op.client_id);
+  });
+}
+
 /* ── Sync recorder: ?debug on a page's address shows a timed log of every
    request, send, login renewal and connection change, with a Copy button. ── */
 const opsDebugOn = typeof location !== "undefined" && /[?&]debug\b/.test(location.search);
@@ -518,7 +533,7 @@ function opsPrefetchRows() {
   if (!opsRowsEarly) opsRowsEarly = (async () => {
     const session = await opsDbSession;
     if (!opsDbClient || !session || !session.person || session.offline) return null;
-    if (opsReadJson(OPS_QUEUE_KEY, []).length) return null;
+    if (opsReadChanges(OPS_QUEUE_KEY).length) return null;
     return opsFetchRows();
   })().catch(() => null);
   return opsRowsEarly;
@@ -541,7 +556,7 @@ async function opsOpenStore(snap, { index = null, onRemote = null, instant = fal
   const cache = opsReadJson(OPS_CACHE_KEY, null);
   const mine = cache && cache.user_id === session.user.id ? cache : null;
   opsDb = { client: opsDbClient, user: session.user, person: session.person, snap, index, onRemote,
-    queue: opsReadJson(OPS_QUEUE_KEY, []), failed: opsReadJson(OPS_FAILED_KEY, []), offline: false, synced: null, store: null,
+    queue: opsReadChanges(OPS_QUEUE_KEY), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null, store: null,
     rows: null, flushing: null, refreshWanted: false };
   await opsFlush();
   let store;
@@ -616,7 +631,7 @@ function opsInstantStore(snap, index, onRemote) {
   if (!uid || !kept || kept.user_id !== uid || !kept.rows || !kept.rows.customers ||
       !cache || cache.user_id !== uid || !cache.store || !cache.person) return null;
   opsDb = { client: opsDbClient, user: { id: uid }, person: cache.person, snap, index, onRemote,
-    queue: opsReadJson(OPS_QUEUE_KEY, []), failed: opsReadJson(OPS_FAILED_KEY, []), offline: false, synced: null,
+    queue: opsReadChanges(OPS_QUEUE_KEY), failed: opsReadChanges(OPS_FAILED_KEY), offline: false, synced: null,
     store: cache.store, rows: kept.rows, flushing: null, refreshWanted: false, stale: true, filesChanged: false,
     instantRead: opsFreshRead() };
   opsApplySiteEdits(snap, index, kept.rows.customers);
@@ -835,7 +850,10 @@ async function opsSiteOilLeft(customerId) {
     ...(r.tallow ? { tallow: true } : {}), ...(r.ice_food ? { ice_food: true } : {}) }));
 }
 
-/** One write. Returns "ok", "retry" (no signal: keep it) or "failed" (refused: set aside). */
+/**
+ * One write. Returns "ok", "retry" (no signal: keep it), "stuck" (the server answered with an
+ * error of its own, or a lapsed login: try again, but not for ever) or "failed" (refused: set aside).
+ */
 async function opsSend(op) {
   // A request begun as the signal drops can hang for minutes and hold up the
   // whole queue: give up after OPS_SEND_MS (the fetch is cancelled) and retry.
@@ -945,14 +963,31 @@ async function opsSend(op) {
   }
   if (res.error) opsLog("send error", op.t, "status", res.status, String(res.error.message || "").slice(0, 120));
   if (!res.error) return "ok";
-  // No answer at all, a timeout, or a lapsed login: try again later.
-  if (!res.status || res.status === 401 || res.status === 408 || res.status === 429 || res.status >= 500) return "retry";
+  if (!res.status) return "retry";   // no answer at all, or a timeout: no signal
+  if (res.status === 401 || res.status === 408 || res.status === 429 || res.status >= 500) {
+    opsDb.lastRefusal = String(res.error.message || `error ${res.status}`).slice(0, 200);
+    return "stuck";
+  }
   console.warn("[ops-db] refused", op, res.error);
   opsDb.lastRefusal = String(res.error.message || `refused (${res.status})`).slice(0, 200);
   return "failed";
 }
 
-/** Send the queue in order; stop at the first change that cannot go yet. */
+/** Whether the database answers a plain read right now (signed in, and up). */
+async function opsDbAnswers() {
+  try {
+    const res = await Promise.race([opsDb.client.from("people").select("user_id").limit(1),
+      new Promise(done => setTimeout(() => done(null), 5000))]);
+    return !!res && !res.error;
+  } catch (err) { return false; }
+}
+
+/**
+ * Send the queue in order; stop at the first change that cannot go yet. No change may hold up
+ * the rest (Sarge, 2026-12-30: a lost edit is better than a delayed app): one that fails
+ * OPS_STUCK_TRIES times while the database answers is set aside like a refused one. No signal
+ * or an outage never drops anything: those changes wait, and the page works meanwhile.
+ */
 function opsFlush() {
   if (!opsDb || !opsDb.person) return Promise.resolve();
   if (opsDb.flushing) { opsLog("flush: one already running"); return opsDb.flushing; }
@@ -967,7 +1002,13 @@ function opsFlush() {
         // The timer also covers a wait before the request starts (a login refresh).
         result = await Promise.race([opsSend(opsDb.queue[0]),
           new Promise(done => setTimeout(() => done("retry"), OPS_SEND_MS + 5000))]);
-      } catch (err) { result = "retry"; }
+      } catch (err) { result = "stuck"; opsDb.lastRefusal = String((err && err.message) || err).slice(0, 200); }
+      if (result === "stuck") {
+        const head = opsDb.queue[0];
+        head.tries = (head.tries || 0) + 1;
+        opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
+        result = head.tries >= OPS_STUCK_TRIES && await opsDbAnswers() ? "failed" : "retry";
+      }
       opsLog("send", opsDb.queue[0].t, "->", result, `(queue ${opsDb.queue.length})`);
       if (result === "retry") { opsDb.offline = true; break; }
       opsDb.offline = false;
@@ -977,6 +1018,9 @@ function opsFlush() {
       if (result === "failed") {
         opsDb.failed.push({ op, at: new Date().toISOString(), reason: opsDb.lastRefusal || "refused" });
         opsWriteJson(OPS_FAILED_KEY, opsDb.failed);
+        // The page then shows what the database holds, not the change it refused. A page still
+        // opening reads fresh rows anyway.
+        if (opsDb.synced && !opsDb.stale) opsDb.refreshWanted = true;
       }
       opsWriteJson(OPS_QUEUE_KEY, opsDb.queue);
     }
@@ -1491,20 +1535,20 @@ function opsStatusText() {
   if (!opsDb) return "";
   const parts = [];
   if (opsDb.queue.length) parts.push(`${opsDb.queue.length} to send`);   // short: the banner is one line on a phone (Sarge, 2026-12-01)
-  if (opsDb.failed.length) parts.push(`${opsDb.failed.length} not saved`);
+  if (opsDebugOn && opsDb.failed.length) parts.push(`${opsDb.failed.length} not saved`);
   if (opsDb.offline) parts.push("offline");
   else if (opsDb.stale) parts.push("updating");
-  return parts.length ? parts.join(" · ") : "all saved";
+  return parts.length ? parts.join(" · ") : opsDb.failed.length ? "up to date" : "all saved";   // never "saved" over a refused change
 }
 
 function opsShowStatus() {
   const el = document.getElementById("ops-sync-status");
   if (el) {
     el.textContent = opsStatusText();
-    el.className = opsDb && (opsDb.queue.length || opsDb.failed.length || opsDb.offline) ? "ops-sync-wait" : "";
+    el.className = opsDb && (opsDb.queue.length || opsDb.offline) ? "ops-sync-wait" : "";
   }
   const review = document.getElementById("ops-failed-review");
-  if (review) review.hidden = !(opsDb && opsDb.failed.length);
+  if (review) review.hidden = !(opsDebugOn && opsDb && opsDb.failed.length);
   const panel = document.querySelector && document.querySelector("[data-ops-failed-panel]");
   if (panel) panel.outerHTML = opsFailedPanelHtml();
 }
@@ -1590,10 +1634,10 @@ function opsDbBannerHtml() {
   return `<div class="ops-shadow ops-shared px-3 py-1 d-flex align-items-center gap-2">
     <span class="ops-shared-line"><strong>Shared</strong><span class="ops-shared-sep">·</span><span
       class="ops-shared-name">${escapeHtml(opsDb.person.name)}</span><span class="ops-shared-sep">·</span><span
-      id="ops-sync-status" class="${opsDb.queue.length || opsDb.failed.length || opsDb.offline
+      id="ops-sync-status" class="${opsDb.queue.length || opsDb.offline
         ? "ops-sync-wait" : ""}">${escapeHtml(opsStatusText())}</span>
       <button type="button" id="ops-failed-review" class="btn btn-sm btn-warning py-0 ms-1" data-ops-failed-toggle
-        ${opsDb.failed.length ? "" : "hidden"}>Review</button></span>
+        ${opsDebugOn && opsDb.failed.length ? "" : "hidden"}>Review</button></span>
     <button type="button" class="btn btn-sm btn-outline-dark py-0" data-ops-password>Password</button>
     <button type="button" class="btn btn-sm btn-outline-dark py-0" data-ops-signout>Sign out</button>
   </div>`;
@@ -1628,7 +1672,7 @@ function opsWireSignIn(container) {
       </form>`);
       opsFocus(container.querySelector("[data-ops-password-form] input"));
     } else if (e.target.closest("[data-ops-signout]")) {
-      const unsent = opsDb ? (opsDb.queue || []).length + (opsDb.failed || []).length : 0;
+      const unsent = opsDb ? (opsDb.queue || []).length : 0;
       if (unsent && !window.confirm(`${unsent} change(s) have not been saved yet. Sign out and lose them?`)) return;
       await opsDbClient.auth.signOut();
       gateRemember(null);
