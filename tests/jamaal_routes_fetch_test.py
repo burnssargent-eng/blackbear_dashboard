@@ -81,5 +81,14 @@ finally:
 
 ok(sum(routes.FETCH_WAITS) <= 15 * 60, "the waits add up to 15 minutes or less")
 
+# A number in the customer's name is not its capacity (Good Measure read as 1,980 gal, not 200, 2026-12-29).
+stop = lambda i, name, rest: (f'<li data="{i}"><input type="checkbox" value="{i}"><a href="customer.php?id={i}">{name}</a> {rest}</li>')
+page = ('<form action="delete_routes.php"><div><h4>Central Vt 2</h4><ol id="14">'
+        + stop(161, "GOOD MEASURE!!!!-(1980)", "(200) [-3]") + stop(151, "House of Tang", "(200) [-6]")
+        + stop(9, "No figure (300)", "[4]") + "</ol><p>Assigned Capacity: 400</p></div></form>")
+stops = routes.parse_routes(page)[0]["stops"]
+ok([(s["capacity"], s["days_over"]) for s in stops] == [(200, -3), (200, -6), (None, 4)] and stops[0]["name"] == "GOOD MEASURE!!!!-(1980)",
+   "a stop's capacity is the figure after its name, never one inside the name")
+
 print(f"\n{fails} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)
