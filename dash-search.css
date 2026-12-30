@@ -128,7 +128,7 @@ body.dash-frame { background: #0d1117; color: #e6edf3; color-scheme: dark; }
 .dash-frame .ops-search { background: #0d1117; }
 .dash-frame .ops-s-panel { height: 100%; max-height: none; background: #0d1117; border: 0; box-shadow: none; }
 .dash-frame .ops-s-panel > .ops-s-results { flex: 1 1 auto; }
-.dash-frame .ops-s-top { background: #161b22; border-bottom-color: #30363d; }
+.dash-frame .ops-s-top { padding-bottom: 3px; /* the green ring is 3px */ background: #161b22; border-bottom-color: #30363d; }
 .dash-frame .ops-s-back { color: #e6edf3; }
 .dash-frame .form-control, .dash-frame .form-select { background-color: #0d1117; color: #e6edf3; border-color: #30363d; }
 .dash-frame .form-control:focus, .dash-frame .form-select:focus { border-color: #3fb950; box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.25); }
