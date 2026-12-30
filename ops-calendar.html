@@ -13,20 +13,21 @@
   <title>Calendar (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=38ab43ee">
+  <link rel="stylesheet" href="ops.css?v=4b1524b8">
 </head>
 
 <body>
 <div id="nav"></div>
 <div id="banner"></div>
 <script src="back-link.js?v=060b83ca"></script>
+<script src="foot-bar.js?v=edf0a19a"></script>
 <div class="container py-3" id="page">Loading…</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.3/dist/umd/popper.min.js" integrity="sha384-eMNCOe7tC1doHpGoWe/6oMVemdAVTMs2xqW4mwXrXsW0L84Iytr2wi5v2QjrP/xp" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=78f0b03a"></script>
+<script src="ops-common.js?v=f026cb42"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=21b161d5"></script>
 <script src="ops-db.js?v=ddbfb8a1"></script>
@@ -154,18 +155,35 @@ function dayLines(date) {
   }
   return siteEntries(date).map((c, at) => {
     const code = !!c.extra || isCodeQty(c.gallons);
-    return { id: c.customer_id, name: c.name, qty: c.gallons, code, at, route: c.route_id,
+    return { id: c.customer_id, name: c.name, qty: c.gallons, code, at, route: c.route_id ?? null, barrel: !!c.extra,
       text: code ? siteCodeText(c) : formatNumber(c.gallons) };
   });
 }
 
 /**
+ * A barrel dropped or swapped at a stop that also has a pickup that day is part of that stop:
+ * "The Bench: 30 · Barrel dropped", one line, under the pickup's route (Jim, 2026-12-30: two lines
+ * looked like two visits). With no pickup it keeps its own line.
+ */
+function joinBarrels(lines) {
+  const out = lines.filter(l => !l.barrel);
+  lines.filter(l => l.barrel).forEach(b => {
+    const own = out.find(l => l.id === b.id && !l.barrel);
+    if (!own) { out.push(b); return; }
+    own.text += ` · ${b.text}`;
+    if (own.route === null) { own.route = b.route; }
+    own.at = Math.min(own.at, b.at);
+  });
+  return out;
+}
+
+/**
  * A day's lines by route: the route entered first comes first, its lines in the order they were
- * entered. Pickups with no route recorded are last, A to Z; a route is never guessed.
+ * entered. Pickups at no route's stop are last, A to Z ("Other pickups"); a route is never guessed.
  */
 function dayGroups(date) {
   const groups = new Map();
-  dayLines(date).forEach(l => {
+  joinBarrels(dayLines(date)).forEach(l => {
     const key = l.route ?? null;
     if (!groups.has(key)) groups.set(key, { route: key, lines: [], gallons: 0 });
     const g = groups.get(key);
@@ -220,7 +238,7 @@ function dayHtml(date) {
   const headed = groups.some(g => g.route !== null);
   const headHtml = g => {
     const driver = g.route === null ? "" : driverOn(g.route, date);
-    return `<h4 class="cal-route">${escapeHtml(g.route === null ? "No route recorded" : routeName(g.route))}` +
+    return `<h4 class="cal-route">${escapeHtml(g.route === null ? "Other pickups" : routeName(g.route))}` +
       `${driver ? ` · ${escapeHtml(driver)}` : ""}</h4>`;
   };
   return `

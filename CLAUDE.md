@@ -135,6 +135,8 @@ db/schema.sql        the database's whole definition. Idempotent: change it, the
                      `activity_log` (Sarge, 2026-11-16): every change a signed-in person makes to pickups, Oil
                      Left, today's notes, route stops, customers, tasks and trucks (row before/after, who, when).
                      PRIVATE: no policy or grant, so no page can read it; the SQL editor only. Never show it on the site.
+jamaal_leftovers.py  nightly until 2027-01-31: fails the run (email) when Jamaal holds a pickup or outgoing run since
+                     2026-12-28 that the site lacks (Dec 29's 22 pickups were typed only there). GET only, writes nothing.
 supabase_backup.py ──> the PRIVATE repo burnssargent-eng/blackbear-backup (backup.yml, nightly 09:30 UTC):
                      every table as JSON + every photo file; its git history is the nightly copies. The free
                      plan has no backups. This repo's Actions logs are public: print counts, never contents.
@@ -161,7 +163,9 @@ Barrel (My Route)    (Sarge, 2026-12-29) More ▾'s Barrel button opens Dropped 
                      or at 3am if Swap tote is the route being driven (pg_cron `swap-tote-clear`). A stop taken off the
                      route by hand stays in the region.
 Calendar day list    (Sarge, 2026-12-29) grouped by route · driver, each with its total, in the order ENTERED on the site
-                     (dayGroups, ops-calendar.html). No route: "No route recorded", last, A to Z, never guessed; a day with
+                     (dayGroups, ops-calendar.html). A pickup takes the route its customer was a stop on that day, wherever it is
+                     typed (stopForPickup, ops-common.js; the collections_route trigger, db/schema.sql); a barrel drop joins the
+                     stop's own line ("30 · Barrel dropped"; Jim, 2026-12-30). No route: "Other pickups", last, A to Z, never guessed; a day with
                      none is the plain list. The driver shows only when picked that day (route_drivers), never carried
                      forward. Days past the store's 60 are read on opening (opsSiteDay).
                      One green figure per day, LIVE (Sarge, 2026-12-30; the yellow boxes and "only on this site" notes are
@@ -493,7 +497,10 @@ fake database in `tests/ops_db_test.js`. The tests cannot see a page move: check
   page moves up JUST enough for the box + ~3 matches (Sarge: the box at the very top was too much of a
   lurch); a short page gets only the missing pixels below it; the matches run down the page, never in
   a scroll box of their own. A new search box like it calls it too, and `opsKeyboardDone()` when it closes.
-- **A new bottom-fixed bar uses the safe-area inset** (see `.ops-assign-bar`).
+- **A new bottom-fixed bar uses the safe-area inset** (see `.ops-assign-bar`) **and `--foot-gap`** (or `--ops-lift`,
+  which includes it): an iPhone can leave the page shifted after its keyboard closes, and a bar at `bottom: 0` then
+  sits mid-screen (Jim, 2026-12-30). `foot-bar.js`, on every page, measures the shift. A box is blurred before a
+  redraw that removes it.
 
 ## Rules that are easy to break
 

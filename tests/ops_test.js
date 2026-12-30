@@ -675,11 +675,12 @@ ok(cells % 7 === 0 && cells >= 28, "a month grid fills whole weeks");
     [{ route_id: 4, day: D, driver: "Greg" }, { route_id: 14, day: "2026-12-20", driver: "Jim" }], sn);
   const got = cal.dayGroups(D);
   ok(got.map(g => g.route).join() === "14,4,", "the route entered first is first; pickups with no route are last");
-  ok(got[1].lines.map(l => l.id).join() === "3,2,1,1,6,8", "a route's lines are in the order entered, not A to Z");
+  ok(got[1].lines.map(l => l.id).join() === "3,2,1,6,8", "a route's lines are in the order entered, not A to Z");
+  ok(shape().includes("Alder:30 · Barrel dropped") && !shape().includes('"Alder:Barrel'), "a barrel dropped at a stop with a pickup is on that stop's line");
   ok(got[1].gallons === 160 + 70 + 30 + 40, "codes and barrels are in no total");
   ok(!shape().includes("Zinnia") && shape().includes("Cedar:160"), "a pickup deleted or corrected since the nightly shows as it stands now");
   const html = cal.dayHtml(D);
-  ok(html.includes("Stowe/Waterbury · Greg</h4>") && html.includes("Central</h4>") && html.includes("No route recorded</h4>"),
+  ok(html.includes("Stowe/Waterbury · Greg</h4>") && html.includes("Central</h4>") && html.includes("Other pickups</h4>"),
     "headers carry the route and the driver picked that day; an earlier day's driver is not carried");
   ok(html.includes("Day total: 345 gal</div>") && !/only (on|in) this/.test(html), "the day's total is live, with no \"only on this site\" note");
   ok((html.match(/Total: [\d,]+ gal/g) || []).join() === "Total: 20 gal,Total: 300 gal,Total: 25 gal", "each route has its total");
@@ -701,6 +702,20 @@ ok(cells % 7 === 0 && cells >= 28, "a month grid fills whole weeks");
   cal.setStore(null);
   ok([...days.keys()].slice(-200).every(d => { const g = cal.dayGroups(d); return g.reduce((s, x) => s + x.gallons, 0) === days.get(d).gallons; }),
     "grouping never changes a day's gallons");
+}
+
+// ── A pickup's route (Jim, 2026-12-30: "No route recorded") ──
+{
+  const at = new Function("window", "document", code + "\n return { recordCollection, recordDrop };")(window, { getElementById: () => ({}) });
+  const stop = id => ({ customer_id: id, assignment_id: null });
+  const st = () => ({ my: { routeId: 7 }, collections: [], tasks: [], newRoutes: [{ route_id: -5, name: "Swap tote" }],
+    routes: { 7: [stop(1), stop(5)], 4: [stop(2), stop(3), stop(5)], 14: [stop(3)], 15: [stop(4)], "-5": [stop(2)] } });
+  const routeOf = id => { const s = st(); at.recordCollection(s, { customer_id: id, name: "x" }, 50); return s.collections[0].route_id; };
+  ok(routeOf(1) === 7 && routeOf(5) === 7, "a stop on My Route takes My Route");
+  ok(routeOf(2) === 4, "a stop on another route takes that route, whatever page it was typed on; a tote route does not count beside it");
+  ok(routeOf(4) === 15 && routeOf(3) === null && routeOf(9) === null, "its only route is a tote route: that one; two routes, or none: not guessed");
+  const s = st(); at.recordDrop(s, { customer_id: 2, name: "x" }, null);
+  ok(s.collections[0].route_id === 4, "a barrel drop likewise");
 }
 
 // ── Outgoing ──
@@ -739,7 +754,7 @@ ok(outApi.TRUCKS.find(t => t.key === "newbiedoo").abbr === "Cub", "Cub is writte
   outApi.setStore({ outgoing: [e("a", { kind: "stillage", truck: "mammabear" }), e("b", { kind: "stillage", truck: "mammabear" }),
     e("c", { kind: "schmutz", gallons: 600 }), e("d", { kind: "schmutz", gallons: 500 })] });
   const grid = outApi.gridHtml("2026-12"), m = outApi.monthSummary("2026-12"), list = outApi.dayHtml(D);
-  ok((grid.match(/cal-green">[^<]+/g) || []).map(x => x.slice(11)).join() === "MB (2),BB (1),600,500" && !grid.includes("cal-yellow"),
+  ok((grid.match(/cal-green[^"]*">[^<]+/g) || []).map(x => x.replace(/^[^>]*>/, "")).join() === "MB (2),BB (1),600,500" && !grid.includes("cal-yellow"),
     "Outgoing's grid is one green log, a run in both once");
   ok(m.runs.mammabear === 2 && m.runs.babybird === 1 && m.schmutz === 1100, "Outgoing's month total matches its grid");
   ok((list.match(/data-remove="(\w)"/g) || []).join() === 'data-remove="b",data-remove="d"', "only an entry the source site lacks can be removed");

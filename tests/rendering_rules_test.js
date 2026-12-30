@@ -33,6 +33,19 @@ pages.forEach(f => {
     "both remote paths drop rows read before a local write landed");
 }
 
+// 2b. Bars pinned to the foot follow an iPhone's shifted page (foot-bar.js; Jim, 2026-12-30: the tab
+//     bar sat mid-screen after the keyboard closed). Every page loads it; every pinned bar uses the gap.
+{
+  const withBar = pages.filter(f => f.endsWith(".html") && f !== "search-frame.html" && /src="back-link\.js/.test(read(f)));
+  const without = withBar.filter(f => !/src="foot-bar\.js/.test(read(f)));
+  ok(withBar.length >= 17 && !without.length, `every page loads foot-bar.js${without.length ? ` (not ${without})` : ""}`);
+  const opsCss = read("ops.css"), dashCss = read("dash-search.css");
+  ok(/--ops-lift: calc\(var\(--ops-tb\) - var\(--foot-gap, 0px\)\)/.test(opsCss) && /\.ops-more \{[^}]*bottom: calc\(var\(--ops-lift\)/.test(opsCss),
+    "the bars above the tab bar move with it");
+  [[opsCss, "ops-tabbar"], [dashCss, "dash-tabbar"]].forEach(([css, c]) =>
+    ok(new RegExp(`\\.${c} \\{[^}]*position: fixed;[^}]*bottom: calc\\(0px - var\\(--foot-gap`).test(css), `.${c} uses --foot-gap`));
+}
+
 // 3. Timers never tear the page down under a finger or a keyboard: an Undo bar's expiry goes
 //    through undoExpired (only the bar goes while a box is being typed in).
 {
