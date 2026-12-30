@@ -74,6 +74,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the live test reads the last nightly's projections from the history
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -114,10 +116,9 @@ jobs:
         run: |
           python oil_scraper.py
 
-      # Live test: score the newly exported pickups against the projections the
-      # site was serving. Must run BEFORE the build below, while
-      # oil_projections.json is still the served one. Failure-tolerant: the log
-      # is left as it was.
+      # Live test: score the newly exported pickups against the projections the last
+      # nightly published (from git: the daytime rebuilds replace the file on disk).
+      # Failure-tolerant: the log is left as it was.
       - name: Score live test
         run: |
           python analysis/live_test.py || { echo "::warning::Live test scoring failed; log left as-is"; echo "Score live test: Live test scoring failed; log left as-is" >> "$RUNNER_TEMP/nightly-failures.txt"; }

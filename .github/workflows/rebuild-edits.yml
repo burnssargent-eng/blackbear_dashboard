@@ -1,15 +1,17 @@
 name: Rebuild After Customer Edits
 
+# Since 2026-12-30 also the day's pickups (Sarge: everything updates by itself now that there is no
+# Jamaal scrape): every half hour the database starts this when a pickup, theft or Oil Left was
+# saved, changed or deleted (db/schema.sql, dispatch_day_rebuild).
+
 # A customer page edit (status, capacity, town, name, region, themes, projection type)
 # reaches Projections within minutes instead of the next nightly (Sarge, 2026-12-10: Jim
 # marks a customer Inactive and expects it off the list). Started by the shared database
 # on each such save (db/schema.sql, customers_edit_rebuild), or by hand (Actions tab >
 # Rebuild After Customer Edits > Run workflow).
 #
-# The same pickups as the last nightly (since the cutover, the site's: the committed
-# oil_collections_raw.csv), with the fresh edits; pickups entered since wait for the next one. Never runs the live
-# test (it scores new pickups; there are none here) and never touches the files only the
-# nightly writes (live test log, Oil Left, thefts, routes, outgoing).
+# Never runs the live test: the nightly scores each pickup against the projections the last
+# nightly published, not this run's, which already hold it.
 #
 # Its own concurrency group, NOT data-commits: a pending run in a group is replaced by the
 # next one queued, which here is what we want (a burst of saves makes one rebuild), but in
@@ -21,6 +23,9 @@ on:
 permissions:
   contents: write
   actions: write   # read runs, and start the live site check after the push
+
+env:
+  CUTOVER_SINCE: "2026-10-26"   # the same day as nightly-update.yml's
 
 concurrency:
   group: edit-rebuild
@@ -69,14 +74,17 @@ jobs:
           pip install -r requirements.txt
 
       # Fails the run (GitHub emails) if the export fails: then there is nothing to rebuild from.
-      - name: Export customer page edits
+      - name: Export edits, pickups, Oil Left and thefts
         id: export
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           python supabase_sync.py --export-site-edits
-          if git diff --quiet -- customer_edits.csv customer_endings.csv; then
-            echo "No change in customer_edits.csv or customer_endings.csv: nothing to rebuild"
+          python supabase_sync.py --export-collections --since "$CUTOVER_SINCE"
+          python supabase_sync.py --export-oil-left
+          python supabase_sync.py --export-thefts
+          if git diff --quiet; then
+            echo "Nothing new: nothing to rebuild"
             echo "changed=no" >> "$GITHUB_OUTPUT"
           else
             echo "changed=yes" >> "$GITHUB_OUTPUT"
@@ -132,8 +140,8 @@ jobs:
               git checkout -- "$f"
             fi
           done
-          git add customer_edits.csv customer_endings.csv oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_projections.json
-          git commit -m "Rebuild after customer edits" || { echo "No changes to commit"; exit 0; }
+          git add customer_edits.csv customer_endings.csv oil_collections_raw.csv oil_non_pickups.csv oil_left.csv thefts.csv oil_data.json oil_collections.json ops_pickups.json customer_history.json oil_projections.json
+          git commit -m "Rebuild with the latest pickups and edits" || { echo "No changes to commit"; exit 0; }
           # A nightly that started meanwhile exported these edits itself and commits the same files: leave
           # them to it. But a nightly that finds its work done already skips itself and publishes nothing
           # (three a day), so wait and see whether main got its commit (2026-12-30).

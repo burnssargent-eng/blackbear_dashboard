@@ -14,6 +14,7 @@ database returns under 90% of the pickups in the file's last 90 days.
 
 import csv
 import os
+import re
 import sys
 import tempfile
 
@@ -154,6 +155,14 @@ with tempfile.TemporaryDirectory() as tmp:
     # A phone with a wrong clock: a pickup dated ahead is left out, the rest are written.
     ss.export_collections(FakeDb(SITE + [site(1, "2099-03-28", 60)]), SINCE, rf, cf)
     ok(ss.read_csv_rows(rf) == out, "a pickup dated after today is left out")
+
+# The daytime rebuild takes the site's pickups from the same day as the nightly.
+_since = [re.search(r'CUTOVER_SINCE: "([\d-]+)"', open(f".github/workflows/{w}.yml").read()).group(1)
+          for w in ("nightly-update", "rebuild-edits")]
+ok(_since[0] == _since[1], f"both workflows export from the same day: {_since}")
+ok('git commit -m "Nightly oil data update"' in open(".github/workflows/nightly-update.yml").read()
+   and "--grep=^Nightly oil data update$" in open("analysis/live_test.py").read(),
+   "the live test finds the nightly by its commit subject")
 
 # A customer page that fails to load keeps its committed pickups (oil_scraper.keep_failed_pickups).
 import pandas as pd  # noqa: E402

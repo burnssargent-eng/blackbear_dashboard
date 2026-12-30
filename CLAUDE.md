@@ -109,7 +109,12 @@ customer_eras.csv ──(oil_scraper.py, customer_eras.py)──> customer_histo
                      └─> oil_data.json retention_by_year / retention_summary. See "Retention is
                      counted in businesses" below. The nightly also lists source-site RENAMES in
                      its sync_reports row: a possible new owner, to check against the registry.
-rebuild-edits.yml    a customer page save that changes an exported edit (customers_edit_rebuild trigger,
+rebuild-edits.yml    ALSO the day's pickups, Oil Left and thefts (Sarge, 2026-12-30: everything updates by itself): pg_cron
+                     `day-rebuild` starts it at :10 and :40, 6am-10pm Vermont, if one was saved in the last 35 min
+                     (dispatch_day_rebuild, db/schema.sql). So the committed files change during the day: the nightly's
+                     live test scores against the LAST NIGHTLY's projections, read from git (last_nightly_projections;
+                     the commit subject "Nightly oil data update" is how it finds them), never the file on disk.
+                     And: a customer page save that changes an exported edit (customers_edit_rebuild trigger,
                      db/schema.sql; signed-in saves only) starts it: --export-site-edits, then oil_scraper.py
                      (no scrape) and the builder --today, committed in ~5-7 min (2 min settle first, so a burst is one commit; no Excel, and no file whose only change is last_updated) (Sarge, 2026-12-10: Jim marks
                      Inactive and expects it off Projections). Own concurrency group (a burst = one rebuild;
