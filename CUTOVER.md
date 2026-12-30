@@ -9,7 +9,7 @@ Prepared 2026-11-15 on the branch `cutover`; switched 2026-12-30.
 - [x] Merged to `main` at 12:48am (#269). The 7am reset cannot run: its workflow is gone.
 - [x] First nightly from the site, by hand at 12:52am: every step green, 658 pickups
       and 100 codes since 2026-10-26, `validate_data.py` without a FAIL.
-- [ ] `db/schema.sql` pasted into Supabase (removes the leftover 7am timer).
+- [x] `db/schema.sql` pasted into Supabase, 1am: `morning-routes` gone, the other four timers there.
 - [ ] The next automatic nightly green. Until then Jim keeps the Jamaal account.
 - [ ] Patrick, Greg and Erin signed in on their own phones.
 - [ ] Remove route on every route (its own PR, with a phone test).
