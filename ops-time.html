@@ -40,7 +40,7 @@
  * never changes a time. A shift's times and note stay editable afterwards.
  *
  * The drivers see only their own hours. Sarge, SJ, Jim and Erin also see everyone's; Sarge, Jim and
- * Erin can correct them. Jim and Erin never punch in: no card, not listed, and they open on everyone's
+ * Erin can correct them, and never punch in: no card, not listed, and they open on everyone's
  * month, which is what Erin downloads for pay. The database enforces who reads and changes what
  * (time_entries' policies), not this page. Saves go through
  * ops-db.js's queue, so a punch with no signal is kept with its own time and sent later.
@@ -69,7 +69,8 @@ let msg = "", editMsg = "", undo = null, undoTimer = null, lastPunch = 0;
 
 const page = document.getElementById("page");
 const me = () => opsDb.user.id;
-const punches = () => opsViewRole() !== "office";                             // Jim and Erin don't
+const NO_PUNCH = ["admin", "office"];   // Sarge, Jim and Erin don't (Sarge, 2026-12-30)
+const punches = () => !NO_PUNCH.includes(opsViewRole());
 const seesAll = () => ["admin", "office", "manager"].includes(opsViewRole());
 const fixesAll = () => ["admin", "office"].includes(opsViewRole());           // SJ only looks
 const nameOf = id => (people.find(p => p.user_id === id) || {}).name || (id === me() ? opsDb.person.name : "Someone");
@@ -123,7 +124,7 @@ async function readShifts() {
       seesAll() && !people.length ? opsDb.client.from("people").select("user_id,name,role").order("name") : { data: null },
     ]);
     missing = offline = false;
-    if (team.data) people = team.data.filter(p => p.role !== "office");
+    if (team.data) people = team.data.filter(p => !NO_PUNCH.includes(p.role));
     // A save made while this read was on its way is not in it: read again (Rendering rules).
     if (mark !== opsWriteGen) { wantLoad = true; return; }
     const got = new Map([...recent, ...open].map(e => [e.client_id, e]));
@@ -610,7 +611,7 @@ async function init() {
   const banner = document.getElementById("banner");
   banner.innerHTML = shadowBannerHtml(store, opsData.snap);
   wireShadowReset(banner, opsData.snap, () => {});
-  // Jim and Erin open on everyone's month (pay is monthly); the rest on their own week.
+  // Sarge, Jim and Erin open on everyone's month (pay is monthly); the rest on their own week.
   who = punches() ? me() : "all";
   if (!punches()) { unit = "month"; start = timePeriodOf(unit, todayIso()); }
   const kept = opsReadJson(OPS_TIME_KEY, null);
