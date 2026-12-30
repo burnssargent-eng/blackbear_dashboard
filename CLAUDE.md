@@ -433,6 +433,10 @@ fake database in `tests/ops_db_test.js`. The tests cannot see a page move: check
   rows as they were when it BEGAN. Every local write bumps `opsWriteGen` (made and acknowledged);
   a read's rows are used only if `opsReadIsStale(mark)` is false, else it reads again. A new write
   path sent straight to the database (not the queue) goes through `opsDirectWrite`.
+- **A save error never stops anyone** (Sarge, 2026-12-30: a lost edit or pickup is better than a delayed
+  app). A change the database refuses, or fails 5 times while it answers reads (`OPS_STUCK_TRIES`), is set
+  aside with no warning, the rest go on, and the page redraws from the database. No signal or an outage
+  drops nothing. `?debug` on an Ops page shows what that device set aside (Review, Try again).
 - **No redraw nobody asked for lands while someone types or holds.** `opsRefresh` checks
   `opsRefreshWhenFree()` before it reads AND when its rows arrive; a page with gestures defines
   `opsGestureBusy()` and calls `opsGestureDone()` when the finger lifts.

@@ -545,14 +545,14 @@ ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device
     "refused changes are stored on the device with when and why, so a reload keeps them");
   ok((fs.readFileSync("ops-db.js", "utf8").match(/failed: opsReadChanges\(OPS_FAILED_KEY\)/g) || []).length === 2,
     "a page opening reads the stored refused changes back");
-  ok(api.opsStatusText() === "2 not saved", "the banner counts them");
+  ok(api.opsStatusText() === "up to date", "no warning in the banner, and it never claims they saved");
   ok(api.opsFailedLabel(pickupOp) === "Pickup · Test <Diner> · 11/13 · 40 gal", "a refused pickup reads as who, day and gallons");
   const panel = api.opsFailedPanelHtml();
   ok(panel.includes("Test &lt;Diner&gt;") && !panel.includes("<Diner>") && /data-ops-failed-retry="1"/.test(panel)
      && /data-ops-failed-dismiss="0"/.test(panel) && panel.includes("check constraint"),
     "Review lists each with its reason, Try again and Dismiss, names escaped");
-  ok(api.opsDbBannerHtml().includes('id="ops-failed-review"') && !/id="ops-failed-review"[^>]*hidden/.test(api.opsDbBannerHtml()),
-    "the banner shows Review while any are kept");
+  ok(/id="ops-failed-review"[^>]*hidden/.test(api.opsDbBannerHtml()) && !api.opsDbBannerHtml().includes("ops-sync-wait"),
+    "Review stays hidden: a refused change interrupts nobody (Sarge, 2026-12-30)");
 
   refuse = false;
   const before = sent.length;
@@ -577,8 +577,49 @@ ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device
     "Dismiss drops it from the device; the banner reads all saved and hides Review");
   refuse = false;
   ok(/\[OPS_QUEUE_KEY, OPS_FAILED_KEY,/.test(fs.readFileSync("ops-db.js", "utf8"))
-     && /queue \|\| \[\]\)\.length \+ \(opsDb\.failed/.test(fs.readFileSync("ops-db.js", "utf8")),
-    "Sign out warns about refused changes too, and clears them with the queue");
+     && !/queue \|\| \[\]\)\.length \+ \(opsDb\.failed/.test(fs.readFileSync("ops-db.js", "utf8")),
+    "Sign out clears refused changes with the queue, and asks only about unsent ones");
+
+  // One change the server keeps failing on must not hold up the ones behind it (2026-12-30).
+  {
+    let up = true, reads = 0, signal = true, throws = false;
+    const went = [];
+    const answer = row => ({ abortSignal: () => {
+      if (row.truck === "bad" && throws) throw new TypeError("broken change");
+      return Promise.resolve(!signal ? { error: { message: "Load failed" }, status: 0 }
+        : !up || row.truck === "bad" ? { error: { message: "server error" }, status: 500 } : (went.push(row.truck), { error: null, status: 201 }));
+    } });
+    const fake = { from: () => ({ upsert: answer, update: answer, delete: answer,
+      select: () => ({ limit: () => { reads++; return Promise.resolve(up ? { data: [], error: null } : { data: null, error: { message: "down" } }); } }) }) };
+    const op = truck => ({ ...truckOp, truck });
+    const start = queue => { api.setDb({ client: fake, person: { name: "Test" }, user: { id: "u" }, queue, failed: [], offline: false,
+      flushing: null, refreshWanted: false, onRemote: null, synced: {} }); return api.getDb(); };
+    // The truck name goes through as typed: opsSend sends op.truck.
+    let q = start([op("bad"), op("cub")]);
+    for (let i = 0; i < 4; i++) await api.opsFlush();
+    ok(q.queue.length === 2 && q.failed.length === 0 && JSON.parse(memory[api.OPS_QUEUE_KEY])[0].tries === 4,
+      "a server error is tried again, the count kept on the device");
+    await api.opsFlush();
+    ok(q.queue.length === 0 && q.failed.length === 1 && went.join() === "cub" && !q.offline,
+      "the fifth time, with the database answering, it is set aside and the next change goes");
+    q = start([op("bad"), op("cub")]);
+    throws = true;
+    for (let i = 0; i < 5; i++) await api.opsFlush();
+    ok(q.queue.length === 0 && q.failed.length === 1, "so is a change that breaks the sending code itself");
+    q = start([op("cub")]);
+    up = false;
+    for (let i = 0; i < 8; i++) await api.opsFlush();
+    ok(q.queue.length === 1 && q.failed.length === 0, "an outage drops nothing, however many tries");
+    up = true; signal = false; reads = 0;
+    q = start([op("cub")]);
+    for (let i = 0; i < 8; i++) await api.opsFlush();
+    ok(q.queue.length === 1 && q.failed.length === 0 && reads === 0, "no signal drops nothing either");
+    memory[api.OPS_QUEUE_KEY] = '[null,{},5,{"t":"left-delete"}]';
+    ok(api.opsReadChanges(api.OPS_QUEUE_KEY).length === 1, "junk in the kept queue is skipped, so the page still opens");
+    memory[api.OPS_QUEUE_KEY] = '{"a":1}';
+    ok(api.opsReadChanges(api.OPS_QUEUE_KEY).length === 0, "a kept queue that is not a list reads as empty");
+    delete memory[api.OPS_QUEUE_KEY];
+  }
 
   // Today's note shows the day it is written and all of the next, then clears, also on a page
   // left open (Jim writes them the night before a route).
@@ -907,7 +948,7 @@ async function raceTests() {
     }
   }
 
-  // 8. An edit to a pickup deleted on another device is set aside for Review, not counted as saved.
+  // 8. An edit to a pickup deleted on another device is set aside, not counted as saved.
   {
     const fake = fakeSupabase({ ...baseTables(), collections: [{ id: 1, client_id: "kept", customer_id: stops[0].customer_id,
       picked_on: today, gallons: 40, source: "site" }] });
@@ -918,6 +959,17 @@ async function raceTests() {
     ok(db.failed.length === 1 && db.failed[0].op.client_id === "gone" && /deleted/.test(db.failed[0].reason),
       "an edit that changed no row is set aside with its reason");
     ok(fake.tables.collections[0].gallons === 45 && db.queue.length === 0, "an edit to a pickup still there saves");
+    await settle();   // the refresh a refused change asks for
+
+    // A new pickup the database refuses leaves the page showing what the database holds.
+    const page = await openPage(fake);
+    page.db.store.collections.push({ customer_id: stops[1].customer_id, name: "x", gallons: 30, date: today, route_id: null, client_id: "no" });
+    page.db.synced = api.opsSharedPart(page.db.store);
+    page.db.queue.push({ t: "not-a-change" });   // refused
+    await api.opsFlush();
+    await settle();
+    ok(page.db.failed.length === 1 && page.draws.length === 1 && !page.db.store.collections.some(c => c.client_id === "no"),
+      "after a refused change the page redraws from the database, so the stop is open again");
   }
 
   // 9. Two devices on one route: a save sends what THIS device changed, never the whole list.
