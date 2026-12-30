@@ -27,7 +27,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/js/bootstrap.min.js" integrity="sha384-cn7l7gDp0eyniUwwAZgrzD06kc/tftFf19TOAs2zVinnD/C7E91j9yyk5//jjpt/" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=6b73aded"></script>
+<script src="ops-common.js?v=ce56e5b0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="ops-db.js?v=745ff0bc"></script>
@@ -120,7 +120,7 @@ function isLive(date) {
 async function loadOlderDay(date) {
   if (!date || date < FIRST_ROUTED_DAY || date >= opsStoreSince() || olderDays.has(date)) return;
   const rows = await opsSiteDay(date).catch(() => null);
-  if (!rows || !rows.length) return;   // signed out or offline: the day stays as the nightly files have it
+  if (!rows) return;   // signed out or offline: the day stays as the nightly files have it. An empty answer counts: all deleted since.
   olderDays.set(date, rows);
   if (day === date) opsRedraw(render);
 }
