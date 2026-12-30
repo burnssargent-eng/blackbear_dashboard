@@ -311,7 +311,7 @@ ops-time.html        Time Clock (Sarge, 2026-12-29; ops-time.js has the sums and
                      summary/notes, hours by week (Monday-Sunday) or month, by the day a shift started. Total run
                      time: no breaks, no overtime (Sarge, 2026-12-29). Edit any of your own shifts, any age; add
                      (bottom right, beside Download), delete, Undo. The form opens mid-screen, once (centreEdit); closing
-                     it puts the shift back where it was tapped. Pay is monthly: Jim and Erin (office) never punch, open on everyone's month and
+                     it puts the shift back where it was tapped. Pay is monthly: Sarge (admin; since 2026-12-30), Jim and Erin (office) never punch and are not listed, open on everyone's month and
                      Erin pays from the CSV (totals, then shifts). Table `time_entries`: PRIVATE, a person's own
                      rows; admin/office/manager read everyone's (sees_hours()), only admin/office change them
                      (is_office()): policies, not the page.
