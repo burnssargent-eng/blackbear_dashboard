@@ -6,7 +6,8 @@ name: Rebuild After Customer Edits
 # on each such save (db/schema.sql, customers_edit_rebuild), or by hand (Actions tab >
 # Rebuild After Customer Edits > Run workflow).
 #
-# No scrape: the same pickups as the last nightly, with the fresh edits. Never runs the live
+# The same pickups as the last nightly (since the cutover, the site's: the committed
+# oil_collections_raw.csv), with the fresh edits; pickups entered since wait for the next one. Never runs the live
 # test (it scores new pickups; there are none here) and never touches the files only the
 # nightly writes (live test log, Oil Left, thefts, routes, outgoing).
 #

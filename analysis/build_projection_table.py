@@ -1291,9 +1291,16 @@ def load_towns():
 
 
 def load_active_ids():
-    """customer_ids flagged active in the exported roster."""
+    """
+    customer_ids flagged active in the exported roster, plus those marked Inactive on
+    the site: the roster shows them inactive, and they keep their row in SECTION_INACTIVE.
+    """
     data = json.loads(COLLECTIONS.read_text())
-    return {c["customer_id"] for c in data["customers"] if c.get("is_active")}
+    marked = set()
+    if SITE_EDITS.exists():
+        with open(SITE_EDITS, newline="") as fh:
+            marked = {int(r["customer_id"]) for r in csv.DictReader(fh) if r.get("status") == "inactive"}
+    return {c["customer_id"] for c in data["customers"] if c.get("is_active") or c["customer_id"] in marked}
 
 
 def load_empty_checks(asof):

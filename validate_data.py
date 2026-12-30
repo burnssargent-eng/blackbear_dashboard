@@ -775,7 +775,7 @@ def check_site_edits(report, geo_towns, data=None):
         try:
             cid = int(r["customer_id"])
             cap = r["capacity"].strip()
-            if cid <= 0 or (cap and int(cap) < 0):
+            if cid == 0 or (cap and int(cap) < 0):
                 raise ValueError
         except (TypeError, ValueError):
             bad.append(r)
@@ -784,7 +784,7 @@ def check_site_edits(report, geo_towns, data=None):
         if town and town not in geo_towns and not re.search(r", [A-Z]{2}$", town):
             towns.append(f"{cid}: {town}")
     if bad:
-        report.fail(f"{len(bad)} row(s) in {path} are not a source-site id with a whole capacity, e.g. {bad[0]}.")
+        report.fail(f"{len(bad)} row(s) in {path} are not a customer id (negative: added on the site) with a whole capacity, e.g. {bad[0]}.")
     if towns:
         report.fail(f"Town(s) in {path} are neither on the Vermont map nor 'Place, ST': {', '.join(towns[:5])}.")
     if not bad and not towns and not odd:
@@ -840,7 +840,6 @@ def check_route_snapshot(report):
     drafts without it -- so a missing or old file only warns.
     """
     import csv
-    from datetime import datetime, timezone
 
     report.section("RT", "Route snapshot (planner beta)")
     path = "jamaal_routes.json"
@@ -853,15 +852,17 @@ def check_route_snapshot(report):
     stops = [s for r in routes for s in r["stops"]]
     report.ok(f"{len(routes)} routes, {len(stops)} stops, read {snap.get('scraped_at')}.")
 
-    age = datetime.now(timezone.utc) - datetime.fromisoformat(snap["scraped_at"])
-    if age.days >= 3:
-        report.warn(f"Route snapshot is {age.days} days old; the nightly may be failing to read it.")
+    # Frozen since the cutover (CUTOVER.md): nothing reads the source site any
+    # more. The shadow pages take their starting roster from it; routes,
+    # customers and statuses come from the database.
+    report.info(f"Route snapshot frozen at the cutover (read {snap.get('scraped_at')}).")
 
-    # The site's own Assigned Capacity is the sum of its stops' capacities.
+    # The site's own Assigned Capacity is the sum of its stops' capacities. Only a warning since
+    # the cutover: the snapshot is frozen, so a mismatch in it can never clear.
     off = [r["name"] for r in routes if r["assigned_capacity"] is not None
            and sum(s["capacity"] or 0 for s in r["stops"]) != r["assigned_capacity"]]
     if off:
-        report.fail(f"Stop capacities do not add up to the site's Assigned Capacity on: {off}")
+        report.warn(f"Stop capacities do not add up to the site's Assigned Capacity on: {off}")
     else:
         report.ok("Every route's stop capacities add up to the site's Assigned Capacity.")
 

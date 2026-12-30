@@ -9,7 +9,7 @@ The site's pickups and 0-3 codes replace the scrape's from --since on; rows
 before it are kept as they were; a pickup goes to the raw file and a code to
 the non-pickups file, as the scraper splits them; each customer keeps its
 block, newest first; and the export refuses, writing nothing, when the
-database returns under half the window's pickups.
+database returns under 90% of the pickups in the file's last 90 days.
 """
 
 import csv
@@ -127,6 +127,20 @@ with tempfile.TemporaryDirectory() as tmp:
             ok(False, f"{label} refused")
         except ss.SyncError:
             ok((open(rf, "rb").read(), open(cf, "rb").read()) == before, f"{label} refused, files untouched")
+    # 10 pickups on file, 8 in the database: refused, unless the nightly's box is ticked; never under half.
+    rf2, cf2 = os.path.join(tmp, "raw2.csv"), os.path.join(tmp, "codes2.csv")
+    ten = [raw(1, f"2026-11-{d:02d}", 50) for d in range(1, 11)]
+    for n, allow, passes in ((8, "", False), (9, "", True), (8, "true", True), (4, "true", False)):
+        write(rf2, ss.RAW_FIELDS, ten, "\n")
+        write(cf2, ss.NON_PICKUP_FIELDS, [], "\r\n")
+        os.environ["ALLOW_SHRINK"] = allow
+        try:
+            ss.export_collections(FakeDb([site(1, f"2026-11-{d:02d}", 50) for d in range(1, n + 1)]), SINCE, rf2, cf2)
+            got = True
+        except ss.SyncError:
+            got = False
+        ok(got == passes, f"{n} of 10 pickups{' with fewer allowed' if allow else ''}: {'written' if passes else 'refused'}")
+    os.environ.pop("ALLOW_SHRINK")
     for bad in (None, "26/10/2026"):
         try:
             ss.export_collections(FakeDb(SITE), bad, rf, cf)

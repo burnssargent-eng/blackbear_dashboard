@@ -146,13 +146,14 @@
 
 <!-- ───────────────────────────── Flow ───────────────────────────── -->
 <h2 id="flow">How the data flows</h2>
-<p>Once a night, at 1:50 am Vermont time, an automated job reads Jamaal (the third-party collection system; we only read
-from it), rebuilds every data file and publishes them. A second job at 7 am Vermont time refreshes the day's routes.</p>
+<p>Once a night, at 1:50 am Vermont time, an automated job reads the pickups entered on this site, rebuilds every data
+file and publishes them. Until 30 December 2026 it read Jamaal, the third-party collection system used before; the
+history before 26 October 2026 comes from there.</p>
 
 <div class="ab-flow-row">
-  <div class="ab-node ab-src"><h4>Jamaal</h4><ul><li>pickups and their codes</li><li>customers, capacities</li><li>assigned routes</li><li>outgoing (stillage) log</li></ul></div>
+  <div class="ab-node ab-src"><h4>Ops pages</h4><ul><li>pickups and their codes</li><li>customers, capacities</li><li>routes, outgoing</li><li>Oil Left, thefts</li></ul></div>
   <div class="ab-arrow" aria-hidden="true">→</div>
-  <div class="ab-node"><h4>Nightly job</h4><ul><li>read Jamaal</li><li>score the live test</li><li>build projections</li><li>sync the database</li></ul></div>
+  <div class="ab-node"><h4>Nightly job</h4><ul><li>read the site's pickups</li><li>rebuild the totals</li><li>score the live test</li><li>build projections</li></ul></div>
   <div class="ab-arrow" aria-hidden="true">→</div>
   <div class="ab-node ab-db"><h4>Data files + database</h4><ul><li>totals, regions, customers</li><li>projections, live test</li><li>routes, notes, photos (database)</li></ul></div>
   <div class="ab-arrow" aria-hidden="true">→</div>
@@ -165,21 +166,20 @@ Each one beats Jamaal's value for that customer.</div>
 
 <p>The nightly runs its steps in a fixed order, because some depend on others:</p>
 <ol>
-  <li><strong>Export customer edits</strong> from the database, so the scrape and the build use them.</li>
-  <li><strong>Read Jamaal</strong>: every pickup and code, each customer's capacity and periodicity. Totals, regions,
+  <li><strong>Export customer edits</strong> from the database, so every later step uses them.</li>
+  <li><strong>Export the site's pickups</strong>: every pickup and code since 26 October 2026, refused if far fewer than
+    the night before. Totals, regions,
     towns and the customer roster are rebuilt.</li>
   <li><strong>Score the live test</strong>: each new pickup is compared with the projection the site was showing
     <em>before</em> it. This runs before the build, so a pickup is never scored by a file that already contains it.
     A pickup that left oil in the barrel (Oil Left the same day) is scored against what was pumped plus what was
     left, since the projection is what the barrel holds.</li>
   <li><strong>Export Oil Left and thefts</strong>, then <strong>build the projections</strong>.</li>
-  <li>Read Jamaal's routes and outgoing log; <strong>sync the database</strong> (new customers, route names, Jamaal's
-    pickup history); copy new photos.</li>
+  <li>Place map pins for edited addresses, and end a customer status that a later pickup has overtaken.</li>
   <li><strong>Publish</strong> the data files. A step that fails is reported by email, but never blocks the others.</li>
 </ol>
-<p>Jamaal stays the record of what was collected. The analytics pages still count Jamaal's pickups only. Pickups
-entered on the Ops pages are kept beside them and compared each night; they are never added together. Switching the
-record over to this site (the cutover) is planned, not done.</p>
+<p>This site is the record of what was collected, since 30 December 2026. The older history was copied from Jamaal and
+stays as it was. Where the page below says Jamaal, it means that history, or a value last read from there.</p>
 
 <!-- ───────────────────────────── Architecture ───────────────────────────── -->
 <h2 id="architecture">Site architecture</h2>

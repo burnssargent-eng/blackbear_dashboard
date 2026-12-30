@@ -738,52 +738,29 @@ grant select on public.sync_reports to authenticated;
 grant usage on schema public to service_role;
 grant select, insert, update, delete on all tables in schema public to service_role;
 
--- 7am routes (Sarge, 2026-10-26): every morning at 7:00 Vermont time the site's
--- routes are set to the source site's Today's Routes, before the drivers leave
--- at 7:30-8:30. This starts the GitHub workflow refresh-routes.yml, which reads
--- the source site and runs supabase_sync.py --routes. GitHub's own schedules
--- ran hours late, so the database keeps the clock. pg_cron counts in UTC: it
--- fires at 11:00 and 12:00 UTC and only the one that is 7am in Vermont calls
--- GitHub, so daylight saving needs no change.
--- Needs a GitHub token in the vault, created once by hand and never in this
--- file (fine-grained, this repository only, Actions: read and write):
+-- 7am routes: OFF since the cutover (CUTOVER.md). From 2026-10-26 until then,
+-- pg_cron started refresh-routes.yml at 7am Vermont time to set the site's
+-- routes to the source site's Today's Routes (supabase_sync.py --routes). The
+-- site's routes are now its own, so the job and its function are removed;
+-- pasting this file again is safe (nothing to remove the second time).
+-- To go back (rollback), restore this block from git history before the cutover.
+--
+-- KEEP the vault secret `github_dispatch_token`: the nightly, its two retries and
+-- the edit rebuild below all start GitHub with it. It is a fine-grained GitHub token
+-- (this repository only, Actions: read and write), created once by hand, never in this file:
 --   select vault.create_secret('<the token>', 'github_dispatch_token');
--- To replace it later:
+-- To replace it (it expires):
 --   select vault.update_secret((select id from vault.secrets where name = 'github_dispatch_token'), '<new token>');
--- To start the workflow now (a test): select public.dispatch_morning_routes();
--- then look at Actions on GitHub, and at the reply:
+-- GitHub's reply to the last call (204 = started; 401 = bad or expired token):
 --   select status_code, left(content, 200) from net._http_response order by created desc limit 1;
--- (204 = started; 401 = bad or expired token.)
-create extension if not exists pg_cron;
 create extension if not exists pg_net;
-
-create or replace function public.dispatch_morning_routes()
-returns bigint
-language sql
-security definer
-set search_path = ''
-as $$
-  select net.http_post(
-    url := 'https://api.github.com/repos/burnssargent-eng/blackbear_dashboard/actions/workflows/refresh-routes.yml/dispatches',
-    headers := jsonb_build_object(
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
-                                      where name = 'github_dispatch_token'),
-      'Accept', 'application/vnd.github+json',
-      'X-GitHub-Api-Version', '2022-11-28',
-      'User-Agent', 'blackbear-morning-routes'),
-    body := '{"ref": "main"}'::jsonb);
-$$;
-revoke all on function public.dispatch_morning_routes() from public, anon, authenticated;
-
--- Scheduling under an existing name replaces that job, so a re-run is safe.
-select cron.schedule('morning-routes', '0 11,12 * * *', $cron$
-  select public.dispatch_morning_routes()
-  where extract(hour from now() at time zone 'America/New_York') = 7
-$cron$);
+create extension if not exists pg_cron;
+select cron.unschedule(jobid) from cron.job where jobname = 'morning-routes';
+drop function if exists public.dispatch_morning_routes();
 
 -- The nightly at 1:50am Vermont time (Sarge, 2026-12-10): GitHub started the
 -- nightly's own 07:00 UTC schedule 9-15 hours late. Same token and the same
--- daylight-saving trick as the morning routes (fires at 05:50 and 06:50 UTC;
+-- daylight-saving trick (pg_cron counts in UTC: it fires at 05:50 and 06:50 UTC;
 -- only the one that is 1am in Vermont calls GitHub). 1:50, not 2:00, so that
 -- GitHub's schedule, on time or late, always comes after it and skips itself
 -- (nightly-update.yml, job "due"). To start it now (a test): select public.dispatch_nightly();
@@ -814,8 +791,7 @@ $cron$);
 -- a failed 1:50 run (Jamaal's site down, 2026-12-10 and 2026-12-13) the next try was
 -- GitHub's own schedule, 2 to 21 hours late. Each retry passes retry=true, and the
 -- nightly's "due" job skips it when a run today already succeeded or is still running,
--- so on a good night they start and stop in seconds. 6:15 leaves the run time to finish
--- before the 7am routes (both commit, so GitHub runs them one after the other).
+-- so on a good night they start and stop in seconds.
 -- Same token and daylight-saving trick as above. To test: select public.dispatch_nightly_retry();
 create or replace function public.dispatch_nightly_retry()
 returns bigint
@@ -862,7 +838,7 @@ $cron$);
 -- that changes what customer_edits.csv exports (name, town, capacity, region,
 -- themes, status, projection type, why it went inactive) starts rebuild-edits.yml, which exports the
 -- edits and rebuilds the data and projections without a scrape. Same token as
--- the morning routes. Only a signed-in person's save starts it (auth.uid()):
+-- the nightly. Only a signed-in person's save starts it (auth.uid()):
 -- the nightly's own writes (secret key) never do. A burst of saves makes one
 -- rebuild: GitHub keeps one waiting run and replaces it with the newest.
 -- A failed call never blocks the save (pg_net sends after the commit).

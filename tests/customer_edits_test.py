@@ -35,22 +35,38 @@ rows = [
     {"id": 7, "site_model": "seasonal", "site_season": "May-Oct"},
     {"id": 8, "site_model": "will_call", "site_season": None},
 ]
-ok(sync.edit_lines(rows) == [[1, "Mad Moose", "", "", "", "", "", "", "", ""],
+ok(sync.edit_lines(rows) == [[-5, "Added here", "Winooski", 40, "", "", "", "", "", ""],
+                             [1, "Mad Moose", "", "", "", "", "", "", "", ""],
                              [2, "", "Barre Town", 0, "", "", "", "", "", ""],
                              [4, "", "", "", "Route 7", "none", "inactive", "2026-11-01", "", ""],
                              [6, "", "", "", "", "Ski Slopes;Summer Snack Stops", "", "", "", ""],
                              [7, "", "", "", "", "", "", "", "seasonal", "May-Oct"],
                              [8, "", "", "", "", "", "", "", "will_call", ""]],
-   "export: edited source-site customers only, by id, trimmed; a 0 capacity is kept; an empty theme list is 'none'; "
-   "a projection type and its season")
+   "export: edited customers by id, trimmed, and a site-added one always; a 0 capacity is kept; an empty theme "
+   "list is 'none'; a projection type and its season")
+added = [{"id": -9, "name": "New Bakery", "city": "Montpelier", "capacity": 55},
+         {"id": -8, "name": "Old name", "city": "Barre City", "capacity": 30, "site_name": "Renamed", "site_capacity": 80},
+         {"id": 9, "name": "From Jamaal", "city": "Burlington", "capacity": 300}]
+ok(sync.edit_lines(added) == [[-9, "New Bakery", "Montpelier", 55, "", "", "", "", "", ""],
+                              [-8, "Renamed", "Barre City", 80, "", "", "", "", "", ""]],
+   "a site-added customer's own name, town and capacity are exported (its pickups reach the build since the "
+   "cutover), a site_* edit still wins, and a source-site customer's own fields never are")
 ok(sync.ending_lines([
     {"id": 7, "end_reason": "lost", "end_detail": "Baker", "end_next": 9, "end_set_on": "2026-12-10", "end_note": "private"},
     {"id": 8, "end_reason": "changed_hands", "end_detail": None, "end_next": 12, "end_set_on": "2026-12-10"},
     {"id": 9, "end_reason": None, "replaced_by": 14},
     {"id": 10, "end_reason": None, "replaced_by": None},
     {"id": -3, "end_reason": "closed"},
-]) == [[7, "lost", "Baker", "", "2026-12-10"], [8, "changed_hands", "", 12, "2026-12-10"], [9, "changed_hands", "", 14, ""]],
-   "endings: reason, detail, successor only where it links, a takeover as changed_hands; never the note")
+]) == [[-3, "closed", "", "", ""], [7, "lost", "Baker", "", "2026-12-10"], [8, "changed_hands", "", 12, "2026-12-10"], [9, "changed_hands", "", 14, ""]],
+   "endings: reason, detail, successor only where it links, a takeover as changed_hands; a site-added customer's too; never the note")
+import pandas as pd  # noqa: E402
+picks = pd.DataFrame({"customer_id": [1, 1, 2, 3, -4], "date": pd.to_datetime(
+    ["2026-10-01", "2026-12-01", "2026-12-20", "2026-12-01", "2026-12-10"])})
+marks = {1: {"status": "inactive", "status_since": "2026-12-01"}, 2: {"status": "inactive", "status_since": "2026-12-14"},
+         3: {"status": "closed_season", "status_since": "2026-12-05"}, -4: {"status": "inactive", "status_since": "2026-12-15"},
+         9: {"status": "inactive", "status_since": "2026-12-15"}}
+ok(scraper.site_inactive_ids(picks, marks) == {1, -4},
+   "marked Inactive on the site is inactive in the data, unless a pickup came later; closed for the season is not")
 ok(sync.lapsed_statuses([{"id": 1, "site_status": "inactive", "site_status_since": "2026-10-01"},
                          {"id": 2, "site_status": "closed_season", "site_status_since": "2026-10-01"},
                          {"id": 3, "site_status": "open", "site_status_since": "2026-10-05"}],

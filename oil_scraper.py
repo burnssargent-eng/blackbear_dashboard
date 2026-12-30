@@ -621,7 +621,23 @@ def prepare_dataframe(df):
     if "is_active" not in df.columns:
         df["is_active"] = pd.NA
 
+    # Marked Inactive on the site: inactive here too, unless a pickup came after that day.
+    # Until the cutover the source site's own list turned the account off a few days later.
+    marked = site_inactive_ids(df)
+    if marked:
+        df["is_active"] = df["is_active"].astype(object).mask(df["customer_id"].isin(marked), False)
+
     return df
+
+
+def site_inactive_ids(df, edits=None):
+    """Customers whose site status is inactive (customer_edits.csv) with no pickup after its day."""
+    edits = SITE_EDITS if edits is None else edits
+    since = {cid: e["status_since"] for cid, e in edits.items() if e.get("status") == "inactive"}
+    if not since or df.empty:
+        return set()
+    last = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d").groupby(df["customer_id"]).max()
+    return {cid for cid, day in since.items() if cid in last.index and last[cid] <= (day or "9999")}
 
 # ─────────────────────────────────────────────
 # CUSTOM SUBREGION DEFINITIONS

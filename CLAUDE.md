@@ -6,6 +6,25 @@ generates that JSON; the browser does everything else.
 
 Live from `main`. **Merging a PR deploys.**
 
+## Since the cutover from Jamaal (CUTOVER.md)
+
+**The site is the source of every pickup.** The nightly no longer reads the
+source site: `supabase_sync.py --export-collections --since 2026-10-26` writes
+the site's pickups and 0-3 codes into `oil_collections_raw.csv` and
+`oil_non_pickups.csv` (history before that day stays as scraped), then a plain
+`oil_scraper.py` rebuilds the dashboard. The 7am route reset, the source-site
+sync (customers, active flags, routes, history), the Sunday sweep, the photo
+copy and the routes/outgoing reads are OFF. `jamaal_routes.json`,
+`outgoing.json` and `capacity_cache.csv` are frozen at the cutover: the
+shadow pages start from that roster, and customers, statuses, routes and
+capacities come from the database. A customer marked Inactive on the site is
+inactive in the dashboard's data too (`site_inactive_ids`, oil_scraper.py),
+since no source-site list turns the account off any more; its row stays in the
+builder's "inactive" section. Passages below that describe the nightly
+scrape, `--rescrape`, `--routes`, the 7am reset, the sweep or copying from
+Jamaal describe the time before the cutover; they stay for the record and a
+rollback (CUTOVER.md, "Going back").
+
 **Projection, capacity or seasonality work: read `analysis/README.md` first**
 (the pipeline, the method and every decision so far), then
 `analysis/ROADMAP.md` (what is in flight and what comes next). Update the
@@ -123,10 +142,6 @@ export_workbooks.py  Erin and Jim's master Excel copies (Sarge, 2026-12-16; they
                      weekly_export.sh, a job on Sarge's Mac (Mondays 9am; --install), builds it, then
                      drive_copy.py writes over the workbooks in the Drive folder "Black Bear data", shared with them
                      only (Google Drive app, Sarge's Gmail; never deletes there). Also on request. PRIVATE output.
-takeover_check.py    the takeover dry run (takeover-dry-run.yml, after each nightly; commits nothing): builds
-                     the dashboard from the scrape and, in a copy, from the site (supabase_sync.py
-                     --export-collections --since 2026-10-26), and reports the differences through yesterday
-                     on the run's summary page. Fails only when the export or a build breaks.
 
 marks.js             Oil Left (with Tallow / Ice/Food) and thefts UNTIL THE NEXT PICKUP (Sarge, 2026-12-29): a line with the
                      permanent Notes on My Route and the customer page (drawn, never written into customers.notes), and two
@@ -399,9 +414,9 @@ notes, no codes), so it is still in the public git history.
 ## Regenerating data
 
 ```
+python3 supabase_sync.py --export-collections --since 2026-10-26   # the site's pickups (needs the secret key)
 python3 oil_scraper.py            # reuses the committed CSV — no network
-python3 oil_scraper.py --rescrape # live scrape; the nightly does this, you rarely should
-python3 analysis/build_projection_table.py   # after either: rebuilds oil_projections.json
+python3 analysis/build_projection_table.py   # after it: rebuilds oil_projections.json
 ```
 
 The nightly builds with `--today`: the file is dated today (Vermont), not the
@@ -411,7 +426,8 @@ run dates it to the latest pickup, so it matches the nightly only on a day
 that had pickups.
 
 A plain run rewrites the CSV, the Excel report and both JSONs, and is
-idempotent. `.github/workflows/nightly-update.yml` runs `--rescrape` at 1:50am
+idempotent. `.github/workflows/nightly-update.yml` runs the site export and a plain
+run (`--rescrape` until the cutover) at 1:50am
 Vermont time, started by the database's pg_cron (`dispatch_nightly`, db/schema.sql;
 Sarge, 2026-12-10: GitHub's 07:00 UTC schedule ran 9-15 h late). That schedule stays
 as a fallback and its "due" job skips it once the database's run that day succeeded or is running.
@@ -419,8 +435,8 @@ It commits straight to `main`, so expect a data diff most mornings.
 Its steps carry on when they fail, so one never blocks the commit; since
 2026-11-15 each step that matters after the cutover records its failure, and
 the last step ("Report failed steps", after the commit) fails the run so
-GitHub emails. Steps reading the source site only warn. A new failure-tolerant
-step must do one or the other (`tests/nightly_alerts_test.py` fails otherwise).
+GitHub emails. A new failure-tolerant step must record its failure too
+(`tests/nightly_alerts_test.py` fails otherwise).
 
 ## Rendering rules
 
@@ -693,9 +709,9 @@ early rather than trusting a green suite.
 ## Run safeguards (Sarge, 2026-12-13)
 
 - The nightly's retries at 4:30 and 6:15am Vermont live in Supabase, not in any workflow file: pg_cron jobs `nightly-retry-430` and `nightly-retry-615` calling `public.dispatch_nightly_retry()` (source in db/schema.sql; see them with `select * from cron.job`). A retry skips itself when a run that day already succeeded.
-- A nightly that fails at "Run scraper" with REFUSED did so on purpose: the scrape was much smaller than the last good one (`check_customer_lists` / `check_pickup_window` in oil_scraper.py). If Jamaal really removed customers, run the nightly by hand with "Allow a smaller scrape" ticked.
+- A nightly whose "Export site collections" says "nothing written" refused on purpose: the database held under 90% of the pickups published for the last 90 days (`export_collections`, supabase_sync.py). The last good data stays up and the run fails, so GitHub emails. If many were really deleted on the site, run the nightly by hand with "Allow fewer pickups" ticked. (Until the cutover the scrape had this check: `check_customer_lists` / `check_pickup_window`.)
 - The live site is checked after every Pages deploy and every hour (site-check.yml, Sarge 2026-12-14). A deploy is caught by a push to main, by a dispatch at the end of each workflow that commits data (a push made with the workflow token starts no workflow), and by the end of the Pages run where GitHub sends that event (it did not for the Dec 14 merge): `site_check.py --live` fetches every top-level page, script, style and data file and compares it byte for byte with the repo. Broken files get one republish (at most twice in three hours) and the run fails, so GitHub emails. Every workflow that commits runs `site_check.py --local` first, so an empty or unparseable site file is never committed. Why: on Dec 14 a deploy that reported success served six files empty for half an hour. The app's service worker (sw.js) also never keeps or serves an empty file.
-- requirements.txt is pinned on purpose; raise versions in a PR. watchdog.yml fails (and emails) when the nightly or morning routes go 26 hours without a success, usually an expired `github_dispatch_token`.
+- requirements.txt is pinned on purpose; raise versions in a PR. watchdog.yml fails (and emails) when the nightly goes 26 hours without a success, usually an expired `github_dispatch_token`. NEVER delete that token: the nightly, its retries and the edit rebuild all start with it.
 
 ## Working here
 

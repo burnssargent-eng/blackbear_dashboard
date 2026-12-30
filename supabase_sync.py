@@ -2,6 +2,12 @@
 """
 Keep the shared database (Supabase, db/schema.sql) in step with the source site.
 
+SINCE THE CUTOVER (CUTOVER.md) the site no longer follows the source site: the
+nightly runs only --export-site-edits, --export-collections, --export-oil-left,
+--export-thefts, --place-pins and --statuses. The plain sync, --routes, --seed,
+--history, --sweep and --export-details below mirror the source site and are
+not run; they are kept for the record and for a rollback.
+
 The site and the source site are both sources (Sarge, 2026-10-21): gallons
 are entered in both, and the nightly never overwrites a route or a pickup.
 Routes are the one exception, by --routes (below). The nightly:
@@ -647,7 +653,9 @@ NON_PICKUP_FILE = "oil_non_pickups.csv"
 NON_PICKUP_FIELDS = ["customer_id", "date", "qty"]
 EMPTY_QTYS = {0, 1, 2, 3}          # must match oil_scraper.EMPTY_QTYS (tests/export_collections_test.py)
 CLOSING_QTY, CLOSING_FROM = 7, "2024-05-01"   # must match oil_scraper.py's (the same test)
-EXPORT_MIN_SHARE = 0.5             # refuse when the database has under half the window's pickups
+EXPORT_MIN_SHARE = 0.9             # refuse under 90% of the file's pickups in its last EXPORT_CHECK_DAYS days
+EXPORT_SHRINK_SHARE = 0.5          # with ALLOW_SHRINK=true (the nightly's box): still never under half
+EXPORT_CHECK_DAYS = 90             # as oil_scraper.check_pickup_window did for the scrape
 
 
 def site_collection_files(collections, customers, raw_rows, code_rows, since):
@@ -748,19 +756,23 @@ def export_collections(db, since, raw_file=RAW_FILE, codes_file=NON_PICKUP_FILE)
     Then a plain `python3 oil_scraper.py` (no network) rebuilds the dashboard
     files from them, and the projection builder runs as usual. Refuses,
     writing nothing, when the database returns under EXPORT_MIN_SHARE of the
-    pickups the file already holds for the window: an empty or partial read
-    must never replace real history.
+    pickups the file already holds for its last EXPORT_CHECK_DAYS days (never
+    before `since`): an empty or partial read must never replace real history.
     """
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", since or ""):
         raise SyncError(f"--since must be a YYYY-MM-DD day, not {since!r}")
     collections = db.select("collections", "select=customer_id,picked_on,gallons"
                                            f"&source=eq.site&picked_on=gte.{since}&order=id")
     customers = db.select("customers", "select=id,name,city,active&order=id")
-    raw, codes, window = site_collection_files(collections, customers, read_csv_rows(raw_file),
-                                               read_csv_rows(codes_file), since)
-    if window["site_pickups"] < EXPORT_MIN_SHARE * window["file_pickups"]:
-        raise SyncError(f"the database has {window['site_pickups']} site pickup(s) since {since}, "
-                        f"the file {window['file_pickups']}: nothing written")
+    old = read_csv_rows(raw_file)
+    raw, codes, window = site_collection_files(collections, customers, old, read_csv_rows(codes_file), since)
+    end = max((r["date"][:10] for r in old), default=since)
+    start = max(since, (date.fromisoformat(end) - timedelta(days=EXPORT_CHECK_DAYS)).isoformat())
+    had, has = (sum(1 for r in rows if start <= r["date"][:10] <= end) for rows in (old, raw))
+    share = EXPORT_SHRINK_SHARE if os.environ.get("ALLOW_SHRINK", "").lower() == "true" else EXPORT_MIN_SHARE
+    if has < share * had:
+        raise SyncError(f"the database has {has} site pickup(s) from {start} to {end}, the file {had}: nothing "
+                        "written. If they were really deleted, run the nightly by hand with \"Allow fewer pickups\" ticked")
     write_collection_files(raw, codes, raw_file, codes_file)
     print(f"Site collections since {since}: {window['site_pickups']} pickup(s) and {window['site_codes']} "
           f"code(s), in place of the file's {window['file_pickups']} and {window['file_codes']}")
@@ -794,7 +806,8 @@ def export_oil_left(db, out=OIL_LEFT_FILE):
 
 EDIT_COLUMNS = ["customer_id", "name", "town", "capacity", "region", "themes", "status", "status_since",
                 "model", "season"]
-EDIT_SELECT = "select=id,site_name,site_town,site_capacity,site_region,site_themes,site_status,site_status_since"
+EDIT_SELECT = ("select=id,name,city,capacity,site_name,site_town,site_capacity,site_region,site_themes,"
+               "site_status,site_status_since")
 # Projection type (db/schema.sql, site_model): read separately so the export
 # still runs before the schema adds the columns.
 EDIT_SELECT_MODEL = EDIT_SELECT + ",site_model,site_season"
@@ -804,16 +817,18 @@ def edit_lines(rows):
     """
     The customers edited on the site's customer page, as customer_edits.csv
     rows (EDIT_COLUMNS; blank = the source site's or the config's). Themes are
-    joined with ";", and an explicit empty list is written "none". Source-site
-    customers only: one added on the site is not in the scrape, and its own
-    fields are already the site's.
+    joined with ";", and an explicit empty list is written "none".
+    A customer added on the site (negative id) keeps its name, town and
+    capacity in its own fields, not site_*: since the cutover its pickups
+    reach the build (--export-collections), so those go in its line too, or
+    its projection would have no capacity and no town.
     """
     out = []
     for r in sorted(rows, key=lambda r: r["id"]):
-        if r["id"] <= 0:
-            continue
-        cap, themes = r.get("site_capacity"), r.get("site_themes")
-        line = [int(r["id"]), (r.get("site_name") or "").strip(), (r.get("site_town") or "").strip(),
+        own = r["id"] < 0
+        pick = lambda site, base: r.get(site) if r.get(site) not in (None, "") or not own else r.get(base)
+        cap, themes = pick("site_capacity", "capacity"), r.get("site_themes")
+        line = [int(r["id"]), (pick("site_name", "name") or "").strip(), (pick("site_town", "city") or "").strip(),
                 "" if cap is None else int(cap), (r.get("site_region") or "").strip(),
                 "" if themes is None else (";".join(themes) or "none"),
                 r.get("site_status") or "", r.get("site_status_since") or "",
@@ -871,12 +886,11 @@ def ending_lines(rows):
     customer_endings.csv rows from customers' end_reason, end_detail, end_next,
     end_set_on and replaced_by: a reason picked on the site, else a takeover
     (Add customer's "Taking over from") as changed_hands to the new account.
-    end_note is private and is never read here.
+    end_note is private and is never read here. A customer added on the site
+    (negative id) counts like any other: its pickups reach the build.
     """
     out = []
     for r in sorted(rows, key=lambda r: r["id"]):
-        if r["id"] <= 0:
-            continue
         reason = r.get("end_reason")
         if reason in ENDING_REASONS:
             nxt = r.get("end_next") if reason in ("changed_hands", "moved", "continued") else None
@@ -1381,6 +1395,8 @@ def main():
     ap.add_argument("--since", help="--export-collections: the first day taken from the site (YYYY-MM-DD)")
     ap.add_argument("--place-pins", action="store_true",
                     help="move the map pin of each address edited on the site, and nothing else")
+    ap.add_argument("--statuses", action="store_true",
+                    help="end the site statuses a later pickup has ended, and nothing else (the nightly since the cutover)")
     args = ap.parse_args()
     key = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
     if not key:
@@ -1401,6 +1417,8 @@ def main():
             export_collections(db, args.since)
         elif args.place_pins:
             place_pins(db)
+        elif args.statuses:
+            clear_lapsed_statuses(db)
         elif args.routes:
             mirror_routes(db, release=args.release)
         elif args.sweep:
