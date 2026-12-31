@@ -928,7 +928,8 @@ $cron$);
 
 -- A finished stop leaves its route overnight (Sarge, 2026-12-30). My Route's list hides a stop once it is
 -- logged and the active route keeps it for the day; nothing took it off after that (the 7am Jamaal reset
--- used to, until the switch), so it would be back on the list the next morning. At 3am Vermont time, the
+-- used to, until the switch), so it would be back on the list the next day. At 12:05am Vermont time (3am
+-- until 2026-12-31: finished stops were back on the list from midnight till then), the
 -- same rule as stopFinished (ops-common.js; change both together), for a day before today:
 --   * an oil route: any entry but a barrel drop beside the stop (`extra`);
 --   * Pickup tote (9): an entry made on it; Drop tote (15): that, or any barrel delivery;
@@ -942,10 +943,10 @@ $cron$);
 -- is not. Pickups themselves are never touched, and keep their route.
 -- Each stop taken off is written to activity_log with no person, as of the end of the day before, so
 -- pickup_route still finds the route for a pickup re-entered for that day.
-select cron.schedule('done-stops-clear', '0 7,8 * * *', $cron$
+select cron.schedule('done-stops-clear', '5 4,5 * * *', $cron$
   with gone as (
     delete from public.route_stops s using public.collections c, public.routes r
-    where extract(hour from now() at time zone 'America/New_York') = 3
+    where extract(hour from now() at time zone 'America/New_York') = 0
       and r.id = s.route_id and c.customer_id = s.customer_id and c.source = 'site'
       and (c.gallons <> 2 or c.theft or c.route_id = s.route_id)
       and c.picked_on < (now() at time zone 'America/New_York')::date
@@ -1121,7 +1122,7 @@ create table if not exists public.activity_log (
   changed_by uuid not null,
   changed_at timestamptz not null default now()
 );
--- Blank only for the 3am job done-stops-clear, which no person is behind.
+-- Blank only for the 12:05am job done-stops-clear, which no person is behind.
 alter table public.activity_log alter column changed_by drop not null;
 create index if not exists activity_log_idx on public.activity_log (table_name, changed_at);
 alter table public.activity_log enable row level security;

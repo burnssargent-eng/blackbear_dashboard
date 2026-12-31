@@ -1051,7 +1051,7 @@ async function raceTests() {
     ok(!onRoute(fake).includes(gone) && onRoute(fake).length === 2, "a reorder never puts back a stop removed elsewhere");
 
     // When a stop went on its route is kept: through Clear and Undo, through a move, and not overwritten by an
-    // older time (My Route's finished stops and the 3am job compare it with the pickup).
+    // older time (My Route's finished stops and the 12:05am job compare it with the pickup).
     fake = fakeSupabase(baseTables());
     fake.tables.route_stops.forEach(r => { r.updated_at = "2026-12-01T12:00:00+00:00"; });
     ({ db } = await openPage(fake));
@@ -1072,7 +1072,7 @@ async function raceTests() {
     ok(onRoute(fake).length === 4 && fake.tables.route_stops[0].updated_at.startsWith("2026-12-05")
       && fake.tables.route_stops.every(r => r.updated_at), "a move beside an added stop sends no older time, and leaves none blank");
 
-    // A finished stop assigned again is written even when another phone (or the 3am job) has taken it off.
+    // A finished stop assigned again is written even when another phone (or the 12:05am job) has taken it off.
     fake = fakeSupabase(baseTables());
     ({ db } = await openPage(fake));
     const x = stops[0];
@@ -1280,7 +1280,9 @@ async function raceTests() {
     ok(/::date\s+< \(now\(\)/.test(job) && /s\.updated_at < t\.done_at/.test(job), "the 3am job clears any earlier swap, never a stop put on after it");
     const done = sql.slice(sql.indexOf("cron.schedule('done-stops-clear'")).split("$cron$")[1];
     ok(/c\.picked_on < \(now\(\)/.test(done) && /c\.entered_at > s\.updated_at/.test(done) && /c\.source = 'site'/.test(done)
-      && /c\.gallons <> 2 or c\.theft or c\.route_id = s\.route_id/.test(done) && /new\.gallons <> 2 or new\.theft/.test(sql) && /insert into public\.activity_log/.test(done), "the 3am job takes off only stops logged on an earlier day, after they went on the route");
+      && /c\.gallons <> 2 or c\.theft or c\.route_id = s\.route_id/.test(done) && /new\.gallons <> 2 or new\.theft/.test(sql) && /insert into public\.activity_log/.test(done), "the 12:05am job takes off only stops logged on an earlier day, after they went on the route");
+    ok(sql.includes("cron.schedule('done-stops-clear', '5 4,5 * * *'") && /'America\/New_York'\) = 0\s/.test(done),
+      "it runs just after midnight Vermont time, summer and winter: the page's own rule stops hiding them at midnight");
     ok(/s\.route_id = 9 /.test(done) && /s\.route_id = 15 /.test(done) && /'swap tote'/.test(done) && /else not c\.extra end/.test(done),
       "it treats the tote routes as stopFinished does, and a barrel drop never clears an oil stop");
     const trig = sql.slice(sql.indexOf("create trigger customers_edit_rebuild"), sql.indexOf("execute function public.dispatch_edit_rebuild"));
