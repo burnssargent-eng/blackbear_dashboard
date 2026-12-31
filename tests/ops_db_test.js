@@ -21,7 +21,7 @@ const window = {
 const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js", "site-gate.js", "ops-db.js"]
   .map(f => fs.readFileSync(f, "utf8")).join("\n");
 const api = new Function("window", "const document = { getElementById: () => null };\n" + code + `
-  return { opsOfficePhones, gateCardHtml, setDb: v => { opsDb = v; }, getDb: () => opsDb, opsFlush, freshStore, saveStore, loadStore, assignToRoute, moveStop, removeStop, recordCollection, recordTheft,
+  return { opsOfficePhones, opsOfficeMine, gateCardHtml, setDb: v => { opsDb = v; }, getDb: () => opsDb, opsFlush, freshStore, saveStore, loadStore, assignToRoute, moveStop, removeStop, recordCollection, recordTheft,
     recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, oilLeftEntry, oilLeftLastTagged, oilLeftTagNote, addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, todaysCollection, todayIso, opsDiff, opsSameShared, opsSharedPart,
     opsEnsureClientIds, opsStoreFromRows, opsDbAvailable, opsShared, opsWhere, shadowBannerHtml, OPS_STORAGE_KEY,
     opsTodayNote, opsTodayLabel, opsNoteDotHtml, opsSaveNotes, opsDayBefore, opsCollectedWith, opsCollectedWithText, opsSaveCollectedWith,
@@ -36,6 +36,17 @@ let fails = 0;
 const ok = (cond, msg) => {
   if (!cond) { fails++; console.log("  FAIL " + msg); } else console.log("  ok   " + msg);
 };
+
+// ── Call ▾ leaves out whoever's view it is: the person signed in, or the one previewed (Sarge, 2026-12-31) ──
+{
+  const list = ["Jim", "SJ", "Patrick", "Greg"].map(name => ({ name }));
+  const names = me => api.opsOfficeMine(list, me).map(p => p.name).join();
+  memory["bbb-gate-role"] = "office";
+  ok(names("Jim") === "SJ,Patrick,Greg", "Jim is not on his own Call list");
+  memory["bbb-view-as"] = "driver";
+  ok(names("Jim") === "Jim,SJ,Greg", "viewing as Patrick: Jim is on the list, Patrick is not");
+  delete memory["bbb-view-as"]; delete memory["bbb-gate-role"];
+}
 
 // ── A pickup delete with no id, left on a phone by a page from before 2026-12-15 ──
 {

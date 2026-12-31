@@ -519,11 +519,14 @@ const opsDbSession = (async () => {
 
 /*
  * The office's numbers for My Route's Call menu (table office_phones), minus the person signed
- * in (kept while previewing someone else's view: Jim is on SJ's list), as [{ name, phone }] in menu order. Kept on this device after each load, so the menu still
+ * in (while previewing someone else's view, minus them instead: Jim is on SJ's list, Patrick not on his own), as [{ name, phone }] in menu order. Kept on this device after each load, so the menu still
  * works where the truck has no signal; [] when signed out or before the table exists.
  */
 const OPS_OFFICE_PHONES_KEY = "bbb-ops-office-phones";
-const opsOfficeMine = (list, me) => (typeof opsPreviewRole === "function" && opsPreviewRole() ? list : list.filter(p => p.name !== me));
+const opsOfficeMine = (list, me) => {
+  const as = typeof opsPreviewRole === "function" && opsPreviewRole();
+  return list.filter(p => p.name !== (as ? OPS_PREVIEWS[as] : me));
+};
 /** The numbers last kept on this device, at once: Call ▾ is in the first draw. */
 function opsKeptOfficePhones() {
   const kept = opsReadJson(OPS_OFFICE_PHONES_KEY, null);
