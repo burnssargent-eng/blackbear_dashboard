@@ -339,7 +339,7 @@ route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is
                      FINISHED STOPS (Sarge, 2026-12-30): a stop logged today leaves the list of all routes ("15 of 22
                      left", then "All 22 done") and stays, green, in the active route to see and edit; the route
                      itself stays listed. The rule is stopFinished (ops-common.js; tote routes need their own job
-                     done), and pg_cron `done-stops-clear` (db/schema.sql, 3am) takes those stops off the route
+                     done), and pg_cron `done-stops-clear` (db/schema.sql, 12:05am and 3:05am) takes those stops off the route
                      for good: change both together. Only an entry made AFTER the stop went on counts (stop.on_at =
                      route_stops.updated_at, kept through Undo; a move never sends it), so a finished stop assigned
                      again is for the next visit; a sign-up call (2) finishes one only when logged on the active route (elsewhere it is saved with no route). In that list a line's number is not its place in the route:
