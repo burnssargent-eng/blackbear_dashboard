@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=00273682">
+  <link rel="stylesheet" href="ops.css?v=c5c79ec2">
 </head>
 
 <body>
@@ -34,7 +34,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=aa7f5b40"></script>
+<script src="ops-db.js?v=37042497"></script>
 <script src="ops-search.js?v=11245e26"></script>
 <script src="ops-photos.js?v=f678854f"></script>
 <script>
@@ -122,7 +122,7 @@ function stopCardsHtml(routeId, lines) {
       <div class="ops-card ops-stopA${on ? " ops-ticked" : ""}${flash ? " ops-flash" : ""}" data-drag="${i}" data-route="${routeId}" data-cid="${l.stop.customer_id}">
         <button type="button" class="ops-stop-x" data-act="remove" data-route="${routeId}" data-i="${i}"
           aria-label="Remove ${escapeHtml(l.stop.name)}" title="Remove">✕</button>
-        <span class="ops-pick-name${l.stop.must_get ? " hotlist" : ""}">${escapeHtml(l.stop.name)}</span>
+        <span class="ops-pick-name${l.stop.must_get ? " hotlist" : ""}">${noteDot(l.stop.customer_id)}${escapeHtml(l.stop.name)}</span>
         <span class="ops-pick-figs">${stopLabelHtml(l, l.dupOf !== null ? lines[l.dupOf].stop.name : null)}</span>
         <a class="btn ops-plain-btn ops-pick-page" href="ops-customer.html?id=${l.stop.customer_id}&from=myroute"
           aria-label="Customer page for ${escapeHtml(l.stop.name)}">›</a>
@@ -278,7 +278,7 @@ function pickHtml(kind, id, blank, names, current) {
 function routeGoHtml(route, sum) {
   const id = route.route_id;
   const inside = `<span class="ops-row-main">
-        <span class="ops-route-name">${escapeHtml(route.name)}</span>
+        <span class="ops-route-name">${noteDot(storeStops(store, route.route_id).map(s => s.customer_id))}${escapeHtml(route.name)}</span>
         <span class="ops-route-sum">${sum}</span>
       </span>
       ${crewHtml(id)}`;
@@ -311,7 +311,7 @@ function routeHtml(route) {
     : `<details class="ops-route" data-route-box="${id}" ${openRoutes.has(id) ? "open" : ""}>
       <summary>
         <div class="ops-row-main">
-          <span class="ops-route-name">${escapeHtml(route.name)}</span>
+          <span class="ops-route-name">${noteDot(storeStops(store, route.route_id).map(s => s.customer_id))}${escapeHtml(route.name)}</span>
           <span class="ops-route-sum">${sum}</span>
         </div>
         ${crewHtml(id)}
@@ -684,6 +684,9 @@ let stopAdd = false;      // the driver view's Add stop box, open
 const oilLeftReady = typeof recordOilLeft === "function";
 const leftFor = id => (oilLeftReady ? todaysOilLeft(store, id) : null);
 const todayNoteFor = id => (typeof opsTodayNote === "function" ? opsTodayNote(id) : "");
+// One stop's dot, or a whole route's (its stops' ids).
+const noteDot = ids => (typeof opsNoteDotHtml === "function" ? opsNoteDotHtml(ids) : "");
+const todayLabel = id => (typeof opsTodayLabel === "function" ? opsTodayLabel(id) : "Today");
 // Likewise without ops-photos.js: the Notes panel then shows no photos.
 const photosReady = typeof opsPhotoStripHtml === "function";
 let photosKey = "";       // the route's customers whose photos are loaded
@@ -817,7 +820,7 @@ function notesPhotosHtml(id, d, showing = true) {
   const lined = text => String(text || "").trim().replace(/\s*\n\s*/g, "\n");   // its own lines, no blank ones
   const note = lined(d.notes);
   return today || note || marks || photos ? `<div class="ops-auto-notes${showing ? "" : " ops-notes-closed"}">
-      ${today ? `<div class="ops-today-note ops-note-lines"><b>Today:</b> ${escapeHtml(lined(today))}</div>` : ""}
+      ${today ? `<div class="ops-today-note ops-note-lines"><b>${todayLabel(id)}:</b> ${escapeHtml(lined(today))}</div>` : ""}
       ${marks}
       ${note ? `<div class="ops-note-lines">${notesHtml(id, note)}</div>` : ""}
       ${photos ? opsPhotoStripHtml(id) : ""}</div>` : "";
@@ -898,7 +901,7 @@ function moreHtml(id, d, c, open) {
   const more = editing ? "" : actionBlockHtml(id, d, c, open);
   const msg = busy && photoAdd.msg ? `<div class="text-danger small mt-1">${escapeHtml(photoAdd.msg)}</div>` : "";
   if (editing) return `${more}<div class="ops-note-edit">
-      <label for="today-${id}" class="ops-note-label">Today's note <span class="text-muted">(shows today and tomorrow)</span></label>
+      <label for="today-${id}" class="ops-note-label">Today's note <span class="text-muted">(stays until the stop is logged)</span></label>
       <textarea class="form-control" id="today-${id}" rows="2" data-today-draft>${escapeHtml(noteEdit.today)}</textarea>
       <label for="note-${id}" class="ops-note-label">Notes <span class="text-muted">(stay until changed)</span></label>
       <textarea class="form-control" id="note-${id}" rows="3" data-note-draft>${escapeHtml(noteEdit.text)}</textarea>
@@ -999,7 +1002,7 @@ function stopHtml(l, k, c, showing) {
     : (theft ? " ops-theft" : (c ? " ops-done" : ""));
   return `<div class="ops-line${cls}${showing && compact ? " ops-current" : ""}" data-pick="${id}">
     <div class="ops-line-head">
-      <span class="ops-line-name${l.stop.must_get ? " hotlist" : ""}" title="${escapeHtml(l.stop.name)}">${escapeHtml(l.stop.name)}</span>
+      <span class="ops-line-name${l.stop.must_get ? " hotlist" : ""}" title="${escapeHtml(l.stop.name)}">${noteDot(id)}${escapeHtml(l.stop.name)}</span>
       ${figures}
     </div>
     ${cw ? `<div class="ops-line-sub">${escapeHtml(opsCollectedWithText(cw))}</div>` : ""}

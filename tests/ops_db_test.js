@@ -24,7 +24,7 @@ const api = new Function("window", "const document = { getElementById: () => nul
   return { opsOfficePhones, gateCardHtml, setDb: v => { opsDb = v; }, getDb: () => opsDb, opsFlush, freshStore, saveStore, loadStore, assignToRoute, moveStop, removeStop, recordCollection, recordTheft,
     recordOilLeft, clearOilLeft, todaysOilLeft, oilLeftText, oilLeftEntry, oilLeftLastTagged, oilLeftTagNote, addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, todaysCollection, todayIso, opsDiff, opsSameShared, opsSharedPart,
     opsEnsureClientIds, opsStoreFromRows, opsDbAvailable, opsShared, opsWhere, shadowBannerHtml, OPS_STORAGE_KEY,
-    opsTodayNote, opsSaveNotes, opsDayBefore, opsCollectedWith, opsCollectedWithText, opsSaveCollectedWith,
+    opsTodayNote, opsTodayLabel, opsNoteDotHtml, opsSaveNotes, opsDayBefore, opsCollectedWith, opsCollectedWithText, opsSaveCollectedWith,
     takeOverCustomer, undoTakeOver, isReplaced, opsPredecessors,
     opsApplySiteEdits, opsSaveCustomer, opsPhoneStored, opsCustomerDbRow, opsSiteStatus, opsSaveStatus,
     opsRetryFailed, opsDismissFailed, opsFailedLabel, opsFailedPanelHtml, opsStatusText, opsDbBannerHtml, OPS_FAILED_KEY,
@@ -649,44 +649,54 @@ ok(rNew < -1000000000 && cNew.customer_id < -1000000000, "ids made on the device
     delete memory[api.OPS_QUEUE_KEY];
   }
 
-  // Today's note shows the day it is written and all of the next, then clears, also on a page
-  // left open (Jim writes them the night before a route).
+  // Today's note stays, with its dot, until the stop is logged (Jim, 2026-12-30), also on a page left open.
   const RealDate = Date;
   const at = iso => { global.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [iso])); } }; };
   const notesSent = [];
-  // A delete ends on its second .eq (customer, day) or on .gte (customer, from a day on).
-  const del = name => {
-    const args = [];
-    const chain = {
-      eq: (_, v) => { args.push(v); if (args.length < 2) return chain; notesSent.push(["delete", name, ...args]); return { error: null }; },
-      gte: (_, v) => { notesSent.push(["delete", name, ...args, ">=" + v]); return { error: null }; },
-    };
-    return chain;
-  };
   const table = name => ({
     update: row => ({ eq: (_, id) => { notesSent.push(["update", name, id, row]); return { error: null }; } }),
     upsert: row => { notesSent.push(["upsert", name, row]); return { error: null }; },
-    delete: () => del(name),
+    delete: () => ({ eq: (_, id) => ({ in: (_, days) => { notesSent.push(["delete", name, id, days.join()]); return { error: null }; } }) }),
   });
-  api.setDb({ client: { from: table }, rows: { customers: [{ id: 7, notes: "gate code" }], dailyNotes: [] } });
-  at("2026-11-02T21:30:00");   // Jim, Monday night
+  const log = (date, extra) => api.getDb().store.collections.push({ customer_id: 7, date, gallons: 1, ...(extra ? { extra } : {}) });
+  const flag = () => api.opsNoteDotHtml(7).includes("ops-note-dot");
+  api.setDb({ client: { from: table }, store: { collections: [] }, index: new Map(),
+    rows: { customers: [{ id: 7, notes: "gate code" }], dailyNotes: [{ customer_id: 7, day: "2026-12-20", note: "long gone" }] } });
+  at("2027-01-04T21:30:00");   // Jim, Monday night
+  ok(api.opsTodayNote(7) === "" && !flag(), "a note that cleared under the old two-day rule does not come back");
+  log("2027-01-03");
   await api.opsSaveNotes(7, { notes: "gate code", today: " drop a barrel by the door " }, { notes: "gate code", today: "" });
-  ok(notesSent[0][0] === "upsert" && notesSent[0][2].day === "2026-11-02" && notesSent[0][2].note === "drop a barrel by the door"
-     && !notesSent.some(x => x[0] === "update"),
-     "Today's note is saved for today, trimmed, and an unchanged Notes is not sent");
-  ok(notesSent[1][0] === "delete" && notesSent[1][3] === "2026-11-01", "saving it clears yesterday's row, which would show again");
-  ok(api.opsTodayNote(7) === "drop a barrel by the door", "it shows the day it is written");
-  at("2026-11-03T23:59:00");
-  ok(api.opsTodayNote(7) === "drop a barrel by the door", "and all of the next day (the route day)");
-  at("2026-11-04T00:01:00");
-  ok(api.opsTodayNote(7) === "", "it is gone the day after that, with the page still open");
-  at("2026-11-03T10:00:00");
-  api.getDb().rows.dailyNotes.push({ customer_id: 7, day: "2026-11-03", note: "both barrels full" });
-  ok(api.opsTodayNote(7) === "both barrels full", "with yesterday's and today's rows, the newest shows");
+  ok(notesSent.length === 1 && notesSent[0][0] === "upsert" && notesSent[0][2].day === "2027-01-04" && notesSent[0][2].note === "drop a barrel by the door",
+     "Today's note is saved for today, trimmed; an unchanged Notes is not sent and nothing is deleted");
+  ok(api.opsTodayNote(7) === "drop a barrel by the door" && flag() && api.opsTodayLabel(7) === "Today", "it shows with its dot; an earlier pickup does not clear it");
+  at("2027-01-09T10:00:00");
+  ok(flag() && api.opsTodayLabel(7) === "Today (from 1/4)", "still there days later, saying since when");
+  ok(api.opsNoteDotHtml([5, 7]).includes("ops-note-dot") && api.opsNoteDotHtml([5, 6]) === "" && api.opsNoteDotHtml([]) === "",
+    "a route has the dot when any of its stops has a waiting note, and none otherwise");
+  log("2027-01-09", true);
+  ok(flag(), "a barrel drop beside the stop's entry does not clear it");
+  log("2027-01-09");
+  ok(!flag() && api.opsTodayNote(7) === "drop a barrel by the door", "logging the stop, even Empty, takes the dot off; the words stay that day");
+  ok(api.opsNoteDotHtml([5, 7]) === "", "and off its route");
+  notesSent.length = 0;
+  await api.opsSaveNotes(7, { notes: "gate code", today: "both barrels full" }, { notes: "gate code", today: "drop a barrel by the door" });
+  ok(notesSent[0][2].day === "2027-01-10" && notesSent[1][0] === "delete" && notesSent[1][3] === "2027-01-04" && flag(),
+     "a note written after the stop is logged is for the next visit, and replaces the old one");
+  at("2027-01-10T10:00:00");
+  ok(flag() && api.opsTodayNote(7) === "both barrels full", "and that day's pickup does not clear it overnight");
   notesSent.length = 0;
   await api.opsSaveNotes(7, { notes: "gate code 1234", today: "" }, { notes: "gate code", today: "both barrels full" });
-  ok(notesSent.length === 2 && notesSent[0][0] === "update" && notesSent[1][0] === "delete" && notesSent[1][3] === ">=2026-11-02"
-     && api.opsTodayNote(7) === "", "emptying it deletes today's and yesterday's rows; Notes goes on the customer");
+  ok(notesSent.length === 2 && notesSent[0][0] === "update" && notesSent[1][0] === "delete" && notesSent[1][3] === "2027-01-10"
+     && api.opsTodayNote(7) === "" && !flag(), "emptying it deletes it; Notes goes on the customer");
+  await api.opsSaveNotes(7, { notes: "", today: "bring a lid" }, { notes: "", today: "" });
+  log("2027-01-10");
+  at("2027-01-11T00:01:00");
+  ok(api.opsTodayNote(7) === "", "the day after it is logged the words go too");
+  api.getDb().store.collections = [];
+  at("2027-06-01T10:00:00");
+  global.Date.now = () => new RealDate("2027-06-01T10:00:00").getTime();
+  api.getDb().index = new Map([[7, { last_pickup: "2027-02-01" }]]);
+  ok(api.opsTodayNote(7) === "", "a pickup older than the store's 60 days still clears it");
   ok(api.opsDayBefore("2026-03-01") === "2026-02-28" && api.opsDayBefore("2027-01-01") === "2026-12-31"
      && api.opsDayBefore("2026-11-02") === "2026-11-01", "the day before crosses month and year ends");
   global.Date = RealDate;

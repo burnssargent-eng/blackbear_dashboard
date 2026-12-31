@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=00273682">
+  <link rel="stylesheet" href="ops.css?v=c5c79ec2">
 </head>
 
 <body>
@@ -34,7 +34,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=aa7f5b40"></script>
+<script src="ops-db.js?v=37042497"></script>
 <script src="ops-endings.js?v=13711e42"></script>
 <script src="ops-search.js?v=11245e26"></script>
 <script src="ops-photos.js?v=f678854f"></script>
@@ -494,7 +494,7 @@ function homeHtml(row, today, capacity, left) {
     </section>` : `<section class="ops-cp-card">
       <div class="ops-cp-head"><span class="ops-cp-title">NOTES</span></div>
       <div class="ops-cp-notes">
-        ${todayNote(customer.customer_id) ? `<div class="ops-today-text">Today: ${escapeHtml(todayNote(customer.customer_id))}</div>` : ""}
+        ${todayNote(customer.customer_id) ? `<div class="ops-today-text">${typeof opsTodayLabel === "function" ? opsTodayLabel(customer.customer_id) : "Today"}: ${escapeHtml(todayNote(customer.customer_id))}</div>` : ""}
         ${marks}
         <div>${details.notes ? notesHtml(customer.customer_id, details.notes) : ""}
           ${!customer.viewOnly ? `<button type="button" class="btn ops-plain-btn btn-sm ms-1" data-notes-edit>✎ Edit</button>` : ""}</div>
@@ -864,7 +864,7 @@ function townChoices() {
 function notesFormHtml() {
   const n = notesEdit;
   return `<form class="ops-note-edit ops-notes-form mb-3" data-notes-form autocomplete="off">
-    <label for="today-note" class="ops-note-label">Today's note <span class="text-muted">(shows today and tomorrow)</span></label>
+    <label for="today-note" class="ops-note-label">Today's note <span class="text-muted">(stays until the stop is logged)</span></label>
     <textarea class="form-control" id="today-note" rows="2" data-notes-field="today">${escapeHtml(n.today)}</textarea>
     <label for="perm-note" class="ops-note-label">Notes <span class="text-muted">(stay until changed)</span></label>
     <textarea class="form-control" id="perm-note" rows="4" data-notes-field="notes">${escapeHtml(n.notes)}</textarea>

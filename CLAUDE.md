@@ -131,7 +131,8 @@ supabase_sync.py --export-oil-left ──> oil_left.csv  (committed: customer id
                      (oil_left.tallow / ice_food); with a tag the gallons may be blank. Never exported: a
                      blank-gallons reading is skipped by the export, so the model never sees tags. My Route shows
                      them until the next pickup (marks.js), with Today's note and the permanent note, under every
-                     stop's name, open or not (notesPhotosHtml; Sarge, 2026-12-30). Photos: the open stop only.
+                     stop's name, open or not (notesPhotosHtml; Sarge, 2026-12-30). A waiting Today note puts a purple
+                     dot before the route's title and the stop's name on My Route, until the stop is logged (opsOpenNotes; Jim, 2026-12-30). Photos: the open stop only.
 supabase_sync.py --export-thefts ──> thefts.csv  (committed: customer id, day, gallons collected; never the
                      note; nightly, before the build). Every theft marked on the site (My Route or the
                      customer page) joins the builder's THEFTS: its gap leaves the rate, its clock restarts.
