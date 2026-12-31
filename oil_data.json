@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-31T12:42:32-05:00",
+  "last_updated": "2026-12-31T16:42:33-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -35200,7 +35200,7 @@
     {
       "month": "2026-12",
       "geo_town": "Woodstock",
-      "gallons": 215,
+      "gallons": 230,
       "city": "Woodstock"
     }
   ],
@@ -43243,7 +43243,7 @@
     {
       "month": "2026-12",
       "county": "Windsor",
-      "gallons": 455
+      "gallons": 470
     }
   ],
   "yearly_totals": [
@@ -43293,11 +43293,11 @@
     },
     {
       "year": 2026,
-      "gallons": 286841
+      "gallons": 286856
     }
   ],
-  "all_time_total": 2217449,
-  "current_year_total": 286841,
+  "all_time_total": 2217464,
+  "current_year_total": 286856,
   "customer_count": 824,
   "unmapped_total": 42538,
   "monthly_totals": [
@@ -43875,7 +43875,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 21154
+      "gallons": 21169
     }
   ],
   "early_totals": [
@@ -55319,7 +55319,7 @@
     {
       "month": "2026-12",
       "region": "Central South",
-      "gallons": 803
+      "gallons": 818
     },
     {
       "month": "2026-12",
@@ -56391,7 +56391,7 @@
     {
       "year": 2026,
       "region": "Central South",
-      "gallons": 16568
+      "gallons": 16583
     },
     {
       "year": 2026,
@@ -56686,20 +56686,20 @@
     "Worcester": "Route 15"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28572,
+  "collections_count": 28573,
   "out_of_state_total": 42538,
   "active_customer_count": 537,
   "projection": {
     "latest_data_date": "2026-12-31",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 286841,
+    "current_ytd": 286856,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
     "previous_prorated_ytd": 269818.0,
-    "projected_current_year": 286841,
-    "percent_vs_previous_year": 0.063091
+    "projected_current_year": 286856,
+    "percent_vs_previous_year": 0.063146
   },
   "region_stats": {
     "Burlington/South Burlington": {
