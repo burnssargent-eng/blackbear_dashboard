@@ -71,11 +71,11 @@ const opsClone = x => JSON.parse(JSON.stringify(x));
 
 /**
  * Whether two shared parts hold the same data, as the database keeps it. A pickup saved here
- * carries its stop's assignment id and the name shown; read back it has neither. Without this,
+ * carries its stop's assignment id and the name shown; read back it has neither, and its time (`at`) is the server's. Without this,
  * every save's own echo redrew the whole page a second later.
  */
 function opsSameShared(a, b) {
-  const plain = p => JSON.stringify({ ...p, collections: (p.collections || []).map(c => ({ ...c, name: null, assignment_id: null }))
+  const plain = p => JSON.stringify({ ...p, collections: (p.collections || []).map(({ at, ...c }) => ({ ...c, name: null, assignment_id: null }))
     .sort((x, y) => String(x.client_id).localeCompare(String(y.client_id))),
     // Neither a run's time nor a reading's name counts as a change.
     outgoing: (p.outgoing || []).map(e => [e.client_id, e.date, e.kind, e.truck || null, e.gallons ?? null]),
@@ -184,7 +184,8 @@ function opsDiff(prev, next, { today, projectedFor = () => null, gaps = () => fa
     const seen = new Set();
     return (list || []).filter(s => !seen.has(s.customer_id) && seen.add(s.customer_id))
       .map((s, k) => ({ customer_id: s.customer_id, position: k + 1, must_get: !!s.must_get,
-        jamaal_assignment_id: s.assignment_id > 0 ? s.assignment_id : null }));
+        jamaal_assignment_id: s.assignment_id > 0 ? s.assignment_id : null,
+        ...(s.on_at ? { updated_at: s.on_at } : {}) }));
   };
   const routeIds = new Set([...Object.keys(prev.routes || {}), ...Object.keys(next.routes || {})]);
   routeIds.forEach(id => {
@@ -194,10 +195,20 @@ function opsDiff(prev, next, { today, projectedFor = () => null, gaps = () => fa
     const remove = [...before.keys()].filter(cid => !afterIds.has(cid));
     let set = after.filter(r => JSON.stringify(before.get(r.customer_id)) !== JSON.stringify(r));
     if (!remove.length && !set.length) return;
-    const added = set.filter(r => !before.has(r.customer_id)).map(r => r.customer_id);
+    // Put on again (a finished stop, for the next visit) counts as added: written even if the row has gone meanwhile.
+    const added = set.filter(r => !before.has(r.customer_id) ||
+      (r.updated_at && r.updated_at !== before.get(r.customer_id).updated_at)).map(r => r.customer_id);
     // Places in the database with a gap (the 3am Swap tote job takes stops out): this device counts 1..n, so a
     // stop added at the end would land among the others. Then every stop's place goes.
     if (gaps(Number(id))) set = after;
+    // When it went on (updated_at) is sent only for a stop put on here, Undo included: a stop only moved
+    // must not carry this device's older time over one another phone has since put on afresh.
+    set = set.map(r => {
+      const was = before.get(r.customer_id);
+      if (!was || was.updated_at !== r.updated_at) return r;
+      const { updated_at, ...rest } = r;
+      return rest;
+    });
     ops.push({ t: "route-stops", route_id: Number(id), remove, set, added });
   });
 
@@ -214,7 +225,9 @@ function opsDiff(prev, next, { today, projectedFor = () => null, gaps = () => fa
     const p = prevColl.get(c.client_id);
     // The projection is frozen only on a pickup saved the day it happened: one added later for an
     // earlier day (the customer page's Add entry) would freeze today's figure, not that day's.
+    // Its time is when it was logged, not when a late signal sent it: it is compared with when the stop went on.
     if (!p) ops.push({ t: "pickup-new", row: { ...values(c), client_id: c.client_id,
+      ...(c.at ? { entered_at: c.at } : {}),
       projected_gal: c.date === today ? projectedFor(c.customer_id) : null } });
     else if (JSON.stringify(values(p)) !== JSON.stringify(values(c))) {
       ops.push({ t: "pickup-edit", client_id: c.client_id, values: values(c) });
@@ -305,7 +318,7 @@ function opsStoreFromRows(rows, snap, keep = {}) {
       (routes[s.route_id] = routes[s.route_id] || []).push({
         assignment_id: s.jamaal_assignment_id || -s.id, customer_id: s.customer_id,
         name: c.site_name || c.name || `#${s.customer_id}`, capacity: c.site_capacity ?? c.capacity ?? null,
-        must_get: s.must_get });
+        must_get: s.must_get, ...(s.updated_at ? { on_at: new Date(s.updated_at).toISOString() } : {}) });
     });
   const trucks = {};
   rows.trucks.slice().sort((a, b) => b.day.localeCompare(a.day)).forEach(t => {
@@ -332,7 +345,7 @@ function opsStoreFromRows(rows, snap, keep = {}) {
       name: (names.get(c.customer_id) || {}).site_name || (names.get(c.customer_id) || {}).name || `#${c.customer_id}`,
       gallons: c.gallons,
       date: c.picked_on, route_id: c.route_id, assignment_id: null, client_id: c.client_id,
-      ...(c.client_id ? {} : { noId: true }),
+      ...(c.client_id ? {} : { noId: true }), ...(c.entered_at ? { at: new Date(c.entered_at).toISOString() } : {}),
       ...(c.extra ? { extra: true } : {}), ...(c.swap ? { swap: true } : {}),
       ...(c.theft ? { theft: { note: c.theft_note || "", recorded_at: c.entered_at, versions: [] } } : {}) })),
     oilLeft: (rows.oilLeft || []).map(e => ({ customer_id: e.customer_id, date: e.checked_on,
@@ -572,7 +585,7 @@ async function opsFetchRows() {
     // site_name and removed_at arrive with db/schema.sql (2026-12-01); until it is pasted, without them.
     all(() => c.from("routes").select("id,name,sort,site_name,removed_at").order("id"), "routes")
       .catch(without(() => all(() => c.from("routes").select("id,name,sort").order("id"), "routes"))),
-    all(() => c.from("route_stops").select("id,route_id,customer_id,position,must_get,jamaal_assignment_id").order("id"), "stops"),
+    all(() => c.from("route_stops").select("id,route_id,customer_id,position,must_get,jamaal_assignment_id,updated_at").order("id"), "stops"),
     // Before collected_with_town and replaced_by exist (db/schema.sql not yet pasted) the pages load without them;
     // likewise site_model and site_season (the projection type).
     all(() => c.from("customers").select(`${OPS_CUSTOMER_COLS},collected_with_town,replaced_by,${OPS_SITE_EDIT_COLS},site_model,site_season`).order("id"), "customers")
@@ -1054,9 +1067,12 @@ async function opsSend(op) {
           present = new Set((res.data || []).map(r => r.customer_id));
         }
         const rows = op.set.filter(s => op.added.includes(s.customer_id) || present.has(s.customer_id));
-        if (rows.length) {
-          res = await c.from("route_stops").upsert(rows.map(s => ({ route_id: op.route_id, ...s })),
+        // Two sends: rows in one must all name the same columns, or the ones without a time get none.
+        for (const part of [rows.filter(s => s.updated_at), rows.filter(s => !s.updated_at)]) {
+          if (!part.length) continue;
+          res = await c.from("route_stops").upsert(part.map(s => ({ route_id: op.route_id, ...s })),
             { onConflict: "route_id,customer_id" });
+          if (res.error) break;
         }
       }
       if (!res) res = { error: null };

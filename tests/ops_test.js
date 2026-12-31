@@ -508,12 +508,41 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   s.collections[0].date = "2026-01-01";
   ok(!on(4, 1), "an entry of an earlier day does not");
   s.collections = [];
+  api.recordCollection(s, c(1), 2, { active: true });
+  ok(on(4, 1) && !on(7, 1), "a sign-up call logged on the active route finishes the stop there");
+  s.collections = [];
+  api.recordTheft(s, c(2), 2, "");
+  ok(on(4, 2), "a theft of 2 gallons is no sign-up call");
+  s.collections = [];
+  api.recordCollection(s, c(3), 2);   // typed in search, with route 4 set as My Route
+  ok(!on(4, 3) && s.collections[0].route_id === null, "one typed elsewhere does not, and carries no route");
+  api.recordCollection(s, c(3), 1);
+  ok(on(4, 3) && s.collections[0].route_id === 4, "corrected to Empty, it finishes the stop and takes its route");
+  s.my = { routeId: 4 };
+  // Put on after today's entry: for the next visit, so still to do; and assigning a finished stop again puts it on afresh.
+  s.collections = [];
+  api.recordCollection(s, c(1), 50);
+  const early = new Date(Date.now() - 60000).toISOString(), late = new Date(Date.now() + 60000).toISOString();
+  s.routes[4][0].on_at = early; s.routes[7][0].on_at = late;
+  ok(on(4, 1) && !on(7, 1), "only an entry made after the stop went on the route finishes it");
+  s.collections[0].at = new Date(Date.now() - 1000).toISOString();
+  ok(api.assignToRoute(s, 4, [c(1)], false) === 1 && !on(4, 1) && s.routes[4].length === 5 && s.routes[4][4].customer_id === 1,
+    "assigning a finished stop again puts it back to do, at the end, once");
+  ok(api.assignToRoute(s, 4, [c(1)], false) === 0, "one still to do is skipped as before");
+  api.clearTodaysEntry(s, 1);
+  api.recordCollection(s, c(1), 55, { active: true });
+  ok(!on(4, 1), "correcting today's entry with Edit does not finish the stop put on since");
+  s.routes[4] = [1, 2, 3, 4, 5].map(n => c(n)); s.routes[7] = [c(1)];
+  s.collections = [];
   api.recordOilLeft(s, c(2), 40);
   ok(!on(4, 2), "Oil Left alone leaves it to do");
   api.recordDrop(s, c(2), 4);
   ok(!on(4, 2) && on(15, 2) && on(-5, 2), "a barrel drop finishes Drop tote and Swap tote, not the oil stop");
   s.tasks.push({ client_id: "x", kind: "barrel_replace", route_id: -5, customer_id: 2, done_at: null, removed_at: null });
   ok(!on(-5, 2), "a Replace still open keeps it on Swap tote");
+  s.tasks = [];
+  api.recordReplace(s, c(2)); api.clearReplace(s, 2);
+  ok(s.routes["-5"].some(x => x.customer_id === 2), "Undo of Replace leaves a finished stop that was on Swap tote before");
   s.my = { routeId: 9 };
   api.recordCollection(s, c(1), 1);
   ok(on(9, 1), "an entry made on Pickup tote finishes it there");
@@ -543,8 +572,11 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   ok([...html.matchAll(/data-drag="(\d)"[^>]*data-cid="(\d)"/g)].map(m => m[1] + ":" + m[2]).join() === "0:2,1:4,2:5", "the list shows only the stops left");
   ok(html.includes("3 of 5 left") && html.includes("2 done today"), "its heading says how many are left");
   ok(!page.tick({ route: 4, ids: new Set([1]) }) && page.tick({ route: 4, ids: new Set([1, 2]) }).ids.size === 1, "a ticked stop logged meanwhile is unticked");
+  s.added = [{ customer_id: 1, name: "C1" }, { customer_id: 2, name: "C2" }];
   page.search("C1");
-  ok(/on this route, done today/.test(page.addMatchesHtml(4)), "searching a finished stop says it is done, not No match");
+  ok(/data-id="1"/.test(page.addMatchesHtml(4)) && /done today, add again/.test(page.addMatchesHtml(4)), "searching a finished stop offers it again");
+  page.search("C2");
+  ok(/No match/.test(page.addMatchesHtml(4)), "one still to do is not offered twice");
   page.onAct({ dataset: { act: "remove", route: "4", id: "4" } });
   ok(ids(s.routes[4]) === "1,2,3,5", "Remove takes off the stop shown, not the one at its line number");
   page.onAct({ dataset: { act: "unremove" } });
@@ -554,6 +586,8 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   [2, 4, 5].forEach(n => api.recordCollection(s, c(n), 10));
   s.my = null;
   const done = page.routeHtml(route);
+  ok(html.includes("~50 gal") && /All 5 done · 80 gal/.test(done) && done.includes("Total 80 gal") && !done.includes("~"),
+    "the ~ goes once every stop is done: the total is no longer an estimate");
   ok(done.includes("All 5 done") && !done.includes("data-drag") && !/data-act="set"[^>]*disabled/.test(done) && !done.includes("No stops."),
     "a finished route stays listed, with no stops, and still opens");
   ok(/const count = r => storeStops\(store, r\.route_id\)\.length/.test(fn("renderList")), "a finished route is never filed under Routes with no stops");
