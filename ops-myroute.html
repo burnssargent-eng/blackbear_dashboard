@@ -30,7 +30,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=30cbb21c"></script>
+<script src="ops-common.js?v=6205d7b2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
@@ -225,12 +225,12 @@ function addMatchesHtml(routeId) {
  * Add a stop, so it can be watched adding up:
  * "Total ~1,010 gal · 51% of Mack Daddy's 2,000 gal", with the bar beneath.
  */
-function routeTotalHtml(totals, routeId) {
+function routeTotalHtml(totals, routeId, about = "~") {
   // Shown in every view, unlike a stop's own estimate (Sarge, 2026-12-23).
   // No "over the tank" / "could overflow" words (Sarge, 2026-11-19): the % and the bar say it.
   const fill = truckFill(totals, store.trucks[routeId]);
   return `<div class="ops-route-total${fill && fill.pct > 100 ? " text-danger" : ""}">
-    <div><strong>Total ~${formatWhole(totals.projected)} gal</strong>${fill
+    <div><strong>Total ${about}${formatWhole(totals.projected)} gal</strong>${fill
       ? ` · ${Math.round(fill.pct)}% of ${escapeHtml(fill.truck.name)}'s ${formatNumber(fill.truck.capacity)} gal` : ""}</div>
     ${fill ? `<div class="progress"><div class="progress-bar ${
       fill.level === "full" ? "bg-danger" : fill.level === "due" ? "bg-warning" : "bg-success"}"
@@ -291,9 +291,11 @@ function routeHtml(route) {
   const left = stops.length - finished;
   const count = !finished ? `${stops.length} stop${stops.length === 1 ? "" : "s"}`
     : left ? `${left} of ${stops.length} left` : `All ${stops.length} done`;
+  // Every stop done and nothing projected left in it: the total is what was collected, not an estimate.
+  const about = stops.length && !left && !live.remaining ? "" : "~";
   const sum = `${count}${openTasks
     ? ` · ${openTasks} task${openTasks === 1 ? "" : "s"}` : ""}${stops.length
-    ? ` · ~${formatWhole(live.projected)} gal` : ""}`;
+    ? ` · ${about}${formatWhole(live.projected)} gal` : ""}`;
   if (opsRoutesGoOnly()) return routeGoHtml(route, sum);
   // While its name is being typed the route is a plain box, not a <details>:
   // keys typed in a <summary> can fold it.
@@ -327,7 +329,7 @@ function routeHtml(route) {
         ${left ? `
         <div class="ops-cards">${stopCardsHtml(id, lines)}</div>` : stops.length ? "" : `<div class="ops-muted mb-2">No stops.</div>`}
         ${finished ? `<div class="ops-muted mt-1 mb-1">${finished} done today, in the active route (Set My Route).</div>` : ""}
-        ${stops.length ? routeTotalHtml(live, id) : ""}
+        ${stops.length ? routeTotalHtml(live, id, about) : ""}
         ${addSearchHtml(id)}
       </div>
     ${isNaming ? "</div>" : "</details>"}`;

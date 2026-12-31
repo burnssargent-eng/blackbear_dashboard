@@ -1466,17 +1466,21 @@ function stopForPickup(store, customerId, first = store.my ? store.my.routeId : 
  * Collection does (it stamps the day of entry). Codes 0-3 are stored as typed.
  * The entry is tied to the customer's stop (stopForPickup), so the Calendar
  * groups it under its route. A second entry the same day replaces the first.
+ * A sign-up call (2) keeps a route only when logged on the active route (Sarge, 2026-12-30): there it
+ * finishes the stop; typed in search or on the customer page it is the office's call, not a visit.
  */
 function recordCollection(store, customer, gallons) {
   const today = todayIso();
-  const at = stopForPickup(store, customer.customer_id);
+  const found = stopForPickup(store, customer.customer_id);
+  const call = gallons === 2 && !(found && store.my && Number(store.my.routeId) === found.routeId);
+  const at = call ? null : found;
   const prev = todaysCollection(store, customer.customer_id);
   clearTodaysEntry(store, customer.customer_id);
   // A re-save keeps the entry's id, so the shared database records an edit.
   // `at`: the first save, as the database's entered_at.
   store.collections.push({ customer_id: customer.customer_id, name: customer.name, gallons, date: today,
     at: (prev && prev.at) || new Date().toISOString(),
-    route_id: at ? at.routeId : (prev ? prev.route_id ?? null : null), assignment_id: at ? at.stop.assignment_id : null,
+    route_id: at ? at.routeId : (prev && !call ? prev.route_id ?? null : null), assignment_id: at ? at.stop.assignment_id : null,
     ...(prev && prev.client_id ? { client_id: prev.client_id } : {}) });
 }
 
@@ -1502,7 +1506,7 @@ function toteRoute(store, routeId) {
  * Is this stop finished for today on this route? Then My Route's list of all routes leaves it out; the
  * active route still shows it, to see and edit (Sarge, 2026-12-30). On an oil route any entry of today's
  * finishes it, wherever it was typed (gallons, Empty, a theft, a code); Oil Left alone or a barrel drop
- * beside the stop does not, as in the active route, nor does a sign-up call (2), which is not a visit.
+ * beside the stop does not, as in the active route. A sign-up call (2) finishes it only on the route it was logged on (recordCollection).
  * Only an entry made after the stop went on the route counts: one put on later is for the next visit. A tote route is another job at the same customer, so
  * an oil pickup made on another route does not finish it: Drop tote needs a barrel delivered, Swap tote
  * the old barrel's Replace closed, or the entry made on that route. The overnight job `done-stops-clear`
@@ -1512,7 +1516,8 @@ function stopFinished(store, routeId, customerId) {
   const stop = storeStops(store, routeId).find(s => s.customer_id === customerId);
   // Without both times (a copy kept from before they were read) the entry counts.
   const since = e => (e && (!stop || !stop.on_at || !e.at || new Date(e.at) > new Date(stop.on_at)) ? e : null);
-  const entry = since(todaysCollection(store, customerId)), c = entry && entry.gallons === 2 ? null : entry;
+  const entry = since(todaysCollection(store, customerId)), c = entry && entry.gallons === 2
+    && Number(entry.route_id) !== Number(routeId) ? null : entry;
   const drop = since(todaysDrop(store, customerId)), tote = toteRoute(store, routeId);
   if (!tote) return !!c;
   const here = !!c && Number(c.route_id) === Number(routeId);

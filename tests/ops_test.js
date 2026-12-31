@@ -509,7 +509,13 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   ok(!on(4, 1), "an entry of an earlier day does not");
   s.collections = [];
   api.recordCollection(s, c(1), 2);
-  ok(!on(4, 1), "a sign-up call is not a visit");
+  ok(on(4, 1) && !on(7, 1), "a sign-up call logged on the active route finishes the stop there");
+  s.collections = []; s.my = null;
+  api.recordCollection(s, c(3), 2);
+  ok(!on(4, 3) && s.collections[0].route_id === null, "one typed elsewhere does not, and carries no route");
+  api.recordCollection(s, c(3), 1);
+  ok(on(4, 3) && s.collections[0].route_id === 4, "corrected to Empty, it finishes the stop and takes its route");
+  s.my = { routeId: 4 };
   // Put on after today's entry: for the next visit, so still to do; and assigning a finished stop again puts it on afresh.
   s.collections = [];
   api.recordCollection(s, c(1), 50);
@@ -571,6 +577,8 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   [2, 4, 5].forEach(n => api.recordCollection(s, c(n), 10));
   s.my = null;
   const done = page.routeHtml(route);
+  ok(html.includes("~50 gal") && /All 5 done · 80 gal/.test(done) && done.includes("Total 80 gal") && !done.includes("~"),
+    "the ~ goes once every stop is done: the total is no longer an estimate");
   ok(done.includes("All 5 done") && !done.includes("data-drag") && !/data-act="set"[^>]*disabled/.test(done) && !done.includes("No stops."),
     "a finished route stays listed, with no stops, and still opens");
   ok(/const count = r => storeStops\(store, r\.route_id\)\.length/.test(fn("renderList")), "a finished route is never filed under Routes with no stops");

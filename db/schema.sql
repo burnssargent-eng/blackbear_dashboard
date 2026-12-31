@@ -399,7 +399,8 @@ revoke all on function public.pickup_route(integer, date) from public, anon, aut
 create or replace function public.collections_route() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new.source = 'site' and new.route_id is null and new.picked_on >= date '2026-12-28' then
+  -- A sign-up call (2) with no route was not made on one (recordCollection, ops-common.js).
+  if new.source = 'site' and new.route_id is null and new.gallons <> 2 and new.picked_on >= date '2026-12-28' then
     begin
       new.route_id := public.pickup_route(new.customer_id, new.picked_on);
     exception when others then null;   -- never stop a pickup from saving over its route
@@ -924,7 +925,8 @@ $cron$);
 --   * an oil route: any entry but a barrel drop beside the stop (`extra`);
 --   * Pickup tote (9): an entry made on it; Drop tote (15): that, or any barrel delivery;
 --   * Swap tote: a drop, or an entry made on it, with no Replace still open.
--- A sign-up call (2) is not a visit and clears nothing.
+-- A sign-up call (2) counts only on the route it was logged on: the page gives it no route unless it was
+-- typed on the active route, and collections_route leaves it so.
 -- Only a pickup made after the stop went on the route counts (`updated_at`: when it went on, not when it
 -- moved; the page keeps it through Undo), so a stop put on last night for today stays. A pickup that reached
 -- the database on a later day (no signal, or added late) has no known time: it counts only when its day is
@@ -936,7 +938,8 @@ select cron.schedule('done-stops-clear', '0 7,8 * * *', $cron$
   with gone as (
     delete from public.route_stops s using public.collections c, public.routes r
     where extract(hour from now() at time zone 'America/New_York') = 3
-      and r.id = s.route_id and c.customer_id = s.customer_id and c.source = 'site' and c.gallons <> 2
+      and r.id = s.route_id and c.customer_id = s.customer_id and c.source = 'site'
+      and (c.gallons <> 2 or c.route_id = s.route_id)
       and c.picked_on < (now() at time zone 'America/New_York')::date
       and c.entered_at > s.updated_at
       and (c.picked_on > (s.updated_at at time zone 'America/New_York')::date

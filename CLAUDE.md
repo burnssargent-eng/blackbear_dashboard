@@ -341,7 +341,7 @@ route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is
                      done), and pg_cron `done-stops-clear` (db/schema.sql, 3am) takes those stops off the route
                      for good: change both together. Only an entry made AFTER the stop went on counts (stop.on_at =
                      route_stops.updated_at, kept through Undo; a move never sends it), so a finished stop assigned
-                     again is for the next visit; a sign-up call (2) never finishes one. In that list a line's number is not its place in the route:
+                     again is for the next visit; a sign-up call (2) finishes one only when logged on the active route (elsewhere it is saved with no route). In that list a line's number is not its place in the route:
                      change a route by customer id (reorderStops).
                      No + Task on My Route (Jim, 2026-12-10: tasks are added from Assign Routes' route dropdown,
                      not by drivers; search's + bar, a copy of Assign's, keeps + Task). A listed route's foot is

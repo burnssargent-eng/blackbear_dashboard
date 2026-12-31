@@ -1244,7 +1244,7 @@ async function raceTests() {
     ok(/::date\s+< \(now\(\)/.test(job) && /s\.updated_at < t\.done_at/.test(job), "the 3am job clears any earlier swap, never a stop put on after it");
     const done = sql.slice(sql.indexOf("cron.schedule('done-stops-clear'")).split("$cron$")[1];
     ok(/c\.picked_on < \(now\(\)/.test(done) && /c\.entered_at > s\.updated_at/.test(done) && /c\.source = 'site'/.test(done)
-      && /c\.gallons <> 2/.test(done) && /insert into public\.activity_log/.test(done), "the 3am job takes off only stops logged on an earlier day, after they went on the route");
+      && /c\.gallons <> 2 or c\.route_id = s\.route_id/.test(done) && /new\.gallons <> 2/.test(sql) && /insert into public\.activity_log/.test(done), "the 3am job takes off only stops logged on an earlier day, after they went on the route");
     ok(/s\.route_id = 9 /.test(done) && /s\.route_id = 15 /.test(done) && /'swap tote'/.test(done) && /else not c\.extra end/.test(done),
       "it treats the tote routes as stopFinished does, and a barrel drop never clears an oil stop");
     const trig = sql.slice(sql.indexOf("create trigger customers_edit_rebuild"), sql.indexOf("execute function public.dispatch_edit_rebuild"));
