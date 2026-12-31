@@ -508,6 +508,20 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   s.collections[0].date = "2026-01-01";
   ok(!on(4, 1), "an entry of an earlier day does not");
   s.collections = [];
+  api.recordCollection(s, c(1), 2);
+  ok(!on(4, 1), "a sign-up call is not a visit");
+  // Put on after today's entry: for the next visit, so still to do; and assigning a finished stop again puts it on afresh.
+  s.collections = [];
+  api.recordCollection(s, c(1), 50);
+  const early = new Date(Date.now() - 60000).toISOString(), late = new Date(Date.now() + 60000).toISOString();
+  s.routes[4][0].on_at = early; s.routes[7][0].on_at = late;
+  ok(on(4, 1) && !on(7, 1), "only an entry made after the stop went on the route finishes it");
+  s.collections[0].at = new Date(Date.now() - 1000).toISOString();
+  ok(api.assignToRoute(s, 4, [c(1)], false) === 1 && !on(4, 1) && s.routes[4].length === 5 && s.routes[4][4].customer_id === 1,
+    "assigning a finished stop again puts it back to do, at the end, once");
+  ok(api.assignToRoute(s, 4, [c(1)], false) === 0, "one still to do is skipped as before");
+  s.routes[4] = [1, 2, 3, 4, 5].map(n => c(n)); s.routes[7] = [c(1)];
+  s.collections = [];
   api.recordOilLeft(s, c(2), 40);
   ok(!on(4, 2), "Oil Left alone leaves it to do");
   api.recordDrop(s, c(2), 4);
@@ -543,8 +557,11 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   ok([...html.matchAll(/data-drag="(\d)"[^>]*data-cid="(\d)"/g)].map(m => m[1] + ":" + m[2]).join() === "0:2,1:4,2:5", "the list shows only the stops left");
   ok(html.includes("3 of 5 left") && html.includes("2 done today"), "its heading says how many are left");
   ok(!page.tick({ route: 4, ids: new Set([1]) }) && page.tick({ route: 4, ids: new Set([1, 2]) }).ids.size === 1, "a ticked stop logged meanwhile is unticked");
+  s.added = [{ customer_id: 1, name: "C1" }, { customer_id: 2, name: "C2" }];
   page.search("C1");
-  ok(/on this route, done today/.test(page.addMatchesHtml(4)), "searching a finished stop says it is done, not No match");
+  ok(/data-id="1"/.test(page.addMatchesHtml(4)) && /done today, add again/.test(page.addMatchesHtml(4)), "searching a finished stop offers it again");
+  page.search("C2");
+  ok(/No match/.test(page.addMatchesHtml(4)), "one still to do is not offered twice");
   page.onAct({ dataset: { act: "remove", route: "4", id: "4" } });
   ok(ids(s.routes[4]) === "1,2,3,5", "Remove takes off the stop shown, not the one at its line number");
   page.onAct({ dataset: { act: "unremove" } });

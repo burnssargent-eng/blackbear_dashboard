@@ -30,11 +30,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=b6024a5a"></script>
+<script src="ops-common.js?v=30cbb21c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=37042497"></script>
+<script src="ops-db.js?v=649acde3"></script>
 <script src="ops-endings.js?v=13711e42"></script>
 <script src="ops-search.js?v=11245e26"></script>
 <script src="ops-photos.js?v=f678854f"></script>
@@ -308,7 +308,7 @@ function addEntry(kind, gallons, date, note) {
   } else {
     const at = new Date().toISOString();
     store.collections.push({ customer_id: id, name: customer.name, gallons: kind === "theft" ? gallons : typedEntry(gallons),
-      date, route_id: null, assignment_id: null, client_id: newClientId(),
+      date, at: new Date().toISOString(), route_id: null, assignment_id: null, client_id: newClientId(),
       ...(kind === "theft" ? { theft: { note, recorded_at: at, versions: [{ at, gallons, note }] } } : {}) });
   }
   saveStore(store);

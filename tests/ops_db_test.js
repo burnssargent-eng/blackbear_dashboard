@@ -1050,6 +1050,28 @@ async function raceTests() {
     await settle();
     ok(!onRoute(fake).includes(gone) && onRoute(fake).length === 2, "a reorder never puts back a stop removed elsewhere");
 
+    // When a stop went on its route is kept: through Clear and Undo, through a move, and not overwritten by an
+    // older time (My Route's finished stops and the 3am job compare it with the pickup).
+    fake = fakeSupabase(baseTables());
+    fake.tables.route_stops.forEach(r => { r.updated_at = "2026-12-01T12:00:00+00:00"; });
+    ({ db } = await openPage(fake));
+    const times = () => fake.tables.route_stops.filter(r => r.route_id === rid).map(r => new Date(r.updated_at).toISOString().slice(0, 10)).join();
+    const was = api.clearRoute(db.store, rid);
+    api.saveStore(db.store);
+    await settle();
+    ok(onRoute(fake).length === 0, "cleared");
+    db.store.routes[rid] = was;
+    api.saveStore(db.store);
+    await settle();
+    ok(onRoute(fake).length === 3 && times() === "2026-12-01,2026-12-01,2026-12-01", "Undo of Clear route puts the stops back with the day they went on");
+    fake.tables.route_stops[0].updated_at = "2026-12-05T12:00:00+00:00";   // put on afresh by another phone
+    db.store.routes[rid] = api.moveStop(db.store.routes[rid], 0, 2);
+    api.assignToRoute(db.store, rid, [mine], false);
+    api.saveStore(db.store);
+    await settle();
+    ok(onRoute(fake).length === 4 && fake.tables.route_stops[0].updated_at.startsWith("2026-12-05")
+      && fake.tables.route_stops.every(r => r.updated_at), "a move beside an added stop sends no older time, and leaves none blank");
+
     // A whole-route change queued by a page from before this fix is still sent as it was.
     fake = fakeSupabase(baseTables());
     ({ db } = await openPage(fake));
@@ -1222,7 +1244,7 @@ async function raceTests() {
     ok(/::date\s+< \(now\(\)/.test(job) && /s\.updated_at < t\.done_at/.test(job), "the 3am job clears any earlier swap, never a stop put on after it");
     const done = sql.slice(sql.indexOf("cron.schedule('done-stops-clear'")).split("$cron$")[1];
     ok(/c\.picked_on < \(now\(\)/.test(done) && /c\.entered_at > s\.updated_at/.test(done) && /c\.source = 'site'/.test(done)
-      && /c\.picked_on >= \(s\.updated_at/.test(done), "the 3am job takes off only stops logged on an earlier day, after they went on the route");
+      && /c\.gallons <> 2/.test(done) && /insert into public\.activity_log/.test(done), "the 3am job takes off only stops logged on an earlier day, after they went on the route");
     ok(/s\.route_id = 9 /.test(done) && /s\.route_id = 15 /.test(done) && /'swap tote'/.test(done) && /else not c\.extra end/.test(done),
       "it treats the tote routes as stopFinished does, and a barrel drop never clears an oil stop");
     const trig = sql.slice(sql.indexOf("create trigger customers_edit_rebuild"), sql.indexOf("execute function public.dispatch_edit_rebuild"));
