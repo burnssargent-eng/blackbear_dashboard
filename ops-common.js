@@ -1799,12 +1799,13 @@ function routeNoteFrom(n, today = todayIso()) {
 
 /**
  * Save a route's note, in place of any other on the route. New words are a new note, written now, so it waits for
- * the next entry; the same words change nothing.
+ * the next entry; the same words change nothing,
+ * unless a stop has been logged since: then they are kept for the next run.
  */
 function saveRouteNote(store, routeId, words, by = "", now = new Date()) {
   const note = String(words || "").trim().slice(0, 500), was = routeNote(store, routeId);
   if (!note) return null;
-  if (was && was.text === note) return was.task;
+  if (was && was.text === note && !was.done) return was.task;
   dropRouteNotes(store, routeId);
   return Object.assign(addTask(store, { routeId, kind: "route_note" }),
     { note, text: by, day: localDay(now), created_at: now.toISOString() });
