@@ -8,6 +8,9 @@ node tests/run_all.js          # everything
 node tests/seasonality_test.js # one suite
 ```
 
+`python3 tests/run_checks.py` runs these, the Python tests and the two data checks side by
+side. GitHub runs it on every pull request (`.github/workflows/pr-checks.yml`).
+
 Node only, no dependencies, no install. They read the committed
 `oil_data.json` / `oil_collections.json`, so they test against real numbers.
 
