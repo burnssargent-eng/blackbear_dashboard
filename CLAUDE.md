@@ -389,6 +389,17 @@ route tasks          checklist rows on a route that are not pickups (route_tasks
                      there, never added there), "+ Task…" in Assign Routes' route list. Never in a route total. An unticked
                      task carries over ("from Wed") until ticked or removed (Remove only sets removed_at); a ticked
                      one shows to the end of that day. A "Barrel drop" task records a barrel delivery when ticked.
+route note           (Jim's ask via Sarge, 2026-12-30) a note for a whole route: ⋯ > Route note on My Route's list
+                     (drivers have no ⋯, so they only read it), a purple box at the top of the route. A route_tasks row
+                     of kind route_note (routeNote, saveRouteNote, settleRouteNotes; ops-common.js). One rule, no options
+                     (Jim, 2026-12-30): once ANY stop is logged on the route it is gone the next day; until then it carries
+                     over. Only entries made AFTER the note was written count (route_tasks.created_at against
+                     collections.entered_at, routeLoggedDay), so one written in the evening waits for the next run.
+                     Clear route takes it too.
+                     The route list's purple dot is one for both, a stop's Today note or this; this one's goes at the first
+                     entry. In the list of all routes it swipes right to remove, by the stops' own swipe
+                     (Undo after); the form's Delete does it too. No ✕, and nothing on the active route (Sarge,
+                     2026-12-30).
 ops-photos.js        customer photos (barrel, spot, lock): private bucket `photos` + table, members only. The phone
                      shrinks each to a 1600 px JPEG + 400 px thumbnail (free plan: 1 GB, no server resizing).
                      Added/removed on ops-customer's Home tab; view-only in My Route's Notes. Remove only hides

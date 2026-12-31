@@ -118,9 +118,11 @@ function opsEnsureClientIds(store, makeId) {
 function opsTaskRow(t) {
   return { client_id: t.client_id, route_id: t.route_id, day: t.day, position: t.position, kind: t.kind,
     text: t.text || "", customer_id: t.customer_id ?? null, note: t.note || null, done_at: t.done_at || null,
-    done_by: t.done_by || null, drop_client_id: t.drop_client_id || null, removed_at: t.removed_at || null };
+    done_by: t.done_by || null, drop_client_id: t.drop_client_id || null, removed_at: t.removed_at || null,
+    // When a route's note was written, one format from either side: entries after it clear it (routeLoggedDay).
+    ...(t.kind === "route_note" && t.created_at ? { created_at: new Date(t.created_at).toISOString() } : {}) };
 }
-const OPS_TASK_COLS = "client_id,route_id,day,position,kind,text,customer_id,note,done_at,done_by,drop_client_id,removed_at";
+const OPS_TASK_COLS = "client_id,route_id,day,position,kind,text,customer_id,note,done_at,done_by,drop_client_id,removed_at,created_at";
 
 /** A customer added on the site, as a `customers` row. */
 function opsCustomerRow(c) {
@@ -937,6 +939,7 @@ function opsCacheStore(store) {
 function opsDbSave(store) {
   if (!opsDb || !opsDb.person || !store.shared) return false;
   opsEnsureClientIds(store, opsRandomId);
+  if (typeof settleRouteNotes === "function") settleRouteNotes(store);
   const row = opsDb.index ? id => opsDb.index.get(id) : () => null;
   const ops = opsDiff(opsDb.synced, opsSharedPart(store), { today: todayIso(),
     gaps: id => ((opsDb.rows && opsDb.rows.stops) || []).filter(s => s.route_id === id)
@@ -1297,10 +1300,11 @@ function opsTodayLabel(id) {
 /**
  * The purple dot while a Today note waits (Jim's ask, Sarge's design, 2026-12-30): before a route's title
  * when any of its stops (ids) has one, and before that stop's name inside the route. "" otherwise.
+ * `route`: the route has a note of its own waiting (routeNote): the same dot, one for both (Sarge, 2026-12-30).
  */
-function opsNoteDotHtml(ids) {
-  const waiting = [].concat(ids).some(id => { const n = opsOpenNotes(id)[0]; return !!n && !n.done; });
-  return waiting ? `<span class="ops-note-dot" role="img" aria-label="Has a note for today" title="Has a note for today"></span>` : "";
+function opsNoteDotHtml(ids, route = false) {
+  const waiting = route || [].concat(ids).some(id => { const n = opsOpenNotes(id)[0]; return !!n && !n.done; });
+  return waiting ? `<span class="ops-note-dot" role="img" aria-label="Has a note" title="Has a note"></span>` : "";
 }
 
 /**
@@ -1801,7 +1805,7 @@ function opsFailedLabel(op) {
   switch (op.t) {
     case "pickup-new": return `Pickup · ${who(r.customer_id)} · ${day(r.picked_on)} · ${gal(r.gallons)}`;
     case "pickup-edit": return `Pickup change · ${who(r.customer_id)} · ${day(r.picked_on)} · ${gal(r.gallons)}`;
-    case "task-set": return `Task · ${r.kind === "task" ? r.text : `${taskTitle(r)} · ${who(r.customer_id)}`}`;
+    case "task-set": return isRouteNote(r) ? `Route note · ${r.note}` : `Task · ${r.kind === "task" ? r.text : `${taskTitle(r)} · ${who(r.customer_id)}`}`;
     case "pickup-delete": return "Pickup deleted";
     case "left-set": return `Oil Left · ${who(r.customer_id)} · ${day(r.checked_on)}`
       + `${r.gallons_left == null ? "" : ` · ${r.gallons_left} gal`}${r.tallow ? " · tallow" : ""}${r.ice_food ? " · ice/food" : ""}`;
