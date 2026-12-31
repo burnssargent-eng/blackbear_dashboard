@@ -1617,7 +1617,7 @@ function localDay(iso) {
 /** The tasks showing on a route today, in the order they were added. */
 function routeTasks(store, routeId, today = todayIso()) {
   return (store.tasks || []).filter(t => String(t.route_id) === String(routeId) && !t.removed_at && t.kind !== "barrel_replace"
-    && (!t.done_at || localDay(t.done_at) === today))
+    && !isRouteNote(t) && (!t.done_at || localDay(t.done_at) === today))
     .sort((a, b) => a.position - b.position);
 }
 
@@ -1666,7 +1666,104 @@ function taskCarriedLabel(task, today = todayIso()) {
 
 /** A task's words: its text, "Barrel drop" or "Replace barrel". */
 function taskTitle(task) {
-  return { barrel_drop: "Barrel drop", barrel_replace: "Replace barrel" }[task.kind] || task.text;
+  return { barrel_drop: "Barrel drop", barrel_replace: "Replace barrel", route_note: "Route note",
+    route_note_kept: "Route note" }[task.kind] || task.text;
+}
+
+/* ── Route note ─────────────────────────────────────────── */
+
+/*
+ * A note for a whole route, not one stop (Sarge, 2026-12-30): written from the route's ⋯ menu, shown in a
+ * purple box at the top of the route. Kept as a route task of its own kind, never in the Tasks block:
+ * `note` is its words, `text` who wrote them, `day` the first day whose entries count towards finishing it.
+ *   route_note       one run: done once every stop on the route is logged (`done_at`; the dot goes, the
+ *                    words stay to the end of that day), and gone with Clear route
+ *   route_note_kept  "Keep until removed": only Delete takes it off, and it never holds the purple dot on
+ */
+function isRouteNote(t) { return t.kind === "route_note" || t.kind === "route_note_kept"; }
+
+/** The day a stop was first logged on or after `day`, or "". On a tote route a barrel drop counts too. */
+function stopLoggedDay(store, routeId, customerId, day) {
+  const swap = (store.newRoutes || []).some(r => r.route_id === Number(routeId)
+    && String(r.name).trim().toLowerCase() === SWAP_ROUTE.toLowerCase());
+  const tote = swap || [9, 15].includes(Number(routeId));
+  return (store.collections || []).filter(c => c.customer_id === customerId && c.date >= day && (tote || !c.extra))
+    .map(c => c.date).sort()[0] || "";
+}
+
+/** The day the last of a route's stops was logged, counting from `day`; "" while one waits or it has none. */
+function routeFinishedDay(store, routeId, day) {
+  const days = storeStops(store, routeId).map(s => stopLoggedDay(store, routeId, s.customer_id, day));
+  return days.length && days.every(Boolean) ? days.sort().pop() : "";
+}
+
+/** The note showing on a route: { task, text, by, keep, done }, the newest if two phones each wrote one; or null. */
+function routeNote(store, routeId, today = todayIso()) {
+  const shown = (store.tasks || []).filter(t => isRouteNote(t) && !t.removed_at && String(t.route_id) === String(routeId))
+    .map(task => {
+      const keep = task.kind === "route_note_kept";
+      const day = keep ? "" : task.done_at ? localDay(task.done_at) : routeFinishedDay(store, routeId, task.day);
+      return { task, text: task.note || "", by: task.text || "", keep, done: !!day, day };
+    }).filter(n => !n.done || n.day >= today);
+  return shown.sort((a, b) => a.done - b.done || b.task.position - a.task.position)[0] || null;
+}
+
+/** "from Jim", with the day once a one-run note is older than yesterday: "from Jim, 12/28". */
+function routeNoteFrom(n, today = todayIso()) {
+  const y = new Date(`${today}T12:00:00`);
+  y.setDate(y.getDate() - 1);
+  const [, m, d] = n.task.day.split("-");
+  const old = !n.keep && n.task.day < localDay(y) ? `${Number(m)}/${Number(d)}` : "";
+  return n.by ? `from ${n.by}${old ? `, ${old}` : ""}` : old && `from ${old}`;
+}
+
+/**
+ * Save a route's note; blank words delete it. One already finished, or any other left on the route, gives way
+ * to the new one. Written once every stop is logged, it is for the next run: its day is tomorrow.
+ */
+function saveRouteNote(store, routeId, words, keep, by = "") {
+  const note = String(words || "").trim().slice(0, 500), kind = keep ? "route_note_kept" : "route_note";
+  const was = routeNote(store, routeId);
+  const same = note && was && !was.done ? was.task : null;
+  (store.tasks || []).filter(t => isRouteNote(t) && String(t.route_id) === String(routeId) && !t.removed_at && t !== same)
+    .forEach(t => setTaskRemoved(store, t.client_id, true));
+  if (!note) return null;
+  const task = same || addTask(store, { routeId, kind });
+  if (!same || same.kind !== kind) {
+    const next = new Date();
+    if (routeFinishedDay(store, routeId, todayIso())) next.setDate(next.getDate() + 1);
+    task.day = localDay(next);
+  }
+  if (task.note !== note) task.text = by;
+  return Object.assign(task, { kind, note });
+}
+
+/** Clear route takes its one-run notes too. Returns copies, for Undo. */
+function dropRouteNotes(store, routeId) {
+  const gone = (store.tasks || []).filter(t => t.kind === "route_note" && String(t.route_id) === String(routeId) && !t.removed_at)
+    .map(t => ({ ...t }));
+  gone.forEach(t => setTaskRemoved(store, t.client_id, true));
+  return gone;
+}
+
+/** Undo for a removed task or note: still in the store, or reloaded without it meanwhile. */
+function putTaskBack(store, task) {
+  if (!setTaskRemoved(store, task.client_id, false)) (store.tasks = store.tasks || []).push({ ...task, removed_at: null });
+}
+
+/**
+ * On every save (opsDbSave): mark a one-run note done as its route's last stop is logged, so the next run's
+ * stops never bring it back. Taking an entry back (`prev`, the last save, still had it) opens it again; a stop
+ * added after the route was finished does not: that stop is the next run's.
+ */
+function settleRouteNotes(store, prev, now = new Date()) {
+  (store.tasks || []).filter(t => t.kind === "route_note" && !t.removed_at).forEach(t => {
+    if (!t.done_at) {
+      if (routeFinishedDay(store, t.route_id, t.day)) t.done_at = now.toISOString();
+    } else if (localDay(t.done_at) === localDay(now) && prev && storeStops(store, t.route_id).some(s =>
+      !stopLoggedDay(store, t.route_id, s.customer_id, t.day) && stopLoggedDay({ ...store, collections: prev.collections },
+        t.route_id, s.customer_id, t.day))) t.done_at = null;
+  });
 }
 
 /**

@@ -28,7 +28,8 @@ const api = new Function("window", "let opsDb = null;\n" + code + `
     resolveTownInput, VT_TOWNS, OUT_OF_STATE_TOWNS, TOWN_ALIASES, SPLIT_TOWNS, TOWN_CHOICES,
     stopFiguresHtml, projectionBadgeText, daysPast75,
     typedEntry, codeText, sourceCodeText, entryText, isCodeQty, CLOSING_QTY, todaysDrop, recordDrop, clearDrop, siteCodeText, openReplace, recordReplace, clearReplace, clearTodaysEntry,
-    routeTasks, addTask, setTaskDone, setTaskRemoved, taskCarriedLabel, taskTitle, todayIso, localDay };`)(window);
+    routeTasks, addTask, setTaskDone, setTaskRemoved, taskCarriedLabel, taskTitle, todayIso, localDay,
+    routeNote, routeNoteFrom, saveRouteNote, dropRouteNotes, putTaskBack, settleRouteNotes, clearRoute };`)(window);
 
 let fails = 0;
 const ok = (cond, msg) => {
@@ -462,13 +463,13 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   {
     const page = fs.readFileSync("ops-myroute.html", "utf8");
     const fn = name => { const at = page.indexOf(`function ${name}(`); return page.slice(at, page.indexOf("\n}\n", at) + 2); };
-    const go = new Function("escapeHtml", "crewHtml", "noteDot", "store", "storeStops", `${fn("routeGoHtml")}; return routeGoHtml;`)(
-      t => String(t), () => "<i>Patrick</i>", ids => `[dot ${ids}]`, {}, () => [{ customer_id: 5 }, { customer_id: 7 }]);
+    const go = new Function("escapeHtml", "crewHtml", "routeDot", `${fn("routeGoHtml")}; return routeGoHtml;`)(
+      t => String(t), () => "<i>Patrick</i>", id => `[dot ${id}]`);
     const bar = go({ route_id: 14, name: "Central" }, "11 stops · ~700 gal");
     ok(/^<button[^>]*data-act="set" data-route="14"/.test(bar) && bar.includes("11 stops · ~700 gal") && bar.includes("Patrick"),
       "a driver's route bar: total and crew, the whole bar opening the active route");
     ok(!/›|Go|<details|<select|route-menu|data-drag|data-add-search/.test(bar), "with no unfolding, pickers, menu or stops to move");
-    ok(bar.includes("[dot 5,7]Central"), "the waiting-note dot goes by the title, from all the route's stops");
+    ok(bar.includes("[dot 14]Central"), "the waiting-note dot goes by the title");
     for (const [role, want] of [["driver", true], ["driver_basic", true], ["manager", false], ["office", false], ["admin", false]]) {
       memory["bbb-gate-role"] = role;
       ok(api.opsRoutesGoOnly() === want, `${role}: route list ${want ? "only opens the active route" : "unfolds as before"}`);
@@ -1077,6 +1078,63 @@ delete memory["bbb-gate-role"];
   ok(!api.routeTasks(s, r.route_id).includes(t1) && s.tasks.includes(t1), "Remove hides a task and keeps its row");
   api.setTaskRemoved(s, t1.client_id, false);
   ok(api.routeTasks(s, r.route_id).includes(t1), "Undo puts it back");
+}
+
+// Route note (Sarge, 2026-12-30): a note for a whole route.
+{
+  const today = api.todayIso();
+  const shift = n => { const d = new Date(`${today}T12:00:00`); d.setDate(d.getDate() + n); return api.localDay(d); };
+  const stop = id => ({ assignment_id: -id, customer_id: id, name: `C${id}`, capacity: 100, must_get: false });
+  const make = () => ({ nextId: -100, newRoutes: [], routes: { 5: [stop(1), stop(2)], 6: [] }, collections: [], tasks: [] });
+  const log = (s, id, date = today) => s.collections.push({ customer_id: id, date, gallons: 40, client_id: `c${id}${date}` });
+  // A save, as opsDbSave does it: `prev` is the store as last saved.
+  let prev = null;
+  const save = s => { api.settleRouteNotes(s, prev); prev = JSON.parse(JSON.stringify(s)); };
+
+  const s = make(); prev = null;
+  const t = api.saveRouteNote(s, 5, "  Back by 2 ", false, "Jim");
+  save(s);
+  ok(api.routeNote(s, 5).text === "Back by 2" && api.routeNoteFrom(api.routeNote(s, 5)) === "from Jim" && !api.routeNote(s, 6),
+    "a route note shows on its route with who wrote it");
+  ok(api.routeTasks(s, 5).length === 0, "a route note is never in the Tasks block");
+  log(s, 1); save(s);
+  ok(!api.routeNote(s, 5).done, "it waits while a stop is not logged");
+  ok(!api.routeNote(s, 5, shift(1)).done, "and carries into the next day");
+  log(s, 2); save(s);
+  ok(api.routeNote(s, 5).done && t.done_at && api.routeNote(s, 5).text === "Back by 2", "the last stop finishes it; the words stay that day");
+  ok(api.routeNote(s, 5, shift(1)) === null, "gone the next day");
+  s.routes[5].push(stop(3)); save(s);
+  ok(api.routeNote(s, 5).done, "a stop added once the route is finished does not bring it back");
+  s.collections.pop(); save(s);
+  ok(!api.routeNote(s, 5).done && !t.done_at, "taking an entry back opens it again");
+  t.day = shift(-3);
+  ok(/^from Jim, \d+\/\d+$/.test(api.routeNoteFrom(api.routeNote(s, 5))), "an old note shows its day");
+
+  const kept = make(); prev = null;
+  const k = api.saveRouteNote(kept, 5, "Gate code changed", true, "SJ");
+  log(kept, 1); log(kept, 2); save(kept);
+  ok(api.dropRouteNotes(kept, 5).length === 0 && api.routeNote(kept, 5, shift(9)).keep && !k.done_at,
+    "a kept note outlives a finished route and Clear route");
+  api.saveRouteNote(kept, 5, "Gate code changed", false, "Jim");
+  ok(k.kind === "route_note" && k.day === shift(1) && k.text === "SJ" && !api.routeNote(kept, 5).done,
+    "un-kept on a finished route it is for the next run; its author stands while the words do");
+  ok(api.saveRouteNote(kept, 5, " ", false) === null && api.routeNote(kept, 5) === null, "blank words delete it");
+
+  const c = make(); prev = null;
+  api.saveRouteNote(c, 5, "One", false, "Jim"); save(c);
+  const back = api.dropRouteNotes(c, 5), stops = api.clearRoute(c, 5);
+  ok(api.routeNote(c, 5) === null && back.length === 1, "Clear route takes the note");
+  c.routes[5] = stops; back.forEach(x => api.putTaskBack(c, x)); save(c);
+  ok(api.routeNote(c, 5).text === "One", "Undo brings it back");
+  c.tasks = []; api.putTaskBack(c, back[0]);
+  ok(api.routeNote(c, 5).text === "One", "even when a refresh dropped it meanwhile");
+  api.saveRouteNote(c, 6, "Early", false, "Jim"); save(c);
+  ok(!api.routeNote(c, 6).done, "a note on an empty route waits for its stops");
+  const page = fs.readFileSync("ops-myroute.html", "utf8");
+  ok(page.includes("${routeNoteHtml(route.route_id)}") && page.includes(": routeNoteHtml(id, true)}"),
+    "the note swipes off in the list of all routes only, never on the active route");
+  const sql = fs.readFileSync("db/schema.sql", "utf8");
+  ok(/route_tasks_kind_check\s+check \(kind in \([^)]*'route_note', 'route_note_kept'\)\)/.test(sql), "the database allows both kinds of note");
 }
 
 // Calendar, past the store's 60 days: an empty answer means every entry was deleted; no answer keeps the file's.

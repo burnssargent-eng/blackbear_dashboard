@@ -924,6 +924,7 @@ function opsCacheStore(store) {
 function opsDbSave(store) {
   if (!opsDb || !opsDb.person || !store.shared) return false;
   opsEnsureClientIds(store, opsRandomId);
+  if (typeof settleRouteNotes === "function") settleRouteNotes(store, opsDb.synced);
   const row = opsDb.index ? id => opsDb.index.get(id) : () => null;
   const ops = opsDiff(opsDb.synced, opsSharedPart(store), { today: todayIso(),
     gaps: id => ((opsDb.rows && opsDb.rows.stops) || []).filter(s => s.route_id === id)
@@ -1281,10 +1282,11 @@ function opsTodayLabel(id) {
 /**
  * The purple dot while a Today note waits (Jim's ask, Sarge's design, 2026-12-30): before a route's title
  * when any of its stops (ids) has one, and before that stop's name inside the route. "" otherwise.
+ * `route`: the route has a note of its own waiting (routeNote): the same dot, one for both (Sarge, 2026-12-30).
  */
-function opsNoteDotHtml(ids) {
-  const waiting = [].concat(ids).some(id => { const n = opsOpenNotes(id)[0]; return !!n && !n.done; });
-  return waiting ? `<span class="ops-note-dot" role="img" aria-label="Has a note for today" title="Has a note for today"></span>` : "";
+function opsNoteDotHtml(ids, route = false) {
+  const waiting = route || [].concat(ids).some(id => { const n = opsOpenNotes(id)[0]; return !!n && !n.done; });
+  return waiting ? `<span class="ops-note-dot" role="img" aria-label="Has a note" title="Has a note"></span>` : "";
 }
 
 /**
@@ -1785,7 +1787,7 @@ function opsFailedLabel(op) {
   switch (op.t) {
     case "pickup-new": return `Pickup · ${who(r.customer_id)} · ${day(r.picked_on)} · ${gal(r.gallons)}`;
     case "pickup-edit": return `Pickup change · ${who(r.customer_id)} · ${day(r.picked_on)} · ${gal(r.gallons)}`;
-    case "task-set": return `Task · ${r.kind === "task" ? r.text : `${taskTitle(r)} · ${who(r.customer_id)}`}`;
+    case "task-set": return isRouteNote(r) ? `Route note · ${r.note}` : `Task · ${r.kind === "task" ? r.text : `${taskTitle(r)} · ${who(r.customer_id)}`}`;
     case "pickup-delete": return "Pickup deleted";
     case "left-set": return `Oil Left · ${who(r.customer_id)} · ${day(r.checked_on)}`
       + `${r.gallons_left == null ? "" : ` · ${r.gallons_left} gal`}${r.tallow ? " · tallow" : ""}${r.ice_food ? " · ice/food" : ""}`;
