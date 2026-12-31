@@ -399,7 +399,8 @@ revoke all on function public.pickup_route(integer, date) from public, anon, aut
 create or replace function public.collections_route() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new.source = 'site' and new.route_id is null and new.picked_on >= date '2026-12-28' then
+  -- A sign-up call (2) with no route was not made on one (recordCollection, ops-common.js).
+  if new.source = 'site' and new.route_id is null and (new.gallons <> 2 or new.theft) and new.picked_on >= date '2026-12-28' then
     begin
       new.route_id := public.pickup_route(new.customer_id, new.picked_on);
     exception when others then null;   -- never stop a pickup from saving over its route
@@ -928,23 +929,39 @@ $cron$);
 --   * an oil route: any entry but a barrel drop beside the stop (`extra`);
 --   * Pickup tote (9): an entry made on it; Drop tote (15): that, or any barrel delivery;
 --   * Swap tote: a drop, or an entry made on it, with no Replace still open.
--- Only a pickup made after the stop went on the route counts (`updated_at`: set when it goes on, not when
--- it moves), so a stop put on last night for today stays, and an old day added late clears nothing. When
--- unsure it leaves the stop on. Pickups themselves are never touched, and keep their route.
+-- A sign-up call (2) counts only on the route it was logged on: the page gives it no route unless it was
+-- typed on the active route, and collections_route leaves it so.
+-- Only a pickup made after the stop went on the route counts (`updated_at`: when it went on, not when it
+-- moved; the page keeps it through Undo), so a stop put on last night for today stays. A pickup that reached
+-- the database on a later day (no signal, or added late) has no known time: it counts only when its day is
+-- after the day the stop went on. When unsure it leaves the stop on: a stop too many is seen, a lost visit
+-- is not. Pickups themselves are never touched, and keep their route.
+-- Each stop taken off is written to activity_log with no person, as of the end of the day before, so
+-- pickup_route still finds the route for a pickup re-entered for that day.
 select cron.schedule('done-stops-clear', '0 7,8 * * *', $cron$
-  delete from public.route_stops s using public.collections c, public.routes r
-  where extract(hour from now() at time zone 'America/New_York') = 3
-    and r.id = s.route_id and c.customer_id = s.customer_id and c.source = 'site'
-    and c.picked_on < (now() at time zone 'America/New_York')::date
-    and c.picked_on >= (s.updated_at at time zone 'America/New_York')::date
-    and c.entered_at > s.updated_at
-    and case
-      when s.route_id = 9 then not c.extra and c.route_id = s.route_id
-      when s.route_id = 15 then c.extra or c.gallons = 3 or c.route_id = s.route_id
-      when lower(btrim(r.name)) = 'swap tote' then (c.extra or c.route_id = s.route_id)
-        and not exists (select 1 from public.route_tasks o where o.kind = 'barrel_replace'
-          and o.customer_id = s.customer_id and o.done_at is null and o.removed_at is null)
-      else not c.extra end
+  with gone as (
+    delete from public.route_stops s using public.collections c, public.routes r
+    where extract(hour from now() at time zone 'America/New_York') = 3
+      and r.id = s.route_id and c.customer_id = s.customer_id and c.source = 'site'
+      and (c.gallons <> 2 or c.theft or c.route_id = s.route_id)
+      and c.picked_on < (now() at time zone 'America/New_York')::date
+      and c.entered_at > s.updated_at
+      and (c.picked_on > (s.updated_at at time zone 'America/New_York')::date
+        or (c.picked_on = (s.updated_at at time zone 'America/New_York')::date
+          and c.picked_on = (c.entered_at at time zone 'America/New_York')::date))
+      and case
+        when s.route_id = 9 then not c.extra and c.route_id = s.route_id
+        when s.route_id = 15 then c.extra or c.gallons = 3 or c.route_id = s.route_id
+        when lower(btrim(r.name)) = 'swap tote' then (c.extra or c.route_id = s.route_id)
+          and not exists (select 1 from public.route_tasks o where o.kind = 'barrel_replace'
+            and o.customer_id = s.customer_id and o.done_at is null and o.removed_at is null)
+        else not c.extra end
+    returning s.*
+  )
+  insert into public.activity_log (table_name, op, old_row, changed_by, changed_at)
+  select 'route_stops', 'delete', to_jsonb(gone), null,
+    (now() at time zone 'America/New_York')::date::timestamp at time zone 'America/New_York' - interval '1 second'
+  from gone
 $cron$);
 
 -- Edits reach Projections in minutes (Sarge, 2026-12-10): a customer page save
@@ -1100,6 +1117,8 @@ create table if not exists public.activity_log (
   changed_by uuid not null,
   changed_at timestamptz not null default now()
 );
+-- Blank only for the 3am job done-stops-clear, which no person is behind.
+alter table public.activity_log alter column changed_by drop not null;
 create index if not exists activity_log_idx on public.activity_log (table_name, changed_at);
 alter table public.activity_log enable row level security;
 revoke all on public.activity_log from anon, authenticated;

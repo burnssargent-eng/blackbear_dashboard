@@ -848,14 +848,24 @@ function storeStops(store, routeId) {
 
 /**
  * Put customers on a route, as the source site's Assign button does. A
- * customer already on that route is skipped. Returns how many were added.
+ * customer already on that route is skipped, unless its stop there is finished for today: assigning it
+ * again is for the next visit, so it goes on afresh, at the end. Returns how many were added.
+ * `on_at` is when a stop went on the route (route_stops.updated_at): stopFinished compares it.
  */
 function assignToRoute(store, routeId, customers, mustGet) {
   const stops = storeStops(store, routeId).slice();
+  const on_at = new Date().toISOString();
   let added = 0;
   customers.forEach(c => {
-    if (stops.some(s => s.customer_id === c.customer_id)) return;
-    stops.push({ assignment_id: store.nextId--, customer_id: c.customer_id, name: c.name,
+    const k = stops.findIndex(s => s.customer_id === c.customer_id);
+    if (k >= 0) {
+      if (!stopFinished(store, routeId, c.customer_id)) return;
+      const again = stops.splice(k, 1)[0];
+      stops.push({ ...again, must_get: !!mustGet, on_at });
+      added++;
+      return;
+    }
+    stops.push({ on_at, assignment_id: store.nextId--, customer_id: c.customer_id, name: c.name,
       capacity: c.capacity ?? null, must_get: !!mustGet });
     added++;
   });
@@ -1456,15 +1466,23 @@ function stopForPickup(store, customerId, first = store.my ? store.my.routeId : 
  * Collection does (it stamps the day of entry). Codes 0-3 are stored as typed.
  * The entry is tied to the customer's stop (stopForPickup), so the Calendar
  * groups it under its route. A second entry the same day replaces the first.
+ * A sign-up call (2) keeps a route only when logged on the active route itself (`active`: My Route's own
+ * Save; Sarge, 2026-12-30): there it finishes the stop; typed in search or on the customer page it is the
+ * office's call, not a visit.
  */
-function recordCollection(store, customer, gallons) {
+function recordCollection(store, customer, gallons, { active = false } = {}) {
   const today = todayIso();
-  const at = stopForPickup(store, customer.customer_id);
+  const call = gallons === 2 && !active;
+  const at = call ? null : stopForPickup(store, customer.customer_id);
   const prev = todaysCollection(store, customer.customer_id);
   clearTodaysEntry(store, customer.customer_id);
   // A re-save keeps the entry's id, so the shared database records an edit.
+  // `at`: when it was first logged (the database's entered_at). Edit takes the entry off and the retype puts
+  // it back, so a correction keeps the time: a newer one would finish a stop put on since for the next visit.
+  const kept = entryTimes()[customer.customer_id];
   store.collections.push({ customer_id: customer.customer_id, name: customer.name, gallons, date: today,
-    route_id: at ? at.routeId : (prev ? prev.route_id ?? null : null), assignment_id: at ? at.stop.assignment_id : null,
+    at: (prev && prev.at) || kept || new Date().toISOString(),
+    route_id: at ? at.routeId : (prev && !call ? prev.route_id ?? null : null), assignment_id: at ? at.stop.assignment_id : null,
     ...(prev && prev.client_id ? { client_id: prev.client_id } : {}) });
 }
 
@@ -1489,19 +1507,25 @@ function toteRoute(store, routeId) {
 /**
  * Is this stop finished for today on this route? Then My Route's list of all routes leaves it out; the
  * active route still shows it, to see and edit (Sarge, 2026-12-30). On an oil route any entry of today's
- * finishes it, wherever it was typed (gallons, Empty, a theft, any code); Oil Left alone or a barrel drop
- * beside the stop does not, as in the active route. A tote route is another job at the same customer, so
+ * finishes it, wherever it was typed (gallons, Empty, a theft, a code); Oil Left alone or a barrel drop
+ * beside the stop does not, as in the active route. A sign-up call (2) finishes it only on the route it was logged on (recordCollection).
+ * Only an entry made after the stop went on the route counts: one put on later is for the next visit. A tote route is another job at the same customer, so
  * an oil pickup made on another route does not finish it: Drop tote needs a barrel delivered, Swap tote
  * the old barrel's Replace closed, or the entry made on that route. The overnight job `done-stops-clear`
  * (db/schema.sql) takes the same stops off for good: change both together.
  */
 function stopFinished(store, routeId, customerId) {
-  const c = todaysCollection(store, customerId), tote = toteRoute(store, routeId);
+  const stop = storeStops(store, routeId).find(s => s.customer_id === customerId);
+  // Without both times (a copy kept from before they were read) the entry counts.
+  const since = e => (e && (!stop || !stop.on_at || !e.at || new Date(e.at) > new Date(stop.on_at)) ? e : null);
+  const entry = since(todaysCollection(store, customerId)), c = entry && entry.gallons === 2 && !entry.theft
+    && Number(entry.route_id) !== Number(routeId) ? null : entry;
+  const drop = since(todaysDrop(store, customerId)), tote = toteRoute(store, routeId);
   if (!tote) return !!c;
   const here = !!c && Number(c.route_id) === Number(routeId);
   if (tote === "pickup") return here;
-  if (tote === "swap") return !openReplace(store, customerId) && (here || !!todaysDrop(store, customerId));
-  return here || !!todaysDrop(store, customerId) || (!!c && c.gallons === 3);
+  if (tote === "swap") return !openReplace(store, customerId) && (here || !!drop);
+  return here || !!drop || (!!c && c.gallons === 3);
 }
 
 /**
@@ -1515,9 +1539,30 @@ function reorderStops(stops, ids) {
   return stops.map(s => (moving.has(s.customer_id) ? at.get(next[k++]) : s));
 }
 
+/**
+ * When today's entries taken off on this device were first logged: { customer id: time }, kept for the day
+ * (a retype may come after a call, or after the phone reloaded the page).
+ */
+const ENTRY_TIMES_KEY = "bbb-ops-entry-times";
+function entryTimes() {
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(ENTRY_TIMES_KEY));
+    return kept && kept.day === todayIso() ? kept.at : {};
+  } catch (err) { return {}; }
+}
+function keepEntryTime(entry) {
+  if (!entry.at || entry.extra || entry.date !== todayIso()) return;
+  try {
+    window.localStorage.setItem(ENTRY_TIMES_KEY, JSON.stringify({ day: todayIso(),
+      at: { ...entryTimes(), [entry.customer_id]: entry.at } }));
+  } catch (err) { /* the retype then takes its own time */ }
+}
+
 /** Remove today's own entry for a customer (Edit, Undo, a cancelled theft), keeping a barrel drop beside it. */
 function clearTodaysEntry(store, customerId, keep = () => false) {
   const today = todayIso();
+  const was = todaysCollection(store, customerId);
+  if (was && !keep(was)) keepEntryTime(was);
   store.collections = store.collections.filter(c =>
     !(c.date === today && c.customer_id === customerId && !c.extra && !keep(c)));
 }
@@ -1560,7 +1605,7 @@ function recordDrop(store, customer, routeId = null, { swap = false, now = new D
   if (had) return had;
   const at = stopForPickup(store, customer.customer_id, routeId);
   const entry = { customer_id: customer.customer_id, name: customer.name, gallons: 3, date: todayIso(),
-    extra: true, ...(swap ? { swap: true } : {}), route_id: at ? at.routeId : null,
+    at: now.toISOString(), extra: true, ...(swap ? { swap: true } : {}), route_id: at ? at.routeId : null,
     assignment_id: null, client_id: newClientId() };
   store.collections.push(entry);
   // Every open one: two phones that each flagged it before syncing leave two (2026-12-30).
@@ -1618,9 +1663,10 @@ function recordReplace(store, customer) {
   if (had) return had;
   const route = (store.newRoutes || []).find(r => String(r.name).trim().toLowerCase() === SWAP_ROUTE.toLowerCase());
   const routeId = route ? route.route_id : createRoute(store, SWAP_ROUTE);
-  const added = assignToRoute(store, routeId, [customer], false);
+  const there = storeStops(store, routeId).some(s => s.customer_id === customer.customer_id);
+  assignToRoute(store, routeId, [customer], false);
   const task = addTask(store, { routeId, kind: "barrel_replace", customerId: customer.customer_id });
-  task.position = added ? 1 : 0;   // 0: the stop was on Swap tote already, so Undo leaves it there
+  task.position = there ? 0 : 1;   // 0: the stop was on Swap tote already, so Undo leaves it there
   return task;
 }
 
@@ -1738,7 +1784,8 @@ function routeNote(store, routeId, today = todayIso()) {
       const day = routeLoggedDay(store, task);
       return { task, text: task.note || "", by: task.text || "", done: !!day, day };
     }).filter(n => !n.done || n.day >= today);
-  return shown.sort((a, b) => a.done - b.done || b.task.position - a.task.position)[0] || null;
+  const wrote = n => new Date(n.task.created_at || 0);
+  return shown.sort((a, b) => a.done - b.done || wrote(b) - wrote(a))[0] || null;
 }
 
 /** "from Jim", with the day once a note is older than yesterday: "from Jim, 12/28". */
@@ -1798,7 +1845,7 @@ function settleRouteNotes(store, now = new Date()) {
 function recordTheft(store, customer, gallons, note, now = new Date()) {
   const prev = todaysCollection(store, customer.customer_id);
   const versions = prev && prev.theft ? prev.theft.versions : [];
-  recordCollection(store, customer, gallons);
+  recordCollection(store, customer, gallons, { active: true });   // a theft of 2 gallons is not a sign-up call
   const entry = todaysCollection(store, customer.customer_id);
   const at = now.toISOString();
   entry.theft = { note, recorded_at: versions.length ? versions[0].at : at,
