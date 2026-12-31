@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=85d2b284">
+  <link rel="stylesheet" href="ops.css?v=d32c27ab">
 </head>
 
 <body>
@@ -30,11 +30,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=2665c012"></script>
+<script src="ops-common.js?v=d177c336"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=bbb54eea"></script>
+<script src="ops-db.js?v=6b8ca33b"></script>
 <script src="ops-search.js?v=11245e26"></script>
 <script src="ops-photos.js?v=f678854f"></script>
 <script>
@@ -64,7 +64,7 @@ addEventListener("scroll", () => { lastScroll = Date.now(); }, { passive: true }
 let removed = null;                  // { route, i, stop, timer } (i: its place among ALL the route's stops): the last stop removed, until Undo times out
 let routeMenu = null;                // the route id whose ⋯ menu is open (Clear route, Rename, Remove route)
 let routeUndo = null;                // { kind: "clear"|"remove", route, name, stops, undo, timer }: Undo for the ⋯ menu
-let routeNoteEdit = null;            // { route, text, keep, had }: the ⋯ menu's Route note form
+let routeNoteEdit = null;            // { route, text, had }: the ⋯ menu's Route note form
 let naming = null;                   // { route, text }: a shadow-made route whose name box is open
 let madeNow = null;                  // the route just made with "New Route…": listed first on this visit
 
@@ -355,8 +355,6 @@ function routeNoteFormHtml() {
   return `<div class="ops-route-note-form">
       <label for="route-note-text">Route note</label>
       <textarea class="form-control" id="route-note-text" rows="3" maxlength="500" data-route-note-draft>${escapeHtml(e.text)}</textarea>
-      <label class="ops-route-note-keep"><input type="checkbox" class="form-check-input" id="route-note-keep" data-route-note-keep
-        ${e.keep ? "checked" : ""}> Keep until removed</label>
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-primary" data-act="route-note-save">Save</button>
         <button type="button" class="btn ops-plain-btn" data-act="route-note-cancel">Cancel</button>
@@ -719,11 +717,11 @@ const leftFor = id => (oilLeftReady ? todaysOilLeft(store, id) : null);
 const todayNoteFor = id => (typeof opsTodayNote === "function" ? opsTodayNote(id) : "");
 // One stop's dot, or a whole route's (its stops' ids).
 const noteDot = ids => (typeof opsNoteDotHtml === "function" ? opsNoteDotHtml(ids) : "");
-/** The route's own dot: a stop's Today note waiting, or the route's note (not a kept one). */
+/** The route's own dot: a stop's Today note waiting, or the route's note until its first entry. */
 const routeDot = id => {
   const n = tasksReady ? routeNote(store, id) : null;
   return typeof opsNoteDotHtml === "function"
-    ? opsNoteDotHtml(storeStops(store, id).map(s => s.customer_id), !!n && !n.done && !n.keep) : "";
+    ? opsNoteDotHtml(storeStops(store, id).map(s => s.customer_id), !!n && !n.done) : "";
 };
 const todayLabel = id => (typeof opsTodayLabel === "function" ? opsTodayLabel(id) : "Today");
 // Likewise without ops-photos.js: the Notes panel then shows no photos.
@@ -1379,7 +1377,7 @@ function onAct(b) {
       if (at < 0) return;   // another phone took it off meanwhile
       if (removed) clearTimeout(removed.timer);
       if (routeUndo) { clearTimeout(routeUndo.timer); routeUndo = null; }
-      removed = { route: routeId, i: at, stop: stops[at], at: new Date().toISOString(),
+      removed = { route: routeId, i: at, stop: stops[at],
         timer: setTimeout(() => { removed = null; undoExpired(); }, UNDO_MS) };
       store.routes[routeId] = removeStop(stops, at);
       break;
@@ -1391,10 +1389,6 @@ function onAct(b) {
       const back = storeStops(store, removed.route).slice();
       if (!back.some(s => s.customer_id === removed.stop.customer_id)) back.splice(removed.i, 0, removed.stop);
       store.routes[removed.route] = back;
-      // Taking off the last stop still waiting finished the route's note; with the stop back it waits again.
-      (store.tasks || []).forEach(t => {
-        if (t.kind === "route_note" && t.route_id === Number(removed.route) && t.done_at && t.done_at >= removed.at) t.done_at = null;
-      });
       lastMoved = { route: removed.route, ids: [removed.stop.customer_id] };
       removed = null;
       break;
@@ -1460,11 +1454,11 @@ function onAct(b) {
       break;
     }
     case "route-note": {
-      const n = routeNote(store, routeId);
+      const n = routeNote(store, routeId), old = !!n && n.done && routeRunOver(store, routeId);
       routeMenu = null;
       openRoutes.add(routeId);
-      // A finished note is not edited: the form starts blank, for the next run.
-      routeNoteEdit = { route: routeId, text: n && !n.done ? n.text : "", keep: !!n && n.keep, had: !!n };
+      // Once the run is over its note is not edited: the form starts blank, for the next run.
+      routeNoteEdit = { route: routeId, text: n && !old ? n.text : "", had: !!n };
       render();
       opsFocus(document.getElementById("route-note-text"));
       return;
@@ -1475,17 +1469,17 @@ function onAct(b) {
       routeNoteEdit = null;
       if (!was) { render(); return; }
       deletedNoteBar({ ...was.task });
-      saveRouteNote(store, routeId, "", false);
+      saveRouteNote(store, routeId, "");
       break;
     }
     case "route-note-save": {
       const e = routeNoteEdit;
       if (!e) return;
       const was = routeNote(store, e.route);
-      const back = was && !was.done ? { ...was.task } : null;
+      const back = was && !(was.done && routeRunOver(store, e.route)) ? { ...was.task } : null;
       const by = typeof opsDb !== "undefined" && opsDb && opsDb.person ? opsDb.person.name || "" : "";
-      // A finished note is left to go at the day's end when nothing was typed over it.
-      const saved = e.text.trim() || back ? saveRouteNote(store, e.route, e.text, e.keep, by) : null;
+      // A finished run's note is left to go at the day's end when nothing was typed over it.
+      const saved = e.text.trim() || back ? saveRouteNote(store, e.route, e.text, by) : null;
       routeNoteEdit = null;
       if (!saved && back) deletedNoteBar(back);
       break;
@@ -1817,7 +1811,6 @@ function wire() {
   page.addEventListener("input", e => {
     if (naming && e.target.dataset && e.target.dataset.name !== undefined) { naming.text = e.target.value; return; }
     if (routeNoteEdit && e.target.id === "route-note-text") { routeNoteEdit.text = e.target.value; return; }
-    if (routeNoteEdit && e.target.id === "route-note-keep") { routeNoteEdit.keep = e.target.checked; return; }
     if (noteEdit && e.target.dataset && e.target.dataset.noteDraft !== undefined) { noteEdit.text = e.target.value; return; }
     if (noteEdit && e.target.dataset && e.target.dataset.todayDraft !== undefined) { noteEdit.today = e.target.value; return; }
     if (taskNote && e.target.dataset && e.target.dataset.taskNoteDraft !== undefined) { taskNote.text = e.target.value; return; }

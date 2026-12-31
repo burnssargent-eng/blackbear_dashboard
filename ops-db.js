@@ -924,7 +924,7 @@ function opsCacheStore(store) {
 function opsDbSave(store) {
   if (!opsDb || !opsDb.person || !store.shared) return false;
   opsEnsureClientIds(store, opsRandomId);
-  if (typeof settleRouteNotes === "function") settleRouteNotes(store, opsDb.synced);
+  if (typeof settleRouteNotes === "function") settleRouteNotes(store);
   const row = opsDb.index ? id => opsDb.index.get(id) : () => null;
   const ops = opsDiff(opsDb.synced, opsSharedPart(store), { today: todayIso(),
     gaps: id => ((opsDb.rows && opsDb.rows.stops) || []).filter(s => s.route_id === id)

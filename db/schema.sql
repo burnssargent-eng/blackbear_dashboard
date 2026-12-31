@@ -530,15 +530,15 @@ create table if not exists public.route_tasks (
 -- 'barrel_replace' (Sarge, 2026-12-29): My Route's Barrel > Replace, a barrel that
 -- needs replacing. On the Swap tote route, open until a barrel is dropped or
 -- swapped there; the pages show it at the stop and in the Swap tote region.
--- 'route_note' / 'route_note_kept' (Sarge, 2026-12-30): a note for the whole route
--- (`note` its words, `text` who wrote it), at the top of My Route. The first is
--- done once every stop is logged; the kept one stays until deleted.
+-- 'route_note' (Sarge, 2026-12-30): a note for the whole route (`note` its words,
+-- `text` who wrote it), at the top of My Route. Once any stop is logged on the
+-- route it is gone the next day (Jim).
 alter table public.route_tasks drop constraint if exists route_tasks_kind_check;
 alter table public.route_tasks add constraint route_tasks_kind_check
-  check (kind in ('task', 'barrel_drop', 'barrel_replace', 'route_note', 'route_note_kept'));
+  check (kind in ('task', 'barrel_drop', 'barrel_replace', 'route_note'));
 alter table public.route_tasks drop constraint if exists route_tasks_check;
 alter table public.route_tasks add constraint route_tasks_check
-  check (kind = 'task' and char_length(text) >= 1 or kind in ('route_note', 'route_note_kept') and note is not null and char_length(note) >= 1
+  check (kind = 'task' and char_length(text) >= 1 or kind = 'route_note' and note is not null and char_length(note) >= 1
          or kind in ('barrel_drop', 'barrel_replace') and customer_id is not null);
 create index if not exists route_tasks_route_idx on public.route_tasks (route_id, position);
 drop trigger if exists route_tasks_stamp on public.route_tasks;

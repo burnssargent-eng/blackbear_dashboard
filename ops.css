@@ -757,9 +757,6 @@ body.ops-dragging .ops-undo { display: none; }
 .ops-route-note span { font-size: 13px; color: #565e64; }
 .ops-route-note-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .ops-route-note-form label { font-size: 14px; font-weight: 600; color: #6f42c1; margin: 0; }
-.ops-route-note-form .ops-route-note-keep { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 15px;
-  font-weight: 400; color: #212529; }
-.ops-route-note-keep .form-check-input { width: 22px; height: 22px; margin: 0; }
 .ops-route-note-form textarea { font-size: 16px; }
 .ops-route-note-form .btn { height: 38px; padding: 0 14px; font-size: 15px; display: inline-flex; align-items: center; }
 .ops-note-label { font-size: 14px; font-weight: 600; margin-bottom: -2px; }

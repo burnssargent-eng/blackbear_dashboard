@@ -389,10 +389,11 @@ route tasks          checklist rows on a route that are not pickups (route_tasks
                      one shows to the end of that day. A "Barrel drop" task records a barrel delivery when ticked.
 route note           (Jim's ask via Sarge, 2026-12-30) a note for a whole route: ⋯ > Route note on My Route's list
                      (drivers have no ⋯, so they only read it), a purple box at the top of the route. A route_tasks row
-                     of kind route_note or route_note_kept ("Keep until removed"); routeNote and settleRouteNotes,
-                     ops-common.js. One-run: done when every stop is logged (words stay that day), gone with Clear
-                     route. The route list's purple dot is one for both, a stop's Today note or this; a kept note
-                     never holds it on. In the list of all routes it swipes right to remove, by the stops' own swipe
+                     of kind route_note (routeNote, saveRouteNote, settleRouteNotes; ops-common.js). One rule, no options
+                     (Jim, 2026-12-30): once ANY stop is logged on the route it is gone the next day; until then it carries
+                     over. Written after the run is over (routeRunOver), it is for the next one. Clear route takes it too.
+                     The route list's purple dot is one for both, a stop's Today note or this; this one's goes at the first
+                     entry. In the list of all routes it swipes right to remove, by the stops' own swipe
                      (Undo after); the form's Delete does it too. No ✕, and nothing on the active route (Sarge,
                      2026-12-30).
 ops-photos.js        customer photos (barrel, spot, lock): private bucket `photos` + table, members only. The phone
