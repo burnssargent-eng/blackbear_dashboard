@@ -69,20 +69,6 @@ let madeNow = null;                  // the route just made with "New Route…":
 
 const UNDO_MS = 6000;
 
-// The how-to under the heading: collapsed until opened with the arrow, remembered per device.
-const HELP_KEY = "bbb-ops-myroute-help";
-let helpOpen = false;
-try { helpOpen = window.localStorage.getItem(HELP_KEY) === "open"; } catch (err) { /* collapsed */ }
-document.addEventListener("click", e => {
-  const tog = e.target.closest && e.target.closest("#help-tog");
-  if (!tog) return;
-  helpOpen = !helpOpen;
-  try { window.localStorage.setItem(HELP_KEY, helpOpen ? "open" : "closed"); } catch (err) { /* ignore */ }
-  tog.textContent = helpOpen ? "▾" : "▸";
-  tog.setAttribute("aria-expanded", String(helpOpen));
-  document.getElementById("help-text").hidden = !helpOpen;
-});
-
 /* ── Route list ─────────────────────────────────────────── */
 
 /**
@@ -391,11 +377,7 @@ function renderList() {
   // only while naming the one they just made.
   const empty = routeList.filter(r => !count(r) && (opsShowEmptyRoutes() || r.route_id === madeNow));
   const html = `
-    <h2 class="ops-page-title mb-2">My Route <button type="button" class="btn ops-help-tog" id="help-tog" aria-expanded="${helpOpen}"
-      aria-controls="help-text" aria-label="How to use this page">${helpOpen ? "▾" : "▸"}</button></h2>
-    <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>${opsRoutesGoOnly() ? "Tap a route to open it and start entering gallons."
-      : "Open a route to see and change its stops; hold a stop to drag it (tap several to tick them, then hold one to drag them together), swipe it right to remove it; Set My Route to start entering gallons."}
-      Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.</div>
+    <h2 class="ops-page-title mb-2">My Route</h2>
     ${withStops.length ? `<div class="ops-route-list">${withStops.map(routeHtml).join("")}</div>`
       : `<div class="ops-muted">No routes with stops yet.</div>`}
     ${empty.length ? `<div class="ops-muted mt-3 mb-1">Routes with no stops</div>
