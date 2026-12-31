@@ -21386,6 +21386,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 537,Parker Pie- West Glover,West Glover,Orleans,2017-03-30,2017,2017-03,95,True,Glover
 537,Parker Pie- West Glover,West Glover,Orleans,2017-03-14,2017,2017-03,50,True,Glover
 537,Parker Pie- West Glover,West Glover,Orleans,2017-01-25,2017,2017-01,50,True,Glover
+928,Burger King-West Lebanon,West Lebanon,Out-of-State (NH),2026-12-31,2026,2026-12,70,True,
 928,Burger King-West Lebanon,West Lebanon,Out-of-State (NH),2026-12-08,2026,2026-12,35,True,
 928,Burger King-West Lebanon,West Lebanon,Out-of-State (NH),2026-11-30,2026,2026-11,100,True,
 928,Burger King-West Lebanon,West Lebanon,Out-of-State (NH),2026-10-26,2026,2026-10,65,True,
@@ -21515,6 +21516,7 @@ customer_id,name,city,county,date,year,month,gallons,is_active,geo_town
 928,Burger King-West Lebanon,West Lebanon,Out-of-State (NH),2016-09-03,2016,2016-09,75,True,
 928,Burger King-West Lebanon,West Lebanon,Out-of-State (NH),2016-08-06,2016,2016-08,75,True,
 928,Burger King-West Lebanon,West Lebanon,Out-of-State (NH),2016-07-10,2016,2016-07,150,True,
+1119,Hannaford-West Lebanon,West Lebanon,Out-of-State (NH),2026-12-31,2026,2026-12,153,True,
 1119,Hannaford-West Lebanon,West Lebanon,Out-of-State (NH),2026-12-08,2026,2026-12,52,True,
 1119,Hannaford-West Lebanon,West Lebanon,Out-of-State (NH),2026-11-30,2026,2026-11,45,True,
 1119,Hannaford-West Lebanon,West Lebanon,Out-of-State (NH),2026-10-26,2026,2026-10,106,True,
