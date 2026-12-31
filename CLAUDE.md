@@ -291,8 +291,9 @@ ops-search.js        the header's search on every Ops page: customers (id, name,
                      + New Route, + Task; the stop goes at the END of the route) and ›.
                      The + bar's top row logs TODAY's entry as on the customer page (gallons, Save, Oil Left,
                      Theft; same codes and bars, Undo); the row then shows "Today: 55 gal" in place of the
-                     projection (Sarge, 2026-12-05). Theft hides only once today's entry IS a theft, there,
-                     on the customer page and on My Route. It changes the page's
+                     projection (Sarge, 2026-12-05). Theft always shows, there and on the customer
+                     page (Sarge, 2026-12-31: it left once a theft was in); with a theft entered today it opens
+                     that one filled in, and saving edits it, so its videos stay. My Route has Edit there. It changes the page's
                      own `store` and redraws through opsDb.onRemote, never a second copy.
                      Since 2026-12-15 (Sarge, phone-tested; same on the dashboard frame): first 30 customers
                      then "Show all N"; recents expire 24 h after use; ‹ empties the box; typing closes an

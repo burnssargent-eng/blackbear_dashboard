@@ -1179,7 +1179,7 @@ body.ops-viewer-open { overflow: hidden; }
 .ops-s-entry .btn-success { min-width: 61px; }
 .ops-s-entry .btn-outline-primary { min-width: 78px; }
 .ops-s-entry .btn-danger { min-width: 65px; }
-.ops-s-note-box { height: 36px; font-size: 16px; }
+.ops-s-note-box { height: 58px; font-size: 16px; }
 .ops-s-today { font-size: 14px; color: #198754; font-weight: 600; }
 .ops-s-divider { border-top: 1px solid #e9ecef; }
 .ops-s-warn { color: #b45309; }

@@ -71,6 +71,19 @@ ok(on.opsPhotoByline(on.opsPhotosFor(12)[0]) === "Added by Jim · Oct 20, 2026",
     "Download saves it under a readable name");
 }
 
+// ── Report Theft stays once today's theft is in, and opens it filled in (Sarge, 2026-12-31) ──
+{
+  const page = fs.readFileSync("ops-customer.html", "utf8"), form = page.match(/function theftFormHtml\(\) \{[\s\S]*?\n\}\n/)[0];
+  const draw = entry => new Function("todaysTheft", "store", "customer", "escapeHtml", `${form}; return theftFormHtml();`)(
+    () => entry, {}, { customer_id: 5 }, t => t.replace(/</g, "&lt;"));
+  const filled = draw({ gallons: 0, theft: { note: "Van <1" } });
+  ok(/value="0"/.test(filled) && />Van &lt;1<\/textarea>/.test(filled), "with a theft entered today the form holds its gallons and note");
+  ok(/value=""/.test(draw(null)), "with none it is blank");
+  ok(/\n +<button type="button" class="btn btn-danger" data-theft-open>/.test(page)
+    && /\n +<button type="button" class="btn btn-danger" data-s-theft-open>/.test(fs.readFileSync("ops-search.js", "utf8")),
+    "the button is never hidden, on the customer page or in search");
+}
+
 // ── The database: Remove hides, nothing deletes, the bucket takes small JPEGs only ──
 const schema = fs.readFileSync("db/schema.sql", "utf8");
 const revoke = schema.indexOf("revoke update, delete on public.photos from authenticated");
