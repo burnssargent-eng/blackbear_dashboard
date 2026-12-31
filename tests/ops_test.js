@@ -19,10 +19,10 @@ const window = {
 
 const code = ["dashboard-utils.js", "route-utils.js", "ops-common.js"]
   .map(f => fs.readFileSync(f, "utf8")).join("\n");
-const api = new Function("window", code + `
-  return { freshStore, loadStore, saveStore, storeStops, assignToRoute, opsRouteList, OPS_ROUTE_NAMES,
+const api = new Function("window", "let opsDb = null;\n" + code + `
+  return { setPerson: name => { opsDb = name ? { person: { name } } : null; }, freshStore, loadStore, saveStore, storeStops, assignToRoute, opsRouteList, OPS_ROUTE_NAMES,
     addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, OPS_ROUTE_ORDER, storeRoutesByCustomer, buildIndex, opsNavHtml, OPS_NAV, opsView, OPS_TAB_ICONS, opsBottomBarHeight,
-    OPS_VIEWS, OPS_NAV_BY_KEY, opsViewRole, opsPageAllowed, opsPageSearchable, opsMapsUrl, opsCallList, opsShowProjections, opsRoutesGoOnly, opsShowEmptyRoutes,
+    OPS_VIEWS, OPS_NAV_BY_KEY, opsViewRole, opsPageAllowed, opsPageSearchable, opsMapsUrl, opsCallList, opsShowProjections, opsShowDays, opsRoutesGoOnly, opsShowEmptyRoutes,
     recordCollection, todaysCollection, liveRouteTotals, routeSummary, recordTheft, theftGallonsText,
     recordOilLeft, todaysOilLeft, clearOilLeft, collectionLines, daysBracketHtml,
     resolveTownInput, VT_TOWNS, OUT_OF_STATE_TOWNS, TOWN_ALIASES, SPLIT_TOWNS, TOWN_CHOICES,
@@ -434,17 +434,27 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
     /OPS_SEARCH_ACTIONS\.filter\(a => \(!a\.href \|\| opsPageAllowed\(a\.href\)\)\s+&& !\(a\.act === "newroute" && opsRoutesGoOnly\(\)\)\)/.test(search),
     "search lists only the pages and actions the view may open (no New route for a driver, who cannot name or fill one)");
 
-  // Projections hidden: "(300) [28]", no ~gallons, no colour.
+  // Projections hidden: "(300)", no ~gallons, no colour, no [days].
   const row = api.buildIndex(JSON.parse(fs.readFileSync("oil_projections.json", "utf8")).customers);
   const proj = [...row.values()].find(r => r.days_until_75 !== null && r.days_until_75 !== undefined && r.projected_gal);
   const full = api.stopFiguresHtml(proj, 300);
   memory["bbb-gate-role"] = "driver";
   const plain = api.stopFiguresHtml(proj, 300);
-  ok(full.includes("~") && !plain.includes("~") && !plain.includes("ops-fill") && /\(300\)<\/span> <span class="ops-days">\[-?\d+\]/.test(plain),
-    "driver: stop figures are (capacity) [days], plain, no projected gallons");
+  ok(full.includes("~") && !plain.includes("~") && !plain.includes("ops-fill") && />\(300\)<\/span>$/.test(plain) && !plain.includes("ops-days"),
+    "driver: stop figures are (capacity) alone, no projected gallons, no days");
   memory["bbb-gate-role"] = "manager";
   ok(api.stopFiguresHtml(proj, 300) === plain, "SJ: the same");
-  delete memory["bbb-gate-role"];
+  // The [days]: Sarge and Jim only (Sarge, 2026-12-30). Erin shares Jim's role, so by name.
+  for (const [role, name, as, want] of [["admin", "Sarge", null, true], ["office", "Jim", null, true], ["office", "Erin", null, false],
+    ["office", null, null, false], ["manager", "SJ", null, false], ["driver", "Patrick", null, false], ["driver_basic", "Greg", null, false],
+    ["admin", "Sarge", "manager", false], ["office", "Jim", "driver", false]]) {
+    memory["bbb-gate-role"] = role; api.setPerson(name);
+    if (as) memory["bbb-view-as"] = as; else delete memory["bbb-view-as"];
+    const figs = api.stopFiguresHtml(proj, 300);
+    ok(api.opsShowDays() === want && figs.includes("ops-days") === want && (as || !["admin", "office"].includes(role) || figs.includes("~")),
+      `${name || "name not known"} (${role}${as ? `, viewing as ${as}` : ""}): days ${want ? "shown" : "hidden"}`);
+  }
+  delete memory["bbb-view-as"]; delete memory["bbb-gate-role"]; api.setPerson(null);
   for (const f of ["ops-myroute.html", "ops-assign.html", "ops-search.js", "ops-customer.html"]) {
     ok(fs.readFileSync(f, "utf8").includes("opsShowProjections()"), `${f} checks opsShowProjections() before a projected figure`);
   }
@@ -938,6 +948,7 @@ ok(api.todaysCollection(s2, -999).assignment_id === null, "an entry for a custom
 });
 
 // The [days] after a stop's figures is shown capped at ±90; the row keeps the real figure.
+memory["bbb-gate-role"] = "admin";
 ok(api.daysBracketHtml(28.4).includes("[28]") && api.daysBracketHtml(90).includes("[90]")
    && api.daysBracketHtml(213).includes("[90]") && api.daysBracketHtml(-1661.3).includes("[-90]")
    && api.daysBracketHtml(-89.6).includes("[-90]") && api.daysBracketHtml(null) === "" && api.daysBracketHtml(0).includes("[0]"),
@@ -952,6 +963,7 @@ ok(api.daysBracketHtml(28.4).includes("[28]") && api.daysBracketHtml(90).include
   ok(api.stopFiguresHtml(toGo, 165).includes("[-31]") && !api.stopFiguresHtml(toGo, 165).includes("[-76]")
      && api.stopFiguresHtml(past, 165).includes("[12]"), "a stop's [n] is days from 75%, not from full");
 }
+delete memory["bbb-gate-role"];
 
 // ── Named outcomes, barrel drops and route tasks (Sarge, 2026-11-14) ──
 {

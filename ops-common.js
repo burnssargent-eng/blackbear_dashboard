@@ -86,15 +86,18 @@ function opsDeviceRole() {
  * open too, but no menu or search lists them (Sarge).
  *   routes       "go": My Route's list is bars that open the active route, with nothing to change
  *                (opsRoutesGoOnly); left out: each route unfolds to its stops, crew and ⋯ menu
+ *   days         the [28] beside a stop, days past its pickup point: true, or the names in that role who
+ *                see it (Sarge, 2026-12-30: himself and Jim only, so not Erin, who shares Jim's role).
+ *                Left out: nobody. The Projections page keeps its own column for whoever opens it
  *   emptyRoutes  true: My Route also lists the routes with no stops (Sarge and Jim only, 2026-12-29)
  */
 const OPS_DRIVER_PAGES = ["ops-myroute.html", "ops-outgoing.html", "ops-time.html", "ops-customer.html", "search-frame.html", "index.html", "region.html", "year.html", "town.html"];
 const OPS_VIEWS = {
-  admin:   { tabs: ["myroute", "assign", "calendar"], emptyRoutes: true, projections: true, stats: "full", accountLinks: true, pages: null,
+  admin:   { tabs: ["myroute", "assign", "calendar"], emptyRoutes: true, days: true, projections: true, stats: "full", accountLinks: true, pages: null,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg"],
              more: ["outgoing", "time", "inactive", "dashboard", "projections", "history", "schmootz", "about"] },
   // Jim's order (2026-12-14): his tabs, and More's tiles; Erin sees the same.
-  office:  { tabs: ["assign", "myroute", "calendar", "projections"], emptyRoutes: true, projections: true, stats: "full", accountLinks: true, pages: null,
+  office:  { tabs: ["assign", "myroute", "calendar", "projections"], emptyRoutes: true, days: ["Jim"], projections: true, stats: "full", accountLinks: true, pages: null,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg", "Towing"],
              more: ["outgoing", "time", "dashboard", "history", "inactive", "schmootz", "about"] },
   manager: { tabs: ["assign", "myroute", "calendar", "projections"], projections: false, stats: "actuals", accountLinks: true, pages: null,
@@ -135,6 +138,14 @@ function opsView(role = opsViewRole()) {
 /** Whether a stop's projected gallons show on the Ops pages in this view (My Route's route totals always do). */
 function opsShowProjections() {
   return opsView().projections;
+}
+
+/** Whether the [days] beside a stop show: Sarge and Jim only (Sarge, 2026-12-30). By name inside a shared role; a name not known yet shows none. */
+function opsShowDays() {
+  const days = opsView().days;
+  if (!Array.isArray(days)) return !!days;
+  const person = typeof opsDb !== "undefined" && opsDb && opsDb.person;
+  return !!person && days.includes(person.name);
 }
 
 /** Whether My Route's list only opens the active route (the drivers): no crew pickers, ⋯, dragging or removing (Sarge, 2026-12-29). */
@@ -1289,16 +1300,16 @@ function searchRank(query, name) {
  * The figures after a customer's name, as the source site's Today's Routes
  * puts "(capacity) [days]" there:
  *   (~87 gal / 300) [28]   projected gallons over capacity, coloured by % full,
- *                          then days past full (negative = days still to full)
+ *                          then days past the pickup point (Sarge and Jim only: opsShowDays)
  *   (300) will-call        a customer with no projection: capacity, and why
  * `capacity` is the stop's own when the caller has one.
  */
 function stopFiguresHtml(row, capacity) {
   const cap = capacity ?? (row && row.capacity) ?? null;
   const capText = cap === null ? "—" : formatNumber(cap);
-  // A view without projections (OPS_VIEWS: SJ and the drivers, 2026-12-15; kept 2026-12-22): "(300) [28]",
-  // the capacity plain, the days kept, nothing else (Jim: start them simple).
-  if (!opsShowProjections()) return `<span class="graytext">(${capText})</span>${daysBracketHtml(daysPast75(row))}`;
+  // A view without projections (OPS_VIEWS: SJ and the drivers, 2026-12-15; kept 2026-12-22): "(300)",
+  // the capacity plain, nothing else (Jim: start them simple; no [days] since 2026-12-30).
+  if (!opsShowProjections()) return `<span class="graytext">(${capText})</span>`;
   const est = stopEstimate(row);
   if (est.kind !== "projected") {
     return `<span class="graytext">(${capText})</span>` +
@@ -1323,11 +1334,11 @@ function daysPast75(row) {
 
 /**
  * " [28]": days past 75% (daysPast75), shown capped at ±90 ("[90]", "[-90]"); nothing when there
- * is no figure. Display only: the export, the ranking and every sort keep the real figure.
+ * is no figure, or the viewer is not Sarge or Jim (opsShowDays). Display only: the export, the ranking and every sort keep the real figure.
  */
 const DAYS_SHOWN_CAP = 90;
 function daysBracketHtml(days) {
-  if (days === null || days === undefined) return "";
+  if (days === null || days === undefined || !opsShowDays()) return "";
   const shown = Math.max(-DAYS_SHOWN_CAP, Math.min(DAYS_SHOWN_CAP, Math.round(days)));
   return ` <span class="ops-days">[${shown}]</span>`;
 }

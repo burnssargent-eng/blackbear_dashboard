@@ -202,8 +202,10 @@ views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role 
                      Routes with no stops are on My Route's list for admin and office only (emptyRoutes, opsShowEmptyRoutes).
                      So the office must set a route's driver, or the Calendar shows none.
                      Projected gallons: a stop's own estimate shows SJ only on projections.html, the drivers nowhere (stop lines
-                     "(300) [28]", nothing on Assign's or search's bars); My Route's route totals and truck % show to all
+                     "(300)", nothing on Assign's or search's bars); My Route's route totals and truck % show to all
                      (Sarge, 2026-12-23); the yearly forecast on Dashboard/Regions shows to all who open them.
+                     The [28] days beside a stop: Sarge and Jim only on the Ops pages (OPS_VIEWS days, opsShowDays, Sarge
+                     2026-12-30); Jim by name, since Erin shares his role. projections.html keeps its days column.
                      Stats: SJ's has averages and region only. "Earlier account" / "Also collected as" / "Now on"
                      under a customer's name: not for the drivers. Display only: each account keeps its own pickups and projection.
                      The drivers' Dashboard links on to regions, years and towns: those OPEN (former customers do not),
