@@ -29,7 +29,7 @@ const api = new Function("window", "let opsDb = null;\n" + code + `
     stopFiguresHtml, projectionBadgeText, daysPast75,
     typedEntry, codeText, sourceCodeText, entryText, isCodeQty, CLOSING_QTY, todaysDrop, recordDrop, clearDrop, siteCodeText, openReplace, recordReplace, clearReplace, clearTodaysEntry,
     routeTasks, addTask, setTaskDone, setTaskRemoved, taskCarriedLabel, taskTitle, todayIso, localDay,
-    routeNote, routeNoteFrom, saveRouteNote, dropRouteNotes, putTaskBack, settleRouteNotes, clearRoute };`)(window);
+    routeNote, routeNoteFrom, saveRouteNote, removeRouteNote, dropRouteNotes, putTaskBack, settleRouteNotes, clearRoute };`)(window);
 
 let fails = 0;
 const ok = (cond, msg) => {
@@ -1241,6 +1241,13 @@ delete memory["bbb-gate-role"];
   api.saveRouteNote(two, 5, "North is closed", "SJ", noon(1));
   two.tasks.unshift(first);
   ok(api.routeNote(two, 5).text === "North is closed", "two phones each wrote one: the later shows, whichever the database lists first");
+  const later = two.tasks[1];
+  api.removeRouteNote(two, later);
+  ok(api.routeNote(two, 5) === null, "deleting it does not bring back the older one");
+  api.putTaskBack(two, later);
+  ok(api.routeNote(two, 5).text === "North is closed" && two.tasks[0].removed_at, "Undo brings back only the one deleted");
+  two.tasks[0].removed_at = null; api.removeRouteNote(two, two.tasks[0]);
+  ok(api.routeNote(two, 5).text === "North is closed", "deleting an older one leaves a later one");
   const fix = make();
   api.recordCollection(fix, stop(1), 40);
   fix.collections[0].at = at(-60).toISOString();
@@ -1269,8 +1276,9 @@ delete memory["bbb-gate-role"];
     "a deleted note's Undo takes the place of a stop's or a route's");
   ok(/\.ops-swipe-note > \.ops-route-note \{[^}]*touch-action: pan-y/.test(fs.readFileSync("ops.css", "utf8")),
     "sideways moves on a note are the page's, as on a stop, so the browser never takes the swipe");
-  ok(/gone = d\.taskId \? task :/.test(page) && /route-note-delete": \{[^]{0,300}routeNoteEdit\.route === routeId\) routeNoteEdit = null/.test(page),
+  ok(/gone = d\.taskId \? task :/.test(page) && /route-note-delete": \{[^]{0,300}routeNoteEdit\.route === routeId\) \{ routeNoteEdit = null;/.test(page),
     "Delete takes only the note the form opened, and a swipe leaves another route's form open");
+  ok(/opsKeyboardLift\(\(\) => document\.getElementById\("route-note-text"\)\)/.test(page), "the note's box is kept above a phone's keyboard");
   const saver = page.slice(page.indexOf('case "route-note-save"'), page.indexOf('case "rename"'));
   ok(/t\.client_id === e\.id/.test(saver) && /words === e\.was/.test(saver), "Save acts on the note the form opened");
   const sql = fs.readFileSync("db/schema.sql", "utf8");

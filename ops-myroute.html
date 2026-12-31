@@ -30,7 +30,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=c6e32483"></script>
+<script src="ops-common.js?v=bf434de6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
@@ -1463,27 +1463,29 @@ function onAct(b) {
       routeNoteEdit = { route: routeId, text, was: text, id: n ? n.task.client_id : null };
       render();
       opsFocus(document.getElementById("route-note-text"));
+      opsKeyboardLift(() => document.getElementById("route-note-text"));   // the box and Save stay above the keyboard
       return;
     }
-    case "route-note-cancel": routeNoteEdit = null; render(); return;
+    case "route-note-cancel": routeNoteEdit = null; opsKeyboardDone(); render(); return;
     case "route-note-delete": {   // swiped off the route list, or the form's Delete: gone at once, with Undo
       const n = routeNote(store, routeId), gone = d.taskId ? task : n && n.task;   // the form's: only the note it opened
-      if (routeNoteEdit && routeNoteEdit.route === routeId) routeNoteEdit = null;
+      if (routeNoteEdit && routeNoteEdit.route === routeId) { routeNoteEdit = null; opsKeyboardDone(); }
       if (!gone || gone.removed_at) { render(); return; }
       deletedNoteBar({ ...gone });
-      setTaskRemoved(store, gone.client_id, true);
+      removeRouteNote(store, gone);
       break;
     }
     case "route-note-save": {
       const e = routeNoteEdit, words = e ? e.text.trim() : "";
       if (!e) return;
       routeNoteEdit = null;
+      opsKeyboardDone();
       if (words === e.was) { render(); return; }
       if (!words) {   // emptied: the note the form opened is deleted, never one that arrived since
         const opened = (store.tasks || []).find(t => t.client_id === e.id && !t.removed_at);
         if (!opened) { render(); return; }
         deletedNoteBar({ ...opened });
-        setTaskRemoved(store, opened.client_id, true);
+        removeRouteNote(store, opened);
         break;
       }
       saveRouteNote(store, e.route, words, typeof opsDb !== "undefined" && opsDb && opsDb.person ? opsDb.person.name || "" : "");

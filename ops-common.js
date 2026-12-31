@@ -1810,6 +1810,16 @@ function saveRouteNote(store, routeId, words, by = "", now = new Date()) {
     { note, text: by, day: localDay(now), created_at: now.toISOString() });
 }
 
+/**
+ * Take one note off its route, with any older one still under it: two phones that each wrote one before syncing
+ * leave two, and the one it had replaced must not come back. A later one stays.
+ */
+function removeRouteNote(store, task) {
+  const wrote = t => new Date(t.created_at || 0);
+  (store.tasks || []).filter(t => isRouteNote(t) && String(t.route_id) === String(task.route_id) && !t.removed_at
+    && (t === task || wrote(t) <= wrote(task))).forEach(t => setTaskRemoved(store, t.client_id, true));
+}
+
 /** Clear route takes its note too. Returns copies, for Undo. */
 function dropRouteNotes(store, routeId) {
   const gone = (store.tasks || []).filter(t => isRouteNote(t) && String(t.route_id) === String(routeId) && !t.removed_at)
