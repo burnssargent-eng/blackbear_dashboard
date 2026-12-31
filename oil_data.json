@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-31T11:12:26-05:00",
+  "last_updated": "2026-12-31T11:42:37-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -35196,6 +35196,12 @@
       "geo_town": "Winooski",
       "gallons": 840,
       "city": "Winooski"
+    },
+    {
+      "month": "2026-12",
+      "geo_town": "Woodstock",
+      "gallons": 200,
+      "city": "Woodstock"
     }
   ],
   "monthly_by_county": [
@@ -43237,7 +43243,7 @@
     {
       "month": "2026-12",
       "county": "Windsor",
-      "gallons": 240
+      "gallons": 440
     }
   ],
   "yearly_totals": [
@@ -43287,11 +43293,11 @@
     },
     {
       "year": 2026,
-      "gallons": 286626
+      "gallons": 286826
     }
   ],
-  "all_time_total": 2217234,
-  "current_year_total": 286626,
+  "all_time_total": 2217434,
+  "current_year_total": 286826,
   "customer_count": 823,
   "unmapped_total": 42538,
   "monthly_totals": [
@@ -43869,7 +43875,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 20939
+      "gallons": 21139
     }
   ],
   "early_totals": [
@@ -55313,7 +55319,7 @@
     {
       "month": "2026-12",
       "region": "Central South",
-      "gallons": 588
+      "gallons": 788
     },
     {
       "month": "2026-12",
@@ -56385,7 +56391,7 @@
     {
       "year": 2026,
       "region": "Central South",
-      "gallons": 16353
+      "gallons": 16553
     },
     {
       "year": 2026,
@@ -56680,20 +56686,20 @@
     "Worcester": "Route 15"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28569,
+  "collections_count": 28571,
   "out_of_state_total": 42538,
   "active_customer_count": 536,
   "projection": {
     "latest_data_date": "2026-12-31",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 286626,
+    "current_ytd": 286826,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
     "previous_prorated_ytd": 269818.0,
-    "projected_current_year": 286626,
-    "percent_vs_previous_year": 0.062294
+    "projected_current_year": 286826,
+    "percent_vs_previous_year": 0.063035
   },
   "region_stats": {
     "Burlington/South Burlington": {
