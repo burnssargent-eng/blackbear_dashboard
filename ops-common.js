@@ -1479,9 +1479,7 @@ function recordCollection(store, customer, gallons, { active = false } = {}) {
   // A re-save keeps the entry's id, so the shared database records an edit.
   // `at`: when it was first logged (the database's entered_at). Edit takes the entry off and the retype puts
   // it back, so a correction keeps the time: a newer one would finish a stop put on since for the next visit.
-  const taken = entriesTakenOff.get(customer.customer_id);
-  const kept = taken && Date.now() - taken.when < EDIT_MS && taken.date === today ? taken.at : null;
-  entriesTakenOff.delete(customer.customer_id);
+  const kept = entryTimes()[customer.customer_id];
   store.collections.push({ customer_id: customer.customer_id, name: customer.name, gallons, date: today,
     at: (prev && prev.at) || kept || new Date().toISOString(),
     route_id: at ? at.routeId : (prev && !call ? prev.route_id ?? null : null), assignment_id: at ? at.stop.assignment_id : null,
@@ -1541,13 +1539,30 @@ function reorderStops(stops, ids) {
   return stops.map(s => (moving.has(s.customer_id) ? at.get(next[k++]) : s));
 }
 
+/**
+ * When today's entries taken off on this device were first logged: { customer id: time }, kept for the day
+ * (a retype may come after a call, or after the phone reloaded the page).
+ */
+const ENTRY_TIMES_KEY = "bbb-ops-entry-times";
+function entryTimes() {
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(ENTRY_TIMES_KEY));
+    return kept && kept.day === todayIso() ? kept.at : {};
+  } catch (err) { return {}; }
+}
+function keepEntryTime(entry) {
+  if (!entry.at || entry.extra || entry.date !== todayIso()) return;
+  try {
+    window.localStorage.setItem(ENTRY_TIMES_KEY, JSON.stringify({ day: todayIso(),
+      at: { ...entryTimes(), [entry.customer_id]: entry.at } }));
+  } catch (err) { /* the retype then takes its own time */ }
+}
+
 /** Remove today's own entry for a customer (Edit, Undo, a cancelled theft), keeping a barrel drop beside it. */
-const EDIT_MS = 10 * 60000;         // a retype this soon after Edit is a correction, not another visit
-const entriesTakenOff = new Map();  // customer id -> { at, date, when }: today's entry, just taken off
 function clearTodaysEntry(store, customerId, keep = () => false) {
   const today = todayIso();
   const was = todaysCollection(store, customerId);
-  if (was && was.at && !keep(was)) entriesTakenOff.set(customerId, { at: was.at, date: today, when: Date.now() });
+  if (was && !keep(was)) keepEntryTime(was);
   store.collections = store.collections.filter(c =>
     !(c.date === today && c.customer_id === customerId && !c.extra && !keep(c)));
 }
