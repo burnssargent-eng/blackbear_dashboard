@@ -771,7 +771,9 @@ onto `main`, so re-check the branch before the next commit.
    do not widen the PR. No general cleanup: `/simplify` only when Sarge asks.
 3. Run `python3 tests/run_checks.py` and push.
 4. Wait for GitHub on the latest commit: `gh pr checks <number> --watch`. Merge only when it passes. "No checks
-   reported" is not a pass: wait and ask again. If a failure is already on `main`, say so and ask Sarge.
+   reported" is not a pass: if none shows after two minutes, look at `gh pr view <number> --json mergeable`.
+   GitHub starts no checks on a CONFLICTING PR: merge `origin/main` into the branch (regenerate data files,
+   never hand-merge them), then steps 3 and 4 again. If a failure is already on `main`, say so and ask Sarge.
 5. Tell Sarge in a line or two what the review found, and what still needs a phone or browser check.
 
 This says how to merge, not when: Sarge's go-ahead is still needed.

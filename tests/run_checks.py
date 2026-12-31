@@ -7,10 +7,14 @@ GitHub runs it on every pull request (.github/workflows/pr-checks.yml).
     python3 tests/run_checks.py
 
 A new test needs no registration: any other .js here, or any *_test.py, is run.
+A .js test must end by printing a line such as "ALL CHECKS PASSED" (CLOSING below): Node
+exits 0 when an async test stops at an await that never settles, so its exit code alone
+would pass a test that never finished.
 """
 
 import glob
 import os
+import re
 import subprocess
 import sys
 import time
@@ -18,6 +22,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 TIMEOUT = 300   # seconds; a check that hangs is a failure, not a stuck run
+
+# How a finished .js test signs off, at the start of its last line (its single checks are indented).
+CLOSING = re.compile(r"(all\b.*(passed|current|integrity)|\d+ passed, 0 failed|customers page contract intact|expansion ok)", re.I)
 
 
 def commands():
@@ -35,6 +42,10 @@ def run(cmd):
         r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                            text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT)
         code, out = r.returncode, r.stdout
+        if code == 0 and cmd[0] == "node":
+            last = (out.rstrip().splitlines() or [""])[-1]
+            if not CLOSING.match(last):
+                code, out = 1, out + "\nError: stopped before its closing line (an await that never settles?)"
     except subprocess.TimeoutExpired:
         code, out = 1, f"Error: still running after {TIMEOUT} seconds"
     except OSError as e:
