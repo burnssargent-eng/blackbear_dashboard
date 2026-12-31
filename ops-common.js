@@ -79,7 +79,9 @@ function opsDeviceRole() {
  *                site-gate.js keeps the same lists (GATE_PAGES), checked by tests/ops_test.js.
  *                Search lists only the role's tabs, not every page it may open.
  *   maps         "apple" or "google": where Maps and a customer's address open (opsMapsUrl)
- *   calls        My Route's "Call ▾", in order: names in office_phones ("Towing" is LaRoche Towing)
+ *   calls        My Route's "Call ▾", in order: names in office_phones ("Towing" is LaRoche Towing).
+ *                The person signed in is left out of their own (opsOfficeMine), so Madelyn, on
+ *                Patrick's role, has Patrick on hers (Sarge, 2026-12-30)
  * Jim, 2026-12-22: SJ (manager) sees what he sees, a stop's projected gallons only on the Projections
  * page. Patrick is 'driver', Greg 'driver_basic': since 2026-12-29 (Sarge, Jim) the same tabs and pages,
  * two roles only for their Call lists. The Dashboard links on to regions, years and towns, so those
@@ -104,7 +106,7 @@ const OPS_VIEWS = {
              maps: "apple", calls: ["Jim", "Patrick", "Greg", "Towing"],
              more: ["outgoing", "time", "dashboard", "history", "inactive", "schmootz", "about"] },
   driver:  { tabs: ["myroute", "outgoing", "time", "dashboard"], routes: "go", projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
-             maps: "google", calls: ["SJ", "Jim", "Greg", "Towing"], more: null },
+             maps: "google", calls: ["SJ", "Jim", "Patrick", "Greg", "Towing"], more: null },
   driver_basic: { tabs: ["myroute", "outgoing", "time", "dashboard"], routes: "go", projections: false, stats: null, accountLinks: false, pages: OPS_DRIVER_PAGES,
              maps: "google", calls: ["SJ", "Jim", "Patrick", "Towing"], more: null },
 };
@@ -743,7 +745,7 @@ const OPS_ROUTE_NAMES = { 2: "Route 2 East/Route 5", 3: "North-Northeast", 4: "S
 
 // Who can drive a route (Sarge, 2026-12-07), in the Driver… dropdown's order. route_drivers keeps the
 // name as text, so a new driver is one more name here; a saved name not listed still shows.
-const OPS_DRIVERS = ["Patrick", "SJ", "Jim", "Greg"];
+const OPS_DRIVERS = ["Patrick", "SJ", "Jim", "Greg", "Madelyn"];
 
 /**
  * The route dropdowns' order: the Assign Routes region filter's (ASSIGN_REGION_ORDER, Jim,

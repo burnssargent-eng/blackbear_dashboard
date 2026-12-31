@@ -413,7 +413,7 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   }
   ok(api.opsMapsUrl("", "driver") === null, "no address, no maps link");
   const phones = ["Jim", "SJ", "Sarge", "Patrick", "Greg", "Towing"].map(name => ({ name, phone: "+18025550100" }));
-  for (const [role, want] of [["manager", "Jim,Patrick,Greg,Towing"], ["driver", "SJ,Jim,Greg,Towing"], ["driver_basic", "SJ,Jim,Patrick,Towing"],
+  for (const [role, want] of [["manager", "Jim,Patrick,Greg,Towing"], ["driver", "SJ,Jim,Patrick,Greg,Towing"], ["driver_basic", "SJ,Jim,Patrick,Towing"],
     ["office", "SJ,Jim,Patrick,Greg,Towing"], ["admin", "SJ,Jim,Patrick,Greg"]]) {
     ok(api.opsCallList(phones, role).map(p => p.name).join() === want, `${role}: Call is ${want}`);
   }
