@@ -58,6 +58,8 @@ const OPS_LATE_KEY = "bbb-ops-rows-late-v1";
 const OPS_LATE_IDS = 300;             // customers kept per part, the latest ones
 const OPS_LATE_MAX_CHARS = 300000;    // the unsent queue always has room (OPS_ROWS_MAX_CHARS)
 const OPS_COLLECTION_DAYS = 60;   // how far back pickups are loaded
+// Today notes stay until the stop is logged from this day on; older ones cleared after two days, and must not come back.
+const OPS_NOTES_SINCE = "2026-12-29";
 const OPS_STUCK_TRIES = 5;
 const OPS_SEND_MS = 15000;        // one write gives up after this and is retried
 
@@ -596,8 +598,8 @@ async function opsFetchRows() {
       .catch(without(() => all(() => c.from("oil_left").select("customer_id,checked_on,gallons_left,route_id")
         .gte("checked_on", since).order("id"), "oil left")))
       .catch(without(() => [])),
-    // Notes written yesterday or today (older ones have cleared); none before the table exists.
-    all(() => c.from("daily_notes").select("customer_id,day,note").gte("day", opsDayBefore(todayIso()))
+    // Today notes, cleared ones too (opsOpenNotes decides); none before the table exists.
+    all(() => c.from("daily_notes").select("customer_id,day,note").gte("day", OPS_NOTES_SINCE)
       .order("customer_id"), "today's notes").catch(without(() => [])),
     // Route tasks not removed and not ticked before yesterday; none before the table exists.
     all(() => c.from("route_tasks").select(OPS_TASK_COLS).is("removed_at", null)
@@ -1213,6 +1215,13 @@ function opsDayBefore(iso) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** The calendar day after a "YYYY-MM-DD" day. */
+function opsDayAfter(iso) {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 /**
  * The marks (marks.js: Oil Left and thefts until the next pickup) as this page has them now: the
  * store's own entries, unsent ones included, and the database's for the days before the store starts.
@@ -1238,48 +1247,79 @@ function opsMarks(store, index) {
 }
 
 /**
- * Today's note for a customer, or "". A note shows the day it is written and all of the next day
- * (Jim writes them the evening before a route), then clears; the newest wins. Checked on every
- * draw, so a page left open overnight drops it too.
+ * A customer's Today notes that have not cleared, newest first: [{ day, note, done }]. A note stays until
+ * the stop is logged (Jim, 2026-12-30): any entry of the stop's own on its day or later, a code too, never a
+ * barrel drop beside it. `done` = logged today: the dot goes at once, the words stay to the end of the day,
+ * so a driver who saves the gallons first can still read them. Checked on every draw.
  */
+function opsOpenNotes(id) {
+  const today = todayIso(), since = opsStoreSince();
+  const rows = (opsDb && opsDb.rows && opsDb.rows.dailyNotes || []).filter(n => n.customer_id === id && n.day >= OPS_NOTES_SINCE);
+  if (!rows.length) return [];
+  const logged = ((opsDb.store && opsDb.store.collections) || []).filter(c => c.customer_id === id && !c.extra).map(c => c.date);
+  // The store holds OPS_COLLECTION_DAYS of entries; for an older note the nightly's last pickup counts too.
+  const last = ((opsDb.index && opsDb.index.get(id)) || {}).last_pickup;
+  return rows.filter(n => !logged.some(d => d >= n.day && d < today) && !(n.day < since && last && last >= n.day && last < today))
+    .map(n => ({ day: n.day, note: n.note, done: logged.some(d => d >= n.day && d === today) }))
+    .sort((a, b) => (a.day < b.day ? 1 : -1));
+}
+
+/** The Today note showing for a customer, or "". */
 function opsTodayNote(id) {
-  const today = todayIso(), from = opsDayBefore(today);
-  const rows = (opsDb && opsDb.rows && opsDb.rows.dailyNotes || [])
-    .filter(n => n.customer_id === id && n.day >= from && n.day <= today);
-  rows.sort((a, b) => (a.day < b.day ? 1 : -1));
-  return rows.length ? rows[0].note : "";
+  const open = opsOpenNotes(id);
+  return open.length ? open[0].note : "";
+}
+
+/** "Today", or "Today (from 12/27)" once the note is older than yesterday. */
+function opsTodayLabel(id) {
+  const n = opsOpenNotes(id)[0];
+  if (!n || n.day >= opsDayBefore(todayIso())) return "Today";
+  const [, m, d] = n.day.split("-");
+  return `Today (from ${Number(m)}/${Number(d)})`;
+}
+
+/**
+ * The purple dot while a Today note waits (Jim's ask, Sarge's design, 2026-12-30): before a route's title
+ * when any of its stops (ids) has one, and before that stop's name inside the route. "" otherwise.
+ */
+function opsNoteDotHtml(ids) {
+  const waiting = [].concat(ids).some(id => { const n = opsOpenNotes(id)[0]; return !!n && !n.done; });
+  return waiting ? `<span class="ops-note-dot" role="img" aria-label="Has a note for today" title="Has a note for today"></span>` : "";
 }
 
 /**
  * Save a customer's Notes and Today's note, sending only what differs from `was`. Notes go on the
  * customer (the nightly copies notes only for new customers, so the edit stays; it never reaches the
- * source site); Today's note is its own row dated today, so an edit restarts its two days. Saving
- * or emptying it removes yesterday's row, which would otherwise show again. Throws when not saved.
+ * source site); Today's note is its own row, dated today, or tomorrow when the stop is already logged
+ * today: that note is for the next visit. Saving or emptying it removes the ones it replaces, which
+ * would otherwise show again. Throws when not saved.
  */
 async function opsSaveNotes(id, now, was) {
   return opsDirectWrite(async () => {
     const c = opsDb && opsDb.client;
     if (!c) throw new Error("sign in to edit notes");
     opsNeedsSent(id);
-    const notes = now.notes.trim(), today = now.today.trim(), day = todayIso();
+    const notes = now.notes.trim(), today = now.today.trim();
     if (notes !== (was.notes || "").trim()) {
       const { error } = await c.from("customers").update({ notes: notes || null }).eq("id", id);
       if (error) throw new Error(error.message);
       opsPatchCustomer(id, { notes });
     }
     if (today !== (was.today || "").trim()) {
-      // Write today's first, then clear older ones, so a failed save never loses the note.
-      const yesterday = opsDayBefore(day);
+      const day = todaysCollection(opsDb.store || { collections: [] }, id) ? opsDayAfter(todayIso()) : todayIso();
+      const open = opsOpenNotes(id).map(n => n.day);
+      const old = open.filter(d => !(today && d === day));
+      // Write the new one first, then clear the old, so a failed save never loses the note.
       if (today) {
         const { error } = await c.from("daily_notes").upsert({ customer_id: id, day, note: today }, { onConflict: "customer_id,day" });
         if (error) throw new Error(error.message);
       }
-      const { error } = today
-        ? await c.from("daily_notes").delete().eq("customer_id", id).eq("day", yesterday)
-        : await c.from("daily_notes").delete().eq("customer_id", id).gte("day", yesterday);
-      if (error) throw new Error(error.message);
+      if (old.length) {
+        const { error } = await c.from("daily_notes").delete().eq("customer_id", id).in("day", old);
+        if (error) throw new Error(error.message);
+      }
       if (opsDb.rows) {
-        opsDb.rows.dailyNotes = (opsDb.rows.dailyNotes || []).filter(r => !(r.customer_id === id && r.day >= yesterday));
+        opsDb.rows.dailyNotes = (opsDb.rows.dailyNotes || []).filter(r => !(r.customer_id === id && (r.day === day || old.includes(r.day))));
         if (today) opsDb.rows.dailyNotes.push({ customer_id: id, day, note: today });
       }
     }

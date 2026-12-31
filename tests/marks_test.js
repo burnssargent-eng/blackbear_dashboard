@@ -46,8 +46,8 @@ ok(!/~|40/.test(m.marksNotesHtml(both, 2)), "no estimate in the Notes");
 {
   const src = fs.readFileSync("ops-myroute.html", "utf8");
   const fn = src.match(/function notesPhotosHtml[\s\S]*?\n}\n/)[0];
-  const run = (today, d, showing) => new Function("photosReady", "opsPhotosFor", "todayNoteFor", "marksNotesHtml", "marksNow",
-    "todayIso", "escapeHtml", "notesHtml", "opsPhotoStripHtml", `${fn}; return notesPhotosHtml;`)(true, () => [1], () => today, () => "[mark]",
+  const run = (today, d, showing) => new Function("photosReady", "opsPhotosFor", "todayNoteFor", "todayLabel", "marksNotesHtml", "marksNow",
+    "todayIso", "escapeHtml", "notesHtml", "opsPhotoStripHtml", `${fn}; return notesPhotosHtml;`)(true, () => [1], () => today, () => "Today", () => "[mark]",
     {}, () => "", x => x, (id, x) => x, () => "[photos]")(1, d, showing);
   const closed = run("gate shut", { notes: "round back" }, false);
   ok(["gate shut", "[mark]", "round back"].every(t => closed.includes(t)) && !closed.includes("[photos]"), "a closed stop: today's note, marks, note, no photos");
