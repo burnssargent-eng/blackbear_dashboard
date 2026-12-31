@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=5f5f70d1">
+  <link rel="stylesheet" href="ops.css?v=760a96a6">
 </head>
 
 <body>
@@ -34,9 +34,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=9cc460e1"></script>
-<script src="ops-search.js?v=11245e26"></script>
-<script src="ops-photos.js?v=f678854f"></script>
+<script src="ops-db.js?v=40290634"></script>
+<script src="ops-search.js?v=2d8c5ef6"></script>
+<script src="ops-photos.js?v=97e9e99d"></script>
 <script>
 /*
  * My Route (shadow): the source site's "My Route" and "Today's Routes" in one
@@ -708,7 +708,7 @@ let openDetails = null;   // customer id whose More line is open (one at a time)
 let theftOpen = null;     // customer id whose theft form is open
 let leftOpen = null;      // customer id whose Oil Left form is open
 let noteEdit = null;      // { id, text, today, busy, msg }: the notes being edited (Notes and Today's note)
-let photoAdd = null;      // { id, msg }: a photo uploading from My Route
+const photoAdds = new Map();   // customer id -> { msg, pct }: a photo or video uploading from My Route, one per stop
 let marksNow = null;      // the marks (marks.js) for the draw under way: worked out once, not per stop
 let stopAdd = false;      // the driver view's Add stop box, open
 // A browser can pair this page with an older ops-common.js for a few minutes
@@ -908,7 +908,7 @@ const PHOTO_ICON = `<svg class="ops-btn-icon" width="16" height="16" viewBox="0 
   stroke-width="2" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"></path><circle cx="12" cy="13" r="4"></circle></svg>`;
 
 function actionBlockHtml(id, d, c, open) {
-  const busy = photoAdd && photoAdd.id === id && !photoAdd.msg;
+  const adding = photoAdds.get(id), busy = adding && !adding.msg;
   const tel = telHref(d.phone);
   const dropped = tasksReady && todaysDrop(store, id);
   const barrel = tasksReady && !dropped && barrelOpen === id;
@@ -916,7 +916,7 @@ function actionBlockHtml(id, d, c, open) {
   if (!open) return "";
   return `<div class="ops-act-block">
       <button type="button" class="btn ops-act-tile" data-act="note-edit" data-id="${id}">${NOTE_ICON}Note</button>
-      ${photosReady ? `<button type="button" class="btn ops-act-tile" data-act="photo-add" data-id="${id}"${busy ? " disabled" : ""}>${PHOTO_ICON}${busy ? "Adding…" : "Photo"}</button>` : gap("")}
+      ${photosReady ? `<button type="button" class="btn ops-act-tile" data-act="photo-add" data-id="${id}"${busy ? " disabled" : ""}>${PHOTO_ICON}<span data-photo-pct>${busy ? adding.pct ? `${adding.pct}%` : "Adding…" : "Photo"}</span></button>` : gap("")}
       ${oilLeftReady ? `<button type="button" class="btn btn-outline-primary" data-act="left" data-id="${id}">Oil Left</button>` : gap("")}
       ${tasksReady && !dropped ? `<button type="button" class="btn ops-drop-btn${barrel ? " ops-drop-on" : ""}" data-act="barrel" data-id="${id}" aria-expanded="${barrel}">Barrel</button>` : gap("")}
       ${barrel ? `<div class="ops-barrel-row">
@@ -936,9 +936,9 @@ function actionBlockHtml(id, d, c, open) {
  */
 function moreHtml(id, d, c, open) {
   const editing = noteEdit && noteEdit.id === id;
-  const busy = photoAdd && photoAdd.id === id;
+  const adding = photoAdds.get(id);
   const more = editing ? "" : actionBlockHtml(id, d, c, open);
-  const msg = busy && photoAdd.msg ? `<div class="text-danger small mt-1">${escapeHtml(photoAdd.msg)}</div>` : "";
+  const msg = adding && adding.msg ? `<div class="text-danger small mt-1">${escapeHtml(adding.msg)}</div>` : "";
   if (editing) return `${more}<div class="ops-note-edit">
       <label for="today-${id}" class="ops-note-label">Today's note <span class="text-muted">(stays until the stop is logged)</span></label>
       <textarea class="form-control" id="today-${id}" rows="2" data-today-draft>${escapeHtml(noteEdit.today)}</textarea>
@@ -973,21 +973,36 @@ async function saveNote() {
   opsRedraw(render);   // someone may be typing the next stop's gallons by now (Rendering rules)
 }
 
-/** Pick a photo (from the tap itself, as iPhone requires), upload it, reload the strip. */
+/** A redraw for an upload that ended, minutes after its tap: it waits while a finger holds or drags a stop. */
+function redrawWhenFree(draw) {
+  if (opsGestureBusy()) setTimeout(() => redrawWhenFree(draw), 200);
+  else opsRedraw(draw);
+}
+
+/**
+ * Pick a photo or video (from the tap itself, as iPhone requires), upload it, reload the strip.
+ * At a stop whose entry today is a theft it is that theft's (Jim, 2026-12-30).
+ */
 function addPhoto(id) {
   opsPhotoPick(async file => {
-    photoAdd = { id, msg: "" };
+    const mine = { msg: "", pct: 0 };
+    photoAdds.set(id, mine);
     opsRedraw(render);
     try {
-      await opsPhotoUpload(id, file, "");
-      photoAdd = null;
-      openDetails = null;
+      const today = todaysCollection(store, id), stop = storeStops(store, store.my.routeId).find(s => s.customer_id === id);
+      await opsPhotoUpload(id, file, "", { name: stop ? stop.name : "", theft: today && today.theft ? today.client_id : null, onProgress: pct => {
+        mine.pct = pct;
+        const t = document.querySelector(`[data-act="photo-add"][data-id="${id}"] [data-photo-pct]`);
+        if (t) t.textContent = `${pct}%`;
+      } });
+      photoAdds.delete(id);
+      if (openDetails === id) openDetails = null;   // never another stop's, opened meanwhile
       photosKey = "";
       loadRoutePhotos();
     } catch (err) {
-      photoAdd = { id, msg: err.message };
+      mine.msg = err.message;
     }
-    opsRedraw(render);
+    redrawWhenFree(() => keepPlace(render));
   });
 }
 
@@ -1351,7 +1366,7 @@ function loadRoutePhotos() {
     if (!ok) { photosKey = ""; return; }
     const el = document.activeElement;
     if (el && el.matches("input, textarea, select")) el.addEventListener("blur", () => setTimeout(() => opsRedraw(() => keepPlace(render)), 50), { once: true });
-    else opsRedraw(() => keepPlace(render));
+    else redrawWhenFree(() => keepPlace(render));
   });
 }
 
