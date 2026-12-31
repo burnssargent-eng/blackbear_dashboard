@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-31T12:12:44-05:00",
+  "last_updated": "2026-12-31T12:42:32-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -35200,7 +35200,7 @@
     {
       "month": "2026-12",
       "geo_town": "Woodstock",
-      "gallons": 200,
+      "gallons": 215,
       "city": "Woodstock"
     }
   ],
@@ -43243,7 +43243,7 @@
     {
       "month": "2026-12",
       "county": "Windsor",
-      "gallons": 440
+      "gallons": 455
     }
   ],
   "yearly_totals": [
@@ -43293,12 +43293,12 @@
     },
     {
       "year": 2026,
-      "gallons": 286826
+      "gallons": 286841
     }
   ],
-  "all_time_total": 2217434,
-  "current_year_total": 286826,
-  "customer_count": 823,
+  "all_time_total": 2217449,
+  "current_year_total": 286841,
+  "customer_count": 824,
   "unmapped_total": 42538,
   "monthly_totals": [
     {
@@ -43875,7 +43875,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 21139
+      "gallons": 21154
     }
   ],
   "early_totals": [
@@ -55319,7 +55319,7 @@
     {
       "month": "2026-12",
       "region": "Central South",
-      "gallons": 788
+      "gallons": 803
     },
     {
       "month": "2026-12",
@@ -56391,7 +56391,7 @@
     {
       "year": 2026,
       "region": "Central South",
-      "gallons": 16553
+      "gallons": 16568
     },
     {
       "year": 2026,
@@ -56686,20 +56686,20 @@
     "Worcester": "Route 15"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28571,
+  "collections_count": 28572,
   "out_of_state_total": 42538,
-  "active_customer_count": 536,
+  "active_customer_count": 537,
   "projection": {
     "latest_data_date": "2026-12-31",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 286826,
+    "current_ytd": 286841,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
     "previous_prorated_ytd": 269818.0,
-    "projected_current_year": 286826,
-    "percent_vs_previous_year": 0.063035
+    "projected_current_year": 286841,
+    "percent_vs_previous_year": 0.063091
   },
   "region_stats": {
     "Burlington/South Burlington": {
@@ -56711,8 +56711,8 @@
       "active": 68
     },
     "Central South": {
-      "customers": 55,
-      "active": 42
+      "customers": 56,
+      "active": 43
     },
     "Falcor": {
       "customers": 3,
@@ -56859,10 +56859,10 @@
     },
     {
       "year": 2026,
-      "places_serviced": 490,
-      "gained": 54,
+      "places_serviced": 491,
+      "gained": 55,
       "lost": 13,
-      "net": 41
+      "net": 42
     }
   ],
   "dormant_cutoff": "2025-01-01",
@@ -57175,6 +57175,7 @@
       1549
     ],
     "Central South": [
+      -1788118163,
       800,
       802,
       803,
@@ -58101,7 +58102,7 @@
     {
       "year": 2026,
       "active_jan1": 471,
-      "gained_new": 52,
+      "gained_new": 53,
       "gained_successor": 6,
       "lost": 2,
       "dropped": 0,
@@ -58111,7 +58112,7 @@
       "moved": 0,
       "unknown": 0,
       "moved_followed": 0,
-      "gained": 58,
+      "gained": 59,
       "ended": 15,
       "churn": 0.0042,
       "churn_high": 0.0042,
@@ -58138,6 +58139,6 @@
     "avg_gained_new": 57.8,
     "avg_gained_successor": 1.8,
     "median_years_served": 1.9,
-    "current_businesses": 514
+    "current_businesses": 515
   }
 }
