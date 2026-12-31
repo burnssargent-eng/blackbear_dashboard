@@ -192,7 +192,7 @@ back-link.js         "← <page>" under a page's header, ONLY after one of the c
                      "← Assign Routes" and green "← Back to the dashboard" links went with it. A new page loads
                      it and joins PAGE_NAMES (tests/back_link_test.js).
 views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role is admin (Sarge), office (Jim, Erin),
-                     manager (SJ; the same name in office_phones, route_drivers and any login's people.name), driver (Patrick) or driver_basic (Greg). OPS_VIEWS (ops-common.js) says what each
+                     manager (SJ; the same name in office_phones, route_drivers and any login's people.name), driver (Patrick; Madelyn, a shop helper treated as a driver, not in office_phones, 2026-12-30) or driver_basic (Greg). OPS_VIEWS (ops-common.js) says what each
                      sees: tabs, More's tiles, projections, Stats, linked accounts, pages, maps app, Call ▾ order.
                      Admin: My Route · Assign · Calendar + More. Office and manager: Assign · My Route · Calendar ·
                      Projections + More (Outgoing, Dashboard, Historical's three, Inactive, Schmutz, About).
@@ -213,7 +213,7 @@ views by role        (Sarge and Jim, 2026-12-15; redone 2026-12-22) people.role 
                      site-gate.js keeps copies (GATE_PAGES sends a driver elsewhere to My Route; GATE_NAV is the drivers'
                      dashboard top links), dash-search.js others; tests/ops_test.js checks all.
                      Maps links go through opsMapsUrl: Apple for SJ, Google for the rest (Patrick asked, 2026-12-23). Call ▾ is
-                     OPS_VIEWS calls matched by name to office_phones ("Towing" = LaRoche; everyone but Sarge).
+                     OPS_VIEWS calls matched by name to office_phones ("Towing" = LaRoche; everyone but Sarge), minus the person signed in.
                      A later feature joins a role by a change to OPS_VIEWS; a new per-stop projected figure checks
                      opsShowProjections() first. "View as" (More, admin/office only; bbb-view-as, until Exit) previews
                      SJ's, Patrick's or Greg's view; saves are real.
