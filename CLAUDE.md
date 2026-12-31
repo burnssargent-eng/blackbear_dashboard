@@ -734,7 +734,10 @@ projection change, along with `analysis/README.md`.
 python3 validate_data.py          # ~82 checks on the generated data
 python3 check_town_mismatches.py  # town names vs the GeoJSON; exits non-zero on a real mismatch
 node tests/run_all.js             # every front-end suite; see tests/README.md
+python3 tests/run_checks.py       # all of the above + the Python tests, side by side (~30 s)
 ```
+
+GitHub runs `tests/run_checks.py` on every PR (`pr-checks.yml`).
 
 One standing warning, a town configured ahead of its first customer:
 `Northwest:Alburgh`. (The check reads towns through `region_key`, so an
@@ -758,6 +761,20 @@ early rather than trusting a green suite.
 Feature branch off current `main`, stage by name, PR, merge. Never commit to
 `main` directly — and note that `gh pr merge --delete-branch` drops you back
 onto `main`, so re-check the branch before the next commit.
+
+**Before every merge** (Sarge, 2026-12-30; merging deploys, and GitHub does not block a failing PR):
+
+1. Run the `code-review` skill on the branch's diff against `origin/main`: medium, or high when it touches
+   saving (`ops-db.js`), `sw.js`, `db/schema.sql`, sign-in, the workflows or the projection model. A change
+   to docs or comments only skips this step.
+2. Fix the real bugs it finds that this change caused. List older bugs, and anything left unfixed, for Sarge;
+   do not widen the PR. No general cleanup: `/simplify` only when Sarge asks.
+3. Run `python3 tests/run_checks.py` and push.
+4. Wait for GitHub on the latest commit: `gh pr checks <number> --watch`. Merge only when it passes. "No checks
+   reported" is not a pass: wait and ask again. If a failure is already on `main`, say so and ask Sarge.
+5. Tell Sarge in a line or two what the review found, and what still needs a phone or browser check.
+
+This says how to merge, not when: Sarge's go-ahead is still needed.
 
 A new file and whatever references it belong in the same commit; the data files
 and the config that generated them likewise.

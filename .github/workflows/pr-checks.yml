@@ -1,0 +1,47 @@
+name: PR Checks
+
+# Every test and data check on every pull request (Sarge, 2026-12-30). Merging deploys,
+# and until now the tests ran only when someone remembered to. It checks the PR as it
+# would be once merged into main. Read-only: it commits nothing and is given no secrets.
+#
+# Not a required check in GitHub's "Protect main" rule: the nightly and the rebuild push
+# straight to main, and that rule would block them. The merge rule in CLAUDE.md ("Before
+# every merge") waits for it instead.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true   # a newer push to the same PR replaces the older run
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # ops_db_test.js compares with an older ops-db.js from the history
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run every check
+        run: python tests/run_checks.py
