@@ -1281,8 +1281,8 @@ async function raceTests() {
     const done = sql.slice(sql.indexOf("cron.schedule('done-stops-clear'")).split("$cron$")[1];
     ok(/c\.picked_on < \(now\(\)/.test(done) && /c\.entered_at > s\.updated_at/.test(done) && /c\.source = 'site'/.test(done)
       && /c\.gallons <> 2 or c\.theft or c\.route_id = s\.route_id/.test(done) && /new\.gallons <> 2 or new\.theft/.test(sql) && /insert into public\.activity_log/.test(done), "the 12:05am job takes off only stops logged on an earlier day, after they went on the route");
-    ok(sql.includes("cron.schedule('done-stops-clear', '5 4,5 * * *'") && /'America\/New_York'\) = 0\s/.test(done),
-      "it runs just after midnight Vermont time, summer and winter: the page's own rule stops hiding them at midnight");
+    ok(sql.includes("cron.schedule('done-stops-clear', '5 4,5,7,8 * * *'") && /'America\/New_York'\) in \(0, 3\)\s/.test(done),
+      "it runs just after midnight Vermont time, summer and winter: the page's own rule stops hiding them at midnight; again at 3:05am for late sends");
     ok(/s\.route_id = 9 /.test(done) && /s\.route_id = 15 /.test(done) && /'swap tote'/.test(done) && /else not c\.extra end/.test(done),
       "it treats the tote routes as stopFinished does, and a barrel drop never clears an oil stop");
     const trig = sql.slice(sql.indexOf("create trigger customers_edit_rebuild"), sql.indexOf("execute function public.dispatch_edit_rebuild"));
