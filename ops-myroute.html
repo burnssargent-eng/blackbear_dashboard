@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=93fa204a">
+  <link rel="stylesheet" href="ops.css?v=85d2b284">
 </head>
 
 <body>
@@ -30,7 +30,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
 <script src="dashboard-utils.js?v=8e4cd44c"></script>
 <script src="route-utils.js?v=706b607d"></script>
-<script src="ops-common.js?v=a20aee04"></script>
+<script src="ops-common.js?v=2665c012"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
@@ -55,13 +55,13 @@ const SOURCE_CUSTOMER_URL = "https://jammal28.dreamhosters.com/tracking/customer
 let data = null, store = null, routeList = [];
 let openRoutes = new Set();          // route ids expanded in the list
 let addSearch = {};                  // route id -> text in its Add stop box
-let lastMoved = null;                // { route, i, n }: the stop (or n stops) just moved, flashed once
+let lastMoved = null;                // { route, ids }: the stops just moved (customer ids), flashed once
 let ticked = null;                   // { route, ids: Set of customer ids }: stops ticked to move together (one route at a time)
 let tickQuiet = 0;                   // until this time a click is the tail of a tap, drag or swipe already handled
 // A touch that lands while the page is still gliding stops the scroll; it is not a tap.
 let lastScroll = 0;
 addEventListener("scroll", () => { lastScroll = Date.now(); }, { passive: true });
-let removed = null;                  // { route, i, stop, timer }: the last stop removed, until Undo times out
+let removed = null;                  // { route, i, stop, timer } (i: its place among ALL the route's stops): the last stop removed, until Undo times out
 let routeMenu = null;                // the route id whose ⋯ menu is open (Clear route, Rename, Remove route)
 let routeUndo = null;                // { kind: "clear"|"remove", route, name, stops, undo, timer }: Undo for the ⋯ menu
 let routeNoteEdit = null;            // { route, text, keep, had }: the ⋯ menu's Route note form
@@ -110,18 +110,20 @@ function stopLabelHtml(l, sharedWith = null) {
  * 2026-12-07). Swiping a stop left to right
  * shows a red Remove strip under it; a swipe past 60% of the line removes it
  * (Undo for a few seconds), a shorter one slides back.
+ * Only stops still to do are drawn (stopFinished), so a line's number (data-drag) is its place in the
+ * list shown, NOT in the route: anything that changes the route goes by customer id.
  */
 function stopCardsHtml(routeId, lines) {
   const mv = lastMoved && lastMoved.route === routeId ? lastMoved : null;
   const tk = ticked && ticked.route === routeId ? ticked.ids : null;
-  return lines.map((l, i) => {
+  return lines.filter(l => !stopFinished(store, routeId, l.stop.customer_id)).map((l, i) => {
     const on = !!tk && tk.has(l.stop.customer_id);
-    const flash = mv && i >= mv.i && i < mv.i + (mv.n || 1);
+    const flash = !!mv && mv.ids.includes(l.stop.customer_id);
     return `
     <div class="ops-swipe">
       <div class="ops-swipe-bg" aria-hidden="true">Remove</div>
       <div class="ops-card ops-stopA${on ? " ops-ticked" : ""}${flash ? " ops-flash" : ""}" data-drag="${i}" data-route="${routeId}" data-cid="${l.stop.customer_id}">
-        <button type="button" class="ops-stop-x" data-act="remove" data-route="${routeId}" data-i="${i}"
+        <button type="button" class="ops-stop-x" data-act="remove" data-route="${routeId}" data-id="${l.stop.customer_id}"
           aria-label="Remove ${escapeHtml(l.stop.name)}" title="Remove">✕</button>
         <span class="ops-pick-name${l.stop.must_get ? " hotlist" : ""}">${noteDot(l.stop.customer_id)}${escapeHtml(l.stop.name)}</span>
         <span class="ops-pick-figs">${stopLabelHtml(l, l.dupOf !== null ? lines[l.dupOf].stop.name : null)}</span>
@@ -132,10 +134,11 @@ function stopCardsHtml(routeId, lines) {
   }).join("");
 }
 
-/** Ticks only for stops still on their route (another phone may have moved or removed one). */
+/** Ticks only for stops still listed on their route (another phone may have moved, removed or logged one). */
 function tidyTicks() {
   if (!ticked) return;
-  const here = new Set(storeStops(store, ticked.route).map(s => s.customer_id));
+  const here = new Set(storeStops(store, ticked.route).map(s => s.customer_id)
+    .filter(id => !stopFinished(store, ticked.route, id)));
   ticked.ids.forEach(id => { if (!here.has(id)) ticked.ids.delete(id); });
   if (!ticked.ids.size) ticked = null;
 }
@@ -218,6 +221,10 @@ function addMatchesHtml(routeId) {
   // A customer taken over by a new account is not offered (its new account is).
   const hits = pool.filter(c => !onRoute.has(c.customer_id) && !isReplaced(store, c.customer_id) &&
     matchesNameSearch(q, [c.name, c.city])).slice(0, 8);
+  // A finished stop is not in the list above, so say why it is not offered.
+  const finished = store.my ? null : storeStops(store, routeId).find(s =>
+    stopFinished(store, routeId, s.customer_id) && matchesNameSearch(q, [s.name]));
+  if (!hits.length && finished) return `<div class="ops-muted mt-1">${escapeHtml(finished.name)} is on this route, done today.</div>`;
   if (!hits.length) return `<div class="ops-muted mt-1">No match.</div>`;
   return `<div class="list-group mt-1">${hits.map(c => {
     const row = data.index.get(c.customer_id);
@@ -294,7 +301,13 @@ function routeHtml(route) {
   const live = { ...totals, ...liveRouteTotals(lines, store) };
   const id = route.route_id;
   const openTasks = tasksReady ? routeTasks(store, route.route_id).filter(t => !t.done_at).length : 0;
-  const sum = `${stops.length} stop${stops.length === 1 ? "" : "s"}${openTasks
+  // Finished stops leave the list; the route itself stays, so its driver can always get back to them.
+  // The gallons stay the whole route's, collected and still to come: what the truck will hold.
+  const finished = stops.filter(s => stopFinished(store, id, s.customer_id)).length;
+  const left = stops.length - finished;
+  const count = !finished ? `${stops.length} stop${stops.length === 1 ? "" : "s"}`
+    : left ? `${left} of ${stops.length} left` : `All ${stops.length} done`;
+  const sum = `${count}${openTasks
     ? ` · ${openTasks} task${openTasks === 1 ? "" : "s"}` : ""}${stops.length
     ? ` · ~${formatWhole(live.projected)} gal` : ""}`;
   if (opsRoutesGoOnly()) return routeGoHtml(route, sum);
@@ -328,8 +341,9 @@ function routeHtml(route) {
         </div>
         ${routeNoteEdit && routeNoteEdit.route === id ? routeNoteFormHtml() : routeNoteHtml(id, true)}
         ${listTasksHtml(id)}
-        ${stops.length ? `
-        <div class="ops-cards">${stopCardsHtml(id, lines)}</div>` : `<div class="ops-muted mb-2">No stops.</div>`}
+        ${left ? `
+        <div class="ops-cards">${stopCardsHtml(id, lines)}</div>` : stops.length ? "" : `<div class="ops-muted mb-2">No stops.</div>`}
+        ${finished ? `<div class="ops-muted mt-1 mb-1">${finished} done today, in the active route (Set My Route).</div>` : ""}
         ${stops.length ? routeTotalHtml(live, id) : ""}
         ${addSearchHtml(id)}
       </div>
@@ -425,7 +439,7 @@ function renderList() {
     <h2 class="ops-page-title mb-2">My Route <button type="button" class="btn ops-help-tog" id="help-tog" aria-expanded="${helpOpen}"
       aria-controls="help-text" aria-label="How to use this page">${helpOpen ? "▾" : "▸"}</button></h2>
     <div class="ops-muted mb-3" id="help-text"${helpOpen ? "" : " hidden"}>${opsRoutesGoOnly() ? "Tap a route to open it and start entering gallons."
-      : "Open a route to see and change its stops; hold a stop to drag it (tap several to tick them, then hold one to drag them together), swipe it (or a route note) right to remove it; Set My Route to start entering gallons."}
+      : "Open a route to see and change its stops; hold a stop to drag it (tap several to tick them, then hold one to drag them together), swipe it (or a route note) right to remove it; Set My Route to start entering gallons. A stop logged today leaves this list and stays in the active route."}
       Projections as of ${escapeHtml(formatDate(data.projections.as_of))}.</div>
     ${withStops.length ? `<div class="ops-route-list">${withStops.map(routeHtml).join("")}</div>`
       : `<div class="ops-muted">No routes with stops yet.</div>`}
@@ -581,22 +595,24 @@ function dropStop() {
     return;
   }
   tickQuiet = Date.now() + 400;   // the click after a drag's lift is not a tap
-  if (p.group) {
-    // The group, in its order, goes where the held stop was let go among the others; ticks clear.
-    const ids = ticked.ids, stops = storeStops(store, p.route);
-    const block = stops.filter(s => ids.has(s.customer_id)), rest = stops.filter(s => !ids.has(s.customer_id));
-    const next = [...rest.slice(0, p.target), ...block, ...rest.slice(p.target)];
+  // The stops as drawn, by customer; a finished one, not drawn, keeps its place (reorderStops).
+  const held = Number(p.row.dataset.cid);
+  const drawn = [...p.row.closest(".ops-cards").querySelectorAll("[data-drag]")].map(r => Number(r.dataset.cid));
+  const place = block => {
+    const rest = drawn.filter(id => !block.includes(id));
+    const stops = storeStops(store, p.route);
+    const next = reorderStops(stops, [...rest.slice(0, p.target), ...block, ...rest.slice(p.target)]);
     if (next.some((s, k) => s !== stops[k])) {
       store.routes[p.route] = next;
       saveStore(store);
     }
-    lastMoved = { route: p.route, i: p.target, n: block.length };
+    lastMoved = { route: p.route, ids: block };
+  };
+  if (p.group) {
+    // The group, in its order, goes where the held stop was let go among the others; ticks clear.
+    place(drawn.filter(id => ticked.ids.has(id)));
     ticked = null;
-  } else if (p.target !== p.i) {
-    store.routes[p.route] = moveStop(storeStops(store, p.route), p.i, p.target);
-    saveStore(store);
-    lastMoved = { route: p.route, i: p.target };
-  }
+  } else if (p.target !== p.i) place([held]);
   render();
 }
 
@@ -638,7 +654,7 @@ function endSwipe() {
   if (Math.max(0, p.x - p.x0) > p.width * SWIPE_REMOVE) {
     row.style.transform = `translateX(${p.width}px)`;
     setTimeout(() => { onAct({ dataset: p.note ? { act: "route-note-delete", route: String(p.route) }
-      : { act: "remove", route: String(p.route), i: String(p.i) } }); settled(); }, 150);
+      : { act: "remove", route: String(p.route), id: row.dataset.cid } }); settled(); }, 150);
   } else {
     row.style.transform = "";
     setTimeout(() => { row.style.transition = ""; wrap.classList.remove("ops-swiping", "ops-swipe-armed"); settled(); }, 160);
@@ -1376,13 +1392,16 @@ function onAct(b) {
   }
   const task = d.taskId ? (store.tasks || []).find(t => t.client_id === d.taskId) : null;
   switch (d.act) {
-    case "remove":   // gone at once; Undo puts it back in its place for a few seconds
+    case "remove": {   // gone at once; Undo puts it back in its place for a few seconds
+      const at = stops.findIndex(s => s.customer_id === Number(d.id));
+      if (at < 0) return;   // another phone took it off meanwhile
       if (removed) clearTimeout(removed.timer);
       if (routeUndo) { clearTimeout(routeUndo.timer); routeUndo = null; }
-      removed = { route: routeId, i, stop: stops[i], at: new Date().toISOString(),
+      removed = { route: routeId, i: at, stop: stops[at], at: new Date().toISOString(),
         timer: setTimeout(() => { removed = null; undoExpired(); }, UNDO_MS) };
-      store.routes[routeId] = removeStop(stops, i);
+      store.routes[routeId] = removeStop(stops, at);
       break;
+    }
     case "untick": ticked = null; showTicks(); return;
     case "unremove": {
       if (!removed) return;
@@ -1394,7 +1413,7 @@ function onAct(b) {
       (store.tasks || []).forEach(t => {
         if (t.kind === "route_note" && t.route_id === Number(removed.route) && t.done_at && t.done_at >= removed.at) t.done_at = null;
       });
-      lastMoved = { route: removed.route, i: removed.i };
+      lastMoved = { route: removed.route, ids: [removed.stop.customer_id] };
       removed = null;
       break;
     }

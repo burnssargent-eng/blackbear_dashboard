@@ -921,6 +921,32 @@ select cron.schedule('swap-tote-clear', '0 7,8 * * *', $cron$
       and o.customer_id = t.customer_id and o.done_at is null and o.removed_at is null)
 $cron$);
 
+-- A finished stop leaves its route overnight (Sarge, 2026-12-30). My Route's list hides a stop once it is
+-- logged and the active route keeps it for the day; nothing took it off after that (the 7am Jamaal reset
+-- used to, until the switch), so it would be back on the list the next morning. At 3am Vermont time, the
+-- same rule as stopFinished (ops-common.js; change both together), for a day before today:
+--   * an oil route: any entry but a barrel drop beside the stop (`extra`);
+--   * Pickup tote (9): an entry made on it; Drop tote (15): that, or any barrel delivery;
+--   * Swap tote: a drop, or an entry made on it, with no Replace still open.
+-- Only a pickup made after the stop went on the route counts (`updated_at`: set when it goes on, not when
+-- it moves), so a stop put on last night for today stays, and an old day added late clears nothing. When
+-- unsure it leaves the stop on. Pickups themselves are never touched, and keep their route.
+select cron.schedule('done-stops-clear', '0 7,8 * * *', $cron$
+  delete from public.route_stops s using public.collections c, public.routes r
+  where extract(hour from now() at time zone 'America/New_York') = 3
+    and r.id = s.route_id and c.customer_id = s.customer_id and c.source = 'site'
+    and c.picked_on < (now() at time zone 'America/New_York')::date
+    and c.picked_on >= (s.updated_at at time zone 'America/New_York')::date
+    and c.entered_at > s.updated_at
+    and case
+      when s.route_id = 9 then not c.extra and c.route_id = s.route_id
+      when s.route_id = 15 then c.extra or c.gallons = 3 or c.route_id = s.route_id
+      when lower(btrim(r.name)) = 'swap tote' then (c.extra or c.route_id = s.route_id)
+        and not exists (select 1 from public.route_tasks o where o.kind = 'barrel_replace'
+          and o.customer_id = s.customer_id and o.done_at is null and o.removed_at is null)
+      else not c.extra end
+$cron$);
+
 -- Edits reach Projections in minutes (Sarge, 2026-12-10): a customer page save
 -- that changes what customer_edits.csv exports (name, town, capacity, region,
 -- themes, status, projection type, why it went inactive) starts rebuild-edits.yml, which exports the
