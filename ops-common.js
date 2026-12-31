@@ -1446,8 +1446,7 @@ function stopForPickup(store, customerId, first = store.my ? store.my.routeId : 
   const at = id => ({ routeId: Number(id), stop: storeStops(store, id).find(s => s.customer_id === customerId) });
   if (first !== null && first !== undefined && at(first).stop) return at(first);
   const on = Object.keys(store.routes || {}).map(at).filter(x => x.stop);
-  const swap = (store.newRoutes || []).filter(r => String(r.name).trim().toLowerCase() === SWAP_ROUTE.toLowerCase()).map(r => r.route_id);
-  const oil = on.filter(x => ![9, 15, ...swap].includes(x.routeId));
+  const oil = on.filter(x => !toteRoute(store, x.routeId));
   const pool = oil.length ? oil : on;
   return pool.length === 1 ? pool[0] : null;
 }
@@ -1476,6 +1475,44 @@ function recordCollection(store, customer, gallons) {
 function todaysCollection(store, customerId) {
   const today = todayIso();
   return store.collections.find(c => c.date === today && c.customer_id === customerId && !c.extra) || null;
+}
+
+/** Which tote route this is ("pickup", "drop", "swap"), or null for an oil route. db/schema.sql tells them the same way. */
+function toteRoute(store, routeId) {
+  const id = Number(routeId);
+  if (id === 9) return "pickup";
+  if (id === 15) return "drop";
+  return (store.newRoutes || []).some(r => r.route_id === id &&
+    String(r.name).trim().toLowerCase() === SWAP_ROUTE.toLowerCase()) ? "swap" : null;
+}
+
+/**
+ * Is this stop finished for today on this route? Then My Route's list of all routes leaves it out; the
+ * active route still shows it, to see and edit (Sarge, 2026-12-30). On an oil route any entry of today's
+ * finishes it, wherever it was typed (gallons, Empty, a theft, any code); Oil Left alone or a barrel drop
+ * beside the stop does not, as in the active route. A tote route is another job at the same customer, so
+ * an oil pickup made on another route does not finish it: Drop tote needs a barrel delivered, Swap tote
+ * the old barrel's Replace closed, or the entry made on that route. The overnight job `done-stops-clear`
+ * (db/schema.sql) takes the same stops off for good: change both together.
+ */
+function stopFinished(store, routeId, customerId) {
+  const c = todaysCollection(store, customerId), tote = toteRoute(store, routeId);
+  if (!tote) return !!c;
+  const here = !!c && Number(c.route_id) === Number(routeId);
+  if (tote === "pickup") return here;
+  if (tote === "swap") return !openReplace(store, customerId) && (here || !!todaysDrop(store, customerId));
+  return here || !!todaysDrop(store, customerId) || (!!c && c.gallons === 3);
+}
+
+/**
+ * A route's stops with some of them put in a new order (`ids`, the ones a list shows). A stop not in
+ * `ids` keeps its own place, so reordering what is left never moves or drops a finished stop.
+ */
+function reorderStops(stops, ids) {
+  const at = new Map(stops.map(s => [s.customer_id, s]));
+  const next = ids.filter(id => at.has(id)), moving = new Set(next);
+  let k = 0;
+  return stops.map(s => (moving.has(s.customer_id) ? at.get(next[k++]) : s));
 }
 
 /** Remove today's own entry for a customer (Edit, Undo, a cancelled theft), keeping a barrel drop beside it. */
