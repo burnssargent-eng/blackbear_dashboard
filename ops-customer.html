@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=5f5f70d1">
+  <link rel="stylesheet" href="ops.css?v=760a96a6">
 </head>
 
 <body>
@@ -34,10 +34,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="site-gate.js?v=44091a69"></script>
 <script src="marks.js?v=6068fdc6"></script>
-<script src="ops-db.js?v=9cc460e1"></script>
+<script src="ops-db.js?v=40290634"></script>
 <script src="ops-endings.js?v=13711e42"></script>
-<script src="ops-search.js?v=11245e26"></script>
-<script src="ops-photos.js?v=f678854f"></script>
+<script src="ops-search.js?v=2d8c5ef6"></script>
+<script src="ops-photos.js?v=97e9e99d"></script>
 <script>
 /*
  * Customer page (shadow), after the source site's customer.php. Two tabs
@@ -91,7 +91,7 @@ let leftOld = [];         // this customer's Oil Left checks of any age, from th
 let editing = null;       // client_id whose edit form is open, or "left:<day>" for an Oil Left check
 let adding = false;       // the Collections tab's Add entry form is showing
 let undo = null;          // { text, run } for the Undo bar after a delete or a removed photo
-let newPhoto = null;      // { file, url, caption, busy, msg } while a picked photo waits for its caption
+let newPhoto = null;      // { file, url, video, theft, caption, busy, pct, msg } while a picked photo or video waits for its caption
 let flash = "";
 let siteHistory = null;   // historyIndex() over customer_history.json; null if it did not load
 let histRaw = null;       // customer_history.json itself, for the Why? picker's account search
@@ -132,7 +132,7 @@ function entriesReady() {
   return editReady && typeof opsCustomerDbRow === "function" && !!opsCustomerDbRow(customer.customer_id);
 }
 const leftEditReady = typeof opsSiteOilLeft === "function" && typeof recordOilLeft === "function";
-const photosReady = typeof opsPhotoPick === "function" && typeof opsRandomId === "function";
+const photosReady = typeof opsPhotoPick === "function" && typeof opsIsVideo === "function" && typeof opsRandomId === "function";
 
 /** This customer's pickups entered on this site: the store's, then older ones from the database. */
 function siteRows() {
@@ -415,7 +415,8 @@ function collectionsHtml() {
     : `<li>${usDate(h.date)} : <button type="button" class="ops-pick-link" data-edit="${escapeHtml(h.client_id)}"
         aria-expanded="${editing === h.client_id}">${figure(h)}</button>${h.theft
         ? ` <span class="ops-theft-text">· Theft</span>${h.theft_note && editing !== h.client_id
-          ? `<div class="ops-muted" style="overflow-wrap:anywhere">${escapeHtml(h.theft_note)}</div>` : ""}` : ""}
+          ? `<div class="ops-muted" style="overflow-wrap:anywhere">${escapeHtml(h.theft_note)}</div>` : ""}${
+          editing !== h.client_id ? theftPhotosHtml(h.client_id) : ""}` : ""}
       ${editing === h.client_id ? editFormHtml(h) : ""}</li>`).join("")}</ul>
     <div>Total: ${formatNumber(total)}</div>
     ${lines.some(h => h.site || h.left) ? `<div class="ops-muted mt-2">Blue numbers were entered on this site and can be edited.
@@ -425,21 +426,40 @@ function collectionsHtml() {
 /** The photos on Home: a strip with Add photo, and the caption form for a picked one. */
 function photosHtml() {
   if (!photosReady || !opsPhotosOn()) return "";
-  const n = opsPhotosFor(customer.customer_id).length;
+  const rows = opsPhotosFor(customer.customer_id), n = rows.length;
   if (customer.viewOnly && !n) return "";
   return `<div class="mb-3">
-    <div class="ops-photo-head">PHOTOS${n ? ` · ${n}` : ""}</div>
+    <div class="ops-photo-head">${rows.some(opsIsVideo) ? "PHOTOS &amp; VIDEOS" : "PHOTOS"}${n ? ` · ${n}` : ""}</div>
     ${opsPhotoStripHtml(customer.customer_id, { add: !customer.viewOnly })}
-    ${newPhoto ? `<form class="ops-photo-new" data-photo-form autocomplete="off">
-      <img src="${newPhoto.url}" alt="">
-      <input type="text" class="form-control" name="caption" maxlength="200" placeholder="Caption (optional)"
-        aria-label="Caption" value="${escapeHtml(newPhoto.caption)}" data-photo-caption ${newPhoto.busy ? "disabled" : ""}>
-      <button class="btn btn-primary" ${newPhoto.busy ? "disabled" : ""}>${newPhoto.busy ? "Saving…" : "Save photo"}</button>
-      <button type="button" class="btn ops-plain-btn" data-photo-cancel ${newPhoto.busy ? "disabled" : ""}>Cancel</button>
-      ${newPhoto.msg ? `<div class="w-100 text-danger small">${escapeHtml(newPhoto.msg)}</div>` : ""}
-    </form>` : ""}
+    ${newPhoto && !newPhoto.theft ? newPhotoFormHtml() : ""}
   </div>`;
 }
+
+/** A theft's own photos and videos, and the way to add one (Jim, 2026-12-30). They show under PHOTOS too. */
+function theftPhotosHtml(clientId) {
+  if (!photosReady || typeof opsPhotosOfTheft !== "function" || !opsPhotosOn() || !clientId) return "";
+  const rows = opsPhotosOfTheft(customer.customer_id, clientId);
+  return `<div class="ops-theft-media">
+    ${rows.length ? opsPhotoStripHtml(customer.customer_id, { rows }) : ""}
+    ${newPhoto && newPhoto.theft === clientId ? newPhotoFormHtml()
+      : `<button type="button" class="btn ops-plain-btn btn-sm mt-1" data-photo-add="${escapeHtml(clientId)}">+ Photo or video</button>`}
+  </div>`;
+}
+
+/** The picked photo or video with its caption box, where it was picked. */
+function newPhotoFormHtml() {
+  return `<form class="ops-photo-new" data-photo-form autocomplete="off">
+      ${newPhoto.video ? `<video src="${newPhoto.url}#t=0.5" muted playsinline preload="metadata"></video>` : `<img src="${newPhoto.url}" alt="">`}
+      <input type="text" class="form-control" name="caption" maxlength="200" placeholder="Caption (optional)"
+        aria-label="Caption" value="${escapeHtml(newPhoto.caption)}" data-photo-caption ${newPhoto.busy ? "disabled" : ""}>
+      <button class="btn btn-primary" data-photo-save ${newPhoto.busy || newPhoto.refused ? "disabled" : ""}>${photoSaveText()}</button>
+      <button type="button" class="btn ops-plain-btn" data-photo-cancel ${newPhoto.busy ? "disabled" : ""}>Cancel</button>
+      ${newPhoto.msg ? `<div class="w-100 text-danger small">${escapeHtml(newPhoto.msg)}</div>` : ""}
+    </form>`;
+}
+
+const photoSaveText = () => (!newPhoto.busy ? newPhoto.video ? "Save video" : "Save photo"
+  : newPhoto.pct ? `Saving ${newPhoto.pct}%` : "Saving…");
 
 /**
  * Periodicity and days to/past full are the projections' own figures, never
@@ -477,7 +497,8 @@ function homeHtml(row, today, capacity, left) {
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-left-undo>Undo</button></div>` : ""}
     ${today && today.theft ? `<div class="alert alert-danger py-2">Today: ${theftGallonsText(today)} — ${opsWhere()}.
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-undo>Undo</button>
-      ${today.theft.note ? `<div style="overflow-wrap:anywhere">${escapeHtml(today.theft.note)}</div>` : ""}</div>`
+      ${today.theft.note ? `<div style="overflow-wrap:anywhere">${escapeHtml(today.theft.note)}</div>` : ""}
+      ${theftPhotosHtml(today.client_id)}</div>`
     : today ? `<div class="alert alert-success py-2">Today: ${isCodeQty(today.gallons) ? codeText(today.gallons)
       : `${formatNumber(today.gallons)} gal`} — ${opsWhere()}.
       <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-undo>Undo</button></div>` : ""}
@@ -1324,16 +1345,22 @@ async function init() {
       newPhoto.msg = "";
       render();
       try {
-        await opsPhotoUpload(customer.customer_id, newPhoto.file, caption);
+        await opsPhotoUpload(customer.customer_id, newPhoto.file, caption, { theft: newPhoto.theft, name: customer.name, onProgress: pct => {
+          if (!newPhoto) return;
+          newPhoto.pct = pct;
+          const b = document.querySelector("[data-photo-save]");   // only its words: no redraw under a finger
+          if (b) b.textContent = photoSaveText();
+        } });
         URL.revokeObjectURL(newPhoto.url);
         newPhoto = null;
         await loadPhotos();
       } catch (err) {
         if (typeof opsLog === "function") opsLog("photo upload FAILED", err.message);
         newPhoto.busy = false;
+        newPhoto.pct = 0;
         newPhoto.msg = err.message;
       }
-      render();
+      opsRedraw(render);   // a video takes minutes: they may be typing elsewhere on the page by now
       return;
     }
     if (e.target.matches("[data-add-form]")) {
@@ -1470,10 +1497,14 @@ async function init() {
     if (e.target.closest("[data-left-delete]")) { if (editing) deleteLeft(editing.slice(5)); render(); return; }
     if (e.target.closest("[data-edit-delete]")) { if (editing) deletePickup(editing); render(); return; }
     if (e.target.closest("[data-undo-bar]")) { const u = undo; undo = null; if (u) u.run(); render(); return; }
-    if (e.target.closest("[data-photo-add]")) {
+    const addTo = e.target.closest("[data-photo-add]");
+    if (addTo) {
+      if (newPhoto && newPhoto.busy) return;   // one upload at a time
       opsPhotoPick(file => {
         if (newPhoto) URL.revokeObjectURL(newPhoto.url);
-        newPhoto = { file, url: URL.createObjectURL(file), caption: "", busy: false, msg: "" };
+        const problem = typeof opsPickProblem === "function" ? opsPickProblem(file) : "";
+        newPhoto = { file, url: URL.createObjectURL(file), video: typeof opsVideoExt === "function" && opsVideoExt(file) !== null,
+          theft: addTo.dataset.photoAdd || null, caption: "", busy: false, pct: 0, msg: problem, refused: !!problem };
         render();
       });
       return;
@@ -1487,7 +1518,10 @@ async function init() {
     const ph = e.target.closest("[data-photo]");
     if (ph) {
       const id = customer.customer_id;
-      opsPhotoViewer(id, Number(ph.dataset.photo), { editable: true, onChange: (kind, r) => {
+      const own = ph.closest(".ops-theft-media");   // from a theft: only that theft's
+      const row = own && opsPhotosFor(id).find(r => r.id === Number(ph.dataset.photo));
+      opsPhotoViewer(id, Number(ph.dataset.photo), { editable: true,
+        ...(row ? { rows: opsPhotosOfTheft(id, opsTheftOf(row)) } : {}), onChange: (kind, r) => {
         if (kind === "removed") {
           opsPhotos.byCustomer.set(id, opsPhotosFor(id).filter(x => x.id !== r.id));
           undo = { text: "Photo removed", run: () => opsPhotoRemove(r.id, false).then(loadPhotos)

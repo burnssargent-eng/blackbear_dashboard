@@ -1947,6 +1947,7 @@ function opsWireSignIn(container) {
       </form>`);
       opsFocus(container.querySelector("[data-ops-password-form] input"));
     } else if (e.target.closest("[data-ops-signout]")) {
+      if (typeof opsUploadsLeaveOk === "function" && !opsUploadsLeaveOk()) return;   // a video still going up (ops-photos.js)
       const unsent = opsDb ? (opsDb.queue || []).length : 0;
       if (unsent && !window.confirm(`${unsent} change(s) not sent yet. They stay on this phone and go when you sign in here again. Sign out?`)) return;
       await opsDbClient.auth.signOut();

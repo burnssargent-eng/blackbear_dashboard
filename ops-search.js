@@ -349,6 +349,7 @@ function opsSearchResults(query, d, store) {
 
 /** Go to a page; from the dashboard's search frame, in the dashboard's window. */
 function opsSearchGo(url) {
+  if (typeof opsUploadsLeaveOk === "function" && !opsUploadsLeaveOk()) return;   // a video still going up (ops-photos.js)
   try { window.top.location.href = url; } catch (err) { window.location.href = url; }
 }
 
@@ -1062,6 +1063,7 @@ function opsSearchWire(el) {
           opsDbClient.auth.signOut().then(() => { if (typeof gateRemember === "function") gateRemember(null); window.top.location.reload(); });
         }
       } else if (act.dataset.sAct === "newroute") {
+        if (typeof opsUploadsLeaveOk === "function" && !opsUploadsLeaveOk()) return;   // before the route is made
         const store = opsSearchStore();
         const id = createRoute(store);
         saveStore(store);

@@ -553,6 +553,9 @@ create trigger route_tasks_stamp before update on public.route_tasks
 -- Remove only sets `removed_at`, the pages skip those rows, and Undo clears it.
 -- The phone uploads two JPEGs per photo, `<customer>/<uuid>.jpg` (1600 px) and
 -- `<customer>/<uuid>_t.jpg` (400 px thumbnail; no resizing on the free plan).
+-- A video (2026-12-30) is `<customer>/<uuid>.mp4` or `.mov`, as picked, with the same
+-- thumbnail; one added from a theft has that theft's client_id in its path
+-- (`<customer>/theft-<client_id>/...`), which a delete and Undo do not lose.
 create table if not exists public.photos (
   id            bigint generated always as identity primary key,
   customer_id   integer not null references public.customers (id),
@@ -577,9 +580,10 @@ alter table public.photos add constraint photos_caption_len
 insert into storage.buckets (id, name, public)
 values ('photos', 'photos', false)
 on conflict (id) do nothing;
--- The phone downscales before upload; the bucket refuses anything else.
+-- The phone shrinks photos (under 2 MB) before upload; a video goes up as it is, to 50 MB,
+-- the most the free plan takes. The bucket refuses anything else.
 update storage.buckets
-   set file_size_limit = 2097152, allowed_mime_types = array['image/jpeg']
+   set file_size_limit = 52428800, allowed_mime_types = array['image/jpeg', 'video/mp4', 'video/quicktime']
  where id = 'photos';
 
 drop policy if exists "members read photos" on storage.objects;

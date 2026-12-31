@@ -402,8 +402,11 @@ route note           (Jim's ask via Sarge, 2026-12-30) a note for a whole route:
                      2026-12-30).
 ops-photos.js        customer photos (barrel, spot, lock): private bucket `photos` + table, members only. The phone
                      shrinks each to a 1600 px JPEG + 400 px thumbnail (free plan: 1 GB, no server resizing).
-                     Added/removed on ops-customer's Home tab; view-only in My Route's Notes. Remove only hides
-                     (`removed_at`): a theft photo is evidence. ops-customer's Collections tab edits/deletes
+                     Added on ops-customer's Home tab and by My Route's Photo button; removed on ops-customer. Remove only hides
+                     (`removed_at`): a theft photo is evidence. Videos too (Jim, 2026-12-30): MP4 or MOV as picked, never
+                     shrunk, 50 MB at most (the free plan's limit), read only when opened. "+ Photo or video" on a theft
+                     (today's on Home, any site one in Collections; My Route's button at a theft stop) ties it to that theft
+                     (its client_id in the file's path, `theft-<client_id>/`, so a delete + Undo keeps it); it shows under PHOTOS as well. ops-customer's Collections tab edits/deletes
                      SITE pickups of any age (gallons, date, Theft + note), lists Oil Left ("Left: 75", editable), and
                      "+ Add entry" adds a pickup, theft or Oil Left for any day up to today (2026-11-16); Jamaal's
                      are fixed in Jamaal and arrive overnight.
