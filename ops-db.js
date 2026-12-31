@@ -75,7 +75,7 @@ const opsClone = x => JSON.parse(JSON.stringify(x));
  * every save's own echo redrew the whole page a second later.
  */
 function opsSameShared(a, b) {
-  const plain = p => JSON.stringify({ ...p, collections: (p.collections || []).map(c => ({ ...c, name: null, assignment_id: null }))
+  const plain = p => JSON.stringify({ ...p, collections: (p.collections || []).map(c => ({ ...c, name: null, assignment_id: null, at: null }))
     .sort((x, y) => String(x.client_id).localeCompare(String(y.client_id))),
     // Neither a run's time nor a reading's name counts as a change.
     outgoing: (p.outgoing || []).map(e => [e.client_id, e.date, e.kind, e.truck || null, e.gallons ?? null]),
@@ -118,9 +118,11 @@ function opsEnsureClientIds(store, makeId) {
 function opsTaskRow(t) {
   return { client_id: t.client_id, route_id: t.route_id, day: t.day, position: t.position, kind: t.kind,
     text: t.text || "", customer_id: t.customer_id ?? null, note: t.note || null, done_at: t.done_at || null,
-    done_by: t.done_by || null, drop_client_id: t.drop_client_id || null, removed_at: t.removed_at || null };
+    done_by: t.done_by || null, drop_client_id: t.drop_client_id || null, removed_at: t.removed_at || null,
+    // When a route's note was written, one format from either side: entries after it clear it (routeLoggedDay).
+    ...(t.kind === "route_note" && t.created_at ? { created_at: new Date(t.created_at).toISOString() } : {}) };
 }
-const OPS_TASK_COLS = "client_id,route_id,day,position,kind,text,customer_id,note,done_at,done_by,drop_client_id,removed_at";
+const OPS_TASK_COLS = "client_id,route_id,day,position,kind,text,customer_id,note,done_at,done_by,drop_client_id,removed_at,created_at";
 
 /** A customer added on the site, as a `customers` row. */
 function opsCustomerRow(c) {
@@ -333,6 +335,7 @@ function opsStoreFromRows(rows, snap, keep = {}) {
       gallons: c.gallons,
       date: c.picked_on, route_id: c.route_id, assignment_id: null, client_id: c.client_id,
       ...(c.client_id ? {} : { noId: true }),
+      ...(c.entered_at ? { at: new Date(c.entered_at).toISOString() } : {}),   // when it was logged; never sent
       ...(c.extra ? { extra: true } : {}), ...(c.swap ? { swap: true } : {}),
       ...(c.theft ? { theft: { note: c.theft_note || "", recorded_at: c.entered_at, versions: [] } } : {}) })),
     oilLeft: (rows.oilLeft || []).map(e => ({ customer_id: e.customer_id, date: e.checked_on,
@@ -924,6 +927,7 @@ function opsCacheStore(store) {
 function opsDbSave(store) {
   if (!opsDb || !opsDb.person || !store.shared) return false;
   opsEnsureClientIds(store, opsRandomId);
+  store.collections.forEach(c => { if (!c.at && !c.noId) c.at = new Date().toISOString(); });   // just logged here
   if (typeof settleRouteNotes === "function") settleRouteNotes(store);
   const row = opsDb.index ? id => opsDb.index.get(id) : () => null;
   const ops = opsDiff(opsDb.synced, opsSharedPart(store), { today: todayIso(),

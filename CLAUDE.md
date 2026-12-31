@@ -391,7 +391,9 @@ route note           (Jim's ask via Sarge, 2026-12-30) a note for a whole route:
                      (drivers have no ⋯, so they only read it), a purple box at the top of the route. A route_tasks row
                      of kind route_note (routeNote, saveRouteNote, settleRouteNotes; ops-common.js). One rule, no options
                      (Jim, 2026-12-30): once ANY stop is logged on the route it is gone the next day; until then it carries
-                     over. Written after the run is over (routeRunOver), it is for the next one. Clear route takes it too.
+                     over. Only entries made AFTER the note was written count (route_tasks.created_at against
+                     collections.entered_at, routeLoggedDay), so one written in the evening waits for the next run.
+                     Clear route takes it too.
                      The route list's purple dot is one for both, a stop's Today note or this; this one's goes at the first
                      entry. In the list of all routes it swipes right to remove, by the stops' own swipe
                      (Undo after); the form's Delete does it too. No ✕, and nothing on the active route (Sarge,

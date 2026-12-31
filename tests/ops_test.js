@@ -1161,6 +1161,7 @@ delete memory["bbb-gate-role"];
   const make = () => ({ nextId: -100, newRoutes: [], routes: { 5: [stop(1), stop(2)], 6: [] }, collections: [], tasks: [] });
   const log = (s, id, route = 5) => s.collections.push({ customer_id: id, date: today, gallons: 40, route_id: route, client_id: `c${id}` });
   const s = make();
+  const at = min => new Date(Date.now() + min * 60000);   // minutes from now
   const t = api.saveRouteNote(s, 5, "  Back by 2 ", "Jim");
   ok(api.routeNote(s, 5).text === "Back by 2" && api.routeNoteFrom(api.routeNote(s, 5)) === "from Jim" && !api.routeNote(s, 6),
     "a route note shows on its route with who wrote it");
@@ -1180,21 +1181,30 @@ delete memory["bbb-gate-role"];
   api.settleRouteNotes(s, new Date(`${shift(1)}T12:00:00`));
   ok(!!t.removed_at, "a save the next day takes it off for good, so it cannot return when the entries age out");
   const old = make();
-  api.saveRouteNote(old, 5, "Old", "Jim").day = shift(-3);
+  Object.assign(api.saveRouteNote(old, 5, "Old", "Jim"), { day: shift(-3), created_at: new Date(`${shift(-3)}T12:00:00`).toISOString() });
   ok(/^from Jim, \d+\/\d+$/.test(api.routeNoteFrom(api.routeNote(old, 5))), "an old note shows its day");
+  old.collections.push({ customer_id: 1, date: shift(-1), gallons: 40, route_id: 5, client_id: "late", at: at(0).toISOString() });
+  ok(!api.routeNote(old, 5).done, "a pickup added today for an earlier day does not clear it");
 
+  // By time: only an entry made after the note was written. The clock is pinned to midday, clear of midnight.
+  const noon = m => new Date(new Date(`${today}T12:00:00`).getTime() + m * 60000);
+  const put = (st, id, m, more = {}) => st.collections.push({ customer_id: id, date: today, gallons: 40, route_id: 5, client_id: `p${id}${m}`, at: noon(m).toISOString(), ...more });
   const m = make();
-  log(m, 1);
-  const mid = api.saveRouteNote(m, 5, "Skip the shop", "Jim");
-  ok(mid.day === today && api.routeNote(m, 5, shift(1)) === null, "written part-way through a run it is today's");
-  ok(api.saveRouteNote(m, 5, "Skip the shop!", "SJ") === mid && mid.text === "SJ", "and is edited in place");
-  log(m, 2);
-  const next = api.saveRouteNote(m, 5, "Ramp", "Jim");
-  ok(next !== mid && mid.removed_at && next.day === shift(1) && !api.routeNote(m, 5, shift(1)).done, "written after the run it waits for the next one");
-  ok(api.saveRouteNote(m, 5, "Ramp and jugs", "Jim") === next && next.day === shift(1), "editing it keeps it so");
-  api.clearRoute(m, 5); m.routes[5] = [stop(3), stop(4)]; api.dropRouteNotes(m, 5);
-  ok(api.saveRouteNote(m, 5, "New list", "Jim").day === shift(1), "so does one written once the route is cleared and refilled");
-  ok(api.saveRouteNote(m, 5, " ") === null && api.routeNote(m, 5) === null, "blank words delete it");
+  put(m, 1, -60);
+  const eve = api.saveRouteNote(m, 5, "Ramp", "Jim", noon(0));
+  ok(!api.routeNote(m, 5).done && !api.routeNote(m, 5, shift(1)).done, "written after a run with a stop skipped, it waits for the next run");
+  ok(api.saveRouteNote(m, 5, " Ramp ", "SJ", noon(5)) === eve && eve.text === "Jim", "saving the same words changes nothing");
+  put(m, 2, 10, { extra: true, gallons: 3 });
+  ok(!api.routeNote(m, 5).done, "a barrel drop beside an oil stop is not a stop logged");
+  put(m, 2, 20);
+  ok(api.routeNote(m, 5).done && api.routeNote(m, 5, shift(1)) === null, "a second run the same day clears it as any other");
+  const again = api.saveRouteNote(m, 5, "Ramp and jugs", "SJ", noon(30));
+  ok(again !== eve && eve.removed_at && again.text === "SJ" && !api.routeNote(m, 5).done, "new words are a new note, waiting for the next entry");
+  ok(api.saveRouteNote(m, 5, " ") === null && api.routeNote(m, 5).task === again, "blank words save nothing");
+  const tote = make(); tote.routes[15] = [stop(1)];
+  api.saveRouteNote(tote, 15, "Two totes", "Jim", noon(0));
+  put(tote, 1, 5, { extra: true, gallons: 3, route_id: 15 });
+  ok(api.routeNote(tote, 15).done, "on Drop tote the barrel is the stop");
 
   const c = make();
   api.saveRouteNote(c, 5, "One", "Jim");
@@ -1211,6 +1221,8 @@ delete memory["bbb-gate-role"];
     "a deleted note's Undo takes the place of a stop's or a route's");
   ok(/\.ops-swipe-note > \.ops-route-note \{[^}]*touch-action: pan-y/.test(fs.readFileSync("ops.css", "utf8")),
     "sideways moves on a note are the page's, as on a stop, so the browser never takes the swipe");
+  const saver = page.slice(page.indexOf('case "route-note-save"'), page.indexOf('case "rename"'));
+  ok(/t\.client_id === e\.id/.test(saver) && /words === e\.was/.test(saver), "Save acts on the note the form opened");
   const sql = fs.readFileSync("db/schema.sql", "utf8");
   ok(/route_tasks_kind_check\s+check \(kind in \([^)]*'route_note'\)\)/.test(sql), "the database allows a route note");
 }

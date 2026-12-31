@@ -1711,34 +1711,31 @@ function taskTitle(task) {
 /*
  * A note for a whole route, not one stop (Sarge, 2026-12-30): written from the route's ⋯ menu, shown in a
  * purple box at the top of the route. Kept as a route task of its own kind, never in the Tasks block:
- * `note` is its words, `text` who wrote them, `day` the first day whose entries count towards clearing it.
+ * `note` is its words, `text` who wrote them, `created_at` when: only entries made after it count.
  * One rule for every note (Jim, 2026-12-30): once ANY stop is logged on the route, the note is gone the next
  * day. Until then it carries over. The dot goes with that first entry; the words stay to the end of the day.
  */
 function isRouteNote(t) { return t.kind === "route_note"; }
 
 /**
- * The first day, on or after `day`, with an entry logged on this route, or "". The entry's own route counts
- * (stopForPickup), so a stop taken off or cleared since still counts, and the same customer's pickup on
- * another route does not. Oil Left alone is not an entry.
+ * The first day an entry was logged on this route AFTER its note was written, or "". By time, not by day: a note
+ * written in the evening for the next run is not cleared by the run just driven, skipped stops or not. The entry's
+ * own route counts (stopForPickup), so a stop taken off since still does. Not counted: Oil Left alone, a barrel
+ * drop beside an oil stop (as stopFinished), and an entry added later for an earlier day.
  */
-function routeLoggedDay(store, routeId, day) {
-  return (store.collections || []).filter(c => c.date >= day && c.route_id != null && Number(c.route_id) === Number(routeId))
+function routeLoggedDay(store, task) {
+  const wrote = task.created_at ? new Date(task.created_at) : new Date(`${task.day}T00:00:00`);
+  const from = localDay(wrote), tote = toteRoute(store, task.route_id);
+  return (store.collections || []).filter(c => c.route_id != null && Number(c.route_id) === Number(task.route_id)
+    && (tote || !c.extra) && c.date >= from && (!c.at || (new Date(c.at) > wrote && localDay(c.at) === c.date)))
     .map(c => c.date).sort()[0] || "";
-}
-
-/** Has today's run of this route ended? Entries today, and not part-way through the stops now on it. */
-function routeRunOver(store, routeId) {
-  if (!routeLoggedDay(store, routeId, todayIso())) return false;
-  const done = storeStops(store, routeId).map(s => stopFinished(store, routeId, s.customer_id));
-  return done.every(Boolean) || !done.some(Boolean);
 }
 
 /** The note showing on a route: { task, text, by, done }, the newest if two phones each wrote one; or null. */
 function routeNote(store, routeId, today = todayIso()) {
   const shown = (store.tasks || []).filter(t => isRouteNote(t) && !t.removed_at && String(t.route_id) === String(routeId))
     .map(task => {
-      const day = routeLoggedDay(store, routeId, task.day);
+      const day = routeLoggedDay(store, task);
       return { task, text: task.note || "", by: task.text || "", done: !!day, day };
     }).filter(n => !n.done || n.day >= today);
   return shown.sort((a, b) => a.done - b.done || b.task.position - a.task.position)[0] || null;
@@ -1754,24 +1751,16 @@ function routeNoteFrom(n, today = todayIso()) {
 }
 
 /**
- * Save a route's note; blank words delete it. While the route is being run it is today's note, edited in
- * place. Written once the run is over, it is a new one for the next run: its day is tomorrow.
+ * Save a route's note, in place of any other on the route. New words are a new note, written now, so it waits for
+ * the next entry; the same words change nothing.
  */
-function saveRouteNote(store, routeId, words, by = "") {
-  const note = String(words || "").trim().slice(0, 500);
-  const was = routeNote(store, routeId), over = routeRunOver(store, routeId);
-  const same = note && was && !(was.done && over) ? was.task : null;
-  (store.tasks || []).filter(t => isRouteNote(t) && String(t.route_id) === String(routeId) && !t.removed_at && t !== same)
-    .forEach(t => setTaskRemoved(store, t.client_id, true));
+function saveRouteNote(store, routeId, words, by = "", now = new Date()) {
+  const note = String(words || "").trim().slice(0, 500), was = routeNote(store, routeId);
   if (!note) return null;
-  const task = same || addTask(store, { routeId, kind: "route_note" });
-  if (!same && over) {
-    const next = new Date();
-    next.setDate(next.getDate() + 1);
-    task.day = localDay(next);
-  }
-  if (task.note !== note) task.text = by;
-  return Object.assign(task, { note });
+  if (was && was.text === note) return was.task;
+  dropRouteNotes(store, routeId);
+  return Object.assign(addTask(store, { routeId, kind: "route_note" }),
+    { note, text: by, day: localDay(now), created_at: now.toISOString() });
 }
 
 /** Clear route takes its note too. Returns copies, for Undo. */
@@ -1793,7 +1782,7 @@ function putTaskBack(store, task) {
  */
 function settleRouteNotes(store, now = new Date()) {
   (store.tasks || []).filter(t => isRouteNote(t) && !t.removed_at).forEach(t => {
-    const day = routeLoggedDay(store, t.route_id, t.day);
+    const day = routeLoggedDay(store, t);
     if (day && day < localDay(now)) t.removed_at = now.toISOString();
   });
 }

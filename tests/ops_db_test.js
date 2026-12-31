@@ -28,7 +28,7 @@ const api = new Function("window", "const document = { getElementById: () => nul
     takeOverCustomer, undoTakeOver, isReplaced, opsPredecessors,
     opsApplySiteEdits, opsSaveCustomer, opsPhoneStored, opsCustomerDbRow, opsSiteStatus, opsSaveStatus,
     opsRetryFailed, opsDismissFailed, opsFailedLabel, opsFailedPanelHtml, opsStatusText, opsDbBannerHtml, OPS_FAILED_KEY,
-    addTask, setTaskDone, setTaskRemoved, recordDrop, recordReplace, opsTaskRow,
+    addTask, setTaskDone, setTaskRemoved, recordDrop, recordReplace, opsTaskRow, saveRouteNote, routeNote,
     opsRefresh, opsCatchUp, opsPageShown, opsCacheStore, opsDbSave, opsListen, opsFetchRows, opsReadChanges, OPS_QUEUE_KEY, OPS_CACHE_KEY,
     opsSplitQueue, opsKeepQueue, opsQueueOps, opsSendHeld, opsHeldHtml };`)(window);
 
@@ -1213,6 +1213,27 @@ async function raceTests() {
     ok(!fake.tables.collections.length && kept().length === 1, "a page left open after another sign-in sends nothing under the new name");
     delete memory["sb-x-auth-token"];
     memory[Q] = "[]";
+  }
+
+  // 5g-2. A route note over the wire: written, read back, cleared by an entry, with no change left to send.
+  {
+    memory[api.OPS_QUEUE_KEY] = "[]";
+    const fake = fakeSupabase(baseTables());
+    const { db } = await openPage(fake);
+    const n = api.saveRouteNote(db.store, rid, "Back by 2", "Jim");
+    api.saveStore(db.store);
+    await settle();
+    const row = fake.tables.route_tasks[0];
+    ok(row && row.kind === "route_note" && row.created_at === n.created_at, "a route note is saved with the time it was written");
+    row.created_at = row.created_at.replace("Z", "+00:00");   // as the database gives it back
+    const read = api.opsStoreFromRows(await api.opsFetchRows(), snap);
+    ok(!api.opsDiff(api.opsSharedPart(db.store), api.opsSharedPart(read), { today: api.todayIso() }).length, "read back it is no change to send");
+    await wait(5);
+    api.recordCollection(db.store, db.store.routes[rid][0], 40);
+    api.saveStore(db.store);
+    ok(api.routeNote(db.store, rid).done, "the next stop saved puts its dot out");
+    await settle();
+    ok(fake.tables.collections.length === 1 && !("at" in fake.tables.collections[0]), "a pickup's own time is never sent");
   }
 
   // 5h. The database's side (db/schema.sql), as text; run for real by hand when it changes.
