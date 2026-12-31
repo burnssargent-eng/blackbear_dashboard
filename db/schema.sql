@@ -400,7 +400,7 @@ create or replace function public.collections_route() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   -- A sign-up call (2) with no route was not made on one (recordCollection, ops-common.js).
-  if new.source = 'site' and new.route_id is null and new.gallons <> 2 and new.picked_on >= date '2026-12-28' then
+  if new.source = 'site' and new.route_id is null and (new.gallons <> 2 or new.theft) and new.picked_on >= date '2026-12-28' then
     begin
       new.route_id := public.pickup_route(new.customer_id, new.picked_on);
     exception when others then null;   -- never stop a pickup from saving over its route
@@ -939,7 +939,7 @@ select cron.schedule('done-stops-clear', '0 7,8 * * *', $cron$
     delete from public.route_stops s using public.collections c, public.routes r
     where extract(hour from now() at time zone 'America/New_York') = 3
       and r.id = s.route_id and c.customer_id = s.customer_id and c.source = 'site'
-      and (c.gallons <> 2 or c.route_id = s.route_id)
+      and (c.gallons <> 2 or c.theft or c.route_id = s.route_id)
       and c.picked_on < (now() at time zone 'America/New_York')::date
       and c.entered_at > s.updated_at
       and (c.picked_on > (s.updated_at at time zone 'America/New_York')::date

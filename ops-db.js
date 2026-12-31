@@ -195,7 +195,9 @@ function opsDiff(prev, next, { today, projectedFor = () => null, gaps = () => fa
     const remove = [...before.keys()].filter(cid => !afterIds.has(cid));
     let set = after.filter(r => JSON.stringify(before.get(r.customer_id)) !== JSON.stringify(r));
     if (!remove.length && !set.length) return;
-    const added = set.filter(r => !before.has(r.customer_id)).map(r => r.customer_id);
+    // Put on again (a finished stop, for the next visit) counts as added: written even if the row has gone meanwhile.
+    const added = set.filter(r => !before.has(r.customer_id) ||
+      (r.updated_at && r.updated_at !== before.get(r.customer_id).updated_at)).map(r => r.customer_id);
     // Places in the database with a gap (the 3am Swap tote job takes stops out): this device counts 1..n, so a
     // stop added at the end would land among the others. Then every stop's place goes.
     if (gaps(Number(id))) set = after;
@@ -223,7 +225,9 @@ function opsDiff(prev, next, { today, projectedFor = () => null, gaps = () => fa
     const p = prevColl.get(c.client_id);
     // The projection is frozen only on a pickup saved the day it happened: one added later for an
     // earlier day (the customer page's Add entry) would freeze today's figure, not that day's.
+    // Its time is when it was logged, not when a late signal sent it: it is compared with when the stop went on.
     if (!p) ops.push({ t: "pickup-new", row: { ...values(c), client_id: c.client_id,
+      ...(c.at ? { entered_at: c.at } : {}),
       projected_gal: c.date === today ? projectedFor(c.customer_id) : null } });
     else if (JSON.stringify(values(p)) !== JSON.stringify(values(c))) {
       ops.push({ t: "pickup-edit", client_id: c.client_id, values: values(c) });

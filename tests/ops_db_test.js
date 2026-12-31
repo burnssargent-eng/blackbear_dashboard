@@ -1072,6 +1072,21 @@ async function raceTests() {
     ok(onRoute(fake).length === 4 && fake.tables.route_stops[0].updated_at.startsWith("2026-12-05")
       && fake.tables.route_stops.every(r => r.updated_at), "a move beside an added stop sends no older time, and leaves none blank");
 
+    // A finished stop assigned again is written even when another phone (or the 3am job) has taken it off.
+    fake = fakeSupabase(baseTables());
+    ({ db } = await openPage(fake));
+    const x = stops[0];
+    api.recordCollection(db.store, x, 50);
+    const logged = api.todaysCollection(db.store, x.customer_id).at;
+    api.saveStore(db.store);
+    await settle();
+    ok(fake.tables.collections[0].entered_at === logged, "a pickup is sent with the time it was logged");
+    fake.tables.route_stops = fake.tables.route_stops.filter(r => r.customer_id !== x.customer_id);
+    ok(api.assignToRoute(db.store, rid, [x], false) === 1, "a finished stop can be assigned again");
+    api.saveStore(db.store);
+    await settle();
+    ok(onRoute(fake).includes(x.customer_id), "assigning it again puts it back on, though its row had gone");
+
     // A whole-route change queued by a page from before this fix is still sent as it was.
     fake = fakeSupabase(baseTables());
     ({ db } = await openPage(fake));
@@ -1244,7 +1259,7 @@ async function raceTests() {
     ok(/::date\s+< \(now\(\)/.test(job) && /s\.updated_at < t\.done_at/.test(job), "the 3am job clears any earlier swap, never a stop put on after it");
     const done = sql.slice(sql.indexOf("cron.schedule('done-stops-clear'")).split("$cron$")[1];
     ok(/c\.picked_on < \(now\(\)/.test(done) && /c\.entered_at > s\.updated_at/.test(done) && /c\.source = 'site'/.test(done)
-      && /c\.gallons <> 2 or c\.route_id = s\.route_id/.test(done) && /new\.gallons <> 2/.test(sql) && /insert into public\.activity_log/.test(done), "the 3am job takes off only stops logged on an earlier day, after they went on the route");
+      && /c\.gallons <> 2 or c\.theft or c\.route_id = s\.route_id/.test(done) && /new\.gallons <> 2 or new\.theft/.test(sql) && /insert into public\.activity_log/.test(done), "the 3am job takes off only stops logged on an earlier day, after they went on the route");
     ok(/s\.route_id = 9 /.test(done) && /s\.route_id = 15 /.test(done) && /'swap tote'/.test(done) && /else not c\.extra end/.test(done),
       "it treats the tote routes as stopFinished does, and a barrel drop never clears an oil stop");
     const trig = sql.slice(sql.indexOf("create trigger customers_edit_rebuild"), sql.indexOf("execute function public.dispatch_edit_rebuild"));

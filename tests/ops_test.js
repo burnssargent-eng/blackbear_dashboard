@@ -508,10 +508,13 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   s.collections[0].date = "2026-01-01";
   ok(!on(4, 1), "an entry of an earlier day does not");
   s.collections = [];
-  api.recordCollection(s, c(1), 2);
+  api.recordCollection(s, c(1), 2, { active: true });
   ok(on(4, 1) && !on(7, 1), "a sign-up call logged on the active route finishes the stop there");
-  s.collections = []; s.my = null;
-  api.recordCollection(s, c(3), 2);
+  s.collections = [];
+  api.recordTheft(s, c(2), 2, "");
+  ok(on(4, 2), "a theft of 2 gallons is no sign-up call");
+  s.collections = [];
+  api.recordCollection(s, c(3), 2);   // typed in search, with route 4 set as My Route
   ok(!on(4, 3) && s.collections[0].route_id === null, "one typed elsewhere does not, and carries no route");
   api.recordCollection(s, c(3), 1);
   ok(on(4, 3) && s.collections[0].route_id === 4, "corrected to Empty, it finishes the stop and takes its route");
@@ -526,6 +529,9 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   ok(api.assignToRoute(s, 4, [c(1)], false) === 1 && !on(4, 1) && s.routes[4].length === 5 && s.routes[4][4].customer_id === 1,
     "assigning a finished stop again puts it back to do, at the end, once");
   ok(api.assignToRoute(s, 4, [c(1)], false) === 0, "one still to do is skipped as before");
+  api.clearTodaysEntry(s, 1);
+  api.recordCollection(s, c(1), 55, { active: true });
+  ok(!on(4, 1), "correcting today's entry with Edit does not finish the stop put on since");
   s.routes[4] = [1, 2, 3, 4, 5].map(n => c(n)); s.routes[7] = [c(1)];
   s.collections = [];
   api.recordOilLeft(s, c(2), 40);
@@ -534,6 +540,9 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
   ok(!on(4, 2) && on(15, 2) && on(-5, 2), "a barrel drop finishes Drop tote and Swap tote, not the oil stop");
   s.tasks.push({ client_id: "x", kind: "barrel_replace", route_id: -5, customer_id: 2, done_at: null, removed_at: null });
   ok(!on(-5, 2), "a Replace still open keeps it on Swap tote");
+  s.tasks = [];
+  api.recordReplace(s, c(2)); api.clearReplace(s, 2);
+  ok(s.routes["-5"].some(x => x.customer_id === 2), "Undo of Replace leaves a finished stop that was on Swap tote before");
   s.my = { routeId: 9 };
   api.recordCollection(s, c(1), 1);
   ok(on(9, 1), "an entry made on Pickup tote finishes it there");

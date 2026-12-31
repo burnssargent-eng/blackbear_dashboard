@@ -1466,20 +1466,24 @@ function stopForPickup(store, customerId, first = store.my ? store.my.routeId : 
  * Collection does (it stamps the day of entry). Codes 0-3 are stored as typed.
  * The entry is tied to the customer's stop (stopForPickup), so the Calendar
  * groups it under its route. A second entry the same day replaces the first.
- * A sign-up call (2) keeps a route only when logged on the active route (Sarge, 2026-12-30): there it
- * finishes the stop; typed in search or on the customer page it is the office's call, not a visit.
+ * A sign-up call (2) keeps a route only when logged on the active route itself (`active`: My Route's own
+ * Save; Sarge, 2026-12-30): there it finishes the stop; typed in search or on the customer page it is the
+ * office's call, not a visit.
  */
-function recordCollection(store, customer, gallons) {
+function recordCollection(store, customer, gallons, { active = false } = {}) {
   const today = todayIso();
-  const found = stopForPickup(store, customer.customer_id);
-  const call = gallons === 2 && !(found && store.my && Number(store.my.routeId) === found.routeId);
-  const at = call ? null : found;
+  const call = gallons === 2 && !active;
+  const at = call ? null : stopForPickup(store, customer.customer_id);
   const prev = todaysCollection(store, customer.customer_id);
   clearTodaysEntry(store, customer.customer_id);
   // A re-save keeps the entry's id, so the shared database records an edit.
-  // `at`: the first save, as the database's entered_at.
+  // `at`: when it was first logged (the database's entered_at). Edit takes the entry off and the retype puts
+  // it back, so a correction keeps the time: a newer one would finish a stop put on since for the next visit.
+  const taken = entriesTakenOff.get(customer.customer_id);
+  const kept = taken && Date.now() - taken.when < EDIT_MS && taken.date === today ? taken.at : null;
+  entriesTakenOff.delete(customer.customer_id);
   store.collections.push({ customer_id: customer.customer_id, name: customer.name, gallons, date: today,
-    at: (prev && prev.at) || new Date().toISOString(),
+    at: (prev && prev.at) || kept || new Date().toISOString(),
     route_id: at ? at.routeId : (prev && !call ? prev.route_id ?? null : null), assignment_id: at ? at.stop.assignment_id : null,
     ...(prev && prev.client_id ? { client_id: prev.client_id } : {}) });
 }
@@ -1516,7 +1520,7 @@ function stopFinished(store, routeId, customerId) {
   const stop = storeStops(store, routeId).find(s => s.customer_id === customerId);
   // Without both times (a copy kept from before they were read) the entry counts.
   const since = e => (e && (!stop || !stop.on_at || !e.at || new Date(e.at) > new Date(stop.on_at)) ? e : null);
-  const entry = since(todaysCollection(store, customerId)), c = entry && entry.gallons === 2
+  const entry = since(todaysCollection(store, customerId)), c = entry && entry.gallons === 2 && !entry.theft
     && Number(entry.route_id) !== Number(routeId) ? null : entry;
   const drop = since(todaysDrop(store, customerId)), tote = toteRoute(store, routeId);
   if (!tote) return !!c;
@@ -1538,8 +1542,12 @@ function reorderStops(stops, ids) {
 }
 
 /** Remove today's own entry for a customer (Edit, Undo, a cancelled theft), keeping a barrel drop beside it. */
+const EDIT_MS = 10 * 60000;         // a retype this soon after Edit is a correction, not another visit
+const entriesTakenOff = new Map();  // customer id -> { at, date, when }: today's entry, just taken off
 function clearTodaysEntry(store, customerId, keep = () => false) {
   const today = todayIso();
+  const was = todaysCollection(store, customerId);
+  if (was && was.at && !keep(was)) entriesTakenOff.set(customerId, { at: was.at, date: today, when: Date.now() });
   store.collections = store.collections.filter(c =>
     !(c.date === today && c.customer_id === customerId && !c.extra && !keep(c)));
 }
@@ -1640,9 +1648,10 @@ function recordReplace(store, customer) {
   if (had) return had;
   const route = (store.newRoutes || []).find(r => String(r.name).trim().toLowerCase() === SWAP_ROUTE.toLowerCase());
   const routeId = route ? route.route_id : createRoute(store, SWAP_ROUTE);
-  const added = assignToRoute(store, routeId, [customer], false);
+  const there = storeStops(store, routeId).some(s => s.customer_id === customer.customer_id);
+  assignToRoute(store, routeId, [customer], false);
   const task = addTask(store, { routeId, kind: "barrel_replace", customerId: customer.customer_id });
-  task.position = added ? 1 : 0;   // 0: the stop was on Swap tote already, so Undo leaves it there
+  task.position = there ? 0 : 1;   // 0: the stop was on Swap tote already, so Undo leaves it there
   return task;
 }
 
@@ -1739,7 +1748,7 @@ function taskTitle(task) {
 function recordTheft(store, customer, gallons, note, now = new Date()) {
   const prev = todaysCollection(store, customer.customer_id);
   const versions = prev && prev.theft ? prev.theft.versions : [];
-  recordCollection(store, customer, gallons);
+  recordCollection(store, customer, gallons, { active: true });   // a theft of 2 gallons is not a sign-up call
   const entry = todaysCollection(store, customer.customer_id);
   const at = now.toISOString();
   entry.theft = { note, recorded_at: versions.length ? versions[0].at : at,
