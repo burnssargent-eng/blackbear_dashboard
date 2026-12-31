@@ -13,7 +13,7 @@
   <title>Outgoing (shadow) — Black Bear Biodiesel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=357469e5">
+  <link rel="stylesheet" href="ops.css?v=00273682">
 </head>
 
 <body>
@@ -52,8 +52,8 @@
 
 const OUTGOING_FILE = "outgoing.json";
 const FIRST_MONTH = "2021-07";
-const TANKS = [["big", "Big"], ["small", "Small"]];
-// Gallons each tank holds (Sarge, 2026-12-30).
+const TANKS = [["big", "Biggie"], ["small", "Smalls"]];
+// Gallons each tank holds; the names are Sarge's (2026-12-30). Saved readings stay big / small.
 const TANK_SIZES = { big: 2500, small: 2000 };
 const TANK_HISTORY = 10;
 
@@ -188,7 +188,7 @@ function tanksHtml() {
       ${list.length > 1 ? `<button type="button" data-tank="history" aria-expanded="${tankHistory}">History ${tankHistory ? "▾" : "▸"}</button>` : ""}</div>
     ${since ? `<div class="ops-new ops-tank-since">Since then: ${escapeHtml(since)}</div>` : ""}
     ${tankHistory && list.length > 1 ? `<ul class="ops-tank-hist">${list.slice(0, TANK_HISTORY).map(t =>
-      `<li><span>${escapeHtml(tankWhen(t.at))}${t.by ? ` · ${escapeHtml(t.by)}` : ""}</span><span class="text-nowrap">Big ${t.big}% · Small ${t.small}%</span></li>`).join("")}</ul>` : ""}`;
+      `<li><span>${escapeHtml(tankWhen(t.at))}${t.by ? ` · ${escapeHtml(t.by)}` : ""}</span><span class="text-nowrap">${TANKS.map(([k, name]) => `${name} ${t[k]}%`).join(" · ")}</span></li>`).join("")}</ul>` : ""}`;
 }
 
 function gridHtml(ym) {
@@ -354,7 +354,7 @@ async function init() {
       [...e.target.form.elements].forEach(el => { if (el.name && el !== e.target) el.value = tankDraft[el.name]; });
       // More gallons than the tank holds leaves its % blank: say why, not "fill out this field".
       TANKS.forEach(([k, name]) => e.target.form.elements[k].setCustomValidity(
-        Number(tankDraft[`${k}Gal`]) > TANK_SIZES[k] ? `The ${name.toLowerCase()} tank holds ${formatNumber(TANK_SIZES[k])} gal.` : ""));
+        Number(tankDraft[`${k}Gal`]) > TANK_SIZES[k] ? `${name} holds ${formatNumber(TANK_SIZES[k])} gal.` : ""));
     }
   });
   page.addEventListener("submit", e => {
