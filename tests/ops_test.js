@@ -23,7 +23,7 @@ const api = new Function("window", "let opsDb = null;\n" + code + `
   return { setPerson: name => { opsDb = name ? { person: { name } } : null; }, freshStore, loadStore, saveStore, storeStops, assignToRoute, opsRouteList, OPS_ROUTE_NAMES,
     addShadowCustomer, createRoute, renameRoute, clearRoute, removeRoute, restoreRoute, OPS_ROUTE_ORDER, storeRoutesByCustomer, buildIndex, opsNavHtml, OPS_NAV, opsView, OPS_TAB_ICONS, opsBottomBarHeight,
     OPS_VIEWS, OPS_NAV_BY_KEY, opsViewRole, opsPageAllowed, opsPageSearchable, opsMapsUrl, opsCallList, opsShowProjections, opsShowDays, opsRoutesGoOnly, opsShowEmptyRoutes,
-    recordCollection, todaysCollection, liveRouteTotals, routeSummary, recordTheft, theftGallonsText,
+    recordCollection, todaysCollection, toteRoute, stopFinished, reorderStops, liveRouteTotals, routeSummary, recordTheft, theftGallonsText,
     recordOilLeft, todaysOilLeft, clearOilLeft, collectionLines, daysBracketHtml,
     resolveTownInput, VT_TOWNS, OUT_OF_STATE_TOWNS, TOWN_ALIASES, SPLIT_TOWNS, TOWN_CHOICES,
     stopFiguresHtml, projectionBadgeText, daysPast75,
@@ -485,6 +485,79 @@ ok(/logo-hdr\.png" width="210" height="150"/.test(nav), "the header logo is the 
       `${name}: the route's projected total shows in every view`);
   }
   ok(body("addMatchesHtml").includes("opsShowProjections()"), "Add stop's matches keep a stop's estimate to the views that have it");
+}
+
+// ── My Route's list leaves out finished stops; the active route keeps them (Sarge, 2026-12-30) ──
+{
+  const c = (id, name = `C${id}`) => ({ customer_id: id, name, capacity: 100, must_get: false });
+  const s = { routes: { 4: [1, 2, 3, 4, 5].map(n => c(n)), 7: [c(1)], 9: [c(1)], 15: [c(1), c(2)], "-5": [c(1), c(2)] },
+    newRoutes: [{ route_id: -5, name: "Swap tote" }], collections: [], tasks: [], added: [], oilLeft: [], trucks: {}, drivers: {}, nextId: -50, my: { routeId: 4 } };
+  const on = (r, id) => api.stopFinished(s, r, id);
+  ok(!on(4, 1), "a stop with nothing logged is still to do");
+  api.recordCollection(s, c(1), 50);
+  ok(on(4, 1) && on(7, 1), "gallons finish it on every oil route it is on");
+  ok(!on(9, 1) && !on(15, 1) && !on(-5, 1), "an oil pickup does not finish a tote route's job there");
+  ok(s.routes[4].length === 5, "a finished stop is still on its route, for the active route");
+  api.clearTodaysEntry(s, 1);
+  ok(!on(4, 1), "Edit / Undo of the entry puts it back on the list");
+  api.recordCollection(s, c(1), 1);
+  ok(on(4, 1), "an Empty finishes it");
+  api.clearTodaysEntry(s, 1);
+  api.recordTheft(s, c(1), 0, "");
+  ok(on(4, 1), "a theft finishes it");
+  s.collections[0].date = "2026-01-01";
+  ok(!on(4, 1), "an entry of an earlier day does not");
+  s.collections = [];
+  api.recordOilLeft(s, c(2), 40);
+  ok(!on(4, 2), "Oil Left alone leaves it to do");
+  api.recordDrop(s, c(2), 4);
+  ok(!on(4, 2) && on(15, 2) && on(-5, 2), "a barrel drop finishes Drop tote and Swap tote, not the oil stop");
+  s.tasks.push({ client_id: "x", kind: "barrel_replace", route_id: -5, customer_id: 2, done_at: null, removed_at: null });
+  ok(!on(-5, 2), "a Replace still open keeps it on Swap tote");
+  s.my = { routeId: 9 };
+  api.recordCollection(s, c(1), 1);
+  ok(on(9, 1), "an entry made on Pickup tote finishes it there");
+
+  // Reordering what is left: finished stops keep their places and none is lost.
+  const ids = list => list.map(x => x.customer_id).join();
+  const five = s.routes[4];
+  ok(ids(api.reorderStops(five, [5, 1, 3])) === "5,2,1,4,3", "reordering 1, 3, 5 leaves 2 and 4 in place");
+  ok(ids(api.reorderStops(five, [3, 99, 1])) === "3,2,1,4,5", "a stop taken off meanwhile is skipped");
+  ok(ids(five) === "1,2,3,4,5", "the route given is not changed in place");
+
+  // The page's own list, with its route's stops 1 and 3 logged.
+  const mr = fs.readFileSync("ops-myroute.html", "utf8");
+  const fn = name => { const at = mr.indexOf(`function ${name}(`); return mr.slice(at, mr.indexOf("\n}\n", at) + 3); };
+  const page = new Function("window", code + `
+    let store, ticked = null, lastMoved = null, naming = null, routeMenu = null, openRoutes = new Set([4]), addSearch = {}, removed = null, routeUndo = null, openDetails = null, footBar = null;
+    let data = { index: new Map(), snap: { assign_list: [] } }, UNDO_MS = 1, tasksReady = true;
+    const noteDot = () => "", listTasksHtml = () => "", render = () => {}, undoExpired = () => {};
+    ${["stopLabelHtml", "stopCardsHtml", "tidyTicks", "addMatchesHtml", "routeTotalHtml", "crewHtml", "driverNames", "pickHtml", "routeGoHtml", "routeHtml", "routeMenuHtml", "addSearchHtml", "onAct"].map(fn).join("\n")}
+    return { set: v => { store = v; }, routeHtml, onAct, addMatchesHtml, search: v => { addSearch[4] = v; }, tick: v => { ticked = v; tidyTicks(); return ticked; }, stop: () => clearTimeout(removed && removed.timer) };`)(window);
+  s.collections = []; s.my = { routeId: 4 };
+  api.recordCollection(s, c(1), 50); api.recordCollection(s, c(3), 1);
+  s.my = null;
+  page.set(s);
+  const route = { route_id: 4, name: "Stowe/Waterbury" };
+  const html = page.routeHtml(route);
+  ok([...html.matchAll(/data-drag="(\d)"[^>]*data-cid="(\d)"/g)].map(m => m[1] + ":" + m[2]).join() === "0:2,1:4,2:5", "the list shows only the stops left");
+  ok(html.includes("3 of 5 left") && html.includes("2 done today"), "its heading says how many are left");
+  ok(!page.tick({ route: 4, ids: new Set([1]) }) && page.tick({ route: 4, ids: new Set([1, 2]) }).ids.size === 1, "a ticked stop logged meanwhile is unticked");
+  page.search("C1");
+  ok(/on this route, done today/.test(page.addMatchesHtml(4)), "searching a finished stop says it is done, not No match");
+  page.onAct({ dataset: { act: "remove", route: "4", id: "4" } });
+  ok(ids(s.routes[4]) === "1,2,3,5", "Remove takes off the stop shown, not the one at its line number");
+  page.onAct({ dataset: { act: "unremove" } });
+  page.stop();
+  ok(ids(s.routes[4]) === "1,2,3,4,5", "Undo puts it back in its own place");
+  s.my = { routeId: 4 };
+  [2, 4, 5].forEach(n => api.recordCollection(s, c(n), 10));
+  s.my = null;
+  const done = page.routeHtml(route);
+  ok(done.includes("All 5 done") && !done.includes("data-drag") && !/data-act="set"[^>]*disabled/.test(done) && !done.includes("No stops."),
+    "a finished route stays listed, with no stops, and still opens");
+  ok(/const count = r => storeStops\(store, r\.route_id\)\.length/.test(fn("renderList")), "a finished route is never filed under Routes with no stops");
+  ok(!/stopFinished/.test(fn("renderDriver")), "the active route hides nothing");
 }
 
 // ── Dashboard nav (dashboard-utils.js navHtml) ──

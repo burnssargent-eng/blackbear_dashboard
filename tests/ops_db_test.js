@@ -1220,6 +1220,11 @@ async function raceTests() {
     const sql = fs.readFileSync("db/schema.sql", "utf8");
     const job = sql.slice(sql.indexOf("cron.schedule('swap-tote-clear'")).split("$cron$")[1];
     ok(/::date\s+< \(now\(\)/.test(job) && /s\.updated_at < t\.done_at/.test(job), "the 3am job clears any earlier swap, never a stop put on after it");
+    const done = sql.slice(sql.indexOf("cron.schedule('done-stops-clear'")).split("$cron$")[1];
+    ok(/c\.picked_on < \(now\(\)/.test(done) && /c\.entered_at > s\.updated_at/.test(done) && /c\.source = 'site'/.test(done)
+      && /c\.picked_on >= \(s\.updated_at/.test(done), "the 3am job takes off only stops logged on an earlier day, after they went on the route");
+    ok(/s\.route_id = 9 /.test(done) && /s\.route_id = 15 /.test(done) && /'swap tote'/.test(done) && /else not c\.extra end/.test(done),
+      "it treats the tote routes as stopFinished does, and a barrel drop never clears an oil stop");
     const trig = sql.slice(sql.indexOf("create trigger customers_edit_rebuild"), sql.indexOf("execute function public.dispatch_edit_rebuild"));
     ok(/new\.id < 0 and \(old\.name, old\.city, old\.capacity\)/.test(trig) && /name, city, capacity\s+on public/.test(trig),
       "an edit to a site-added customer's own name, town or capacity starts the rebuild");

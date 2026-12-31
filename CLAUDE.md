@@ -335,6 +335,12 @@ route editing        (Sarge, 2026-12-01) My Route, an open route: the top row is
                      so no gallons, %, fill bar or Outgoing button. The driver view: "← All routes" link above the
                      route name; the stop's call button is "Call Stop". Customer page: the oil figures + "Region:"
                      sit behind "Stats ▸" under the phones, closed on every open; no routes line.
+                     FINISHED STOPS (Sarge, 2026-12-30): a stop logged today leaves the list of all routes ("15 of 22
+                     left", then "All 22 done") and stays, green, in the active route to see and edit; the route
+                     itself stays listed. The rule is stopFinished (ops-common.js; tote routes need their own job
+                     done), and pg_cron `done-stops-clear` (db/schema.sql, 3am) takes those stops off the route
+                     for good: change both together. In that list a line's number is not its place in the route:
+                     change a route by customer id (reorderStops).
                      No + Task on My Route (Jim, 2026-12-10: tasks are added from Assign Routes' route dropdown,
                      not by drivers; search's + bar, a copy of Assign's, keeps + Task). A listed route's foot is
                      the stop search; the driver view's is a blue "+ Add stop" link opening a small search box
