@@ -69,7 +69,7 @@ let opsSearch = {
   task: { kind: "task", text: "", note: "", msg: "" },
   // The bar's entry row (Sarge, 2026-12-05): gallons as on the customer page, Oil Left or Theft open in its place.
   entry: null,             // null | "left" | "theft"
-  gal: "", leftGal: "", leftTags: {}, theftGal: "", theftNote: "",
+  gal: "", leftGal: "", leftTags: {}, theftGal: "", theftNote: "", theftWas: null,   // theftWas: the saved theft as its form opened
   undo: null,              // the last entry's Undo (or "Make it Empty"), run from the flash line
   showAll: false,          // "Show all N customers" tapped for this query
   enterAt: null,           // when this open first drew rows: they fade in from then
@@ -624,7 +624,7 @@ function opsSearchBarHtml() {
  * Today's pickup for the picked customer, as the customer page's Home row (Sarge, 2026-12-05):
  * gallons, green Save, Oil Left, red Theft; Oil Left and Theft open their forms in its place.
  * Always today: another day, and edits, are on the customer page's Collections tab.
- * Theft hides only once today's entry is a theft, as on My Route (Sarge, 2026-12-05); a theft after
+ * Theft always shows (Sarge, 2026-12-31), and opens today's theft filled in when there is one; a theft after
  * a pickup replaces that day's entry (one per customer and day).
  */
 function opsSearchEntryHtml(c, store) {
@@ -658,15 +658,15 @@ function opsSearchEntryHtml(c, store) {
       <button class="btn btn-danger">Save</button>
       <button type="button" class="btn ops-plain-btn" data-s-entry-cancel>Cancel</button>
     </form>
-    <input type="text" id="ops-s-theft-note" class="form-control ops-s-note-box" maxlength="500" placeholder="Note (optional)"
-      aria-label="Theft note" value="${escapeHtml(opsSearch.theftNote)}">`;
+    <textarea id="ops-s-theft-note" class="form-control ops-s-note-box" rows="2" maxlength="500" placeholder="Note (optional)"
+      aria-label="Theft note">${escapeHtml(opsSearch.theftNote)}</textarea>`;
   }
   return `${status}<form class="ops-s-entry" id="ops-s-gal-form" autocomplete="off">
     <input type="number" inputmode="numeric" min="0" id="ops-s-gal" class="form-control" placeholder="# of gallons"
       aria-label="Gallons collected today" value="${escapeHtml(opsSearch.gal)}">
     <button class="btn btn-success">Save</button>
     ${leftReady ? `<button type="button" class="btn btn-outline-primary" data-s-left-open>Oil Left</button>` : ""}
-    ${today && today.theft ? "" : `<button type="button" class="btn btn-danger" data-s-theft-open>Theft</button>`}
+    <button type="button" class="btn btn-danger" data-s-theft-open>Theft</button>
   </form>`;
 }
 
@@ -698,8 +698,16 @@ function opsSearchLog(kind) {
     text = `${oilLeftText(leftEntry).replace(/^Oil left/, "Oil Left")} · ${c.name}`;
     run = st => { clearOilLeft(st, c.id); if (prevLeft) st.oilLeft.push(prevLeft); };
   } else if (kind === "theft") {
-    recordTheft(store, cust, typed, String(opsSearch.theftNote || "").trim());
-    text = `Theft · ${typed <= 3 ? "empty" : `${formatNumber(typed)} gal`} · ${c.name}`;
+    // What was not touched here saves as it stands now: another phone may have changed it since the form opened.
+    const old = todaysTheft(store, c.id), was = old && opsSearch.theftWas, before = clone(old);
+    const gal = was && opsSearch.theftGal === was.gal ? old.gallons : typed;
+    const note = was && opsSearch.theftNote === was.note ? old.theft.note || "" : String(opsSearch.theftNote || "").trim();
+    recordTheft(store, cust, gal, note);
+    text = `Theft · ${gal <= 3 ? "empty" : `${formatNumber(gal)} gal`} · ${c.name}`;
+    if (before) run = st => {   // back to what it said, the day's other entries untouched
+      const k = st.collections.findIndex(x => (before.client_id ? x.client_id === before.client_id : x === old));
+      if (k >= 0) st.collections[k] = before; else st.collections.push(before);
+    };
   } else {
     const g = typedEntry(typed);   // 0 and 1 save as Empty, 3 a barrel delivery
     recordCollection(store, cust, g);
@@ -1083,7 +1091,15 @@ function opsSearchWire(el) {
       return;
     }
     if (e.target.closest("[data-s-left-open]")) { opsSearch.entry = "left"; opsSearchDrawBar(); return; }
-    if (e.target.closest("[data-s-theft-open]")) { opsSearch.entry = "theft"; opsSearchDrawBar(); return; }
+    if (e.target.closest("[data-s-theft-open]")) {
+      const was = todaysTheft(opsSearchStore(), opsSearch.picked);   // saving corrects it: never from a blank form
+      opsSearch.theftGal = was ? String(was.gallons) : "";
+      opsSearch.theftNote = was ? was.theft.note || "" : "";
+      opsSearch.theftWas = was ? { gal: opsSearch.theftGal, note: opsSearch.theftNote } : null;
+      opsSearch.entry = "theft";
+      opsSearchDrawBar();
+      return;
+    }
     if (e.target.closest("[data-s-entry-cancel]")) { opsSearch.entry = null; opsSearchDrawBar(); return; }
     const kind = e.target.closest("[data-s-kind]");
     if (kind) { opsSearch.task.kind = kind.dataset.sKind; opsSearch.task.msg = ""; opsSearchDrawBar(); return; }

@@ -985,6 +985,15 @@ ok(api.todaysCollection(s2, -999).assignment_id === null, "an entry for a custom
     && e.theft.versions[0].note === "Stolen 10/12, lock on barrel" && e.theft.recorded_at === "2026-10-21T14:00:00.000Z",
     "the first account and its time survive the edit");
   ok(api.liveRouteTotals(lines, s4).collected === 0, "an emptied barrel counts 0, like an Empty");
+  // Corrected later in the day: the same entry, on the route it was logged on, and the day's other entry stays.
+  e.client_id = "t-1"; e.route_id = 14;
+  s4.collections.unshift({ ...e, theft: undefined, client_id: "p-1", gallons: 40 });
+  api.recordTheft(s4, st(a), 5, "Plate read");
+  const mine = s4.collections.filter(c => c.customer_id === a.id), th = mine.find(c => c.theft);
+  ok(mine.length === 2 && mine.some(c => c.client_id === "p-1" && c.gallons === 40), "correcting a theft leaves another phone's pickup that day alone");
+  ok(th.client_id === "t-1" && th.route_id === 14 && th.gallons === 5 && th.theft.note === "Plate read" && th.theft.versions.length === 3,
+    "it keeps its id and route");
+  s4.collections = s4.collections.filter(c => c.client_id !== "p-1");
   api.recordCollection(s4, st(b), 90);
   ok(!api.todaysCollection(s4, b.id).theft, "an ordinary collection carries no theft mark");
 }

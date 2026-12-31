@@ -1497,6 +1497,12 @@ function todaysCollection(store, customerId) {
   return store.collections.find(c => c.date === today && c.customer_id === customerId && !c.extra) || null;
 }
 
+/** Today's theft for a customer, or null: also when another phone's pickup the same day is listed first. */
+function todaysTheft(store, customerId) {
+  const today = todayIso();
+  return store.collections.find(c => c.date === today && c.customer_id === customerId && !c.extra && c.theft) || null;
+}
+
 /** Which tote route this is ("pickup", "drop", "swap"), or null for an oil route. db/schema.sql tells them the same way. */
 function toteRoute(store, routeId) {
   const id = Number(routeId);
@@ -1856,6 +1862,15 @@ function settleRouteNotes(store, now = new Date()) {
  * first save. The shadow copy has no logins yet, so who recorded it is not known.
  */
 function recordTheft(store, customer, gallons, note, now = new Date()) {
+  // A theft already in today is corrected where it stands: its id (its photos and videos hang on it), its
+  // route and any other entry of the day stay as they are (Report Theft on a saved one, 2026-12-31).
+  const same = todaysTheft(store, customer.customer_id);
+  if (same) {
+    const at = now.toISOString();
+    same.gallons = gallons;
+    same.theft = { ...same.theft, note, versions: [...(same.theft.versions || []), { at, gallons, note }] };
+    return same;
+  }
   const prev = todaysCollection(store, customer.customer_id);
   const versions = prev && prev.theft ? prev.theft.versions : [];
   recordCollection(store, customer, gallons, { active: true });   // a theft of 2 gallons is not a sign-up call
