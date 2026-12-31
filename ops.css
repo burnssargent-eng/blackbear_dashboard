@@ -752,7 +752,7 @@ body.ops-dragging .ops-undo { display: none; }
 /* In the list of all routes it swipes right to remove, over the stops' own red strip. */
 .ops-swipe-note { margin-bottom: 10px; }
 .ops-swipe-note > .ops-route-note { position: relative; margin-bottom: 0; cursor: grab; -webkit-user-select: none; user-select: none;
-  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
 .ops-route-note b { color: #59339d; }
 .ops-route-note span { font-size: 13px; color: #565e64; }
 .ops-route-note-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }

@@ -15,7 +15,7 @@
         integrity="sha384-KyZXEAg3QhqLMpG8r+8fhAXLRk2vvoC2f3B09zVXn8CA5QIVfZOJ3BCsw2P0p/We" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
         integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous">
-  <link rel="stylesheet" href="ops.css?v=d32c27ab">
+  <link rel="stylesheet" href="ops.css?v=5f5f70d1">
 </head>
 
 <body>
@@ -1356,6 +1356,8 @@ function loadRoutePhotos() {
 
 /** The Undo bar for a route note just deleted. */
 function deletedNoteBar(task) {
+  if (removed) { clearTimeout(removed.timer); removed = null; }   // one Undo bar at a time, the newest
+  if (routeUndo) { clearTimeout(routeUndo.timer); routeUndo = null; }
   footBar = { kind: "taskrm", task,
     timer: setTimeout(() => { if (footBar && footBar.kind === "taskrm") { footBar = null; undoExpired(); } }, UNDO_MS) };
 }

@@ -1207,6 +1207,10 @@ delete memory["bbb-gate-role"];
   const page = fs.readFileSync("ops-myroute.html", "utf8");
   ok(page.includes("${routeNoteHtml(route.route_id)}") && page.includes(": routeNoteHtml(id, true)}"),
     "the note swipes off in the list of all routes only, never on the active route");
+  ok(/function deletedNoteBar\(task\) \{\s+if \(removed\)[^\n]*removed = null;[^\n]*\s+if \(routeUndo\)[^\n]*routeUndo = null;/.test(page),
+    "a deleted note's Undo takes the place of a stop's or a route's");
+  ok(/\.ops-swipe-note > \.ops-route-note \{[^}]*touch-action: pan-y/.test(fs.readFileSync("ops.css", "utf8")),
+    "sideways moves on a note are the page's, as on a stop, so the browser never takes the swipe");
   const sql = fs.readFileSync("db/schema.sql", "utf8");
   ok(/route_tasks_kind_check\s+check \(kind in \([^)]*'route_note'\)\)/.test(sql), "the database allows a route note");
 }
