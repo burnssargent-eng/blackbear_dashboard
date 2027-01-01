@@ -963,7 +963,7 @@ pickup_date,customer_id,member_ids,customer,town,stage,status,section,previous_p
 2026-12-29,163,163,Shady's Deli,Northfield,new,50/50 default,ranked,2026-10-12,2026-12-30,2026-12-30,2026-12-17,39.3,27.5,53.0,33.5,50,,-10.7,-21.4,-16.5
 2026-12-29,302,302,Skinny Pancake-Montpelier,Montpelier,established,50/50 default,ranked,2026-11-20,2026-12-30,2026-12-30,2026-12-17,45.6,34.3,66.2,41.6,40,,5.6,14.0,1.6
 2026-12-29,1100,1100,Hugo’s ~,Montpelier,established,50/50 default,ranked,2026-11-06,2026-12-30,2026-12-30,2026-12-17,24.9,18.7,36.1,24.2,20,,4.9,24.5,4.2
-2026-12-29,1315,1315,CHICOS MontP/The Filibuster Cafe,Montpelier,established,50/50 default,ranked,2026-08-27,2026-12-30,2026-12-30,2026-12-17,35.4,26.6,51.3,55,15,,20.4,136.0,40.0
+2026-12-29,1315,1315,CHICOS MontP/The Filibuster Cafe,Montpelier,established,50/50 default,ranked,2026-08-27,2026-12-30,2026-12-30,2026-12-17,35.4,26.6,51.3,55.0,15,,20.4,136.0,40.0
 2026-12-29,1390,1390,Folignos Pizza-Northfield,Northfield,established,50/50 default,ranked,2026-12-10,2026-12-30,2026-12-30,2026-12-17,80.0,60.0,116.0,80.0,95.0,80.0,-15.0,-15.8,-15.0
 2026-12-29,1401,1401,Tasty Bites,Barre City,established,50/50 default,ranked,2026-12-04,2026-12-30,2026-12-30,2026-12-17,38.3,28.7,55.5,40.0,20,,18.3,91.5,20.0
 2026-12-29,1419,1419,THE STIC// old RUSTIC-Northfield,Northfield,new,50/50 default,ranked,2026-11-20,2026-12-30,2026-12-30,2026-12-17,59.2,41.5,79.9,70.5,35,,24.2,69.1,35.5
@@ -985,3 +985,10 @@ pickup_date,customer_id,member_ids,customer,town,stage,status,section,previous_p
 2026-12-30,1338,1338,Ken’s Pizza,Burlington,established,50/50 default,ranked,2026-12-17,2026-12-30,2026-12-30,2026-12-17,11.6,8.6,16.8,11.4,20.0,10.0,-8.4,-42.0,-8.6
 2026-12-30,1350,1350,Switchback,Burlington,established,50/50 default,ranked,2026-12-18,2026-12-30,2026-12-30,2026-12-17,42.4,31.8,61.5,39.8,30,,12.4,41.3,9.8
 2026-12-30,1381,1381,Fire and Gold-North Winooski Ave - 100%,Burlington,established,50/50 default,ranked,2026-12-17,2026-12-30,2026-12-30,2026-12-17,22.9,17.2,33.2,19.4,15,,7.9,52.7,4.4
+2026-12-31,823,823,Woodstock Inn,Woodstock,established,50/50 default,ranked,2026-11-30,2026-12-31,2026-12-31,2026-12-17,123.9,84.0,163.8,142.6,130,,-6.1,-4.7,12.6
+2026-12-31,827,827,Simon Pearce~100%,Hartford,established,50/50 default,ranked,2026-11-30,2026-12-31,2026-12-31,2026-12-17,77.5,50.2,90,87.8,90,,-12.5,-13.9,-2.2
+2026-12-31,928,928,Burger King-West Lebanon,West Lebanon,established,50/50 default,ranked,2026-12-08,2026-12-31,2026-12-31,2026-12-17,83.0,68.1,98.0,87.3,70,,13.0,18.6,17.3
+2026-12-31,1078,1078,BBB- Pump oil @ Shop,Plainfield,established,on-demand / unlimited,on-demand / unlimited,2026-11-14,2026-12-31,2026-12-31,2026-12-17,,,,,17,,,,
+2026-12-31,1119,1119,Hannaford-West Lebanon,West Lebanon,established,50/50 default,ranked,2026-12-08,2026-12-31,2026-12-31,2026-12-17,89.8,64.2,115.4,99.0,153,,-63.2,-41.3,-54.0
+2026-12-31,1233,1233,Skinny Pancake- Quechee,Hartford,seasonal,50/50 default,ranked,2026-11-30,2026-12-31,2026-12-31,2026-12-17,30.5,22.8,44.2,26.2,50,,-19.5,-39.0,-23.8
+2026-12-31,1455,1455,Farmer and the Bell,Woodstock,established,50/50 default,ranked,2026-11-30,2026-12-31,2026-12-31,2026-12-17,71.4,53.5,103.5,81.5,70,,1.4,2.0,11.5

@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-31T16:42:33-05:00",
+  "last_updated": "2027-01-01T01:50:34-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -35080,7 +35080,7 @@
     {
       "month": "2026-12",
       "geo_town": "Plainfield",
-      "gallons": 160,
+      "gallons": 177,
       "city": "Plainfield"
     },
     {
@@ -43238,7 +43238,7 @@
     {
       "month": "2026-12",
       "county": "Washington",
-      "gallons": 4250
+      "gallons": 4267
     },
     {
       "month": "2026-12",
@@ -43293,11 +43293,11 @@
     },
     {
       "year": 2026,
-      "gallons": 286856
+      "gallons": 286873
     }
   ],
-  "all_time_total": 2217464,
-  "current_year_total": 286856,
+  "all_time_total": 2217481,
+  "current_year_total": 0,
   "customer_count": 824,
   "unmapped_total": 42538,
   "monthly_totals": [
@@ -43875,7 +43875,7 @@
     },
     {
       "month": "2026-12",
-      "gallons": 21169
+      "gallons": 21186
     }
   ],
   "early_totals": [
@@ -55354,7 +55354,7 @@
     {
       "month": "2026-12",
       "region": "Route 2 East/Route 5",
-      "gallons": 710
+      "gallons": 727
     },
     {
       "month": "2026-12",
@@ -56431,7 +56431,7 @@
     {
       "year": 2026,
       "region": "Route 2 East/Route 5",
-      "gallons": 12649
+      "gallons": 12666
     },
     {
       "year": 2026,
@@ -56476,23 +56476,23 @@
   ],
   "region_names": [
     "Burlington/South Burlington",
-    "Stowe/Waterbury",
     "Central",
-    "Outer Burlington",
-    "Perrigo",
+    "Central South",
+    "MRV",
     "North-Northeast",
     "Northwest",
-    "Central South",
-    "Route 7",
+    "Outer Burlington",
+    "Perrigo",
     "Route 15",
     "Route 2 East/Route 5",
-    "MRV",
-    "Southern Ski Slopes",
+    "Route 7",
     "South",
-    "Winter/Summer Combined",
+    "Southern Ski Slopes",
+    "Stowe/Waterbury",
     "Ski Slopes",
     "South/Ski Combined",
-    "Summer Snack Stops"
+    "Summer Snack Stops",
+    "Winter/Summer Combined"
   ],
   "other_region": "Falcor",
   "theme_regions": [
@@ -56686,20 +56686,20 @@
     "Worcester": "Route 15"
   },
   "collections_file": "oil_collections.json",
-  "collections_count": 28573,
+  "collections_count": 28574,
   "out_of_state_total": 42538,
   "active_customer_count": 537,
   "projection": {
     "latest_data_date": "2026-12-31",
     "current_year": 2026,
     "previous_year": 2025,
-    "current_ytd": 286856,
+    "current_ytd": 286873,
     "previous_year_full": 269818,
     "previous_through_prior_month": 250943,
     "previous_same_month_total": 18875,
     "previous_prorated_ytd": 269818.0,
-    "projected_current_year": 286856,
-    "percent_vs_previous_year": 0.063146
+    "projected_current_year": 286873,
+    "percent_vs_previous_year": 0.063209
   },
   "region_stats": {
     "Burlington/South Burlington": {
@@ -58117,16 +58117,36 @@
       "churn": 0.0042,
       "churn_high": 0.0042,
       "history_start": false,
+      "partial": false
+    },
+    {
+      "year": 2027,
+      "active_jan1": 515,
+      "gained_new": 0,
+      "gained_successor": 0,
+      "lost": 0,
+      "dropped": 0,
+      "idle": 0,
+      "closed": 0,
+      "changed_hands": 0,
+      "moved": 0,
+      "unknown": 0,
+      "moved_followed": 0,
+      "gained": 0,
+      "ended": 0,
+      "churn": 0.0,
+      "churn_high": 0.0,
+      "history_start": false,
       "partial": true
     }
   ],
   "retention_summary": {
     "years": [
       2016,
-      2025
+      2026
     ],
-    "avg_churn": 0.0082,
-    "avg_churn_high": 0.0114,
+    "avg_churn": 0.0078,
+    "avg_churn_high": 0.0107,
     "lost_total": 27,
     "dropped_total": 6,
     "idle_total": 11,
@@ -58135,9 +58155,9 @@
     "site_retention": 0.1176,
     "site_handovers": 26,
     "site_closures": 221,
-    "avg_gained": 59.6,
-    "avg_gained_new": 57.8,
-    "avg_gained_successor": 1.8,
+    "avg_gained": 59.5455,
+    "avg_gained_new": 57.3636,
+    "avg_gained_successor": 2.1818,
     "median_years_served": 1.9,
     "current_businesses": 515
   }
