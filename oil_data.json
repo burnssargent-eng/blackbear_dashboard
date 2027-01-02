@@ -1,5 +1,5 @@
 {
-  "last_updated": "2027-01-02T01:50:29-05:00",
+  "last_updated": "2027-01-02T13:47:22-05:00",
   "monthly_by_town": [
     {
       "month": "2015-01",
@@ -54369,7 +54369,7 @@
     {
       "month": "2026-01",
       "region": "Central South",
-      "gallons": 870
+      "gallons": 980
     },
     {
       "month": "2026-01",
@@ -54404,7 +54404,7 @@
     {
       "month": "2026-01",
       "region": "Route 2 East/Route 5",
-      "gallons": 1473
+      "gallons": 1363
     },
     {
       "month": "2026-01",
@@ -54629,7 +54629,7 @@
     {
       "month": "2026-04",
       "region": "Central South",
-      "gallons": 1498
+      "gallons": 1598
     },
     {
       "month": "2026-04",
@@ -54664,7 +54664,7 @@
     {
       "month": "2026-04",
       "region": "Route 2 East/Route 5",
-      "gallons": 1444
+      "gallons": 1344
     },
     {
       "month": "2026-04",
@@ -54804,7 +54804,7 @@
     {
       "month": "2026-06",
       "region": "Central South",
-      "gallons": 2094
+      "gallons": 2144
     },
     {
       "month": "2026-06",
@@ -54839,7 +54839,7 @@
     {
       "month": "2026-06",
       "region": "Route 2 East/Route 5",
-      "gallons": 1350
+      "gallons": 1300
     },
     {
       "month": "2026-06",
@@ -54894,7 +54894,7 @@
     {
       "month": "2026-07",
       "region": "Central South",
-      "gallons": 1925
+      "gallons": 1945
     },
     {
       "month": "2026-07",
@@ -54929,7 +54929,7 @@
     {
       "month": "2026-07",
       "region": "Route 2 East/Route 5",
-      "gallons": 1945
+      "gallons": 1925
     },
     {
       "month": "2026-07",
@@ -55149,7 +55149,7 @@
     {
       "month": "2026-10",
       "region": "Central South",
-      "gallons": 1943
+      "gallons": 2018
     },
     {
       "month": "2026-10",
@@ -55184,7 +55184,7 @@
     {
       "month": "2026-10",
       "region": "Route 2 East/Route 5",
-      "gallons": 1367
+      "gallons": 1292
     },
     {
       "month": "2026-10",
@@ -55319,7 +55319,7 @@
     {
       "month": "2026-12",
       "region": "Central South",
-      "gallons": 818
+      "gallons": 878
     },
     {
       "month": "2026-12",
@@ -55354,7 +55354,7 @@
     {
       "month": "2026-12",
       "region": "Route 2 East/Route 5",
-      "gallons": 727
+      "gallons": 667
     },
     {
       "month": "2026-12",
@@ -56391,7 +56391,7 @@
     {
       "year": 2026,
       "region": "Central South",
-      "gallons": 16583
+      "gallons": 16998
     },
     {
       "year": 2026,
@@ -56431,7 +56431,7 @@
     {
       "year": 2026,
       "region": "Route 2 East/Route 5",
-      "gallons": 12666
+      "gallons": 12251
     },
     {
       "year": 2026,
@@ -56711,8 +56711,8 @@
       "active": 68
     },
     "Central South": {
-      "customers": 56,
-      "active": 43
+      "customers": 57,
+      "active": 44
     },
     "Falcor": {
       "customers": 3,
@@ -56743,8 +56743,8 @@
       "active": 33
     },
     "Route 2 East/Route 5": {
-      "customers": 59,
-      "active": 39
+      "customers": 58,
+      "active": 38
     },
     "Route 7": {
       "customers": 60,
@@ -57230,6 +57230,7 @@
       1438,
       1455,
       1463,
+      1484,
       1486
     ],
     "Falcor": [
@@ -57525,7 +57526,6 @@
       1461,
       1465,
       1467,
-      1484,
       1498,
       1506,
       1507,
